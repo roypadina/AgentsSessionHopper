@@ -106,8 +106,9 @@ let usage = """
       sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains
       sessionhopper plugin [install|status] [--profile X]  the Claude skill in every profile
       sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off
-                            |gateway last|order|manual|on-switch "<command>"|off]  (gateway: when API-key profiles are
-                            used, default last; on-switch: runs on every move/limit/park with SESSIONHOPPER_EVENT, _FROM, _TO, _REASON, _FROM_LABEL, _TO_LABEL)
+                            |gateway last|order|manual|on-switch "<command>"|off|on-wake "<command>"|off]  (gateway: when API-key profiles are
+                            used, default last; on-switch: runs on every move/limit/park with SESSIONHOPPER_EVENT, _FROM, _TO, _REASON, _FROM_LABEL, _TO_LABEL;
+                            on-wake: run by the menu-bar app 10 s after the Mac wakes, SESSIONHOPPER_EVENT=wake)
       sessionhopper config prompt [--file F | --reset]  the prompt a cut-off session resumes with
       sessionhopper config rules [--file F | --reset]   your own instructions, given to every session at its start
       sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]  one self-contained `claude -p`
@@ -727,11 +728,12 @@ func configCommand(_ a: [String]) -> Int32 {
         case "wait": c.waitForReset = v == "on"
         case "gateway": c.gatewayUse = v
         case "on-switch": c.onSwitch = v == "off" ? nil : v
+        case "on-wake": c.onWake = v == "off" ? nil : v
         default: die("unknown setting \(a[0])")
         }
         do { try c.save(env.paths) } catch { die("\(error)") }
     } else if !a.isEmpty {
-        die("usage: sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off]")
+        die("usage: sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off|on-wake <cmd>|off]")
     }
     out("suggest at:          \(Int(c.suggestThreshold))%")
     out("park at:             \(Int(c.hardThreshold))%  (park before paid usage: \(c.parkBeforePaid ? "on" : "off"))")
@@ -744,6 +746,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("pay-per-use profiles: \(c.gatewayUse) (\(["last": "only after every Claude subscription is full", "order": "by list order", "manual": "only when asked for"][c.gatewayUse] ?? ""))")
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
+    out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")
     return 0
 }
 

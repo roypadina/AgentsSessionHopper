@@ -5,6 +5,11 @@ All notable changes to AgentsSessionHopper are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `sessionhopper config on-wake "<command>"`: the menu-bar app runs the command, not waited for, 10 seconds after the Mac wakes from sleep, with `SESSIONHOPPER_EVENT=wake` (for example to tell your agents to resume their work). `off` removes it.
+
 ## [1.21.0] - 2026-12-03
 
 ### Added

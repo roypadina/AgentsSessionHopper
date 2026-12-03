@@ -78,17 +78,28 @@ public enum EventLog {
         guard isSwitch(e) else { return }
         let config = HopperConfig.load(paths)
         guard let cmd = config.onSwitch, !cmd.isEmpty else { return }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", cmd]
-        var vars = ProcessInfo.processInfo.environment
+        var vars: [String: String] = [:]
         for (k, v) in [("EVENT", e.type), ("FROM", e.from), ("TO", e.to), ("REASON", e.trigger), ("DETAIL", e.detail), ("SESSION", e.session)] {
             vars["SESSIONHOPPER_\(k)"] = v ?? ""
         }
         // _FROM/_TO carry the profile name; a hook matching what the user sees needs the label.
         vars["SESSIONHOPPER_FROM_LABEL"] = e.from.map(config.display) ?? ""
         vars["SESSIONHOPPER_TO_LABEL"] = e.to.map(config.display) ?? ""
-        p.environment = vars
+        runDetached(cmd, vars)
+    }
+
+    /// Runs the user's `onWake` command, detached, with `SESSIONHOPPER_EVENT=wake` (the menu-bar app calls it
+    /// after the Mac wakes; the CLI has no long-running process to notice a wake).
+    public static func wake(_ paths: StatePaths) {
+        guard let cmd = HopperConfig.load(paths).onWake, !cmd.isEmpty else { return }
+        runDetached(cmd, ["SESSIONHOPPER_EVENT": "wake"])
+    }
+
+    private static func runDetached(_ cmd: String, _ extra: [String: String]) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", cmd]
+        p.environment = ProcessInfo.processInfo.environment.merging(extra) { $1 }
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice

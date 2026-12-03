@@ -100,6 +100,9 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     /// A shell command run (not waited for) on every move, limit stop and park, with `SESSIONHOPPER_EVENT`,
     /// `_FROM`, `_TO`, `_REASON`, `_DETAIL` and `_SESSION` set. nil = none.
     public var onSwitch: String?
+    /// A shell command the menu-bar app runs (not waited for) when the Mac wakes from sleep, with
+    /// `SESSIONHOPPER_EVENT=wake`. nil = none.
+    public var onWake: String?
     /// The shared MCP login store (`McpShare`). nil = `~/.claude-mcp-store`.
     public var mcpStore: String?
     /// Which alerts go where, per profile (`Alerts`).
@@ -109,7 +112,7 @@ public struct HopperConfig: Codable, Equatable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, mcpStore, alerts, sessionRules }
+    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules }
 
     // Missing keys keep their defaults, so older config files keep loading.
     public init(from decoder: Decoder) throws {
@@ -125,6 +128,7 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         continuePrompt = try c.decodeIfPresent(String.self, forKey: .continuePrompt)
         gatewayUse = try c.decodeIfPresent(String.self, forKey: .gatewayUse) ?? d.gatewayUse
         onSwitch = try c.decodeIfPresent(String.self, forKey: .onSwitch)
+        onWake = try c.decodeIfPresent(String.self, forKey: .onWake)
         mcpStore = try c.decodeIfPresent(String.self, forKey: .mcpStore)
         alerts = try c.decodeIfPresent(AlertSettings.self, forKey: .alerts) ?? d.alerts
         sessionRules = try c.decodeIfPresent(String.self, forKey: .sessionRules)
