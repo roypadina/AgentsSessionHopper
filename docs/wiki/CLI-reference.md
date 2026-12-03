@@ -3,6 +3,8 @@
 ```
 sessionhopper [claude args...]            start a session on the first profile with room
 sessionhopper -P work [claude args...]    start on "work" (others stay fallbacks); --only work = strict
+sessionhopper --hold work [--resume <id>] start on "work" even when full or paused, and hold it there
+                                          (no park, no automatic move: may bill extra usage)
 sessionhopper --resume <id|name> | -c     adopt an existing session (bare --resume: numbered picker;
                                           a unique start of an id works too, 4+ characters)
 sessionhopper run [-P a,b] [--only] -- <claude -p args>  one non-interactive run (bots, services): the
@@ -94,6 +96,9 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
   It waits for its own profile unless "move without asking" is on. Ctrl-C stops waiting;
   `switch <profile> --session <id>` moves it now. `wait off` exits with code 2 as before.
 - `hold` keeps a session on its profile: no park, no automatic move. A move you confirm still happens.
+  Past 100% Claude Code bills extra usage if the account allows it. A hold lasts until the session ends.
+- `--hold <profile>` starts (or resumes) a session on that profile even when it is full or paused, and holds it
+  there. A parked session prints the matching command. `hold off` lets the rules act again.
 - `switch --cancel` drops a pending move, also one you confirmed, and counts as "Not now" for its suggestion.
   A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that.
   The app has the same as **Cancel Move** in the session's menu.
