@@ -629,7 +629,7 @@ private struct SpendSection: View {
                 }
             }
         } header: { Text("API-Key Spend") } footer: {
-            Text("Every 15 minutes, next to \"Pay per use\". OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
+            Text("Every 15 minutes, on the profile's row in the menu-bar window. OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
         }
         .onAppear { hasAdmin = Spend.adminKey() != nil }
     }

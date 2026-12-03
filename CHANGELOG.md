@@ -5,6 +5,11 @@ All notable changes to AgentsSessionHopper are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.1] - 2026-12-03
+
+### Changed
+- API-key profile rows in the menu-bar window: the full profile name (no empty usage bar beside it), a dollar icon instead of the dashed "no usage" circle, and the spend amount where Claude profiles show their usage, with its period ("last 30 days", "this month · $x today") underneath. VoiceOver reads the spend instead of "usage unknown".
+
 ## [1.20.0] - 2026-12-03
 
 ### Added

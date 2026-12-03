@@ -249,7 +249,7 @@ In the app: **Settings → Profiles → + → Anthropic API key** or **Other gat
 
 ### What an API-key profile spent
 
-Turn on **Settings → General → API-Key Spend** to see the spend next to "Pay per use" in the menu-bar
+Turn on **Settings → General → API-Key Spend** to see the spend on the profile's row in the menu-bar
 window, checked every 15 minutes and on Refresh. It is off by default: turned on, the app makes these
 requests itself.
 
