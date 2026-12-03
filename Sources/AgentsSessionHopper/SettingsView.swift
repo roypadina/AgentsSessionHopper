@@ -112,7 +112,7 @@ extension SettingsView.Tab {
     /// Chosen from each pane's rows; re-pick when rows change.
     var height: CGFloat {
         switch self {
-        case .general: 680
+        case .general: 880
         case .handOff: 1000
         case .alerts: 900
         case .profiles: 460
@@ -586,14 +586,52 @@ private struct GeneralSettings: View {
                 Text("\"In use\" means a session runs on it now. Each profile shows the shortest start of its name that tells it apart; give a profile a short label in Profiles to choose it.").formFooter()
             }
             Section("Keyboard Shortcut") { HotkeyRecorder() }
+            SpendSection(model: model)
             Section {
                 LabeledContent("Profiles, logins and shell") { Button("Run Setup Again…") { OnboardingWindow.show(model: model) } }
             } header: { Text("Setup") } footer: {
-                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts you set up) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account.").formFooter()
+                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account.").formFooter()
             }
             if let err = model.lastError { Text(err).foregroundStyle(.red) }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Opt-in spend for API-key profiles: OpenRouter with each profile's own key, Anthropic API with an org Admin key.
+private struct SpendSection: View {
+    @ObservedObject var model: AppModel
+    @AppStorage(AppModel.showSpendKey) private var show = false
+    @State private var hasAdmin = false
+    @State private var adminKey = ""
+
+    var body: some View {
+        Section {
+            Toggle("Show what API-key profiles spent", isOn: $show)
+                .onChange(of: show) { model.refreshSpend(force: true) }
+            if show {
+                if hasAdmin {
+                    LabeledContent("Anthropic Admin key") {
+                        Button("Remove") { model.setAdminKey(nil); hasAdmin = Spend.adminKey() != nil }
+                    }
+                } else {
+                    LabeledContent("Anthropic Admin key") {
+                        HStack {
+                            SecureField("sk-ant-admin…", text: $adminKey).labelsHidden().frame(width: 200)
+                            Button("Save") { model.setAdminKey(adminKey); adminKey = ""; hasAdmin = Spend.adminKey() != nil }
+                                .disabled(adminKey.isEmpty)
+                        }
+                    }
+                }
+                if let at = model.spendCheckedAt {
+                    Text("Checked \(at.formatted(date: .omitted, time: .shortened))" + (model.spendErrors.isEmpty ? "" : ": " + model.spendErrors.joined(separator: "; ")))
+                        .font(.caption).foregroundStyle(model.spendErrors.isEmpty ? Color.secondary : Color.orange)
+                }
+            }
+        } header: { Text("API-Key Spend") } footer: {
+            Text("Every 15 minutes, next to \"Pay per use\". OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday plus an estimate from token counts after it; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
+        }
+        .onAppear { hasAdmin = Spend.adminKey() != nil }
     }
 }
 

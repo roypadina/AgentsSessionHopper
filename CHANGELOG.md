@@ -5,6 +5,11 @@ All notable changes to AgentsSessionHopper are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.0] - 2026-12-03
+
+### Added
+- API-key spend in the menu-bar window, next to "Pay per use" (opt-in: Settings → General → API-Key Spend). OpenRouter profiles show today and this month (UTC), read with the profile's own key. Anthropic API profiles show the last 30 days: actual cost up to yesterday plus an estimate from token counts since; this needs an Anthropic Admin key of the key's organization, kept in the Keychain. Checked every 15 minutes and on Refresh.
+
 ## [1.19.0] - 2026-11-26
 
 ### Added

@@ -62,6 +62,21 @@ In the app: **Settings → Profiles → + → Anthropic API key** or **Other gat
   models (`--model opus=openai/gpt-5`), or run a translating gateway such as
   [LiteLLM](https://docs.litellm.ai) with your OpenAI key and add it with `--gateway <its URL>`.
 
+### What an API-key profile spent
+
+Turn on **Settings → General → API-Key Spend** to see the spend next to "Pay per use" in the menu-bar
+window, checked every 15 minutes and on Refresh. It is off by default: turned on, the app makes these
+requests itself.
+
+- **OpenRouter:** today and this month (UTC), read with the profile's own key from OpenRouter's
+  key-usage endpoint.
+- **Anthropic API:** the last 30 days for that key: actual cost up to yesterday, plus an estimate from
+  token counts at list price after it (the cost report fills recent hours late). This needs an Admin key
+  (`sk-ant-admin…`, Claude Console → Settings → Admin keys) of the organization the key belongs to. Paste
+  it in the same section; it is kept in its own Keychain item and sent only to api.anthropic.com. A key
+  that is not in that organization shows no amount.
+- **Other gateways:** no amount.
+
 ## Servers, bots and Linux
 
 `sessionhopper run` is for callers that run one non-interactive turn at a time (`claude -p`), such as a

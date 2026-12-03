@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Reads the engine's state directory every couple of seconds and writes the user's choices back
 /// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh.
+/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh. The one exception is opt-in:
+/// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var snapshot: HopperSnapshot
@@ -27,10 +28,51 @@ final class AppModel: ObservableObject {
         staleTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshUsage(onlyStale: true) }
         }
+        refreshSpend()
+        spendTimer = Timer.scheduledTimer(withTimeInterval: Spend.pollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshSpend() }
+        }
+    }
+
+    // MARK: API-key spend (opt-in)
+
+    static let showSpendKey = "showApiKeySpend"
+    /// Profile name → "$1.23 last 30 days" / "$0.40 today · $9.10 this month"; kept only after a passing failure.
+    @Published private(set) var spend: [String: String] = [:]
+    /// Why the last check left some profile without a number; shown in Settings.
+    @Published private(set) var spendErrors: [String] = []
+    @Published private(set) var spendCheckedAt: Date?
+    private var spendTimer: Timer?
+    private var spendRunning = false
+
+    /// Reads spend when the user turned it on; `force` (Refresh, Settings) still waits 60 s between checks.
+    func refreshSpend(force: Bool = false) {
+        guard UserDefaults.standard.bool(forKey: Self.showSpendKey) else { spend = [:]; spendErrors = []; spendCheckedAt = nil; return }
+        let profiles = config.profiles.filter { $0.kind == Gateway.anthropic || $0.kind == Gateway.openRouter }
+        if spendRunning || profiles.isEmpty { return }
+        if let last = spendCheckedAt, Date().timeIntervalSince(last) < (force ? 60 : Spend.pollInterval - 30) { return }
+        spendRunning = true
+        let env = env
+        Task {
+            let r = await SpendFetch.run(profiles, env: env)
+            spend = r.texts.merging(spend.filter { r.keep.contains($0.key) }) { new, _ in new }
+            spendErrors = r.errors
+            spendCheckedAt = Date()
+            spendRunning = false
+        }
+    }
+
+    func setAdminKey(_ key: String?) {
+        do {
+            if let key { try Spend.storeAdminKey(key) } else { Spend.deleteAdminKey() }
+            spendCheckedAt = nil
+            refreshSpend(force: true)
+        } catch { lastError = "\(error)" }
     }
 
     /// Fresh usage from Claude itself (`UsageRefresh`): every Claude profile, or only those with no sample in 6 h.
     func refreshUsage(onlyStale: Bool = false) {
+        if !onlyStale { refreshSpend(force: true) }
         guard !refreshing else { return }
         let config = config, env = env
         let now = Date().timeIntervalSince1970
