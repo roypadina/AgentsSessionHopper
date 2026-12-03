@@ -89,17 +89,28 @@ struct ProfileRow: View {
         let sessions = s.sessions(on: profile.name)
         let severity = model.severity(profile.name)
         let next = outlook(l, active: !sessions.isEmpty, now: s.now)
+        // An API-key profile has no plan windows: no gauge; its name takes that room and the spend sits where usage does.
+        let spend = profile.isGateway ? model.spend[profile.name] : nil
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Image(systemName: severity.symbol).foregroundStyle(severity.color).frame(width: 14)
-                    Text(profile.displayName).lineLimit(1).frame(width: 76, alignment: .leading)
-                    Gauge(value: min(w?.window.usedPercentage ?? 0, 100), in: 0...100) { EmptyView() }
-                        .gaugeStyle(.linearCapacity)
-                        .tint(severity.color)
-                        .opacity(w == nil ? 0 : 1)
-                    Text(w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–")
-                        .monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                    if profile.isGateway, severity != .paused {
+                        Image(systemName: "dollarsign.circle").foregroundStyle(.secondary).frame(width: 14)
+                    } else {
+                        Image(systemName: severity.symbol).foregroundStyle(severity.color).frame(width: 14)
+                    }
+                    if profile.isGateway {
+                        Text(profile.displayName).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+                        if let spend { Text(spend.amount).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
+                    } else {
+                        Text(profile.displayName).lineLimit(1).frame(width: 76, alignment: .leading)
+                        Gauge(value: min(w?.window.usedPercentage ?? 0, 100), in: 0...100) { EmptyView() }
+                            .gaugeStyle(.linearCapacity)
+                            .tint(severity.color)
+                            .opacity(w == nil ? 0 : 1)
+                        Text(w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–")
+                            .monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                    }
                 }
                 if let email = s.emails[profile.name] {
                     Text(email).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).padding(.leading, 22)
@@ -109,7 +120,9 @@ struct ProfileRow: View {
             .help([profile.displayName == profile.name ? profile.name : "\(profile.displayName) (\(profile.name))", five.map { "5h \(percentText($0))" }, week.map { "7d \(percentText($0))" }, l?.note(now: s.now)]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(profile.displayName), \(s.emails[profile.name].map { $0 + ", " } ?? "")\(severity.spoken), 5-hour usage \(spoken(five)), weekly \(spoken(week))")
+            .accessibilityLabel(profile.isGateway
+                ? "\(profile.displayName), pay per use" + (spend.map { ", spent \($0.amount) \($0.period)" } ?? "")
+                : "\(profile.displayName), \(s.emails[profile.name].map { $0 + ", " } ?? "")\(severity.spoken), 5-hour usage \(spoken(five)), weekly \(spoken(week))")
             .accessibilityValue(next)
 
             SessionsMenu(model: model, sessions: sessions)
@@ -129,7 +142,7 @@ struct ProfileRow: View {
         if let until = profile.pausedUntil, until > now {
             return until >= Profile.pausedForever ? "Paused until you resume it" : "Paused until \(ProfileLimits.clock(until))"
         }
-        if profile.isGateway { return "Pay per use" + (model.spend[profile.name].map { " · " + $0 } ?? "") }
+        if profile.isGateway { return "Pay per use" + (model.spend[profile.name].map { " · " + $0.period } ?? "") }
         guard let l else { return "No usage seen yet" }
         let c = model.config
         var text = "Ready"

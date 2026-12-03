@@ -45,8 +45,8 @@ final class SpendTests: XCTestCase {
 
     func testOpenRouterKeyAndText() throws {
         let u = try Spend.decodeOpenRouterKey(Data(#"{"data":{"label":"x","usage":40.5,"usage_daily":1.25,"usage_weekly":3,"usage_monthly":12.5,"limit":null}}"#.utf8))
-        XCTAssertEqual(Spend.openRouterText(day: u.day, month: u.month), "$1.25 today · $12.50 this month")
-        XCTAssertEqual(Spend.anthropicText(5504.712), "$5,504.71 last 30 days")
+        XCTAssertEqual(Spend.openRouterLine(day: u.day, month: u.month), Spend.Line(amount: "$12.50", period: "this month · $1.25 today"))
+        XCTAssertEqual(Spend.anthropicLine(5504.712), Spend.Line(amount: "$5,504.71", period: "last 30 days"))
         XCTAssertThrowsError(try Spend.decodeOpenRouterKey(Data(#"{"error":{"code":401}}"#.utf8)))
     }
 }

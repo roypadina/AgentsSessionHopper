@@ -38,9 +38,13 @@ public enum Spend {
     }
     #endif
 
-    /// What a gateway row shows after "Pay per use".
-    public static func anthropicText(_ usd: Double) -> String { "\(usdText(usd)) last 30 days" }
-    public static func openRouterText(day: Double, month: Double) -> String { "\(usdText(day)) today · \(usdText(month)) this month" }
+    /// A gateway row's amount (trailing, where Claude rows show their usage) and the period it covers (caption).
+    public struct Line: Equatable, Sendable {
+        public let amount: String
+        public let period: String
+    }
+    public static func anthropicLine(_ usd: Double) -> Line { Line(amount: usdText(usd), period: "last 30 days") }
+    public static func openRouterLine(day: Double, month: Double) -> Line { Line(amount: usdText(month), period: "this month · \(usdText(day)) today") }
 
     public static func usdText(_ usd: Double) -> String {
         let f = NumberFormatter()

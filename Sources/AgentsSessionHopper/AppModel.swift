@@ -37,8 +37,8 @@ final class AppModel: ObservableObject {
     // MARK: API-key spend (opt-in)
 
     static let showSpendKey = "showApiKeySpend"
-    /// Profile name → "$1.23 last 30 days" / "$0.40 today · $9.10 this month"; kept only after a passing failure.
-    @Published private(set) var spend: [String: String] = [:]
+    /// Profile name → amount + period ("$1.23", "last 30 days"); kept only after a passing failure.
+    @Published private(set) var spend: [String: Spend.Line] = [:]
     /// The same in USD (Anthropic: 30 days, OpenRouter: this month), for the tip card's "spend just went up" check.
     private(set) var spendUSD: [String: Double] = [:]
     /// Why the last check left some profile without a number; shown in Settings.
