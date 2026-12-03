@@ -50,7 +50,7 @@ let usage = """
       sessionhopper [claude args...]            start a session on the first profile with room
       sessionhopper -P work [claude args...]    start on "work" (others stay fallbacks); --only work = strict
       sessionhopper --hold work [--resume <id>] start on "work" even when full or paused, and hold it there
-                                          (no park, no automatic move: may bill extra usage)
+                                              (no park, no automatic move: may bill extra usage)
       sessionhopper --resume <id|name> | -c     adopt an existing session (bare --resume: numbered picker;
                                               a unique start of an id works too, 4+ characters)
       sessionhopper run [-P a,b] [--only] -- <claude -p args>  one non-interactive run (bots, services): the
@@ -868,7 +868,7 @@ func launch(_ a: [String]) -> Int32 {
         switch x {
         case "-P", "--profile", "--account": o.prefer += value().split(separator: ",").map(String.init)
         case "--only": o.prefer += value().split(separator: ",").map(String.init); o.only = true
-        case "--hold": let h = value(); o.hold = h; o.prefer = [h]; o.only = true
+        case "--hold": o.hold = value()
         case "-c", "--continue": o.continueLast = true
         case "--session-id": o.sessionID = value(); o.sessionIsNew = true
         case "-r", "--resume":
@@ -887,6 +887,7 @@ func launch(_ a: [String]) -> Int32 {
         }
         i += 1
     }
+    if let h = o.hold { o.prefer = [h]; o.only = true } // --hold wins over -P / --only
     if picker, !listOnly, isatty(0) == 1, isatty(2) == 1 {
         guard let id = pick(allDirs: allDirs) else { return 1 }
         o.sessionID = id

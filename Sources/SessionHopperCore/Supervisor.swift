@@ -126,7 +126,10 @@ public final class Supervisor {
                 target = config.profile(named: r.to)
             }
             // Held by --hold: that profile, ignoring its usage and pause.
-            if target == nil, let h = opts.hold, held(files), !loggedOut.contains(h) { target = config.profile(named: h) }
+            if target == nil, let h = opts.hold, held(files), !loggedOut.contains(h) {
+                target = config.profile(named: h)
+                if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
+            }
             target = target ?? policy.pick(order, excluding: current?.name)
             if target == nil, !config.parkBeforePaid {
                 // The user accepts paid usage: keep going on the first profile in order.
@@ -415,8 +418,9 @@ public final class Supervisor {
         printSummary(sessionID, status: "parked" + (from.map { " · last on \($0.name)" } ?? ""), resume: false)
         say("session kept. Continue later:  sessionhopper --resume \(sessionID)")
         say("or on a chosen profile now:     sessionhopper -P <profile> --resume \(sessionID)")
-        let hint = from?.name ?? order.first?.name ?? "<profile>"
-        say("to force and hold it on \(hint), ignoring limits (may bill extra usage):  sessionhopper --resume \(sessionID) --hold \(hint)")
+        if opts.hold == nil, let hint = from?.name ?? order.first?.name {
+            say("to force and hold it on \(hint), ignoring limits (may bill extra usage):  sessionhopper --resume \(sessionID) --hold \(hint)")
+        }
         return 2
     }
 
