@@ -48,4 +48,5 @@ sessionhopper uninstall-hooks --profile <name>   # only for profiles where you r
 brew uninstall --zap --cask agents-session-hopper
 ```
 
-Your Claude Code profiles and conversations are not touched.
+Your Claude Code profiles and conversations are not touched. If you saved an Anthropic Admin key for API-key
+spend, remove it in Settings first, or afterwards: `security delete-generic-password -s agents-session-hopper-anthropic-admin -a admin`.

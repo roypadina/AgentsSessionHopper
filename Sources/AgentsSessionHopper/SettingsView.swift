@@ -527,7 +527,7 @@ struct AddProfileSheet: View {
             }
         }
         .formStyle(.grouped).frame(height: kind == .gateway ? 340 : 300)
-        Text("Used only when no Claude profile has room (priority 10). The key is stored in your Keychain and handed only to Claude Code runs on this profile.")
+        Text("Used only when no Claude profile has room (priority 10). The key is stored in your Keychain and handed only to Claude Code runs on this profile (and, with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint).")
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         if let err = model.lastError { Text(err).font(.caption).foregroundStyle(.red) }
         HStack {
@@ -629,7 +629,7 @@ private struct SpendSection: View {
                 }
             }
         } header: { Text("API-Key Spend") } footer: {
-            Text("Every 15 minutes, next to \"Pay per use\". OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday plus an estimate from token counts after it; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
+            Text("Every 15 minutes, next to \"Pay per use\". OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
         }
         .onAppear { hasAdmin = Spend.adminKey() != nil }
     }

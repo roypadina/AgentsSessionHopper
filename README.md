@@ -199,7 +199,8 @@ sessionhopper doctor
   (service `agents-session-hopper`, account = the profile name). On Linux it is the systemd credential
   `$CREDENTIALS_DIRECTORY/<profile>` when the service has one (`LoadCredential=`), else
   `~/.config/agents-session-hopper/<profile>.key`, which must be private (mode 600).
-  `--key-file <path>` sets your own file instead. The key is handed only to the `claude` it launches.
+  `--key-file <path>` sets your own file instead. The key is handed only to the `claude` it launches
+  (and, with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint).
 - **`--model alias=name`** maps Claude Code's aliases to OpenRouter model names (sets
   `ANTHROPIC_DEFAULT_<ALIAS>_MODEL`, and `--model opus` becomes the mapped name).
 - **When the key runs out of credit** (HTTP 402), the profile counts as full until the next daily reset
@@ -254,7 +255,7 @@ requests itself.
 
 - **OpenRouter:** today and this month (UTC), read with the profile's own key from OpenRouter's
   key-usage endpoint.
-- **Anthropic API:** the last 30 days for that key: actual cost up to yesterday, plus an estimate from
+- **Anthropic API:** the last 30 days for that key: actual cost up to yesterday 00:00 UTC, plus an estimate for yesterday and today from
   token counts at list price after it (the cost report fills recent hours late). This needs an Admin key
   (`sk-ant-admin…`, Claude Console → Settings → Admin keys) of the organization the key belongs to. Paste
   it in the same section; it is kept in its own Keychain item and sent only to api.anthropic.com. A key
@@ -375,8 +376,8 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
-- **It makes no network requests of its own** to Anthropic or anyone else: no usage endpoint, no telemetry. The one
-  exception is the update check, and only with your permission: the app asks once (on its second launch)
+- **It makes no network requests of its own** to Anthropic or anyone else: no telemetry. The exceptions are
+  opt-in. The update check, only with your permission: the app asks once (on its second launch)
   whether to check automatically, and with your yes downloads the release feed from GitHub once a day,
   sending nothing about you. (The optional skill install runs Claude Code's own `claude plugin install`,
   which downloads it from GitHub.) Alerts you send to ntfy go to the server and topic you set, and only there.
@@ -437,7 +438,8 @@ sessionhopper uninstall-hooks --profile <name>   # only if you ran install-hooks
 brew uninstall --zap --cask agents-session-hopper
 ```
 
-Your Claude Code profiles and conversations are untouched.
+Your Claude Code profiles and conversations are untouched. If you saved an Anthropic Admin key for API-key
+spend, remove it in Settings first, or afterwards: `security delete-generic-password -s agents-session-hopper-anthropic-admin -a admin`.
 
 ## Companion app
 

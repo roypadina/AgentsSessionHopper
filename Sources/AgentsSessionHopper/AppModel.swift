@@ -39,33 +39,46 @@ final class AppModel: ObservableObject {
     static let showSpendKey = "showApiKeySpend"
     /// Profile name → "$1.23 last 30 days" / "$0.40 today · $9.10 this month"; kept only after a passing failure.
     @Published private(set) var spend: [String: String] = [:]
+    /// The same in USD (Anthropic: 30 days, OpenRouter: this month), for the tip card's "spend just went up" check.
+    private(set) var spendUSD: [String: Double] = [:]
     /// Why the last check left some profile without a number; shown in Settings.
     @Published private(set) var spendErrors: [String] = []
     @Published private(set) var spendCheckedAt: Date?
     private var spendTimer: Timer?
     private var spendRunning = false
+    /// Start of the last check (the poll and the 60 s floor count from it, so a slow check doesn't skip a tick).
+    private var spendStartedAt: Date?
+    /// A forced check asked for while one runs (Admin key saved or removed): run again when it ends.
+    private var spendAgain = false
+
+    private var showSpend: Bool { UserDefaults.standard.bool(forKey: Self.showSpendKey) }
 
     /// Reads spend when the user turned it on; `force` (Refresh, Settings) still waits 60 s between checks.
     func refreshSpend(force: Bool = false) {
-        guard UserDefaults.standard.bool(forKey: Self.showSpendKey) else { spend = [:]; spendErrors = []; spendCheckedAt = nil; return }
+        guard showSpend else { spend = [:]; spendUSD = [:]; spendErrors = []; spendCheckedAt = nil; spendStartedAt = nil; return }
         let profiles = config.profiles.filter { $0.kind == Gateway.anthropic || $0.kind == Gateway.openRouter }
-        if spendRunning || profiles.isEmpty { return }
-        if let last = spendCheckedAt, Date().timeIntervalSince(last) < (force ? 60 : Spend.pollInterval - 30) { return }
+        if profiles.isEmpty { return }
+        if spendRunning { spendAgain = spendAgain || force; return }
+        if let last = spendStartedAt, Date().timeIntervalSince(last) < (force ? 60 : Spend.pollInterval - 30) { return }
         spendRunning = true
+        spendStartedAt = Date()
         let env = env
         Task {
             let r = await SpendFetch.run(profiles, env: env)
+            spendRunning = false
+            guard showSpend else { refreshSpend(); return }  // turned off meanwhile: clear, don't show
             spend = r.texts.merging(spend.filter { r.keep.contains($0.key) }) { new, _ in new }
+            spendUSD = r.usd.merging(spendUSD.filter { r.keep.contains($0.key) }) { new, _ in new }
             spendErrors = r.errors
             spendCheckedAt = Date()
-            spendRunning = false
+            if spendAgain { spendAgain = false; spendStartedAt = nil; refreshSpend(force: true) }
         }
     }
 
     func setAdminKey(_ key: String?) {
         do {
             if let key { try Spend.storeAdminKey(key) } else { Spend.deleteAdminKey() }
-            spendCheckedAt = nil
+            spendStartedAt = nil
             refreshSpend(force: true)
         } catch { lastError = "\(error)" }
     }

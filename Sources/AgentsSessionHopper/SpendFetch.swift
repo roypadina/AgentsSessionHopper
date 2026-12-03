@@ -8,8 +8,8 @@ enum SpendFetch {
     /// Profile name → row text, for every Anthropic API and OpenRouter profile whose spend could be read.
     /// `keep`: profiles that failed for a passing reason (offline, rate limit, server error), which keep their last
     /// number; any other failure (no or rejected key, key not found) drops it. `errors` says why, for Settings.
-    static func run(_ profiles: [Profile], env: HopperEnvironment, now: Date = Date()) async -> (texts: [String: String], keep: Set<String>, errors: [String]) {
-        var texts: [String: String] = [:], keep: Set<String> = [], errors: [String] = []
+    static func run(_ profiles: [Profile], env: HopperEnvironment, now: Date = Date()) async -> (texts: [String: String], usd: [String: Double], keep: Set<String>, errors: [String]) {
+        var texts: [String: String] = [:], usd: [String: Double] = [:], keep: Set<String> = [], errors: [String] = []
         func failed(_ ps: [Profile], _ what: String, _ error: Error) {
             errors.append("\(what): " + ((error as? HopperError)?.description ?? error.localizedDescription))
             if error is URLError || (error as? HopperError)?.description.hasPrefix(transient) == true { keep.formUnion(ps.map(\.name)) }
@@ -23,21 +23,24 @@ enum SpendFetch {
                         guard let key = try? Gateway.key(p, env: env) else { errors.append("\(p.displayName): no key stored"); continue }
                         guard let id = Spend.keyID(for: key, in: keys) else { errors.append("\(p.displayName): key not found in this Admin key's organization"); continue }
                         texts[p.name] = Spend.anthropicText(perKey[id] ?? 0)
+                        usd[p.name] = perKey[id] ?? 0
                     }
                 } catch { failed(anthropic, "Anthropic", error) }
             } else {
                 errors.append("Anthropic API profiles need an Admin key")
             }
         }
-        for p in profiles where p.kind == Gateway.openRouter {
+        // An OpenRouter profile pointed at another host (hand-edited baseURL): its key never goes to openrouter.ai.
+        for p in profiles where p.kind == Gateway.openRouter && p.baseURL == nil {
             do {
                 let key = try Gateway.key(p, env: env)
                 let u = try Spend.decodeOpenRouterKey(try await get(URL(string: Gateway.openRouterURL + "/v1/key")!, query: [],
                                                                     headers: ["Authorization": "Bearer \(key)"]))
                 texts[p.name] = Spend.openRouterText(day: u.day, month: u.month)
+                usd[p.name] = u.month
             } catch { failed([p], p.displayName, error) }
         }
-        return (texts, keep, errors)
+        return (texts, usd, keep, errors)
     }
 
     /// Prefix of errors worth riding out with the last number.
@@ -87,6 +90,13 @@ enum SpendFetch {
         throw HopperError("too many pages")
     }
 
+    /// Keys go only to the hosts named here: a redirect is refused, never followed with the key header.
+    private final class NoRedirects: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest) async -> URLRequest? { nil }
+    }
+    private static let session = URLSession(configuration: .ephemeral, delegate: NoRedirects(), delegateQueue: nil)
+
     private static func get(_ url: URL, query: [(String, String)], headers: [String: String]) async throws -> Data {
         var comps = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         if !query.isEmpty { comps.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) } }
@@ -94,7 +104,7 @@ enum SpendFetch {
         for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("agents-session-hopper", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         switch status {
         case 200..<300: return data

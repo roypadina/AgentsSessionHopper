@@ -129,6 +129,7 @@ final class SupportPrompt {
     private weak var model: AppModel?
     private var counter = HopCounter()
     private var armedAt: Date?  // a hop kept a conversation going since the last try
+    private var armedSpend: [String: Double] = [:]  // API-key spend when it armed
     private var pending: Task<Void, Never>?
     private var watch: AnyCancellable?
 
@@ -182,7 +183,7 @@ final class SupportPrompt {
     private func update(_ s: HopperSnapshot) {
         let (n, arms, trouble) = counter.update(s)
         if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey) }
-        if arms > 0 { armedAt = Date() }
+        if arms > 0 { armedAt = Date(); armedSpend = model?.spendUSD ?? [:] }
         if n > arms { armedAt = nil }  // a move onto a pay-per-use profile: no tip ask next to a fresh bill
         if trouble {
             armedAt = nil
@@ -227,7 +228,8 @@ final class SupportPrompt {
               calm, (model?.snapshot.quietFor ?? 0) > 120,
               Self.idleSeconds() < 10, Self.idleSeconds(.keyDown) > 2,
               RunLoop.main.currentMode != .eventTracking, !Self.menuOpen(), NSEvent.pressedMouseButtons == 0,
-              !Self.screenLocked, !Self.micInUse()
+              !Self.screenLocked, !Self.micInUse(),
+              !Self.spendRose(from: armedSpend, to: model?.spendUSD ?? [:])
         else { return }
         armedAt = nil  // one try per hop
         guard let installDate = UserDefaults.standard.object(forKey: Self.installDateKey) as? Date,
@@ -237,11 +239,17 @@ final class SupportPrompt {
         present()
     }
 
+    /// An API-key profile spent more since the hop armed the card: a tip ask next to a fresh bill feels like a second bill.
+    /// A rise only (a 30-day total also falls as old days leave); a profile with no number at arm time counts as no rise.
+    nonisolated static func spendRose(from armed: [String: Double], to now: [String: Double]) -> Bool {
+        now.contains { name, usd in armed[name].map { usd > $0 + 0.005 } ?? false }
+    }
+
     /// `record: false` = the ⌥ menu preview: shows the real card but never touches the ask bookkeeping.
     func present(record: Bool = true) {
         guard !showing else { return }
         showing = true
-        SupportPanel.show(hops: hops, profiles: model?.config.profiles.count ?? 0,
+        SupportPanel.show(hops: hops, profiles: model?.config.profiles.filter { !$0.isGateway }.count ?? 0,
                           since: UserDefaults.standard.object(forKey: Self.installDateKey) as? Date ?? Date(),
                           onAnswer: { [weak self] answer in self?.answer(answer, record: record) },
                           onClosed: { [weak self] in self?.showing = false })
