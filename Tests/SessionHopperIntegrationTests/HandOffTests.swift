@@ -287,10 +287,29 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(r.code, 2)
         XCTAssertTrue(h.launches.isEmpty)
         XCTAssertEqual(h.events().last?.type, "park")
+        XCTAssertTrue(r.stderr.contains("--hold default"), r.stderr)
         // Without --only the full profile is just skipped.
         try h.scenario("exit 0")
         try h.run([])
         XCTAssertTrue(h.launches[0].hasPrefix(h.workDir.path), h.launches[0])
+    }
+
+    func testHoldStartsOnFullProfileAndHoldsIt() throws {
+        try h.config { $0.waitForReset = false }
+        try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 99, resetsAt: 4102444800), sevenDay: nil, sampledAt: 0),
+                             profile: "default", h.env.paths)
+        try h.scenario("""
+            [ -f "$SESSIONHOPPER_STATE_DIR/sessions/$SID.hold" ] && touch "$T/held"
+            usage 100
+            sleep 1.2
+            exit 0
+            """)
+        let r = try h.run(["--hold", "default"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.launches.count, 1)
+        XCTAssertFalse(h.launches[0].hasPrefix(h.workDir.path), h.launches[0])
+        XCTAssertNotNil(h.read("held"))
+        XCTAssertFalse(h.events().contains { $0.type == "park" || $0.type == "switch" })
     }
 
     func testMoveNowAtHardCutsInMidTurn() throws {
