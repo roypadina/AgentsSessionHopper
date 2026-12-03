@@ -10,6 +10,9 @@ public struct LaunchOptions: Sendable {
     public var sessionIsNew = false
     /// `-c`: the newest resumable session in this directory.
     public var continueLast = false
+    /// `--hold <profile>`: start there whatever its usage or pause and hold the session on it (no park, no
+    /// automatic move), so past the plan limit Claude Code may bill extra usage.
+    public var hold: String?
     /// Everything else goes to `claude` untouched.
     public var claudeArgs: [String] = []
     public init() {}
@@ -93,6 +96,14 @@ public final class Supervisor {
         defer { files.all.forEach(FileIO.remove) }
         FileIO.remove(files.hold)
         FileIO.remove(files.current)
+        if let h = opts.hold {
+            guard config.profile(named: h) != nil else {
+                say("no profile named \(h) (sessionhopper profiles)")
+                return 1
+            }
+            try? FileIO.write(h, to: files.hold)
+            say("held on \(h): no park, no automatic move. Past 100% Claude Code bills extra usage if the account allows it (sessionhopper hold off to undo)")
+        }
 
         var request: PendingMove?
         var current: Profile?
@@ -113,6 +124,11 @@ public final class Supervisor {
             var target: Profile?
             if let r = request, r.to != PendingMove.anywhere {
                 target = config.profile(named: r.to)
+            }
+            // Held by --hold: that profile, ignoring its usage and pause.
+            if target == nil, let h = opts.hold, held(files), !loggedOut.contains(h) {
+                target = config.profile(named: h)
+                if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
             target = target ?? policy.pick(order, excluding: current?.name)
             if target == nil, !config.parkBeforePaid {
@@ -402,6 +418,9 @@ public final class Supervisor {
         printSummary(sessionID, status: "parked" + (from.map { " · last on \($0.name)" } ?? ""), resume: false)
         say("session kept. Continue later:  sessionhopper --resume \(sessionID)")
         say("or on a chosen profile now:     sessionhopper -P <profile> --resume \(sessionID)")
+        if opts.hold == nil, let hint = from?.name ?? order.first?.name {
+            say("to force and hold it on \(hint), ignoring limits (may bill extra usage):  sessionhopper --resume \(sessionID) --hold \(hint)")
+        }
         return 2
     }
 

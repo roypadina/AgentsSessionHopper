@@ -162,6 +162,7 @@ sessionhopper -P work "fix the tests"    # start on work; the others stay fallba
 sessionhopper -c                         # continue the newest session in this folder
 sessionhopper --resume                   # pick one from a numbered list (names included)
 sessionhopper --resume 3f2a9c            # or an id, a unique start of one (4+ characters), or a name
+sessionhopper --resume 3f2a9c --hold work  # on work even when full, held there (may bill extra usage)
 sessionhopper switch                     # inside a session: move at turn end
 sessionhopper status                     # profiles, usage, live sessions
 ```

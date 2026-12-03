@@ -5,6 +5,12 @@ All notable changes to AgentsSessionHopper are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-03
+
+### Added
+- `sessionhopper --hold <profile>` (with `--resume <id>` or a new session): starts on that profile even when it is full or paused, and holds the session there: no park, no automatic move. Past the plan limit Claude Code may bill extra usage if the account allows it.
+- A parked session prints the matching `--hold` command, to force it onto its profile instead of waiting.
+
 ## [1.20.1] - 2026-12-03
 
 ### Changed
