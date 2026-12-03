@@ -8,8 +8,8 @@ enum SpendFetch {
     /// Profile name → row text, for every Anthropic API and OpenRouter profile whose spend could be read.
     /// `keep`: profiles that failed for a passing reason (offline, rate limit, server error), which keep their last
     /// number; any other failure (no or rejected key, key not found) drops it. `errors` says why, for Settings.
-    static func run(_ profiles: [Profile], env: HopperEnvironment, now: Date = Date()) async -> (texts: [String: String], usd: [String: Double], keep: Set<String>, errors: [String]) {
-        var texts: [String: String] = [:], usd: [String: Double] = [:], keep: Set<String> = [], errors: [String] = []
+    static func run(_ profiles: [Profile], env: HopperEnvironment, now: Date = Date()) async -> (texts: [String: Spend.Line], usd: [String: Double], keep: Set<String>, errors: [String]) {
+        var texts: [String: Spend.Line] = [:], usd: [String: Double] = [:], keep: Set<String> = [], errors: [String] = []
         func failed(_ ps: [Profile], _ what: String, _ error: Error) {
             errors.append("\(what): " + ((error as? HopperError)?.description ?? error.localizedDescription))
             if error is URLError || (error as? HopperError)?.description.hasPrefix(transient) == true { keep.formUnion(ps.map(\.name)) }
@@ -22,7 +22,7 @@ enum SpendFetch {
                     for p in anthropic {
                         guard let key = try? Gateway.key(p, env: env) else { errors.append("\(p.displayName): no key stored"); continue }
                         guard let id = Spend.keyID(for: key, in: keys) else { errors.append("\(p.displayName): key not found in this Admin key's organization"); continue }
-                        texts[p.name] = Spend.anthropicText(perKey[id] ?? 0)
+                        texts[p.name] = Spend.anthropicLine(perKey[id] ?? 0)
                         usd[p.name] = perKey[id] ?? 0
                     }
                 } catch { failed(anthropic, "Anthropic", error) }
@@ -36,7 +36,7 @@ enum SpendFetch {
                 let key = try Gateway.key(p, env: env)
                 let u = try Spend.decodeOpenRouterKey(try await get(URL(string: Gateway.openRouterURL + "/v1/key")!, query: [],
                                                                     headers: ["Authorization": "Bearer \(key)"]))
-                texts[p.name] = Spend.openRouterText(day: u.day, month: u.month)
+                texts[p.name] = Spend.openRouterLine(day: u.day, month: u.month)
                 usd[p.name] = u.month
             } catch { failed([p], p.displayName, error) }
         }
