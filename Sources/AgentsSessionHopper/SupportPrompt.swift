@@ -239,6 +239,13 @@ final class SupportPrompt {
         present()
     }
 
+    /// "10 Jan", or "10 Jan 2026" when the date is in an earlier year (else a year-old count reads as weeks).
+    nonisolated static func sinceText(_ since: Date, now: Date = Date()) -> String {
+        let cal = Calendar.current
+        return cal.component(.year, from: since) == cal.component(.year, from: now)
+            ? since.formatted(.dateTime.day().month()) : since.formatted(.dateTime.day().month().year())
+    }
+
     /// An API-key profile spent more since the hop armed the card: a tip ask next to a fresh bill feels like a second bill.
     /// A rise only (a 30-day total also falls as old days leave); a profile with no number at arm time counts as no rise.
     nonisolated static func spendRose(from armed: [String: Double], to now: [String: Double]) -> Bool {
@@ -474,7 +481,7 @@ struct SupportPromptView: View {
 
     private static let width: CGFloat = 340
     private static let radius: CGFloat = 18
-    private var title: String { "\(hops.formatted()) hops since \(since.formatted(.dateTime.day().month())). Conversations kept going. 🎯" }
+    private var title: String { "\(hops.formatted()) hops since \(SupportPrompt.sinceText(since)). Conversations kept going. 🎯" }
 
     var body: some View {
         card
@@ -537,7 +544,7 @@ struct SupportPromptView: View {
             Text(Date().formatted(date: .abbreviated, time: .omitted))
                 .font(.system(size: 10, design: .monospaced)).foregroundStyle(faded)
                 .padding(.bottom, 6)
-            if hops > 0 { row("Hops since \(since.formatted(.dateTime.day().month()))", hops.formatted()) }
+            if hops > 0 { row("Hops since \(SupportPrompt.sinceText(since))", hops.formatted()) }
             if profiles > 0 { row("Profiles in rotation", profiles.formatted()) }
             row("App price", "$0.00")
             Divider().overlay(faded.opacity(0.5)).padding(.vertical, 3)

@@ -11,6 +11,13 @@ final class SupportPromptTests: XCTestCase {
         s.mayAsk(now: install.addingTimeInterval(d * day), installDate: install, hops: hops, appVersion: version)
     }
 
+    func testSinceShowsYearOnlyForEarlierYears() {
+        let cal = Calendar.current
+        let jan = cal.date(from: DateComponents(year: 2026, month: 1, day: 10))!
+        XCTAssertFalse(SupportPrompt.sinceText(jan, now: cal.date(from: DateComponents(year: 2026, month: 12, day: 3))!).contains("2026"))
+        XCTAssertTrue(SupportPrompt.sinceText(jan, now: cal.date(from: DateComponents(year: 2027, month: 2, day: 1))!).contains("2026"))
+    }
+
     func testSpendRiseSkipsTheAsk() {
         XCTAssertTrue(SupportPrompt.spendRose(from: ["a": 10], to: ["a": 10.5]))
         XCTAssertFalse(SupportPrompt.spendRose(from: ["a": 10], to: ["a": 9]), "a 30-day total falling is no new bill")

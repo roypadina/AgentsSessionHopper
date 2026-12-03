@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - API-key profile rows in the menu-bar window: the full profile name (no empty usage bar beside it), a dollar icon instead of the dashed "no usage" circle, and the spend amount where Claude profiles show their usage, with its period ("last 30 days", "this month · $x today") underneath. VoiceOver reads the spend instead of "usage unknown".
+- The Ko-fi card's "since" date shows the year when it is from an earlier year.
 
 ## [1.20.0] - 2026-12-03
 
