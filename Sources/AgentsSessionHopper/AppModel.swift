@@ -54,11 +54,12 @@ final class AppModel: ObservableObject {
     private var showSpend: Bool { UserDefaults.standard.bool(forKey: Self.showSpendKey) }
 
     /// Reads spend when the user turned it on; `force` (Refresh, Settings) still waits 60 s between checks.
-    func refreshSpend(force: Bool = false) {
+    /// `rerun`: a check already running runs again after it (an Admin key saved or removed); Refresh is dropped.
+    func refreshSpend(force: Bool = false, rerun: Bool = false) {
         guard showSpend else { spend = [:]; spendUSD = [:]; spendErrors = []; spendCheckedAt = nil; spendStartedAt = nil; return }
         let profiles = config.profiles.filter { $0.kind == Gateway.anthropic || $0.kind == Gateway.openRouter }
         if profiles.isEmpty { return }
-        if spendRunning { spendAgain = spendAgain || force; return }
+        if spendRunning { spendAgain = spendAgain || rerun; return }
         if let last = spendStartedAt, Date().timeIntervalSince(last) < (force ? 60 : Spend.pollInterval - 30) { return }
         spendRunning = true
         spendStartedAt = Date()
@@ -79,7 +80,7 @@ final class AppModel: ObservableObject {
         do {
             if let key { try Spend.storeAdminKey(key) } else { Spend.deleteAdminKey() }
             spendStartedAt = nil
-            refreshSpend(force: true)
+            refreshSpend(force: true, rerun: true)
         } catch { lastError = "\(error)" }
     }
 
