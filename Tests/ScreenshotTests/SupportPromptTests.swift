@@ -11,6 +11,13 @@ final class SupportPromptTests: XCTestCase {
         s.mayAsk(now: install.addingTimeInterval(d * day), installDate: install, hops: hops, appVersion: version)
     }
 
+    func testSpendRiseSkipsTheAsk() {
+        XCTAssertTrue(SupportPrompt.spendRose(from: ["a": 10], to: ["a": 10.5]))
+        XCTAssertFalse(SupportPrompt.spendRose(from: ["a": 10], to: ["a": 9]), "a 30-day total falling is no new bill")
+        XCTAssertFalse(SupportPrompt.spendRose(from: [:], to: ["a": 10]), "no number at arm time: no rise")
+        XCTAssertFalse(SupportPrompt.spendRose(from: ["a": 10], to: ["a": 10]))
+    }
+
     func testFirstAskNeedsSevenDaysAndMoreThanTenHops() {
         let s = SupportPromptState()
         XCTAssertFalse(mayAsk(s, day: 6.9))

@@ -16,7 +16,7 @@ swiftc -swift-version 5 -O -parse-as-library -emit-library -static -emit-module 
 sed 's/@Published private(set) var snapshot:/@Published var snapshot:/' "$APP/Sources/AgentsSessionHopper/AppModel.swift" > "$BUILD/AppModel.swift"
 grep -q '@Published var snapshot:' "$BUILD/AppModel.swift"
 swiftc -swift-version 5 -parse-as-library -O -I "$BUILD" -L "$BUILD" -lSessionHopperCore -o "$BUILD/demo" \
-  "$KIT/DemoKit.swift" "$HERE/stubs.swift" "$HERE/scene.swift" "$BUILD/AppModel.swift" "$APP/Sources/AgentsSessionHopper/PopoverView.swift"
+  "$KIT/DemoKit.swift" "$HERE/stubs.swift" "$HERE/scene.swift" "$BUILD/AppModel.swift" "$APP/Sources/AgentsSessionHopper/PopoverView.swift" "$APP/Sources/AgentsSessionHopper/SpendFetch.swift"
 rm -rf "$BUILD/frames"
 ASH_ICONS="$APP/Assets/icons" "$BUILD/demo" "$BUILD/frames" 30 -AppleLocale en_US -AppleLanguages "(en)"
 POSTER=${POSTER:-198}  # panel with the "Needs you" card (t 6.6 s; confirmed on frames-sample/f0198.png)

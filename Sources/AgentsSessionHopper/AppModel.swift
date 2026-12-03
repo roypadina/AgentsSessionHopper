@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Reads the engine's state directory every couple of seconds and writes the user's choices back
 /// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh.
+/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh. The one exception is opt-in:
+/// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var snapshot: HopperSnapshot
@@ -27,10 +28,65 @@ final class AppModel: ObservableObject {
         staleTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshUsage(onlyStale: true) }
         }
+        refreshSpend()
+        spendTimer = Timer.scheduledTimer(withTimeInterval: Spend.pollInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshSpend() }
+        }
+    }
+
+    // MARK: API-key spend (opt-in)
+
+    static let showSpendKey = "showApiKeySpend"
+    /// Profile name → "$1.23 last 30 days" / "$0.40 today · $9.10 this month"; kept only after a passing failure.
+    @Published private(set) var spend: [String: String] = [:]
+    /// The same in USD (Anthropic: 30 days, OpenRouter: this month), for the tip card's "spend just went up" check.
+    private(set) var spendUSD: [String: Double] = [:]
+    /// Why the last check left some profile without a number; shown in Settings.
+    @Published private(set) var spendErrors: [String] = []
+    @Published private(set) var spendCheckedAt: Date?
+    private var spendTimer: Timer?
+    private var spendRunning = false
+    /// Start of the last check (the poll and the 60 s floor count from it, so a slow check doesn't skip a tick).
+    private var spendStartedAt: Date?
+    /// A forced check asked for while one runs (Admin key saved or removed): run again when it ends.
+    private var spendAgain = false
+
+    private var showSpend: Bool { UserDefaults.standard.bool(forKey: Self.showSpendKey) }
+
+    /// Reads spend when the user turned it on; `force` (Refresh, Settings) still waits 60 s between checks.
+    /// `rerun`: a check already running runs again after it (an Admin key saved or removed); Refresh is dropped.
+    func refreshSpend(force: Bool = false, rerun: Bool = false) {
+        guard showSpend else { spend = [:]; spendUSD = [:]; spendErrors = []; spendCheckedAt = nil; spendStartedAt = nil; return }
+        let profiles = config.profiles.filter { $0.kind == Gateway.anthropic || $0.kind == Gateway.openRouter }
+        if profiles.isEmpty { return }
+        if spendRunning { spendAgain = spendAgain || rerun; return }
+        if let last = spendStartedAt, Date().timeIntervalSince(last) < (force ? 60 : Spend.pollInterval - 30) { return }
+        spendRunning = true
+        spendStartedAt = Date()
+        let env = env
+        Task {
+            let r = await SpendFetch.run(profiles, env: env)
+            spendRunning = false
+            guard showSpend else { refreshSpend(); return }  // turned off meanwhile: clear, don't show
+            spend = r.texts.merging(spend.filter { r.keep.contains($0.key) }) { new, _ in new }
+            spendUSD = r.usd.merging(spendUSD.filter { r.keep.contains($0.key) }) { new, _ in new }
+            spendErrors = r.errors
+            spendCheckedAt = Date()
+            if spendAgain { spendAgain = false; spendStartedAt = nil; refreshSpend(force: true) }
+        }
+    }
+
+    func setAdminKey(_ key: String?) {
+        do {
+            if let key { try Spend.storeAdminKey(key) } else { Spend.deleteAdminKey() }
+            spendStartedAt = nil
+            refreshSpend(force: true, rerun: true)
+        } catch { lastError = "\(error)" }
     }
 
     /// Fresh usage from Claude itself (`UsageRefresh`): every Claude profile, or only those with no sample in 6 h.
     func refreshUsage(onlyStale: Bool = false) {
+        if !onlyStale { refreshSpend(force: true) }
         guard !refreshing else { return }
         let config = config, env = env
         let now = Date().timeIntervalSince1970

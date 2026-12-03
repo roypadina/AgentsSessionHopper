@@ -199,7 +199,8 @@ sessionhopper doctor
   (service `agents-session-hopper`, account = the profile name). On Linux it is the systemd credential
   `$CREDENTIALS_DIRECTORY/<profile>` when the service has one (`LoadCredential=`), else
   `~/.config/agents-session-hopper/<profile>.key`, which must be private (mode 600).
-  `--key-file <path>` sets your own file instead. The key is handed only to the `claude` it launches.
+  `--key-file <path>` sets your own file instead. The key is handed only to the `claude` it launches
+  (and, with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint).
 - **`--model alias=name`** maps Claude Code's aliases to OpenRouter model names (sets
   `ANTHROPIC_DEFAULT_<ALIAS>_MODEL`, and `--model opus` becomes the mapped name).
 - **When the key runs out of credit** (HTTP 402), the profile counts as full until the next daily reset
@@ -245,6 +246,21 @@ In the app: **Settings → Profiles → + → Anthropic API key** or **Other gat
   OpenAI key needs something in between. Either add an OpenRouter profile and map the aliases to OpenAI
   models (`--model opus=openai/gpt-5`), or run a translating gateway such as
   [LiteLLM](https://docs.litellm.ai) with your OpenAI key and add it with `--gateway <its URL>`.
+
+### What an API-key profile spent
+
+Turn on **Settings → General → API-Key Spend** to see the spend next to "Pay per use" in the menu-bar
+window, checked every 15 minutes and on Refresh. It is off by default: turned on, the app makes these
+requests itself.
+
+- **OpenRouter:** today and this month (UTC), read with the profile's own key from OpenRouter's
+  key-usage endpoint.
+- **Anthropic API:** the last 30 days for that key: actual cost up to yesterday 00:00 UTC, plus an estimate for yesterday and today from
+  token counts at list price after it (the cost report fills recent hours late). This needs an Admin key
+  (`sk-ant-admin…`, Claude Console → Settings → Admin keys) of the organization the key belongs to. Paste
+  it in the same section; it is kept in its own Keychain item and sent only to api.anthropic.com. A key
+  that is not in that organization shows no amount.
+- **Other gateways:** no amount.
 
 ## The VS Code extension
 
@@ -354,16 +370,18 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   `login --token` takes the token you paste, deletes the throwaway Keychain item Claude Code may leave, and
   sends one tiny request per Claude profile to check the token and the account. The only secrets it handles are ones you give it with `sessionhopper
   profiles key`: an API key (OpenRouter, Anthropic or a gateway), or on a server a `claude setup-token` for a profile. Each is kept in
-  its own Keychain item (macOS) or a private file (Linux) and handed only to that profile's `claude`.
+  its own Keychain item (macOS) or a private file (Linux) and handed only to that profile's `claude` (and, with API-key spend
+  turned on, an OpenRouter key also to OpenRouter's own key-usage endpoint). The optional Anthropic Admin key for spend is the one other secret.
   To show which account a profile is, it reads the login email Claude Code keeps in the profile's
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
-- **It makes no network requests of its own** to Anthropic or anyone else: no usage endpoint, no telemetry. The one
-  exception is the update check, and only with your permission: the app asks once (on its second launch)
+- **It makes no network requests of its own** to Anthropic or anyone else: no telemetry. The exceptions are
+  opt-in. The update check, only with your permission: the app asks once (on its second launch)
   whether to check automatically, and with your yes downloads the release feed from GitHub once a day,
   sending nothing about you. (The optional skill install runs Claude Code's own `claude plugin install`,
   which downloads it from GitHub.) Alerts you send to ntfy go to the server and topic you set, and only there.
+  API-key spend is opt-in too (Settings → General → API-Key Spend): when you turn it on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item).
   To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
 - **It does not change or get around any account's limits.** Each account keeps its own; you decide
   when a conversation continues elsewhere. With session rules you may let an agent use `sessionhopper delegate`:
@@ -375,7 +393,7 @@ change at any time. If you run it for a bot or service, check Anthropic's terms 
 
 ## Privacy
 
-No analytics, and no network access of its own besides the opt-in update check and the ntfy alerts you set up (a usage refresh runs `claude`, see above). State lives in `~/Library/Application Support/AgentsSessionHopper/`
+No analytics, and no network access of its own besides the opt-in update check, the ntfy alerts you set up and the API-key spend you turn on (a usage refresh runs `claude`, see above). State lives in `~/Library/Application Support/AgentsSessionHopper/`
 (Linux: `~/.local/state/agents-session-hopper/`)
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when
@@ -420,7 +438,8 @@ sessionhopper uninstall-hooks --profile <name>   # only if you ran install-hooks
 brew uninstall --zap --cask agents-session-hopper
 ```
 
-Your Claude Code profiles and conversations are untouched.
+Your Claude Code profiles and conversations are untouched. If you saved an Anthropic Admin key for API-key
+spend, remove it in Settings first, or afterwards: `security delete-generic-password -s agents-session-hopper-anthropic-admin -a admin`.
 
 ## Companion app
 

@@ -120,7 +120,7 @@ let usage = """
                                               go straight to claude (or link the binary as *-shim)
 
     Not affiliated with Anthropic. It starts the unmodified `claude`, never reads your Claude login, and makes
-    no network requests of its own (`refresh` runs `claude`, one small request per profile). A key or setup-token you store with `profiles key` is handed only to that profile's `claude`.
+    no network requests of its own (`refresh` runs `claude`, one small request per profile). A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
     With `mcp share` on, it also keeps the shared MCP store free of account logins and backs up its MCP logins (key names only shown).
     """
 

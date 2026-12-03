@@ -15,7 +15,8 @@ accounts.
   items. The only secrets it handles are ones you give it with `sessionhopper profiles key`: an
   API key (OpenRouter, Anthropic or a gateway), or on a server a `claude setup-token` for a profile. Each is kept in its own
   Keychain item (macOS) or a private file (Linux), and handed only to the `claude` it launches for that
-  profile.
+  profile (and, with API-key spend turned on, an OpenRouter key also to OpenRouter's own key-usage endpoint).
+  The optional Anthropic Admin key for spend is the one other secret.
 - The one exception is opt-in [shared MCP logins](Shared-MCP-logins): there it reads and rewrites the
   shared store (on macOS a Claude Code Keychain item), removes an account login that landed in it, and
   copies the MCP logins to a local backup (a private file on Linux, a Keychain item on macOS); nothing is
@@ -28,8 +29,9 @@ accounts.
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
-- It makes no network requests of its own to Anthropic or anyone else: no usage endpoint, no telemetry. The update check is opt-in: the app asks once whether to check automatically; with your yes it downloads the release feed from GitHub once a day, sending nothing about you. The optional skill
+- It makes no network requests of its own to Anthropic or anyone else besides the opt-in ones below: no telemetry. The update check is opt-in: the app asks once whether to check automatically; with your yes it downloads the release feed from GitHub once a day, sending nothing about you. The optional skill
   install runs Claude Code's own `claude plugin install`, which downloads the plugin from GitHub. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
+- API-key spend is opt-in (Settings → General → API-Key Spend). Turned on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item, sent only there). Off, it makes none of these requests.
 - It edits your shell's startup file only when you click **Add the line** (or run `sessionhopper shell
   install`): one marked line, after a backup, removable the same way.
 - It never modifies, patches or wraps the `claude` binary's traffic, and never logs in for you. Login
