@@ -34,6 +34,9 @@ sessionhopper profiles pause <name> <30m|2h|1d|forever|5h-reset|weekly-reset> | 
                                           move off at turn end
 sessionhopper profiles priority <name> <n>|default  lower is preferred (Claude 1, API keys 10); equal priorities
                                           don't trade places before a limit; a freed-up better one is moved back to
+sessionhopper profiles extra <name> on|off|default [--priority <n>|default]
+                                              past the plan limit, go on with the account's paid extra usage (on) or
+                                              park (off); its own priority, default 5 (after every plan, before API keys)
 sessionhopper profiles add <name> --openrouter [--model opus=anthropic/claude-opus-5 ...] [--key-file F]
                                           [--resets daily|weekly|monthly]  pay-per-use fallback on your OpenRouter key
 sessionhopper profiles add <name> --anthropic [--key-file F] [--resets ...]  billed to a Claude Console API key
@@ -59,8 +62,9 @@ sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh] [--forc
 sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains
 sessionhopper plugin [install|status] [--profile X]  the agents-session-hopper skill in every profile
 sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off
-                      |gateway last|order|manual|on-switch "<command>"|off]  when API-key profiles are used
-                      (default: last); a command run on every move, limit stop and park
+                      |gateway last|order|manual|on-switch "<command>"|off|on-wake "<command>"|off]  when API-key profiles are used
+                      (default: last); a command run on every move, limit stop and park; one the menu-bar
+                      app runs 10 s after the Mac wakes
 sessionhopper config rules [--file F | --reset]   your own instructions, given to every session at its start
 sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]  one self-contained `claude -p` turn on
                                           another profile with room (skips profiles where that model is spent); prints

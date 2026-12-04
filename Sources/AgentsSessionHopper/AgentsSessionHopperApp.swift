@@ -28,6 +28,11 @@ struct AgentsSessionHopperApp: App {
         let model = AppModel(env: .current(selfPath: cliPath))
         SettingsWindow.model = model
         EventLog.prune(model.env.paths, days: 90)
+        // `config on-wake`: give the network and other apps 10 s to come back before the command runs.
+        let paths = model.env.paths
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { EventLog.wake(paths) }
+        }
         model.notifier = Notifier(model: model)
         SupportPrompt.shared.start(model: model)
         DispatchQueue.main.async {

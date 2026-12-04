@@ -11,17 +11,34 @@ public enum Decision: Equatable, Sendable {
     case park(percent: Double)
 }
 
+/// Where a session can run: a profile's plan, or past its park threshold the account's paid extra usage
+/// (Claude profiles that allow it, `Policy.allowsExtra`). Both sit on one priority scale with API-key profiles.
+public struct Slot: Equatable, Sendable {
+    public var profile: Profile
+    public var extra: Bool
+    public init(_ profile: Profile, extra: Bool) { self.profile = profile; self.extra = extra }
+    public var name: String { profile.name }
+}
+
 /// Pure threshold logic. Usage is only what Claude Code's own status line reported; a profile with
 /// no sample, or whose windows all reset since, is "unknown" and counts as having room.
 public struct Policy: Sendable {
     public var config: HopperConfig
     public var limits: [String: ProfileLimits]
     public var now: Double
+    /// Profiles whose extra usage ran out, until when (`ExtraStore`).
+    public var extraSpent: [String: Double]
 
-    public init(config: HopperConfig, limits: [String: ProfileLimits], now: Double) {
+    public init(config: HopperConfig, limits: [String: ProfileLimits], now: Double, extraSpent: [String: Double] = [:]) {
         self.config = config
         self.limits = limits
         self.now = now
+        self.extraSpent = extraSpent
+    }
+
+    /// Everything the engine knows right now, from the state dir.
+    public static func load(_ config: HopperConfig, _ paths: StatePaths, now: Double) -> Policy {
+        Policy(config: config, limits: LimitStore.all(config, paths), now: now, extraSpent: ExtraStore.all(config, paths, now: now))
     }
 
     /// A paused profile counts as full (100%): nothing lands there and its sessions move off at turn end.
@@ -41,28 +58,64 @@ public struct Policy: Sendable {
     /// Lower is preferred. Unset: Claude profiles 1, gateway (pay-per-use) profiles 10, or 1 with `gateway order`.
     public func priority(_ p: Profile) -> Int { p.priority ?? (p.isGateway && config.gatewayUse != "order" ? 10 : 1) }
 
+    /// Default priority of a profile's extra usage: after every plan, before API keys.
+    public static let defaultExtraPriority = 5
+    public func extraPriority(_ p: Profile) -> Int { p.extraPriority ?? Self.defaultExtraPriority }
+
+    /// May a session keep running on this profile's paid extra usage past its park threshold? Per profile; a profile
+    /// that never chose follows the global "park before paid usage" switch.
+    public func allowsExtra(_ p: Profile) -> Bool { !p.isGateway && (p.extraUsage ?? !config.parkBeforePaid) }
+
+    /// The profile's extra usage can take a session now: allowed, not paused, its plan is spent (park threshold
+    /// reached) and its extra usage did not run out.
+    public func extraRoom(_ p: Profile) -> Bool {
+        allowsExtra(p) && !paused(p.name) && !hasRoom(p.name, under: config.hard(p.name)) && (extraSpent[p.name] ?? 0) <= now
+    }
+
+    /// A session on `p` runs on extra usage now.
+    public func onExtra(_ p: Profile) -> Bool { extraRoom(p) }
+
+    public func priority(_ s: Slot) -> Int { s.extra ? extraPriority(s.profile) : priority(s.profile) }
+
+    func room(_ s: Slot, under limit: (String) -> Double) -> Bool { s.extra ? extraRoom(s.profile) : hasRoom(s.name, under: limit(s.name)) }
+
     /// What the policy may choose by itself: with `gateway manual`, gateways only when `order` holds nothing else.
     func automatic(_ order: [Profile]) -> [Profile] {
         guard config.gatewayUse == "manual", order.contains(where: { !$0.isGateway }) else { return order }
         return order.filter { !$0.isGateway }
     }
 
-    /// Priority levels, best first; `order` kept inside each.
-    func levels(_ order: [Profile]) -> [[Profile]] {
-        Dictionary(grouping: automatic(order), by: priority).sorted { $0.key < $1.key }.map(\.value)
+    /// Every slot of `order`: each profile's plan, then the extra usage of those that allow it.
+    public func slots(_ order: [Profile]) -> [Slot] {
+        let auto = automatic(order)
+        return auto.map { Slot($0, extra: false) } + auto.filter(allowsExtra).map { Slot($0, extra: true) }
+    }
+
+    /// Priority levels, best first; `order` kept inside each (plans before extra usage).
+    func levels(_ order: [Profile]) -> [[Slot]] {
+        Dictionary(grouping: slots(order), by: priority).sorted { $0.key < $1.key }.map(\.value)
     }
 
     /// Where to (re)start. The best priority level with room wins. Inside a level, `current` (the profile already in
     /// use) stays until it reaches the hard threshold, so profiles of equal priority never trade places early;
     /// otherwise order beats headroom, and a profile under the suggest threshold wins over one between the thresholds.
     public func pick(_ order: [Profile], excluding: String? = nil, current: String? = nil) -> Profile? {
+        pickSlot(order, excluding: excluding, current: current)?.profile
+    }
+
+    /// `pick`, also telling whether it is the profile's extra usage.
+    public func pickSlot(_ order: [Profile], excluding: String? = nil, current: String? = nil) -> Slot? {
         for level in levels(order) {
-            if let cur = current, cur != excluding, let p = level.first(where: { $0.name == cur }),
-               hasRoom(cur, under: config.hard(cur)) { return p }
-            if let p = first(in: level, under: config.suggest, excluding: excluding)
-                ?? first(in: level, under: config.hard, excluding: excluding) { return p }
+            if let cur = current, cur != excluding, let s = level.first(where: { $0.name == cur && room($0, under: config.hard) }) { return s }
+            let others = level.filter { $0.name != excluding }
+            if let s = others.first(where: { room($0, under: config.suggest) }) ?? others.first(where: { room($0, under: config.hard) }) { return s }
         }
         return nil
+    }
+
+    /// The order slots are used in, best first (for display): `(slot, priority)`.
+    public func useOrder(_ order: [Profile]) -> [(slot: Slot, priority: Int)] {
+        levels(order).joined().map { ($0, priority($0)) }
     }
 
     /// `held`: the user pinned this session to its profile; it is never parked or moved automatically.
@@ -73,8 +126,11 @@ public struct Policy: Sendable {
             if let to = pick(order, excluding: current.name) { return config.autoMove ? .autoMove(to: to.name, percent: 100) : .suggest(to: to.name, percent: 100) }
             return config.parkBeforePaid ? .park(percent: 100) : .none
         }
-        // A profile of better priority has room again: go back up (pay-per-use to Claude, a fallback account to the main ones).
-        if let up = levels(order).joined().first(where: { priority($0) < priority(current) && hasRoom($0.name, under: config.suggest($0.name)) }) {
+        // Running on extra usage counts at the extra usage's priority.
+        let here = Slot(current, extra: onExtra(current))
+        // A slot of better priority has room again: go back up (pay-per-use to Claude, a fallback account to the
+        // main ones, extra usage to a plan or to better-placed extra usage).
+        if let up = levels(order).joined().first(where: { $0.name != current.name && priority($0) < priority(here) && room($0, under: config.suggest) }) {
             let pct = percent(current.name) ?? 0
             return config.autoMove && !held ? .autoMove(to: up.name, percent: pct) : .suggest(to: up.name, percent: pct)
         }
@@ -83,10 +139,17 @@ public struct Policy: Sendable {
         let roomy = first(in: peers, under: config.suggest, excluding: current.name)
         guard let pct = percent(current.name) else { return .none }
         if !held, pct >= config.hard(current.name) {
+            // Its own extra usage is the best place left: stay, nothing to ask.
+            let best = pickSlot(order, current: current.name)
+            if here.extra, best?.name == current.name { return .none }
             if config.autoMove, let to = pick(order, excluding: current.name) {
                 return .autoMove(to: to.name, percent: pct)
             }
-            if config.parkBeforePaid { return .park(percent: pct) }
+            if !allowsExtra(current), config.parkBeforePaid || current.extraUsage == false { return .park(percent: pct) }
+            // Not moving by itself: ask about the best place, extra usage elsewhere included.
+            if roomy == nil, let to = best, to.name != current.name, !(here.extra && priority(to) >= priority(here)) {
+                return .suggest(to: to.name, percent: pct)
+            }
         }
         guard pct >= config.suggest(current.name), let to = roomy else { return .none }
         return config.autoMove && !held ? .autoMove(to: to.name, percent: pct) : .suggest(to: to.name, percent: pct)

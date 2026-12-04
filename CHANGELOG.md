@@ -5,6 +5,18 @@ All notable changes to AgentsSessionHopper are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.22.0] - 2026-12-04
+
+### Added
+- Extra usage per account (Settings → Extra Usage, `sessionhopper profiles extra <name> on|off [--priority n]`): allow or forbid each account's paid extra usage and give it its own priority on the same scale as plans and API keys. Example: plan A → plan B → plan C → extra usage of A → extra usage of B. A session on extra usage stays there until something better has room; a usage-limit stop marks that account's extra usage used up until its plan resets. The Order of Use list shows the result.
+- A launch in a terminal when no profile has room shows a menu: wait for the reset (default), start on a chosen profile anyway and hold it there, or quit. Scripts and agents (no terminal, or `SESSIONHOPPER_NO_MENU=1`) keep the old behaviour.
+- The `paid` alert also fires when a session (or a `sessionhopper run` turn) goes on with a Claude account's extra usage (once per account until its plan resets).
+- `sessionhopper config on-wake "<command>"`: the menu-bar app runs the command, not waited for, 10 seconds after the Mac wakes from sleep, with `SESSIONHOPPER_EVENT=wake` (for example to tell your agents to resume their work). `off` removes it.
+
+### Changed
+- One card in the menu-bar window per account and question, and at most one notification per account, however many sessions ask it ("Continue these 8 conversations on personal?"); the card's buttons answer for all of them. A question that went away can notify again when it comes back.
+- Settings: new Extra Usage and Prompts tabs; Hand-off keeps moving, holding and the thresholds (global and per account). The global "Park before paid usage" switch left the window: each account's extra-usage choice replaces it (`config park` still sets the default for accounts that never chose).
+
 ## [1.21.0] - 2026-12-03
 
 ### Added

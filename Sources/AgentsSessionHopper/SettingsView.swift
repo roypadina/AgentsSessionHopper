@@ -32,7 +32,7 @@ final class SettingsNav: ObservableObject {
 /// Classic preferences toolbar: icon + label per tab, selected one highlighted, window title follows the tab.
 @MainActor final class SettingsToolbar: NSObject, NSToolbarDelegate {
     private static let tabs: [(SettingsView.Tab, String, String)] = [
-        (.general, "General", "gearshape"), (.handOff, "Hand-off", "arrow.triangle.swap"), (.alerts, "Alerts", "bell"),
+        (.general, "General", "gearshape"), (.handOff, "Hand-off", "arrow.triangle.swap"), (.extraUsage, "Extra Usage", "creditcard"), (.prompts, "Prompts", "text.bubble"), (.alerts, "Alerts", "bell"),
         (.profiles, "Profiles", "person.2"), (.commandLine, "Command line", "terminal"),
         (.log, "Log", "list.bullet.rectangle"), (.about, "About", "info.circle"),
     ]
@@ -87,7 +87,7 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var nav: SettingsNav
 
-    enum Tab: Hashable { case general, handOff, alerts, profiles, commandLine, log, about }
+    enum Tab: Hashable { case general, handOff, extraUsage, prompts, alerts, profiles, commandLine, log, about }
     /// Set by the status-item menu; SettingsToolbar applies it (window already open → notification, else on show).
     static var pendingTab: Tab?
     static let selectTab = Notification.Name("SettingsView.selectTab")
@@ -97,6 +97,8 @@ struct SettingsView: View {
             switch nav.tab {
             case .general: GeneralSettings(model: model)
             case .handOff: HandOffSettings(model: model)
+            case .extraUsage: ExtraUsageSettings(model: model)
+            case .prompts: PromptsSettings(model: model)
             case .alerts: AlertsSettings(model: model)
             case .profiles: ProfilesSettings(model: model)
             case .commandLine: CommandLineSettings(model: model)
@@ -113,7 +115,9 @@ extension SettingsView.Tab {
     var height: CGFloat {
         switch self {
         case .general: 880
-        case .handOff: 1000
+        case .handOff: 740
+        case .extraUsage: 780
+        case .prompts: 560
         case .alerts: 900
         case .profiles: 460
         case .commandLine: 470
@@ -138,44 +142,65 @@ private struct HandOffSettings: View {
     var body: some View {
         Form {
             Section {
-                PercentStepper(title: "Suggest a move at", value: binding(\.suggestThreshold), range: 50...95)
-            } header: { Text("Suggestions") } footer: {
-                Text("When a session's profile reaches this share of its 5-hour or weekly limit and another profile has room, you are asked whether to continue the conversation there. Nothing moves until you confirm.").formFooter()
-            }
-            Section {
                 Toggle("Move without asking", isOn: binding(\.autoMove))
             } footer: {
                 Text("Off by default. When on, a session past the threshold moves to the next profile with room at the end of its current turn, without a prompt. Every move is still written to the log. Use it only with accounts that are all yours.").formFooter()
             }
             Section {
-                Toggle("Park before paid usage", isOn: binding(\.parkBeforePaid))
-                PercentStepper(title: "Park at", value: binding(\.hardThreshold), range: 80...100)
-                    .disabled(!model.config.parkBeforePaid)
-            } header: { Text("Paid Usage") } footer: {
-                Text("Past this, a session you have not moved ends at its next turn end, so it does not run into paid extra usage. It is never moved for you; resume it later or on another profile.").formFooter()
+                Toggle("Hold every session", isOn: Binding(get: { model.holdAll }, set: { model.setHoldAll($0) }))
+            } footer: {
+                Text("A held session stays on its profile: no park, no automatic move.").formFooter()
+            }
+            ThresholdSections(model: model)
+            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func binding<T>(_ key: WritableKeyPath<HopperConfig, T>) -> Binding<T> {
+        Binding(get: { model.config[keyPath: key] }, set: { v in model.update { $0[keyPath: key] = v } })
+    }
+}
+
+/// The prompts AgentsSessionHopper gives sessions: after a move, and at every start.
+private struct PromptsSettings: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Form {
+            ContinuePromptSection(model: model)
+            SessionRulesSection(model: model)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// When an account counts as full: suggest and full thresholds, global and per account (part of Hand-off).
+private struct ThresholdSections: View {
+    @ObservedObject var model: AppModel
+    private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
+
+    var body: some View {
+            Section {
+                PercentStepper(title: "Suggest a move at", value: binding(\.suggestThreshold), range: 50...95)
+                PercentStepper(title: "Plan counts as full at", value: binding(\.hardThreshold), range: 80...100)
+            } header: { Text("Thresholds") } footer: {
+                Text("Share of an account's 5-hour or weekly limit. From the first one you are asked to move to an account with room. Past the second the plan counts as full: the session moves on, uses the account's extra usage if allowed, or ends at its next turn end.").formFooter()
             }
             Section {
-                ForEach(model.config.profiles.filter { !$0.isGateway }) { p in
+                ForEach(claude) { p in
                     Toggle("\(p.displayName): own thresholds", isOn: ownThresholds(p.name))
                         .toggleStyle(.switch).controlSize(.mini)
                     if p.suggestThreshold != nil || p.hardThreshold != nil {
                         PercentStepper(title: "Suggest a move at", value: profileValue(p.name, \.suggestThreshold, global: model.config.suggestThreshold), range: 50...95)
                             .padding(.leading, 16)
-                        PercentStepper(title: "Park at", value: profileValue(p.name, \.hardThreshold, global: model.config.hardThreshold), range: 80...100)
+                        PercentStepper(title: "Plan counts as full at", value: profileValue(p.name, \.hardThreshold, global: model.config.hardThreshold), range: 80...100)
                             .padding(.leading, 16)
                     }
                 }
-            } header: { Text("Per Profile") } footer: {
-                Text("A profile with its own thresholds is measured against them: when to suggest or make a move away from it, when to park it, and when it counts as having room. The others use the values above.").formFooter()
+            } header: { Text("Per Account") } footer: {
+                Text("An account with its own thresholds is measured against them; the others use the values above.").formFooter()
             }
-            Section {
-                Toggle("Hold every session", isOn: Binding(get: { model.holdAll }, set: { model.setHoldAll($0) }))
-            }
-            ContinuePromptSection(model: model)
-            SessionRulesSection(model: model)
-            if let err = model.lastError { Text(err).foregroundStyle(.red) }
-        }
-        .formStyle(.grouped)
     }
 
     private func binding<T>(_ key: WritableKeyPath<HopperConfig, T>) -> Binding<T> {
@@ -198,6 +223,54 @@ private struct HandOffSettings: View {
                     if let i = c.profiles.firstIndex(where: { $0.name == name }) { c.profiles[i][keyPath: key] = v }
                 } })
     }
+}
+
+/// Extra usage per account and the order sessions use plans, extra usage and API keys in.
+private struct ExtraUsageSettings: View {
+    @ObservedObject var model: AppModel
+    private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
+    private var policy: Policy { Policy(config: model.config, limits: [:], now: 0) }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(claude) { p in
+                    Picker(p.displayName, selection: extra(p)) {
+                        Text("Not allowed").tag(0)
+                        Divider()
+                        ForEach(1...10, id: \.self) { Text("Allowed, priority \($0)").tag($0) }
+                    }
+                    .accessibilityLabel("Extra usage of \(p.displayName)")
+                }
+            } header: { Text("Extra Usage") } footer: {
+                Text("Allowed: once the account's plan is full, sessions may go on with its paid extra usage. Turn extra usage on in that account's Claude settings too. Lower priority numbers are used first; plans are 1 and API keys 10 by default. Not allowed: the session moves on or ends at its next turn end. A usage-limit stop marks extra usage used up until the plan resets.").formFooter()
+            }
+            Section {
+                ForEach(Array(policy.useOrder(model.config.profiles).enumerated()), id: \.offset) { i, u in
+                    LabeledContent("\(i + 1). \(u.slot.profile.displayName)") {
+                        Text(u.slot.extra ? "extra usage" : u.slot.profile.isGateway ? "API key" : "plan").foregroundStyle(.secondary)
+                    }
+                }
+            } header: { Text("Order of Use") } footer: {
+                Text(model.config.gatewayUse == "manual" && model.config.profiles.contains(where: \.isGateway)
+                     ? "Sessions use the first entry with room. API-key profiles are used only when you choose them." : "Sessions use the first entry with room.").formFooter()
+            }
+            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// 0 = not allowed, else allowed at that priority. Choosing writes the profile's own value.
+    private func extra(_ p: Profile) -> Binding<Int> {
+        Binding(get: { policy.allowsExtra(p) ? policy.extraPriority(p) : 0 },
+                set: { v in model.update { c in
+                    guard let i = c.profiles.firstIndex(where: { $0.name == p.name }) else { return }
+                    c.profiles[i].extraUsage = v != 0
+                    ExtraStore.clear(p.name, model.env.paths)  // a fresh choice forgets an earlier "used up"
+                    if v != 0 { c.profiles[i].extraPriority = v == Policy.defaultExtraPriority ? nil : v }
+                } })
+    }
+
 }
 
 /// Label on the left, value next to its stepper on the trailing edge.

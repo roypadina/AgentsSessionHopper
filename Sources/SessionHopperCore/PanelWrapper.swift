@@ -37,7 +37,7 @@ public enum PanelWrapper {
     /// full, the first Claude profile (claude then shows its own usage-limit message in the panel).
     public static func pick(_ config: HopperConfig, env: HopperEnvironment, session: String?, now: Double) -> Profile? {
         let list = usable(config, env: env)
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: now)
+        let policy = Policy.load(config, env.paths, now: now)
         return policy.pick(list, current: EventLog.lastServed(session: session, env.paths)) ?? list.first { !$0.isGateway }
     }
 
@@ -228,7 +228,7 @@ final class PanelSession: @unchecked Sendable {
         }
         let held = FileIO.exists(f.hold) || FileIO.exists(env.paths.holdAll)
         let order = PanelWrapper.usable(config, env: env)
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+        let policy = Policy.load(config, env.paths, now: FileIO.now())
         switch policy.evaluate(current: cur, order: order, held: held) {
         case .autoMove(let to, _):
             if let p = config.profile(named: to) { return move(to: p, trigger: "auto", replayTurn: false) }
@@ -245,7 +245,7 @@ final class PanelSession: @unchecked Sendable {
 
     private func nextProfile(excluding: Set<String>) -> Profile? {
         let config = HopperConfig.load(env.paths)
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+        let policy = Policy.load(config, env.paths, now: FileIO.now())
         return policy.pick(PanelWrapper.usable(config, env: env, excluding: excluding))
     }
 

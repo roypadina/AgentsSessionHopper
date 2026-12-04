@@ -74,7 +74,7 @@ struct HopCounter {
         var hops = 0, arms = 0, trouble = false
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true }
         for e in fresh {
-            if e.type != "suggest" { pending.removeAll { $0.session == e.session } }
+            if !["suggest", "extra"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
             case "run" where e.trigger == "error": trouble = true
@@ -131,6 +131,7 @@ final class SupportPrompt {
     private var armedAt: Date?  // a hop kept a conversation going since the last try
     private var armedSpend: [String: Double] = [:]  // API-key spend when it armed
     private var pending: Task<Void, Never>?
+    private var wokeAt: Date?  // last wake; an on-wake command restarts agents right after it
     private var watch: AnyCancellable?
 
     private static let installDateKey = "supportInstallDate"
@@ -177,6 +178,9 @@ final class SupportPrompt {
                                                           queue: .main, using: makeWay)
         DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil,
                                                             queue: .main, using: makeWay)
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { SupportPrompt.shared.wokeAt = Date() }
+        }
     }
 
     /// Every snapshot: count confirmed hops; a park, limit stop or failed run disarms and closes an open card.
@@ -221,11 +225,13 @@ final class SupportPrompt {
     private func maybeShow(now: Date = Date()) {
         // Not now: our own UI up (menu-bar window, Settings, About, Welcome, setup, Sparkle), no longer calm, nobody
         // settled at the desk (input in the last 10 s, but not mid-typing), a menu open or a mouse button down, the
-        // screen locked, a call (mic in use), or an event logged in the last 2 min (the engine is busy with something).
+        // screen locked, a call (mic in use), an event logged in the last 2 min (the engine is busy with something), or
+        // the first 2 min after a wake when an on-wake command is set (it may be restarting the user's agents).
         // Skipped, not queued: the next calm look tries again.
         guard Self.armed(armedAt), !showing, popover?.isVisible != true,
               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
               calm, (model?.snapshot.quietFor ?? 0) > 120,
+              model?.config.onWake == nil || Date().timeIntervalSince(wokeAt ?? .distantPast) > 130,
               Self.idleSeconds() < 10, Self.idleSeconds(.keyDown) > 2,
               RunLoop.main.currentMode != .eventTracking, !Self.menuOpen(), NSEvent.pressedMouseButtons == 0,
               !Self.screenLocked, !Self.micInUse(),

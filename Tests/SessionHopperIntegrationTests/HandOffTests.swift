@@ -330,6 +330,51 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(h.events().last?.trigger, "hard")
     }
 
+    /// Roy's flags (park off, ask, move at once at the limit) with extra usage allowed: past the plan it keeps running.
+    func testExtraUsageAllowedRunsOnPastThePlan() throws {
+        try h.config { $0.moveNowAtHard = true; $0.parkBeforePaid = false; $0.autoMove = false; $0.profiles[0].extraUsage = true }
+        try h.scenario("""
+            emit UserPromptSubmit
+            usage 99
+            sleep 2
+            touch "$T/turn-finished"
+            exit 0
+            """)
+        let r = try h.run(["--only", "default"])
+        XCTAssertEqual(r.code, 0)
+        XCTAssertNotNil(h.read("turn-finished"), "not cut in: its extra usage is allowed")
+        XCTAssertFalse(h.events().contains { $0.type == "park" })
+        XCTAssertEqual(h.events().filter { $0.type == "extra" }.count, 1, "logged once")
+    }
+
+    /// The same, but this account's extra usage is not allowed: parked at once although the global switch is off.
+    func testExtraUsageNotAllowedParksWithGlobalParkOff() throws {
+        try h.config { $0.moveNowAtHard = true; $0.parkBeforePaid = false; $0.waitForReset = false; $0.profiles[0].extraUsage = false }
+        try h.scenario("""
+            emit UserPromptSubmit
+            usage 98
+            sleep 5
+            touch "$T/turn-finished"
+            """)
+        let r = try h.run(["--only", "default"])
+        XCTAssertEqual(r.code, 2)
+        XCTAssertNil(h.read("turn-finished"))
+        XCTAssertEqual(h.events().last?.type, "park")
+    }
+
+    func testLimitStopOnExtraUsageMarksItUsedUp() throws {
+        try h.config { $0.profiles[0].extraUsage = true }
+        try h.scenario("""
+            emit UserPromptSubmit
+            usage 100
+            emit StopFailure ',"error":"rate_limit"'
+            sleep 1.5
+            exit 0
+            """)
+        try h.run(["--only", "default"])
+        XCTAssertNotNil(ExtraStore.spentUntil("default", h.env.paths, now: FileIO.now()), "used up until the plan resets")
+    }
+
     func testParkNowAtHardWhenNothingHasRoom() throws {
         try h.config { $0.moveNowAtHard = true; $0.waitForReset = false }
         try h.scenario("""

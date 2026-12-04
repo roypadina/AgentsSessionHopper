@@ -35,6 +35,8 @@ public final class Supervisor {
     /// The profile the user explicitly moved this session to: no threshold suggestion or auto-move away from it
     /// (only the hard threshold still acts), so a deliberate choice is not undone a second later.
     private var userTarget: String?
+    /// The profile this launch already logged as running on extra usage.
+    private var extraNoted: String?
     /// Status-line samples are re-read this often.
     private let evalInterval: TimeInterval
 
@@ -114,7 +116,7 @@ public final class Supervisor {
             if child.terminating { return 128 + SIGTERM }
             config = HopperConfig.load(env.paths)
             let order = ((try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles).filter { !loggedOut.contains($0.name) }
-            let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+            let policy = Policy.load(config, env.paths, now: FileIO.now())
             let resumeID = FileIO.readString(files.current) ?? sessionID
 
             if request?.to == PendingMove.park {
@@ -130,11 +132,8 @@ public final class Supervisor {
                 target = config.profile(named: h)
                 if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
+            // Paid usage the user accepts is an extra-usage slot in `pick` (`Policy.allowsExtra`), so nothing falls back here.
             target = target ?? policy.pick(order, excluding: current?.name)
-            if target == nil, !config.parkBeforePaid {
-                // The user accepts paid usage: keep going on the first profile in order.
-                target = order.first { $0.name != current?.name && !policy.paused($0.name) } ?? order.first { !policy.paused($0.name) }
-            }
             guard let profile = target else {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
                 continue
@@ -157,7 +156,7 @@ public final class Supervisor {
                                             profiles: EventLog.samples(config, env.paths, now: FileIO.now())))
             } else if current == nil {
                 let skipped = request == nil ? policy.skipped(order, before: profile) : []
-                say("starting on \(profile.name) (\(pct))" + (skipped.isEmpty ? "" : ", skipped " + skipped.joined(separator: ", ")))
+                say("starting on \(profile.name) (\(pct)\(policy.onExtra(profile) ? ", extra usage" : ""))" + (skipped.isEmpty ? "" : ", skipped " + skipped.joined(separator: ", ")))
             }
 
             // Moved or parked before its first prompt: Claude Code saved no conversation to resume, so start it
@@ -202,6 +201,7 @@ public final class Supervisor {
             firstRun = false
             launches += 1
             current = profile
+            extraNoted = nil
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
                                              cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
 
@@ -268,9 +268,16 @@ public final class Supervisor {
 
     private func evaluate(profile: Profile, order: [Profile], files f: SessionFiles, sessionID: String, limitHit: Bool) {
         let config = HopperConfig.load(env.paths)
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+        let policy = Policy.load(config, env.paths, now: FileIO.now())
         let pendingExists = FileIO.exists(f.pending)
         let decision = policy.evaluate(current: profile, order: order, held: held(f))
+        // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
+        if policy.onExtra(profile), extraNoted != profile.name {
+            extraNoted = profile.name
+            logAlerting(HopperEvent(type: "extra", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
+                                    from: profile.name, to: profile.name, trigger: "extra", source: "engine",
+                                    profiles: EventLog.samples(config, env.paths, now: policy.now)))
+        }
         if policy.isUrgent(decision, current: profile), !FileIO.exists(f.ctl) {
             switch decision {
             case .autoMove(let to, _):
@@ -313,7 +320,16 @@ public final class Supervisor {
         FileIO.remove(f.limited)
         FileIO.remove(f.loginFailed)
         let config = HopperConfig.load(env.paths)
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+        var policy = Policy.load(config, env.paths, now: FileIO.now())
+        // A limit stop on extra usage the profile allows: the account has none left (or has it off) until its reset.
+        // A model's own limit (Claude Code names the model) says nothing about the account's extra usage.
+        let modelOnly = ["opus", "sonnet", "haiku", "fable"].contains { (detail ?? "").lowercased().contains($0) }
+        if !login, !modelOnly, policy.onExtra(profile) {
+            let until = Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now) ?? policy.now + Alerts.cooldown
+            ExtraStore.markSpent(profile.name, until: until, env.paths)
+            say("\(profile.name): extra usage is spent or off, not using it again before \(ProfileLimits.clock(until))")
+            policy = Policy.load(config, env.paths, now: policy.now)
+        }
         let samples = EventLog.samples(config, env.paths, now: policy.now)
         let cwd = FileManager.default.currentDirectoryPath
         EventLog.append(HopperEvent(type: kind, session: sessionID, cwd: cwd, from: profile.name, trigger: kind,
@@ -366,6 +382,11 @@ public final class Supervisor {
         // Moving to another profile needs the user's OK unless they opted in: else wait for this one.
         let candidates = config.autoMove || from == nil ? order : order.filter { $0.name == from?.name }
         let next = config.waitForReset ? policy.nextRoom(candidates).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
+        // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
+        // ask, one card per profile. A confirmed move ends the wait below.
+        if let from, !config.autoMove, let to = policy.pick(order, excluding: from.name) {
+            try? FileIO.encode(Suggestion(from: from.name, to: to.name, percent: policy.percent(from.name), reason: "threshold"), to: files.suggest)
+        }
         logAlerting(HopperEvent(type: "park", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                     from: from?.name, to: next?.profile.name, trigger: request?.trigger ?? "launch", source: request?.source ?? "engine",
                                     detail: next.map { "waiting for a reset, continues on \($0.profile.name) at \(ProfileLimits.clock($0.at))" },
@@ -373,7 +394,7 @@ public final class Supervisor {
         if let from, request?.trigger == "paused" {
             say("parked: \(from.name) is paused and no other profile has room")
         } else if let from, request?.trigger == "park" {
-            say("parked: \(from.name) reached \(Int(config.hard(from.name)))% and \"park before paid usage\" is on")
+            say("parked: \(from.name) reached \(Int(config.hard(from.name)))% and " + (from.extraUsage == false ? "its extra usage is not allowed" : "\"park before paid usage\" is on"))
         } else if from != nil {
             say("parked: no other profile has room")
         } else {
@@ -382,9 +403,37 @@ public final class Supervisor {
         for p in order {
             say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(ProfileLimits.label(policy.limits[p.name], now: policy.now))")
         }
+        // A launch at a terminal: let the person choose instead of only waiting or giving up.
+        let menu = from == nil && LaunchMenu.interactive(env.vars)
+        let names = order.filter { !policy.paused($0.name) }.map(\.name)
+        if menu {
+            LaunchMenu.lines(names.map { n in (n, config.profile(named: n)?.isGateway == true ? "pay per use"
+                                                 : ProfileLimits.label(policy.limits[n], now: policy.now) + "; may bill extra usage") },
+                             waitLine: next.map { "wait for a reset: continues on \($0.profile.name) at \(ProfileLimits.clock($0.at)), nothing billed meanwhile" })
+                .forEach(say)
+        }
+        /// The menu's answer as the next request; nil = keep waiting. `quit` = stop.
+        func answer(block: Bool) -> (request: PendingMove?, quit: Bool)? {
+            guard menu, let line = LaunchMenu.readLine(block: block) else { return nil }
+            switch LaunchMenu.parse(line, profiles: names, canWait: next != nil) {
+            case .wait?: say("waiting"); return nil
+            case .quit?: return (nil, true)
+            case .force(let name)?:
+                try? FileIO.write(name, to: files.hold)
+                say("starting on \(name) and holding it there: no park, no automatic move (sessionhopper hold off to undo)")
+                return (PendingMove(to: name, trigger: "now", source: "cli"), false)
+            case nil:
+                say("type w, a number from 1 to \(names.count), or q")
+                return nil
+            }
+        }
         if let next {
+            if menu {
+                say("waiting for the reset; type another choice any time")
+            } else {
             say("waiting for a reset: continues on \(next.profile.name) at \(ProfileLimits.clock(next.at)). Nothing runs meanwhile, so nothing is billed.")
             say("Ctrl-C stops waiting (continue later: sessionhopper --resume \(sessionID)). To move it now instead: sessionhopper switch <profile> --session \(files.id)")
+            }
             try? FileIO.encode(SessionRecord(session: files.id, resume: sessionID, pid: getpid(), child: 0, profile: from?.name ?? next.profile.name,
                                              cwd: FileManager.default.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
             try? FileIO.write(String(next.at), to: files.waiting)
@@ -396,15 +445,20 @@ public final class Supervisor {
                 signal(SIGINT, SIG_IGN)
                 FileIO.remove(files.waiting)
             }
-            while !child.terminating {
+            waiting: while !child.terminating {
                 if let move = FileIO.decode(PendingMove.self, from: files.ctl) ?? FileIO.decode(PendingMove.self, from: files.pending) {
                     FileIO.remove(files.ctl)
                     FileIO.remove(files.pending)
                     request = move
                     return nil
                 }
+                if let a = answer(block: false) {
+                    if a.quit { break waiting }
+                    request = a.request
+                    return nil
+                }
                 let c = HopperConfig.load(env.paths)
-                let p = Policy(config: c, limits: LimitStore.all(c, env.paths), now: FileIO.now() - env.resetSlack)
+                let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
                 if let room = p.pick(candidates) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
@@ -412,6 +466,16 @@ public final class Supervisor {
                 }
                 if p.nextRoom(candidates) == nil { break }
                 Thread.sleep(forTimeInterval: evalInterval)
+            }
+            if child.terminating { return 128 + SIGTERM }
+        } else if menu {
+            signal(SIGINT, SIG_DFL) // no Claude Code runs to own Ctrl-C
+            defer { signal(SIGINT, SIG_IGN) }
+            while !child.terminating {
+                guard let a = answer(block: false) else { Thread.sleep(forTimeInterval: 0.2); continue }
+                if a.quit { break }
+                request = a.request
+                return nil
             }
             if child.terminating { return 128 + SIGTERM }
         }

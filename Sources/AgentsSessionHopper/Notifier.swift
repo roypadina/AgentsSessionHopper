@@ -2,7 +2,7 @@ import Foundation
 import SessionHopperCore
 import UserNotifications
 
-/// One notification per new suggestion, with "Move at turn end" / "Not now" / "Hold" actions.
+/// One notification per profile with a new question (however many sessions ask it), with "Move at turn end" / "Not now" / "Hold" actions.
 /// Only in the packaged app: UNUserNotificationCenter needs a bundle.
 @MainActor
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
@@ -47,30 +47,35 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             center.add(UNNotificationRequest(identifier: r.id, content: content, trigger: nil))
         }
         guard enabled else { return }
-        for s in snapshot.needsAttention {
-            guard let sug = s.suggestion else { continue }
-            let key = "\(s.record.session)|\(sug.from)|\(sug.reason)"
-            guard posted.insert(key).inserted else { continue }
+        // One notification per profile (`SuggestionGroup`), not one per session. A question that went away
+        // may notify again when it comes back.
+        let groups = snapshot.attentionGroups
+        // At most one per profile: keyed by the profile, not by its question or target.
+        posted.formIntersection(groups.map(\.suggestion.from))
+        for g in groups where posted.insert(g.suggestion.from).inserted {
+            let sug = g.suggestion
             let content = UNMutableNotificationContent()
             let from = model?.config.display(sug.from) ?? sug.from
             content.title = sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit"
-            content.body = (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue this conversation on \(model?.config.display($0) ?? $0)? " } ?? "No other profile has room right now. ")
-                + "(\(model?.tilde(s.record.cwd) ?? s.record.cwd))"
+            let what = g.sessions.count == 1 ? "this conversation" : "these \(g.sessions.count) conversations"
+            let folders = Array(Set(g.sessions.map { model?.tilde($0.record.cwd) ?? $0.record.cwd })).sorted().joined(separator: ", ")
+            content.body = (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(model?.config.display($0) ?? $0)? " } ?? "No other profile has room right now. ")
+                + "(\(folders))"
             content.categoryIdentifier = sug.to == nil ? "" : Self.category
-            content.userInfo = ["session": s.record.session]
-            center.add(UNNotificationRequest(identifier: key, content: content, trigger: nil))
+            content.userInfo = ["group": g.id]
+            center.add(UNNotificationRequest(identifier: "suggest|\(g.suggestion.from)", content: content, trigger: nil))
         }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let action = response.actionIdentifier
-        guard let session = response.notification.request.content.userInfo["session"] as? String else { return }
+        guard let id = response.notification.request.content.userInfo["group"] as? String else { return }
         await MainActor.run {
-            guard let model, let s = model.snapshot.sessions.first(where: { $0.record.session == session }) else { return }
+            guard let model, let g = model.snapshot.attentionGroups.first(where: { $0.id == id }) else { return }
             switch Action(rawValue: action) {
-            case .move: model.confirmMove(s)
-            case .notNow: model.notNow(s)
-            case .hold: model.hold(s)
+            case .move: model.confirmMove(g)
+            case .notNow: model.notNow(g)
+            case .hold: model.hold(g)
             case nil: break
             }
         }
