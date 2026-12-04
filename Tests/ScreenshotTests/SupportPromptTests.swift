@@ -111,6 +111,20 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertFalse(snap([], [live("s1", on: "api")], at: t0 + 31).isCalm, "a session on a paid key is not calm")
     }
 
+    func testExtraUsageDisarmsAndItsHopsDoNotArm() {
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let extra = event("extra", "s1", at: t0, from: "b", to: "b")
+        let r = c.update(snapshot([extra], at: t0 + 1))
+        XCTAssertTrue(r.paidExtra, "a session went on with paid extra usage")
+        XCTAssertFalse(r.trouble)
+        let hop = event("switch", "s1", at: t0 + 2, from: "b", to: "c")
+        let r2 = c.update(snapshot([extra, hop], [live("s1", on: "c")], at: t0 + 40))
+        XCTAssertEqual(r2.hops, 1)
+        XCTAssertEqual(r2.arms, 0, "no tip ask next to a fresh bill")
+        XCTAssertFalse(r2.paidExtra, "said once")
+    }
+
     func testFailedOrUnprovenHopsDoNotCount() {
         var c = HopCounter()
         _ = c.update(snapshot([], at: t0))
