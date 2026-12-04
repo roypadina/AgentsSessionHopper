@@ -71,7 +71,7 @@ final class AlertsTests: XCTestCase {
         Alerts.event(move("c", "api"), env: env, now: now + 2 * Alerts.paidQuiet + 2)
         XCTAssertEqual(Alerts.read(env.paths).map(\.kind), ["paid", "paid", "paid"], "an automatic move onto a key is a paid alert, not also a switch")
         XCTAssertEqual(AlertKind.kinds(gateway: true), [.paid])
-        XCTAssertFalse(AlertKind.kinds(gateway: false).contains(.paid))
+        XCTAssertTrue(AlertKind.kinds(gateway: false).contains(.paid), "extra usage")
         XCTAssertEqual(AlertKind.kinds(gateway: nil), AlertKind.allCases)
     }
 

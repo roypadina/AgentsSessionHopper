@@ -36,6 +36,11 @@ public struct Profile: Codable, Equatable, Sendable, Identifiable {
     public var pausedUntil: Double?
     /// Opt-in: use the base profile's plugins folder instead of its own (`PluginShare`).
     public var sharePlugins: Bool?
+    /// Claude profiles: past the park threshold, a session may keep running on the account's paid extra usage
+    /// (if the account itself has extra usage on). nil = the global `HopperConfig.parkBeforePaid` decides.
+    public var extraUsage: Bool?
+    /// Priority of this profile's extra usage, on the same scale as `priority` (see `Policy.extraPriority`).
+    public var extraPriority: Int?
     public static let pausedForever: Double = 253_402_300_799   // 9999-12-31
 
     public var id: String { name }

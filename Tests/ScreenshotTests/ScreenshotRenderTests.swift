@@ -15,7 +15,8 @@ final class ScreenshotRenderTests: XCTestCase {
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
         let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-        win.appearance = NSAppearance(named: .aqua)
+        // RENDER_DARK=1: the same renders in dark mode (a contrast check, not README images).
+        win.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["RENDER_DARK"] == nil ? .aqua : .darkAqua)
         win.contentView = host
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -47,7 +48,7 @@ final class ScreenshotRenderTests: XCTestCase {
         var c = HopperConfig()
         c.profiles = [Profile(name: "personal", dir: home.appendingPathComponent(".claude").path, exportConfigDir: false, label: "Personal"),
                       Profile(name: "work", dir: home.appendingPathComponent(".claude-work").path, exportConfigDir: true),
-                      Profile(name: "spare", dir: home.appendingPathComponent(".claude-spare").path, exportConfigDir: true, priority: 2),
+                      { var w = Profile(name: "spare", dir: home.appendingPathComponent(".claude-spare").path, exportConfigDir: true, priority: 2); w.extraUsage = true; return w }(),
                       Profile(name: "openrouter", dir: home.appendingPathComponent(".claude").path, exportConfigDir: false, kind: Gateway.openRouter)]
         try c.save(p)
         let now = Date().timeIntervalSince1970
@@ -58,11 +59,15 @@ final class ScreenshotRenderTests: XCTestCase {
         let me = getpid()
         let code = home.appendingPathComponent("Code").path  // under the sample home, so the Folder column shows ~/Code/…
         for (id, prof, cwd, busy) in [("1a2b3c4d-0000-0000-0000-000000000001", "work", "\(code)/app", true),
-                                      ("5e6f7a8b-0000-0000-0000-000000000002", "personal", "\(code)/site", false)] {
+                                      ("5e6f7a8b-0000-0000-0000-000000000002", "personal", "\(code)/site", false),
+                                      ("3c4d5e6f-0000-0000-0000-000000000003", "work", "\(code)/api", false)] {
             try FileIO.encode(SessionRecord(session: id, resume: id, pid: me, child: me, profile: prof, cwd: cwd, started: id), to: p.session(id).record)
             if busy { FileIO.touch(p.session(id).busy) }
         }
-        try FileIO.encode(Suggestion(from: "work", to: "personal", percent: 88, reason: "threshold"), to: p.session("1a2b3c4d-0000-0000-0000-000000000001").suggest)
+        // Two sessions on work ask the same thing: one card.
+        for id in ["1a2b3c4d-0000-0000-0000-000000000001", "3c4d5e6f-0000-0000-0000-000000000003"] {
+            try FileIO.encode(Suggestion(from: "work", to: "personal", percent: 88, reason: "threshold"), to: p.session(id).suggest)
+        }
         let today = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-3600))
         EventLog.append(HopperEvent(type: "limit", session: "9", cwd: "\(code)/api", from: "spare", trigger: "limit", source: "hook", ts: today), p)
         EventLog.append(HopperEvent(type: "switch", session: "9", cwd: "\(code)/api", from: "spare", to: "personal", trigger: "confirm", source: "menu", ts: today), p)
@@ -82,7 +87,7 @@ final class ScreenshotRenderTests: XCTestCase {
         try render(WelcomeView(onSetUp: {}, onDone: {}).background(Color(nsColor: .windowBackgroundColor)), name: "welcome.png", dir: dir)
         try render(PopoverView(model: model).background(Color(nsColor: .windowBackgroundColor)), name: "popover.png", dir: dir)
         // Only the images the README shows: an unshown render is an orphan file.
-        for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
+        for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.extraUsage, "settings-extra-usage.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
             try render(SettingsView(model: model, nav: { let n = SettingsNav(); n.tab = tab; return n }()).background(Color(nsColor: .windowBackgroundColor)), name: name, dir: dir)
         }
         try render(RenameProfileSheet(model: model, profile: model.config.profiles[1]).background(Color(nsColor: .windowBackgroundColor)), name: "settings-rename.png", dir: dir)
@@ -94,7 +99,8 @@ final class ScreenshotRenderTests: XCTestCase {
     func test_viewsLayOut() throws {
         let (model, root) = try sampleModel()
         defer { try? FileManager.default.removeItem(at: root) }
-        XCTAssertEqual(model.snapshot.needsAttention.count, 1)
+        XCTAssertEqual(model.snapshot.needsAttention.count, 2)
+        XCTAssertEqual(model.snapshot.attentionGroups.count, 1)
         XCTAssertEqual(model.snapshot.worstLivePercent, 88)
         XCTAssertEqual(model.severity("work"), .near)
         XCTAssertEqual(model.severity("spare"), .unknown)
@@ -109,8 +115,8 @@ final class ScreenshotRenderTests: XCTestCase {
         model.moveProfiles(from: [0], to: 4)
         XCTAssertEqual(model.config.profiles.map(\.name), ["personal", "spare", "work", "openrouter"])
         XCTAssertEqual(model.snapshot.emails["work"], "me@work.example.com")
-        model.confirmMove(model.snapshot.needsAttention[0])
-        XCTAssertEqual(model.snapshot.sessions.first { $0.record.profile == "work" }?.pending?.to, "personal")
+        model.confirmMove(model.snapshot.attentionGroups[0])
+        XCTAssertEqual(model.snapshot.sessions(on: "work").map { $0.pending?.to }, ["personal", "personal"], "one answer moves both")
         XCTAssertTrue(model.snapshot.needsAttention.isEmpty)
     }
 

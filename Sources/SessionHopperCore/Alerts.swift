@@ -13,7 +13,8 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     case usageWarning = "usage-warning"
     /// A profile passed its park threshold (`HopperConfig.hard`).
     case usageCritical = "usage-critical"
-    /// A session moved onto a pay-per-use (API key) profile, including moves the user asked for.
+    /// A session moved onto a pay-per-use (API key) profile, including moves the user asked for, or runs on a Claude
+    /// account's extra usage past its plan limit.
     case paid = "paid"
 
     public var label: String {
@@ -22,13 +23,13 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
         case .noRoom: return "No profile has room"
         case .usageWarning: return "Usage warning"
         case .usageCritical: return "Usage critical"
-        case .paid: return "Moved to a pay-per-use profile"
+        case .paid: return "Paid usage started"
         }
     }
-    /// The kinds a profile's own settings row shows: `paid` only on API-key profiles, the rest only on
-    /// subscription profiles; nil (every profile) shows all.
+    /// The kinds a profile's own settings row shows: API-key profiles only `paid`; subscription profiles all (their
+    /// `paid` = extra usage); nil (every profile) shows all.
     public static func kinds(gateway: Bool?) -> [AlertKind] {
-        gateway.map { g in allCases.filter { ($0 == .paid) == g } } ?? allCases
+        gateway == true ? [.paid] : allCases
     }
     /// ntfy priority: high for the ones that need a look, default for the early warning. Never urgent.
     var priority: Int { self == .usageWarning ? 3 : 4 }
@@ -153,6 +154,15 @@ public enum Alerts {
             fire(.switched, profile: from, key: "switch|\(from)", config: config, env: env, now: now, active: true,
                  title: "\(config.display(from)) → \(config.display(to))",
                  body: "\(config.display(from)) \(why). Sessions continue on \(config.display(to)). More moves off \(config.display(from)) stay quiet until \(ProfileLimits.clock(until)).") { old in
+                (old?.until ?? 0) > now ? nil : Memory(until: until)
+            }
+        case "extra":
+            // Money: a session runs on this account's extra usage. One alert per profile until its plan window resets.
+            guard let p = e.from else { return }
+            let until = blockedUntil(LimitStore.read(p, env.paths), threshold: config.hard(p), now: now) ?? now + cooldown
+            fire(.paid, profile: p, key: "paid|\(p)", config: config, env: env, now: now, active: true,
+                 title: "\(config.display(p)) is on extra usage",
+                 body: "\(config.display(p)) passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings → Extra Usage). More of these stay quiet until \(ProfileLimits.clock(until)).") { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
         case "park":

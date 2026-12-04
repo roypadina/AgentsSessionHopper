@@ -74,7 +74,7 @@ struct HopCounter {
         var hops = 0, arms = 0, trouble = false
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true }
         for e in fresh {
-            if e.type != "suggest" { pending.removeAll { $0.session == e.session } }
+            if !["suggest", "extra"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
             case "run" where e.trigger == "error": trouble = true

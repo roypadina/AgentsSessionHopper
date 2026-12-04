@@ -65,7 +65,11 @@ continues on the other account.
 
 - **Suggest a move at** — 85% by default.
 - **Move without asking** — off by default. When on, sessions move at turn end without a prompt.
-- **Park before paid usage** — on by default, at 97%. A session you did not move ends at its next turn
-  end instead of running into paid extra usage.
+- **Plan counts as full at** — 97% by default. Past it a session you did not move ends at its next turn
+  end instead of running into paid extra usage, unless that account allows extra usage.
+- **Extra Usage** tab — per account: *Not allowed* (park, the default) or *Allowed, priority N*. Allowed extra
+  usage joins the **Order of Use** shown below it: lower numbers first; plans are 1 and API keys 10 by default,
+  extra usage 5. Turn extra usage on in that account's Claude settings too. Claude Code reports no extra-usage
+  spend, so a usage-limit stop marks it used up until the plan resets.
 - **Hold** a session (or all) to keep it where it is: no park, no automatic move. **Release Hold** in the
   session's submenu (the profile row's **sessions** menu) undoes it; it is disabled while **Hold every session** (Settings → Hand-off) is on.

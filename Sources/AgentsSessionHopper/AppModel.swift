@@ -147,6 +147,21 @@ final class AppModel: ObservableObject {
 
     func notNow(_ s: LiveSession) { Control.dismiss(session: s.record.session, env: env); refresh() }
 
+    // One answer for every session of a card (`SuggestionGroup`).
+    func confirmMove(_ g: SuggestionGroup) {
+        act { for s in g.sessions { _ = try Control.requestMove(session: s.record.session, to: g.suggestion.to, now: false, source: "menu", env: env) } }
+    }
+
+    func notNow(_ g: SuggestionGroup) {
+        for s in g.sessions { Control.dismiss(session: s.record.session, env: env) }
+        refresh()
+    }
+
+    func hold(_ g: SuggestionGroup) {
+        act { for s in g.sessions { try Control.setHold(session: s.record.session, on: true, env: env) } }
+        notNow(g)
+    }
+
     func hold(_ s: LiveSession, on: Bool = true) { act { try Control.setHold(session: s.record.session, on: on, env: env) } }
 
     func setHoldAll(_ on: Bool) { act { try Control.setHold(session: nil, on: on, env: env) } }

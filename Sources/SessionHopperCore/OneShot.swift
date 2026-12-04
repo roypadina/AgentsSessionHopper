@@ -214,7 +214,7 @@ public enum OneShot {
 
         while !stop.requested {
             let now = FileIO.now()
-            let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: now)
+            let policy = Policy.load(config, env.paths, now: now)
             guard let p = policy.pick(order.filter { !skipped.contains($0.name) }, current: current) else { break }
             if p.isGateway, Claude.isLoggedIn(p, env: env) != true {
                 say("\(p.name): no API key (\(Gateway.keySource(p, env: env))), skipping it")
@@ -237,9 +237,19 @@ public enum OneShot {
                                             detail: failure == .none ? nil : (a.resultText ?? a.stderr).prefix(200).description)
                 EventLog.append(served, env.paths)
                 Alerts.event(served, env: env)
+                // Served past the plan on extra usage the profile allows: the `paid` alert (it stays quiet until the plan resets).
+                if failure == .none, Policy.load(config, env.paths, now: FileIO.now()).onExtra(p) {
+                    Alerts.event(HopperEvent(type: "extra", session: session, cwd: FileManager.default.currentDirectoryPath,
+                                             from: p.name, to: p.name, trigger: "extra", source: "run"), env: env)
+                }
                 emit(a, format)
                 return a.exit
             case .limit, .credits, .login:
+                // An account-wide stop past the plan on extra usage the profile allows: that extra usage is used up.
+                if case .limit(let until, _) = failure, a.rejected.map({ ModelLimits.accountWide.contains($0.type) }) ?? true,
+                   Policy.load(config, env.paths, now: FileIO.now()).onExtra(p) {
+                    ExtraStore.markSpent(p.name, until: until ?? FileIO.now() + 3600, env.paths)
+                }
                 markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now(), model: model)
                 let why = failure == .login ? "login" : failure == .credits ? "credits" : "limit"
                 EventLog.append(HopperEvent(type: "limit", session: session, cwd: FileManager.default.currentDirectoryPath, from: p.name,
@@ -252,7 +262,7 @@ public enum OneShot {
             }
         }
         if stop.requested { return 128 + SIGTERM }
-        let policy = Policy(config: config, limits: LimitStore.all(config, env.paths), now: FileIO.now())
+        let policy = Policy.load(config, env.paths, now: FileIO.now())
         let next = policy.nextRoom(order).map { " First reset: \($0.profile.name) at \(ProfileLimits.clock($0.at))." } ?? ""
         say("no profile can take this run." + next)
         for p in order { say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(skipped.contains(p.name) && LimitStore.read(p.name, env.paths) == nil ? "unusable" : ProfileLimits.label(policy.limits[p.name], now: policy.now))") }

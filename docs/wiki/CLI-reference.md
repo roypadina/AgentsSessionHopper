@@ -34,6 +34,9 @@ sessionhopper profiles pause <name> <30m|2h|1d|forever|5h-reset|weekly-reset> | 
                                           move off at turn end
 sessionhopper profiles priority <name> <n>|default  lower is preferred (Claude 1, API keys 10); equal priorities
                                           don't trade places before a limit; a freed-up better one is moved back to
+sessionhopper profiles extra <name> on|off|default [--priority <n>|default]
+                                              past the plan limit, go on with the account's paid extra usage (on) or
+                                              park (off); its own priority, default 5 (after every plan, before API keys)
 sessionhopper profiles add <name> --openrouter [--model opus=anthropic/claude-opus-5 ...] [--key-file F]
                                           [--resets daily|weekly|monthly]  pay-per-use fallback on your OpenRouter key
 sessionhopper profiles add <name> --anthropic [--key-file F] [--resets ...]  billed to a Claude Console API key

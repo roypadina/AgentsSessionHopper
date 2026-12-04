@@ -81,6 +81,10 @@ let usage = """
                                               move off at turn end
       sessionhopper profiles priority <name> <n>|default  lower is preferred (Claude 1, API keys 10): equal priorities
                                               don't trade places before a limit; a freed-up better one is moved back to
+      sessionhopper profiles extra <name> on|off|default [--priority <n>|default]
+                                              past the park threshold, keep going on the account's paid extra usage
+                                              (on) or park (off); its own priority (default 5: after every plan,
+                                              before API keys). default = follow "park before paid usage"
       sessionhopper profiles add <name> --openrouter [--model opus=anthropic/claude-opus-5 ...] [--key-file F] [--resets daily|weekly|monthly]
                                               pay-per-use fallback: the same claude, billed to your OpenRouter key
       sessionhopper profiles add <name> --anthropic [--key-file F] [--resets ...]   billed to a Claude Console API key
@@ -303,7 +307,10 @@ func profilesCommand(_ a: [String]) -> Int32 {
         }
         let policy = Policy(config: config, limits: [:], now: 0)
         for (i, p) in config.profiles.enumerated() {
-            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))")
+            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")")
+        }
+        if config.profiles.contains(where: policy.allowsExtra) {
+            out("Order of use: " + policy.useOrder(config.profiles).map { "\($0.slot.name)\($0.slot.extra ? " extra usage" : "")" }.joined(separator: " → "))
         }
     case "import":
         let known = Set(config.profiles.map(\.dir))
@@ -421,6 +428,21 @@ func profilesCommand(_ a: [String]) -> Int32 {
         save()
         let policy = Policy(config: config, limits: [:], now: 0)
         out("Priorities: " + config.profiles.map { "\($0.name) \(policy.priority($0))" }.joined(separator: ", "))
+    case "extra":
+        // profiles extra <name> on|off|default [--priority <n>|default]
+        let usage = "usage: sessionhopper profiles extra <name> on|off|default [--priority 1-10|default]   (past the park threshold, keep going on the account's paid extra usage; priority default \(Policy.defaultExtraPriority))"
+        guard a.count == 2 || (a.count == 4 && a[2] == "--priority"), let i = config.profiles.firstIndex(where: { $0.name == a[0] }),
+              ["on", "off", "default"].contains(a[1]) else { die(usage) }
+        guard !config.profiles[i].isGateway else { die("\(a[0]) is an API-key profile: it has no plan limit and no extra usage") }
+        config.profiles[i].extraUsage = a[1] == "default" ? nil : a[1] == "on"
+        ExtraStore.clear(a[0], env.paths)  // a fresh choice forgets an earlier "used up"
+        if a.count == 4 {
+            guard let n = a[3] == "default" ? 0 : Int(a[3]).flatMap({ (1...10).contains($0) ? $0 : nil }) else { die(usage) }
+            config.profiles[i].extraPriority = n == 0 ? nil : n
+        }
+        save()
+        let policy = Policy(config: config, limits: [:], now: 0)
+        out("Order of use: " + policy.useOrder(config.profiles).map { "\($0.slot.name)\($0.slot.extra ? " extra usage" : "") (\($0.priority))" }.joined(separator: " → "))
     case "export-config-dir":
         guard a.count == 2, let i = config.profiles.firstIndex(where: { $0.name == a[0] }), ["on", "off"].contains(a[1]) else {
             die("usage: sessionhopper profiles export-config-dir <name> on|off")

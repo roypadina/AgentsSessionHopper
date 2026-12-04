@@ -26,7 +26,7 @@ struct PopoverView: View {
                 MoreMenu(model: model)
             }
 
-            ForEach(model.snapshot.needsAttention) { SuggestionCard(model: model, session: $0) }
+            ForEach(model.snapshot.attentionGroups) { SuggestionCard(model: model, group: $0) }
 
             VStack(alignment: .leading, spacing: 10) {
                 if model.config.profiles.isEmpty {
@@ -152,7 +152,7 @@ struct ProfileRow: View {
                 text = l.freeAt(under: c.hard(profile.name), now: now).map { "Full · free again \(ProfileLimits.clock($0))" } ?? "Full"
             } else if active,
                       // Past the suggest threshold the session already stayed (held, asked, or no room), so the next event is full.
-                      case let to = pct < c.suggest(profile.name) ? Policy(config: c, limits: model.snapshot.limits, now: now).pick(c.profiles, excluding: profile.name) : nil,
+                      case let to = pct < c.suggest(profile.name) ? Policy(config: c, limits: model.snapshot.limits, now: now).pickSlot(c.profiles, excluding: profile.name).flatMap { $0.extra ? nil : $0.profile } : nil,  // extra usage elsewhere is no plan to switch to
                       // No profile to switch to: it runs on until the hard threshold.
                       let at = l.reaches(to == nil ? c.hard(profile.name) : c.suggest(profile.name), now: now) {
                 text = "At this pace: " + (to.map { "switch to \($0.displayName)" } ?? "full")
@@ -258,35 +258,47 @@ struct SessionsMenu: View {
 }
 
 /// The confirm prompt: nothing moves until the user says so (unless they opted in to moving without asking).
+/// One card per profile and question, however many sessions it covers.
 struct SuggestionCard: View {
     @ObservedObject var model: AppModel
-    let session: LiveSession
+    let group: SuggestionGroup
 
     var body: some View {
-        let sug = session.suggestion!
+        let sug = group.suggestion
         VStack(alignment: .leading, spacing: 8) {
-            Text(headline(sug)).fixedSize(horizontal: false, vertical: true)
-            Text("\(model.tilde(session.record.cwd)) · \(session.busy ? "working" : "idle")")
-                .font(.caption).foregroundStyle(.secondary)
+            Text(SuggestionCard.headline(sug, count: group.sessions.count, config: model.config)).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.tail)
             HStack {
-                Button(sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end") { model.confirmMove(session) }
+                Button(sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end") { model.confirmMove(group) }
                     .buttonStyle(.borderedProminent)
                     .disabled(sug.to == nil)
-                Button("Not now") { model.notNow(session) }
-                Button("Hold") { model.hold(session) }
-                    .help("Keep this session on its profile: no park, no automatic move.")
+                Button("Not now") { model.notNow(group) }
+                Button("Hold") { model.hold(group) }
+                    .help(group.sessions.count == 1 ? "Keep this session on its profile: no park, no automatic move."
+                          : "Keep these \(group.sessions.count) sessions on their profile: no park, no automatic move.")
             }
             .controlSize(.small)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
+        .accessibilityElement(children: .contain)
     }
 
-    private func headline(_ s: Suggestion) -> String {
+    /// One session: its folder and state. Several: how many work, then their folders.
+    private var detail: String {
+        let s = group.sessions
+        if s.count == 1 { return "\(model.tilde(s[0].record.cwd)) · \(s[0].busy ? "working" : "idle")" }
+        let busy = s.filter(\.busy).count
+        let folders = Array(Set(s.map { model.tilde($0.record.cwd) })).sorted()
+        return "\(s.count) sessions" + (busy > 0 ? ", \(busy) working" : "") + " · " + folders.joined(separator: ", ")
+    }
+
+    static func headline(_ s: Suggestion, count: Int, config: HopperConfig) -> String {
         let pct = s.percent.map { " (\(Int($0.rounded()))%)" } ?? ""
-        let from = model.config.display(s.from)
+        let from = config.display(s.from)
         let head = s.reason == "login" ? "\(from)'s Claude login expired." : s.reason == "limit" ? "\(from) hit its usage limit\(s.detail.map { " (\($0))" } ?? "")." : "\(from) is near its usage limit\(pct)."
-        return head + (s.to.map { " Continue this conversation on \(model.config.display($0))?" } ?? " No other profile has room right now.")
+        let what = count == 1 ? "this conversation" : "these \(count) conversations"
+        return head + (s.to.map { " Continue \(what) on \(config.display($0))?" } ?? " No other profile has room right now.")
     }
 }

@@ -6,8 +6,13 @@ notifications and settings.
 **Does it read my usage from Anthropic's servers?** Not by itself: it makes no network requests of its own (its only network use is the update check against GitHub, and only if you allow it, plus API-key spend if you turn it on). It uses the numbers Claude Code gives its own status line. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
 
 **Does it move sessions on its own?** Only if you turn on **Move without asking** (off by default).
-Otherwise every move is your click or command. **Park before paid usage** only ever ends a session (and
+Otherwise every move is your click or command. Parking past the plan limit only ever ends a session (and
 then waits for its own profile's usage window to reset); it never moves one.
+
+**How do I use extra usage, but only after my plans?** Settings → Extra Usage: set the accounts whose extra
+usage may be used to *Allowed* and give each a priority (lower first). The Order of Use list shows the result, for
+example plan A → plan B → plan C → extra usage of A → extra usage of B. From the terminal:
+`sessionhopper profiles extra A on --priority 5`, `sessionhopper profiles extra B on --priority 6`.
 
 **It moved my session but the agent didn't continue.** The session was idle when it moved: the turn
 was over, so there was nothing to continue and it waits for your next message (see

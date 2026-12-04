@@ -61,6 +61,32 @@ public struct HopperSnapshot: Codable, Equatable, Sendable {
     }
 
     public var needsAttention: [LiveSession] { sessions.filter { ($0.suggestion.map { !$0.dismissed } ?? false) && $0.pending == nil } }
+
+    /// `needsAttention` as one question per profile: every session on a full profile asks the same thing, so they get
+    /// one card and one notification, answered for all of them at once.
+    public var attentionGroups: [SuggestionGroup] {
+        var groups: [SuggestionGroup] = []
+        for s in needsAttention {
+            guard let sug = s.suggestion else { continue }
+            let key = SuggestionGroup.key(sug)
+            if let i = groups.firstIndex(where: { $0.id == key }) {
+                groups[i].sessions.append(s)
+                if (sug.percent ?? 0) > (groups[i].suggestion.percent ?? 0) { groups[i].suggestion.percent = sug.percent }
+            } else {
+                groups.append(SuggestionGroup(suggestion: sug, sessions: [s]))
+            }
+        }
+        return groups
+    }
+}
+
+/// Sessions with the same open question: same profile, same reason, same proposed target.
+public struct SuggestionGroup: Identifiable, Equatable, Sendable {
+    /// The first session's suggestion, with the highest percent of the group.
+    public var suggestion: Suggestion
+    public var sessions: [LiveSession]
+    public var id: String { Self.key(suggestion) }
+    public static func key(_ s: Suggestion) -> String { "\(s.from)|\(s.reason)|\(s.to ?? "-")" }
 }
 
 public enum HopperInfo {

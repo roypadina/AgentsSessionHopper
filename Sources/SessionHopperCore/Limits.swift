@@ -179,3 +179,27 @@ public enum LimitStore {
         return out
     }
 }
+
+/// Extra usage that ran out: a session past the park threshold on a profile that allows extra usage still hit a limit
+/// stop, so the account has no extra usage left (or has it off). Claude Code's status line has no extra-usage signal;
+/// this stop is the only one. Kept apart from `ProfileLimits`, which every status-line sample rewrites.
+public enum ExtraStore {
+    static func url(_ profile: String, _ paths: StatePaths) -> URL { paths.profilesDir.appendingPathComponent("\(profile).extra-spent") }
+
+    /// Epoch time this profile's extra usage may work again; nil = not known to be spent.
+    public static func spentUntil(_ profile: String, _ paths: StatePaths, now: Double) -> Double? {
+        FileIO.readString(url(profile, paths)).flatMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }.flatMap { $0 > now ? $0 : nil }
+    }
+
+    public static func markSpent(_ profile: String, until: Double, _ paths: StatePaths) {
+        try? FileIO.write(String(until), to: url(profile, paths))
+    }
+
+    public static func clear(_ profile: String, _ paths: StatePaths) { FileIO.remove(url(profile, paths)) }
+
+    public static func all(_ config: HopperConfig, _ paths: StatePaths, now: Double) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for p in config.profiles { out[p.name] = spentUntil(p.name, paths, now: now) }
+        return out
+    }
+}

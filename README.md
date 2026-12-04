@@ -51,11 +51,16 @@ brew install --cask roypadina/tap/agents-session-hopper
   Confirm, and the session moves when the current turn ends, resuming the same conversation.
 - **Limit stops ask too.** If Claude Code stops on a usage limit, you are asked whether to continue on
   another profile, and the work picks up where it stopped.
-- **Park before paid usage** (on by default). Past 97% with nothing confirmed, the session ends at its
+- **Park before paid usage** (by default). Past 97% with nothing confirmed, the session ends at its
   next turn end instead of running into paid extra usage, then waits for the usage window to reset and
   carries on by itself (or tells you how to resume it when no reset time is known).
+- **Extra usage per account, with its own priority** (Settings → Extra Usage, or `sessionhopper profiles extra <name> on --priority 5`):
+  allow an account's paid extra usage and it joins the order of use after the plans, for example
+  plan A → plan B → plan C → extra usage of A → extra usage of B. Not allowed = park as above.
+- **No room at launch?** In a terminal you get a menu: wait for the reset, start on a chosen profile anyway
+  (held there), or quit.
 - **Move without asking** — optional, off by default, explained in Settings.
-- **Thresholds per profile** (Settings → Hand-off → Per Profile, or `sessionhopper profiles thresholds <name> <suggest> <park>`):
+- **Thresholds per profile** (Settings → Hand-off → Per Account, or `sessionhopper profiles thresholds <name> <suggest> <park>`):
   leave a work account early and run a spare one to the edge. Each profile is measured against its own pair,
   both when sessions leave it and when it counts as having room.
 - **Move all sessions at once** to one profile (⋯ menu or right-click → Move All Sessions To, or
@@ -67,7 +72,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **Pause a profile** for a while, until its 5-hour or weekly reset, or until you resume it (right-click its row,
   or `sessionhopper profiles pause <name> 2h|5h-reset|weekly-reset|forever`). It counts as full: nothing lands
   there and its sessions move off at their turn end.
-- **Session rules and `delegate`.** Give every session your own instructions (Settings → Hand-off → Session
+- **Session rules and `delegate`.** Give every session your own instructions (Settings → Prompts → Session
   Rules). `sessionhopper delegate --model fable "<task>"` hands one self-contained task to another of your accounts
   that still has that model and prints the answer. It counts against that account's own limits; the spent account
   stays spent until its reset.
@@ -92,7 +97,11 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **A CLI** (`sessionhopper`) that does all of it from the terminal, plus a shim for cmux and IDEs.
 
 <div align="center">
-<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off tab: suggest threshold, move without asking (off), park before paid usage at 97%" width="520">
+<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off tab: move without asking (off), hold every session, suggest at 85%, plan counts as full at 97%, per-account thresholds" width="520">
+</div>
+
+<div align="center">
+<img src="docs/screenshots/settings-extra-usage.png" alt="Settings, Extra Usage tab: per account Not allowed or Allowed with a priority, and the order of use: plans first, then extra usage, then API keys" width="520">
 </div>
 
 <div align="center">
