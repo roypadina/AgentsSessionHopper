@@ -65,14 +65,19 @@ struct SupportPromptState: Codable, Equatable {
 struct HopCounter {
     private var seen: Set<String>?  // event ids already looked at; everything in the log at launch is not news
     private var pending: [HopperEvent] = []
+    /// Sessions that ran on an account's paid extra usage (`extra` events): a hop of theirs is next to a fresh bill too.
+    private var onExtra: Set<String> = []
 
-    /// Hops confirmed by this snapshot, how many of them may arm the card (not onto a pay-per-use profile: no tip ask
-    /// next to a fresh bill), and whether something went wrong (a park, a limit stop, a failed `run`).
-    mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool) {
+    /// Hops confirmed by this snapshot, how many of them may arm the card (not onto a pay-per-use profile or by a
+    /// session on extra usage: no tip ask next to a fresh bill), whether something went wrong (a park, a limit stop,
+    /// a failed `run`), and whether a session went on with paid extra usage. Kept apart from `trouble`: a retried
+    /// `run` clears that.
+    mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool, paidExtra: Bool) {
         let fresh = seen.map { seen in s.events.filter { !seen.contains($0.id) } } ?? []
         seen = (seen ?? []).union(s.events.map(\.id))
-        var hops = 0, arms = 0, trouble = false
-        let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true }
+        var hops = 0, arms = 0, trouble = false, paidExtra = false
+        var extraIDs = onExtra  // a local copy: the closure cannot capture a mutating self
+        let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true || extraIDs.contains(e.session ?? "") }
         for e in fresh {
             if !["suggest", "extra"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
@@ -82,6 +87,9 @@ struct HopCounter {
                 hops += 1; trouble = false
                 if !paid(e) { arms += 1 }
             case "park", "limit": trouble = true
+            case "extra":
+                paidExtra = true
+                if let id = e.session { onExtra.insert(id); extraIDs.insert(id) }
             default: break
             }
         }
@@ -96,7 +104,7 @@ struct HopCounter {
             }
             return true
         }
-        return (hops, arms, trouble)
+        return (hops, arms, trouble, paidExtra)
     }
 }
 
@@ -185,11 +193,11 @@ final class SupportPrompt {
 
     /// Every snapshot: count confirmed hops; a park, limit stop or failed run disarms and closes an open card.
     private func update(_ s: HopperSnapshot) {
-        let (n, arms, trouble) = counter.update(s)
+        let (n, arms, trouble, paidExtra) = counter.update(s)
         if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey) }
         if arms > 0 { armedAt = Date(); armedSpend = model?.spendUSD ?? [:] }
         if n > arms { armedAt = nil }  // a move onto a pay-per-use profile: no tip ask next to a fresh bill
-        if trouble {
+        if trouble || paidExtra {  // paid extra usage: no tip ask next to a fresh bill
             armedAt = nil
             makeWay()
         }
