@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.22.1] - 2026-12-05
+
+### Fixed
+- The menu bar icon no longer has a hover tooltip. On macOS 27 a menu-bar tooltip could get stuck and show up later in the middle of the screen, away from the icon. VoiceOver still reads the icon's state.
+- The menu-bar window stays attached to the menu bar. When its content got shorter (a suggestion card went away), the window could float well below the bar.
+
 ### Changed
 - The Ko-fi support card stays away after a session runs on an account's paid extra usage, like after a move onto an API key: no tip ask next to a fresh bill.
 

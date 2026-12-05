@@ -86,8 +86,7 @@ struct MenuBarLabel: View {
             case .off: EmptyView()
             }
         }
-        .accessibilityLabel(label)
-        .help(label)
+        .accessibilityLabel(label)  // no .help: on macOS 27 a status-item tooltip can stick on screen and follow the pointer
     }
 
     /// The profiles shown in `eachActive` / `chosen` mode, in profile order, each with the shortest name start that is
@@ -108,7 +107,7 @@ struct MenuBarLabel: View {
         return String(name.prefix(6))
     }
 
-    /// One string for VoiceOver and the tooltip: the percent and the full state are not drawn text a label could inherit.
+    /// One string for VoiceOver: the percent and the full state are not drawn text a label could inherit.
     private func spoken(_ s: HopperSnapshot, full: Bool) -> String {
         var text = "AgentsSessionHopper"
         if mode == .eachActive || mode == .chosen {
@@ -150,7 +149,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { note in
                 let w = note.object as? NSWindow
                 MainActor.assumeIsolated {
-                    if let w, w === SupportPrompt.shared.popover { NSApp.activate(ignoringOtherApps: true) }
+                    if let w, w === SupportPrompt.shared.popover {
+                        NSApp.activate(ignoringOtherApps: true)
+                        SupportPanel.pinPopover(w, "open")
+                    }
+                }
+            }
+            NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: nil, queue: .main) { note in
+                let w = note.object as? NSWindow
+                MainActor.assumeIsolated {
+                    if let w, w === SupportPrompt.shared.popover { SupportPanel.pinPopover(w, "resize") }
                 }
             }
             // Sparkle asks on the second launch before any check; never under the debug hook or a bare `swift run`.

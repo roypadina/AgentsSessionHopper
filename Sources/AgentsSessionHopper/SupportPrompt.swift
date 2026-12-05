@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import CoreAudio
+import OSLog
 import SessionHopperCore
 import SwiftUI
 
@@ -465,6 +466,17 @@ enum SupportPanel {
         pulse.duration = 0.9
         view.layer?.add(pulse, forKey: "supportPulse")
     }
+
+    /// Keeps the menu-bar window hanging from the menu bar. AppKit resizes it around its bottom edge, so when the
+    /// content gets shorter (a suggestion card goes away) the top dropped below the bar and the window floated.
+    static func pinPopover(_ w: NSWindow, _ why: String) {
+        guard w.isVisible, let bar = statusItemWindow(), bar.screen == w.screen else { return }
+        let top = bar.frame.minY - 3  // the system's own gap below the bar (measured: y 33 under a 30 pt bar)
+        popoverLog.debug("\(why, privacy: .public): frame \(NSStringFromRect(w.frame), privacy: .public) bar minY \(bar.frame.minY)")
+        guard abs(w.frame.maxY - top) >= 1 else { return }
+        w.setFrameTopLeftPoint(NSPoint(x: w.frame.minX, y: top))
+    }
+    private static let popoverLog = Logger(subsystem: "com.padina.agents-session-hopper", category: "popover")
 
     // shortcut: MenuBarExtra exposes no status-item frame, so find its private NSStatusBarWindow by
     // class name (as StatusMenu does); nil → snooze just fades. Upgrade if Apple ships a public frame API.
