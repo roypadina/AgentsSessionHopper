@@ -107,7 +107,7 @@ struct MenuBarLabel: View {
         return String(name.prefix(6))
     }
 
-    /// One string for VoiceOver and the tooltip: the percent and the full state are not drawn text a label could inherit.
+    /// One string for VoiceOver: the percent and the full state are not drawn text a label could inherit.
     private func spoken(_ s: HopperSnapshot, full: Bool) -> String {
         var text = "AgentsSessionHopper"
         if mode == .eachActive || mode == .chosen {
