@@ -88,7 +88,7 @@ brew install --cask roypadina/tap/agents-session-hopper
   from the right-click and ⋯ menus (Show Hand-off Log).
 - **Hard to lose.** Open the app again from Applications or Raycast and Settings appears, even when a full
   menu bar hides the icon. Record a global keyboard shortcut in Settings → General to open the window
-  from any app. The icon's tooltip and VoiceOver label read the fullest profile's usage.
+  from any app. The icon's VoiceOver label reads the fullest profile's usage.
 - **A summary when a session ends:** its name, what it is about, your last three prompts, how it
   ended, when it started and was last used, its folder and the resume command.
 - **Messaging across accounts.** Shared profiles also share Claude Code's list of running sessions, so
