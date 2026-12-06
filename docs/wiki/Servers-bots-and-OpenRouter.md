@@ -111,8 +111,9 @@ sessionhopper run -- -p --resume <uuid> --model opus --permission-mode bypassPer
   names; `SESSIONHOPPER_FROM_LABEL`/`SESSIONHOPPER_TO_LABEL` carry the label you gave it. `off` removes it.
 - **Run a command on wake (Mac):** `sessionhopper config on-wake "<command>"` makes the menu-bar app run
   the command, not waited for, 10 seconds after the Mac wakes from sleep, with `SESSIONHOPPER_EVENT=wake`.
-  For example, tell your agents to resume their work. It runs with the app's environment, not your shell's:
-  use full paths (`/opt/homebrew/bin/…`) or set `PATH` in the command. `off` removes it.
+  For example, tell your agents to resume their work. It runs with a minimal login environment (`HOME`,
+  `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `PATH`, `LANG`, `SSH_AUTH_SOCK`), not your shell's and not the one
+  the app was opened from: use full paths (`/opt/homebrew/bin/…`) or set `PATH` in the command. `off` removes it.
 - On Linux a killed `sessionhopper` (a caller's timeout) takes the running `claude` with it.
 
 **Linux install** (x86_64, glibc 2.35 or newer, e.g. Ubuntu 22.04+ or Debian 12+; the Swift runtime is built in):
