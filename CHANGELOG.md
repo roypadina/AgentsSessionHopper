@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The on-wake command no longer inherits the environment of the terminal or agent session the app was opened from (for example `ZMX_SESSION`, `GHOSTEX_*`, `TMUX`), which could make its `ghostex` or `tmux` commands act as that session. It now gets a minimal login environment.
+
 ## [1.22.1] - 2026-12-05
 
 ### Fixed

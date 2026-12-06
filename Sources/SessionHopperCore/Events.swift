@@ -92,14 +92,20 @@ public enum EventLog {
     /// after the Mac wakes; the CLI has no long-running process to notice a wake).
     public static func wake(_ paths: StatePaths) {
         guard let cmd = HopperConfig.load(paths).onWake, !cmd.isEmpty else { return }
-        runDetached(cmd, ["SESSIONHOPPER_EVENT": "wake"])
+        // A wake belongs to no session. An app opened from a terminal or an agent's shell holds that session's
+        // variables (ZMX_SESSION, GHOSTEX_*, TMUX, CLAUDE*), and the command's `ghostex` or `tmux` would act as it.
+        // The command gets the login variables only: what the app has when opened from Finder.
+        let login = ProcessInfo.processInfo.environment.filter { wakeVariables.contains($0.key) }
+        runDetached(cmd, ["SESSIONHOPPER_EVENT": "wake"], base: login)
     }
 
-    private static func runDetached(_ cmd: String, _ extra: [String: String]) {
+    static let wakeVariables: Set = ["HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "PATH", "LANG", "SSH_AUTH_SOCK"]
+
+    private static func runDetached(_ cmd: String, _ extra: [String: String], base: [String: String] = ProcessInfo.processInfo.environment) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", cmd]
-        p.environment = ProcessInfo.processInfo.environment.merging(extra) { $1 }
+        p.environment = base.merging(extra) { $1 }
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
