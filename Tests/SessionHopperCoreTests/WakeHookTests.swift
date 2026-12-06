@@ -32,7 +32,7 @@ final class WakeHookTests: XCTestCase {
         let env = try XCTUnwrap(FileIO.readString(out))
         XCTAssertTrue(env.contains("SESSIONHOPPER_EVENT=wake"))
         XCTAssertTrue(env.contains("HOME="))
-        XCTAssertFalse(env.contains("ZMX_SESSION"), env)
-        XCTAssertFalse(env.contains("GHOSTEX_"), env)
+        XCTAssertFalse(env.contains("ZMX_SESSION")) // no message: env holds token values
+        XCTAssertFalse(env.contains("GHOSTEX_")) // no message: env holds token values
     }
 }
