@@ -41,6 +41,8 @@ public struct Profile: Codable, Equatable, Sendable, Identifiable {
     public var extraUsage: Bool?
     /// Priority of this profile's extra usage, on the same scale as `priority` (see `Policy.extraPriority`).
     public var extraPriority: Int?
+    /// This profile's own warm-up settings, field by field over `HopperConfig.warmup`. nil = the default.
+    public var warmup: WarmupSettings?
     public static let pausedForever: Double = 253_402_300_799   // 9999-12-31
 
     public var id: String { name }
@@ -114,10 +116,12 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     public var alerts = AlertSettings()
     /// The user's own instructions, given to every supervised session at its start (SessionStart context). nil = none.
     public var sessionRules: String?
+    /// Warm-up default for every Claude profile (`Warmup`); off unless turned on.
+    public var warmup = WarmupSettings()
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules }
+    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup }
 
     // Missing keys keep their defaults, so older config files keep loading.
     public init(from decoder: Decoder) throws {
@@ -137,6 +141,7 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         mcpStore = try c.decodeIfPresent(String.self, forKey: .mcpStore)
         alerts = try c.decodeIfPresent(AlertSettings.self, forKey: .alerts) ?? d.alerts
         sessionRules = try c.decodeIfPresent(String.self, forKey: .sessionRules)
+        warmup = try c.decodeIfPresent(WarmupSettings.self, forKey: .warmup) ?? d.warmup
     }
 
     public static func load(_ paths: StatePaths) -> HopperConfig {
@@ -152,6 +157,8 @@ public struct HopperConfig: Codable, Equatable, Sendable {
             guard s > 0, s < h, h <= 100 else { throw HopperError("\(p.name): thresholds must satisfy 0 < suggest (\(Int(s))) < park (\(Int(h))) <= 100") }
         }
         guard Self.gatewayUses.contains(gatewayUse) else { throw HopperError("gateway use is one of: \(Self.gatewayUses.joined(separator: ", "))") }
+        try warmup.validate("warm-up")
+        for p in profiles { try p.warmup?.validate(p.name) }
         try FileIO.encode(self, to: paths.config)
     }
 

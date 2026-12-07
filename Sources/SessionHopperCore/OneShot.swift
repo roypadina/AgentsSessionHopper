@@ -64,6 +64,8 @@ public enum OneShot {
         public var limits: ProfileLimits?
         /// `rate_limit_event` with status "rejected": which window, and when it resets.
         public var rejected: (type: String, resetsAt: Double?)?
+        /// `rate_limit_info.status` of the last `rate_limit_event` (allowed, allowed_warning, rejected).
+        public var status: String?
         public var resultLine: String?
         public var resultText: String?
         public var isError = false
@@ -78,6 +80,7 @@ public enum OneShot {
             case "rate_limit_event":
                 guard let info = obj["rate_limit_info"] as? [String: Any] else { return }
                 if let l = OneShot.limits(info, now: now) { limits = l }
+                status = info["status"] as? String
                 if info["status"] as? String == "rejected" {
                     rejected = (info["rateLimitType"] as? String ?? "five_hour", (info["resetsAt"] as? NSNumber)?.doubleValue)
                 }
@@ -237,6 +240,7 @@ public enum OneShot {
                                             detail: failure == .none ? nil : (a.resultText ?? a.stderr).prefix(200).description)
                 EventLog.append(served, env.paths)
                 Alerts.event(served, env: env)
+                if !p.isGateway { Warmup.recordPrompt(env: env, interactive: false) }
                 // Served past the plan on extra usage the profile allows: the `paid` alert (it stays quiet until the plan resets).
                 if failure == .none, Policy.load(config, env.paths, now: FileIO.now()).onExtra(p) {
                     Alerts.event(HopperEvent(type: "extra", session: session, cwd: FileManager.default.currentDirectoryPath,

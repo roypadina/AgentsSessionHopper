@@ -16,6 +16,8 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     /// A session moved onto a pay-per-use (API key) profile, including moves the user asked for, or runs on a Claude
     /// account's extra usage past its plan limit.
     case paid = "paid"
+    /// Warm-up sent a ping that started a 5-hour window, or paused itself. Off unless turned on.
+    case warmup = "warmup"
 
     public var label: String {
         switch self {
@@ -24,6 +26,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
         case .usageWarning: return "Usage warning"
         case .usageCritical: return "Usage critical"
         case .paid: return "Paid usage started"
+        case .warmup: return "Warm-up"
         }
     }
     /// The kinds a profile's own settings row shows: API-key profiles only `paid`; subscription profiles all (their
@@ -32,7 +35,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
         gateway == true ? [.paid] : allCases
     }
     /// ntfy priority: high for the ones that need a look, default for the early warning. Never urgent.
-    var priority: Int { self == .usageWarning ? 3 : 4 }
+    var priority: Int { self == .usageWarning || self == .warmup ? 3 : 4 }
 }
 
 /// One profile's setting for one kind. nil fields fall back to the "*" (every profile) rule, then the default.
@@ -203,6 +206,14 @@ public enum Alerts {
                     seen(old) ? nil : reset.map { Memory(window: $0) } ?? Memory(until: now + cooldown)
                 }
             }
+        }
+    }
+
+    /// A warm-up send that started a window, or a warm-up self-pause. Every one is news (off by default).
+    static func warmup(_ profile: String, title: String, body: String, env: HopperEnvironment, now: Double) {
+        let config = HopperConfig.load(env.paths)
+        fire(.warmup, profile: profile, key: "warmup|\(profile)", config: config, env: env, now: now, active: true, title: title, body: body) { _ in
+            Memory(until: now)
         }
     }
 

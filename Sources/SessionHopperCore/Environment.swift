@@ -112,6 +112,12 @@ public struct StatePaths: Sendable {
     public var alerts: URL { root.appendingPathComponent("alerts.jsonl") }
     public var alertMemory: URL { root.appendingPathComponent("alerts-memory.json") }
     public var backupsDir: URL { root.appendingPathComponent("backups", isDirectory: true) }
+    /// Warm-up: sends, back-off and pauses per profile (`WarmupState`).
+    public var warmupState: URL { root.appendingPathComponent("warmup.json") }
+    /// Warm-up: one `{"t": epoch}` line per day's first prompt after a 3-hour gap (smart mode learns from it).
+    public var warmupStarts: URL { root.appendingPathComponent("warmup-starts.jsonl") }
+    /// Warm-up: empty file, its modification time is the last prompt.
+    public var warmupActivity: URL { root.appendingPathComponent("activity") }
 
     public func limits(_ profile: String) -> URL { profilesDir.appendingPathComponent("\(profile).limits.json") }
     /// The user's own status line, kept when `install-hooks` put ours in its place.

@@ -26,22 +26,13 @@ public enum UsageRefresh {
     /// any probe failed. `stop`: the CLI's Ctrl-C handler; the app passes one without signal handling.
     @discardableResult
     public static func run(_ profiles: [Profile], env: HopperEnvironment, stop: Terminator) -> (lines: [String], ok: Bool) {
-        guard let claude = Claude.locate(env) else { return (["claude not found on PATH"], false) }
-        let scratch = FileManager.default.temporaryDirectory
+        guard Claude.locate(env) != nil else { return (["claude not found on PATH"], false) }
         var lines: [String] = [], ok = true
         for p in profiles {
             if stop.requested { break }
             if p.isGateway { lines.append("\(p.name): skipped (pay-per-use profile, no plan windows)"); continue }
-            let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: p, sessionID: "", env: env, userStatusCommand: nil)
-            let watchdog = DispatchWorkItem { if let c = stop.child, c.isRunning { c.terminate() } }
-            DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
-            let a = OneShot.attempt(claude, args: args, env: childEnv, stdin: InputFeed(Data("reply ok".utf8)), passThrough: false,
-                                    stop: stop, cwd: scratch)
-            watchdog.cancel()
+            let a = probe(p, env: env, stop: stop)
             let now = FileIO.now()
-            if let l = a.limits { try? LimitStore.write(l, profile: p.name, env.paths); Alerts.usage(p.name, env: env) }
-            // Only Claude Code's own "rejected" event marks a profile full: failure text alone could stamp an old sample as new.
-            if a.rejected != nil { OneShot.markFull(p, OneShot.classify(a, now: now), attempt: a, paths: env.paths, now: now) }
             if a.limits == nil, a.rejected == nil {
                 ok = false
                 lines.append("\(p.name): " + (OneShot.classify(a, now: now) == .login ? "not logged in" : "no usage in the reply (exit \(a.exit))"))
@@ -50,5 +41,22 @@ public enum UsageRefresh {
             }
         }
         return (lines, ok)
+    }
+
+    /// One probe on Claude profile `p` (also the warm-up ping): stores the sample it reports and marks the profile full
+    /// on a rejected event.
+    public static func probe(_ p: Profile, env: HopperEnvironment, stop: Terminator) -> OneShot.Attempt {
+        guard let claude = Claude.locate(env) else { var a = OneShot.Attempt(); a.exit = 127; a.stderr = "claude not found on PATH"; return a }
+        let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: p, sessionID: "", env: env, userStatusCommand: nil)
+        let watchdog = DispatchWorkItem { if let c = stop.child, c.isRunning { c.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+        let a = OneShot.attempt(claude, args: args, env: childEnv, stdin: InputFeed(Data("reply ok".utf8)), passThrough: false,
+                                stop: stop, cwd: FileManager.default.temporaryDirectory)
+        watchdog.cancel()
+        let now = FileIO.now()
+        if let l = a.limits { try? LimitStore.write(l, profile: p.name, env.paths); Alerts.usage(p.name, env: env) }
+        // Only Claude Code's own "rejected" event marks a profile full: failure text alone could stamp an old sample as new.
+        if a.rejected != nil { OneShot.markFull(p, OneShot.classify(a, now: now), attempt: a, paths: env.paths, now: now) }
+        return a
     }
 }
