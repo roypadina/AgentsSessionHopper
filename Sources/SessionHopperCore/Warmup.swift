@@ -106,7 +106,7 @@ public struct WarmupState: Codable, Equatable, Sendable {
         public var t: Double
         /// planned | reset | manual
         public var trigger: String
-        /// started | open | preview | rejected | failed | login | no-window
+        /// started | open | preview | rejected | overage | failed | login | no-window
         public var result: String
         /// The 5-hour reset the reply reported.
         public var resetsAt: Double?
@@ -128,7 +128,8 @@ public struct WarmupState: Codable, Equatable, Sendable {
         public var previewUntil: Double?
         public init() {}
 
-        func sends(within seconds: Double, now: Double) -> Int { sends.filter { now - $0.t < seconds && $0.result != "failed" }.count }
+        /// A failed send counts when its reply carried a reset: it reached Anthropic.
+        func sends(within seconds: Double, now: Double) -> Int { sends.filter { now - $0.t < seconds && ($0.result != "failed" || $0.resetsAt != nil) }.count }
         /// The last planned send that worked.
         var lastPlanned: Double? { sends.last { $0.trigger == "planned" && $0.success }?.t }
     }
@@ -319,10 +320,8 @@ public enum Warmup {
         let now = f.now
         guard !gateway else { return .skip("API-key profile, no 5-hour window") }
         guard e.enabled else { return .skip("off") }
-        if let why = f.state.autoPaused { return .skip("auto-paused: \(why)") }
+        if let why = accountBlock(f) { return .skip(why) }
         if let d = f.state.disabledUntil, d > now { return .skip("\(f.state.disabledWhy ?? "off for now") until \(clock(d))") }
-        if f.paused { return .skip("profile paused") }
-        if let w = f.weekly, w >= f.park { return .skip("weekly limit \(Int(w.rounded()))%") }
         switch f.window {
         case .open(let until):
             let why = "window open until \(clock(until))"
@@ -335,10 +334,22 @@ public enum Warmup {
         if f.busyHere { return .skip("a session on it is busy; its next request opens the window") }
         if f.state.sends(within: 86400, now: now) >= min(e.maxPerDay, hardCap) { return .skip("\(e.maxPerDay) sends in the last 24 h") }
         if let b = f.state.backoffUntil, b > now { return .wait(until: b, why: "retry after a failed send") }
-        if let (t, why) = trigger(e, f, at: now) { return .send(trigger: t, why: why) }
+        if let (t, why) = trigger(e, f, at: now) {
+            // shortcut: the limit store keeps no reply status, so any live weekly sample will do; the usage refresh makes one.
+            guard f.weekly != nil else { return .skip("no live weekly usage sample yet") }
+            return .send(trigger: t, why: why)
+        }
         if e.local, !f.vacation, let p = f.local.map(\.p).filter({ $0 > now }).min() { return .wait(until: p, why: "planned send at \(clock(p))") }
         if e.local, f.vacation { return .skip("planned sends paused: two unused mornings (resumes at your next prompt)") }
         return .skip("nothing planned")
+    }
+
+    /// The account guards `decide` and `warmup now` share: auto-paused, profile paused, weekly at the park threshold.
+    static func accountBlock(_ f: Facts) -> String? {
+        if let why = f.state.autoPaused { return "auto-paused: \(why)" }
+        if f.paused { return "profile paused" }
+        if let w = f.weekly, w >= f.park { return "weekly limit \(Int(w.rounded()))%" }
+        return nil
     }
 
     /// Two planned sends on different days, both working, and no prompt since the earlier one.
@@ -386,8 +397,10 @@ public enum Warmup {
 
     /// A prompt arrived: touch `activity`; an interactive one 3 h or more after the previous prompt is a start
     /// (`warmup-starts.jsonl`, 90 days). Only while warm-up is on; no prompt text, folder or session id.
-    public static func recordPrompt(env: HopperEnvironment, interactive: Bool, now: Double = Date().timeIntervalSince1970) {
-        guard HopperConfig.load(env.paths).warmupOn else { return }
+    /// `profile`: the session's; an API-key profile's prompts are not activity.
+    public static func recordPrompt(env: HopperEnvironment, interactive: Bool, profile: String? = nil, now: Double = Date().timeIntervalSince1970) {
+        let c = HopperConfig.load(env.paths)
+        guard c.warmupOn, !(profile.flatMap(c.profile(named:))?.isGateway ?? false) else { return }
         let prev = lastPrompt(env.paths)
         FileIO.touch(env.paths.warmupActivity)
         guard interactive, prev.map({ now - $0 >= quietGap }) ?? true else { return }
@@ -513,7 +526,8 @@ public enum Warmup {
     }
 
     /// One pass: sends what is due, one profile at a time. `force`: `warmup now <profile>` (refused while its window
-    /// is open). Under a file lock; a pass already running elsewhere makes this one a no-op.
+    /// is open, the profile is paused or auto-paused, its weekly window is at the park threshold or it runs on extra
+    /// usage). Under a file lock; a pass already running elsewhere makes this one a no-op.
     public static func tick(env: HopperEnvironment, stop: Terminator, now: Double = Date().timeIntervalSince1970, force: String? = nil,
                             source: String = "engine", cal: Calendar = .current) -> TickResult {
         var out = TickResult()
@@ -536,6 +550,9 @@ public enum Warmup {
             if let force {
                 guard force == p.name else { continue }
                 if case .open(let u) = ctx.facts(p).window { out.lines.append("\(p.name): refused, its window is open until \(clock(u))"); continue }
+                if let why = accountBlock(ctx.facts(p)) ?? (Policy.load(ctx.config, env.paths, now: now).onExtra(p) ? "it runs on extra usage" : nil) {
+                    out.lines.append("\(p.name): refused, \(why)"); continue
+                }
                 if ps.sends(within: 86400, now: now) >= hardCap { out.lines.append("\(p.name): refused, \(hardCap) sends in the last 24 h"); continue }
                 (trigger, why) = ("manual", "asked for")
             } else {
@@ -580,6 +597,9 @@ public enum Warmup {
             case "login": ps.disabledUntil = now + 6 * 3600; ps.disabledWhy = "not logged in"
             case "no-window": ps.disabledUntil = now + 86400; ps.disabledWhy = "no 5-hour window on this account"
             case "rejected": ps.backoffUntil = now + 3600
+            case "overage":
+                ps.autoPaused = "a ping ran on extra usage"
+                Alerts.warmup(p.name, title: "Warm-up paused on \(ctx.config.display(p.name))", body: "Warm-up paused itself: \(ps.autoPaused!). Turn it back on with: sessionhopper warmup on \(p.name)", env: env, now: now)
             default:
                 ps.failures += 1
                 ps.backoffUntil = now + [300.0, 900, 3600][min(ps.failures, 3) - 1]
@@ -596,8 +616,14 @@ public enum Warmup {
 
     /// A send "started the window" only when the event was allowed, the run succeeded and the reply's 5-hour reset
     /// lies between now + 4 h 30 m and now + 5 h + 60 s. A nearer reset: already open (started elsewhere).
+    /// A reply on extra usage is never a start: `send` auto-pauses the profile.
     public static func verify(_ a: OneShot.Attempt, rec: WarmupState.Send, now: Double) -> (WarmupState.Send, String) {
         var rec = rec
+        if a.overage {
+            rec.result = "overage"
+            rec.resetsAt = a.limits?.fiveHour?.resetsAt
+            return (rec, "not a start: the reply shows extra usage in use")
+        }
         if a.rejected != nil || a.status == "rejected" {
             rec.result = "rejected"
             return (rec, "refused: the account is at a limit (\(a.rejected?.type ?? "rejected"))")

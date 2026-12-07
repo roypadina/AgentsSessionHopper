@@ -66,6 +66,8 @@ public enum OneShot {
         public var rejected: (type: String, resetsAt: Double?)?
         /// `rate_limit_info.status` of the last `rate_limit_event` (allowed, allowed_warning, rejected).
         public var status: String?
+        /// The reply ran on extra usage: `isUsingOverage`, or `overageStatus` allowed while the plan's status is not.
+        public var overage = false
         public var resultLine: String?
         public var resultText: String?
         public var isError = false
@@ -81,6 +83,8 @@ public enum OneShot {
                 guard let info = obj["rate_limit_info"] as? [String: Any] else { return }
                 if let l = OneShot.limits(info, now: now) { limits = l }
                 status = info["status"] as? String
+                if info["isUsingOverage"] as? Bool == true
+                    || ((info["overageStatus"] as? String)?.hasPrefix("allowed") == true && status?.hasPrefix("allowed") != true) { overage = true }
                 if info["status"] as? String == "rejected" {
                     rejected = (info["rateLimitType"] as? String ?? "five_hour", (info["resetsAt"] as? NSNumber)?.doubleValue)
                 }

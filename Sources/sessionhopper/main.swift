@@ -99,7 +99,7 @@ let usage = """
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
       sessionhopper alerts [status]               which alerts go where: Mac notification and/or ntfy, per profile
-      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|all> [mac on|off]
+      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
       sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file   where ntfy alerts go (topic on
@@ -126,7 +126,8 @@ let usage = """
                               [delivery local|scheduled|both] [scheduled-time HH:MM|none] [scheduled-days sun,…|all]
                               [follow-when-scheduled on|off]  (scheduled: a claude.ai scheduled job you made does
                               the planned start; ASH only keeps clear of its time)
-      sessionhopper warmup now <profile>        send one now (refused while its window is open)
+      sessionhopper warmup now <profile>        send one now (refused while its window is open, paused,
+                                              weekly-full or on extra usage)
       sessionhopper warmup tick                 one pass, for cron or a systemd timer (the app ticks every minute)
       sessionhopper warmup forget               delete the learned start times
       sessionhopper version | --version | -v    this tool's version (does not start claude)

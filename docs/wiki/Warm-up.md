@@ -17,11 +17,13 @@ does not move it.
 A send happens only when every guard passes:
 
 - warm-up is on for the profile, and the profile is not paused
-- the weekly window is under the profile's park threshold
+- the weekly window is under the profile's park threshold, and a live weekly sample exists (a new profile gets one
+  from the usage refresh)
 - no 5-hour window is open. A status-line sample with no 5-hour window counts as unknown, for at most 5 hours
   after that sample
 - no busy session on that profile
-- fewer than the max sends in the last 24 hours (default 4, hard cap 6)
+- fewer than the max sends in the last 24 hours (default 4, hard cap 6). A failed send counts when its reply
+  carried a 5-hour reset (it reached Anthropic)
 - no back-off after a failure (5, then 15, then 60 minutes)
 - the profile is logged in (not logged in: off for 6 hours)
 - the reply holds a 5-hour window (Team and Enterprise do not: off for 24 hours)
@@ -38,7 +40,12 @@ until your next prompt.
 
 **Self-check.** If a later session sample (at least 10 minutes after a verified send, before that window's end)
 shows a different reset twice, warm-up pauses that profile by itself. `sessionhopper warmup on <profile>` clears
-it.
+it. A reply that shows extra usage in use (`isUsingOverage`, or overage allowed while the plan's status is not)
+is never a start: warm-up logs it and pauses that profile the same way.
+
+**Send now.** `sessionhopper warmup now <profile>` sends one ping by hand. It is refused while the profile's
+5-hour window is open, the profile is paused or auto-paused, its weekly window is at or over the park threshold,
+it runs on extra usage, or 6 sends went out in the last 24 hours.
 
 ## Modes
 

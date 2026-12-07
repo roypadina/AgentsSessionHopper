@@ -24,6 +24,7 @@ final class WarmupTests: XCTestCase {
     func facts(_ e: WarmupEffective, now: Double, window: Warmup.WindowState = .closed, active: Bool = false,
                learned: [Int: Warmup.Learned] = [:], _ change: (inout Warmup.Facts) -> Void = { _ in }) -> Warmup.Facts {
         var f = Warmup.Facts(now: now)
+        f.weekly = 10
         f.window = window
         f.active = active
         (f.local, f.cloud) = Warmup.slots(e, learned: learned, now: now, cal: cal)
@@ -107,6 +108,18 @@ final class WarmupTests: XCTestCase {
     }
 
     // MARK: - Window state (correction 1: a status-line sample without five_hour is unknown)
+
+    func testNoLiveWeeklySampleSendsNothing() {
+        let e = eff()
+        XCTAssertEqual(decide(e, facts(e, now: at(7, 1)) { $0.weekly = nil }), .skip("no live weekly usage sample yet"))
+        XCTAssertEqual(decide(e, facts(e, now: at(11, 1), active: true) { $0.weekly = nil }), .skip("no live weekly usage sample yet"))
+    }
+
+    func testFailedSendCountsTowardTheCapOnlyWhenItReachedAnthropic() {
+        var s = WarmupState.Profile()
+        s.sends = [.init(t: at(6), trigger: "planned", result: "failed"), .init(t: at(7), trigger: "reset", result: "failed", resetsAt: at(12))]
+        XCTAssertEqual(s.sends(within: 86400, now: at(8)), 1)
+    }
 
     func testStatusLineSampleWithoutFiveHourIsUnknownNotClosed() {
         let now = at(10)
@@ -234,6 +247,13 @@ final class WarmupTests: XCTestCase {
         var login = OneShot.Attempt(); login.exit = 1; login.stderr = "Not logged in · Please run /login"
         XCTAssertEqual(Warmup.verify(login, rec: rec, now: now).0.result, "login")
         XCTAssertEqual(Warmup.verify(OneShot.Attempt(), rec: rec, now: now).0.result, "failed")
+        // Extra usage in use: not a start, even when the status says rejected.
+        let over = { (status: String, using: Bool) in
+            #"{"type":"rate_limit_event","rate_limit_info":{"status":"\#(status)","overageStatus":"allowed","isUsingOverage":\#(using),"unifiedWindows":{"five_hour":{"utilization":1,"resetsAt":\#(Int(self.at(12, 40)))}}}}"#
+        }
+        XCTAssertEqual(Warmup.verify(attempt([over("rejected", false), ok]), rec: rec, now: now).0.result, "overage")
+        XCTAssertEqual(Warmup.verify(attempt([over("allowed", true), ok]), rec: rec, now: now).0.result, "overage")
+        XCTAssertEqual(Warmup.verify(attempt([over("allowed_warning", false), ok]), rec: rec, now: now).0.result, "started", "overage merely allowed")
     }
 
     func testSelfCheckPausesAfterTwoMismatches() {
@@ -310,6 +330,13 @@ final class WarmupTests: XCTestCase {
         XCTAssertEqual(Warmup.starts(env.paths).count, 2, "after a 3-hour gap it is")
         Warmup.forget(env.paths)
         XCTAssertTrue(Warmup.starts(env.paths).isEmpty)
+        // An API-key profile's prompts are not activity.
+        c.profiles.append(Profile(name: "wu-or", dir: "/o", exportConfigDir: true, kind: Gateway.openRouter))
+        try c.save(env.paths)
+        let gw = sb.env(["SESSIONHOPPER_SESSION_ID": sid, "SESSIONHOPPER_PROFILE": "wu-or"])
+        _ = HookHandler.handle(input: prompt, env: gw, installedProfile: nil)
+        XCTAssertFalse(FileIO.exists(env.paths.warmupActivity))
+        XCTAssertTrue(Warmup.starts(env.paths).isEmpty)
     }
 
     // MARK: - Tick with a stub claude
@@ -357,6 +384,8 @@ final class WarmupTests: XCTestCase {
             $0.profiles[1].warmup = off
         }
         s.reset(floor(now / 600) * 600 + Warmup.window)
+        let week = LimitWindow(usedPercentage: 30, resetsAt: 4102444800)
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: week, sampledAt: now - 7200), to: s.env.paths.limits("wu-a"))
         let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now)
         XCTAssertEqual(s.launches.count, 1, r.lines.joined())
         XCTAssertTrue(s.launches[0].contains("--model haiku"))
@@ -381,7 +410,7 @@ final class WarmupTests: XCTestCase {
         // Preview: nothing sent, logged once, not again while the would-be window lasts.
         try s.config { $0.warmup.dryRun = true }
         FileIO.remove(s.env.paths.warmupState)
-        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: nil, sampledAt: now), to: s.env.paths.limits("wu-a"))
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: week, sampledAt: now), to: s.env.paths.limits("wu-a"))
         let p1 = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now)
         XCTAssertTrue(p1.lines.first?.contains("preview: would send") == true, p1.lines.joined())
         _ = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 60)
@@ -397,13 +426,23 @@ final class WarmupTests: XCTestCase {
 
         // The daily cap holds in the tick too: with max 1 and one send in 24 h, nothing more goes out.
         try s.config { $0.warmup.maxPerDay = 1 }
-        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: nil, sampledAt: now), to: s.env.paths.limits("wu-a"))
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: week, sampledAt: now), to: s.env.paths.limits("wu-a"))
         var st = WarmupState.load(s.env.paths)
         st.profiles["wu-a"]?.sends = [.init(t: now - 3600, trigger: "reset", result: "started", resetsAt: now - 60)]
         st.save(s.env.paths)
         FileIO.touch(s.env.paths.warmupActivity)   // working: reset-follow would send if the cap allowed
         _ = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 180)
         XCTAssertEqual(s.launches.count, 3)
+    }
+
+    func testManualSendRefusedOnAWeeklyFullAccount() throws {
+        let s = try Stub()
+        let now = Date().timeIntervalSince1970
+        try s.config { $0.profiles = [Profile(name: "wu-a", dir: s.sb.profileDir(".claude-wu-a").path, exportConfigDir: true)] }
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: LimitWindow(usedPercentage: 98, resetsAt: now + 86400), sampledAt: now), to: s.env.paths.limits("wu-a"))
+        let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now, force: "wu-a", source: "cli")
+        XCTAssertEqual(r.lines, ["wu-a: refused, weekly limit 98%"])
+        XCTAssertTrue(s.launches.isEmpty)
     }
 
     func testProbeGate() throws {

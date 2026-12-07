@@ -25,6 +25,8 @@ Run `sessionhopper warmup status`: it names the reason per profile.
 
 - off: warm-up is off for the profile (`warmup on <profile>`), or paused (self-check, or you paused the profile).
 - weekly limit: the weekly window is at or over the profile's park threshold.
+- no live weekly usage sample yet: run `sessionhopper refresh`, or wait for the usage refresh.
+- auto-paused: a later session showed another 5-hour window twice, or a ping ran on extra usage (`warmup on <profile>`).
 - window open, or unknown: a 5-hour window is open, or a recent sample had none (unknown holds for up to 5 hours).
 - busy session on that profile.
 - cap: max sends per 24 hours reached.
