@@ -127,7 +127,7 @@ let usage = """
                               [follow-when-scheduled on|off]  (scheduled: a claude.ai scheduled job you made does
                               the planned start; ASH only keeps clear of its time)
       sessionhopper warmup now <profile>        send one now (refused while its window is open, paused,
-                                              weekly-full or on extra usage)
+                                              off for a while, weekly-full or on extra usage)
       sessionhopper warmup tick                 one pass, for cron or a systemd timer (the app ticks every minute)
       sessionhopper warmup forget               delete the learned start times
       sessionhopper version | --version | -v    this tool's version (does not start claude)

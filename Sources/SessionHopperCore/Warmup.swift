@@ -276,7 +276,7 @@ public enum Warmup {
     public struct Facts: Sendable {
         public var now: Double
         public var paused = false
-        /// The live weekly (7-day) percentage, and this profile's park threshold.
+        /// The weekly (7-day) percentage (0 once its window reset; nil = never sampled), and this profile's park threshold.
         public var weekly: Double?
         public var park: Double = 97
         public var window: WindowState = .closed
@@ -335,8 +335,8 @@ public enum Warmup {
         if f.state.sends(within: 86400, now: now) >= min(e.maxPerDay, hardCap) { return .skip("\(e.maxPerDay) sends in the last 24 h") }
         if let b = f.state.backoffUntil, b > now { return .wait(until: b, why: "retry after a failed send") }
         if let (t, why) = trigger(e, f, at: now) {
-            // shortcut: the limit store keeps no reply status, so any live weekly sample will do; the usage refresh makes one.
-            guard f.weekly != nil else { return .skip("no live weekly usage sample yet") }
+            // shortcut: the limit store keeps no reply status, so any weekly sample will do; the usage refresh makes one.
+            guard f.weekly != nil else { return .skip("no weekly usage sample yet") }
             return .send(trigger: t, why: why)
         }
         if e.local, !f.vacation, let p = f.local.map(\.p).filter({ $0 > now }).min() { return .wait(until: p, why: "planned send at \(clock(p))") }
@@ -458,7 +458,8 @@ public enum Warmup {
             // A preview's would-be window means nothing once preview is off.
             if !e.dryRun { ps.previewUntil = nil }
             f.paused = p.isPaused(now: now)
-            f.weekly = limits[p.name]?.sevenDay.flatMap { $0.isLive(now: now) ? $0.usedPercentage : nil }
+            // An expired weekly window has reset: 0%. nil only when the profile never had a weekly sample.
+        f.weekly = limits[p.name]?.sevenDay.map { $0.isLive(now: now) ? $0.usedPercentage : 0 }
             f.park = config.hard(p.name)
             f.window = windowState(limits[p.name], state: ps, now: now, slack: slack)
             f.busyHere = busyProfiles.contains(p.name)
@@ -526,8 +527,8 @@ public enum Warmup {
     }
 
     /// One pass: sends what is due, one profile at a time. `force`: `warmup now <profile>` (refused while its window
-    /// is open, the profile is paused or auto-paused, its weekly window is at the park threshold or it runs on extra
-    /// usage). Under a file lock; a pass already running elsewhere makes this one a no-op.
+    /// is open, the profile is paused or auto-paused, its weekly window is at the park threshold, it is off for a
+    /// while (not logged in, no 5-hour window) or it runs on extra usage). Under a file lock; a pass already running elsewhere makes this one a no-op.
     public static func tick(env: HopperEnvironment, stop: Terminator, now: Double = Date().timeIntervalSince1970, force: String? = nil,
                             source: String = "engine", cal: Calendar = .current) -> TickResult {
         var out = TickResult()
@@ -550,7 +551,8 @@ public enum Warmup {
             if let force {
                 guard force == p.name else { continue }
                 if case .open(let u) = ctx.facts(p).window { out.lines.append("\(p.name): refused, its window is open until \(clock(u))"); continue }
-                if let why = accountBlock(ctx.facts(p)) ?? (Policy.load(ctx.config, env.paths, now: now).onExtra(p) ? "it runs on extra usage" : nil) {
+                let off = ps.disabledUntil.flatMap { $0 > now ? "\(ps.disabledWhy ?? "off for now") until \(clock($0))" : nil }
+                if let why = accountBlock(ctx.facts(p)) ?? off ?? (Policy.load(ctx.config, env.paths, now: now).onExtra(p) ? "it runs on extra usage" : nil) {
                     out.lines.append("\(p.name): refused, \(why)"); continue
                 }
                 if ps.sends(within: 86400, now: now) >= hardCap { out.lines.append("\(p.name): refused, \(hardCap) sends in the last 24 h"); continue }

@@ -378,13 +378,14 @@ next window starts before you do. A window's start is rounded down to 10 minutes
   first prompt after a 3-hour quiet gap, minus a lead of 2 hours; or a fixed time you set). And a reset-follow:
   while you are working, right after a window ends, if a new window would not still be open at the next planned
   start. Both only when the weekly window is under the profile's park threshold, no 5-hour window is open, no
-  session on that profile is busy, a live weekly sample exists, and the daily cap (4 by default, 6 at most) is not
+  session on that profile is busy, a weekly sample exists, and the daily cap (4 by default, 6 at most) is not
   reached. A ping that runs on extra usage pauses warm-up on that profile. Two planned
   sends in a row with no prompt in between (a vacation) pause the planned ones until you prompt again.
 - **Setup.** Settings → Warm-up, or `sessionhopper warmup on [<profile>]`. Use `warmup set dry-run on` to preview:
   the log says "preview: would send" and nothing is sent. `sessionhopper warmup status` shows each profile's plan
   and why it is not sending. `warmup now <profile>` sends one by hand; it is refused while the 5-hour window is
-  open, the profile is paused or auto-paused, its weekly window is at the park threshold, or it is on extra usage.
+  open, the profile is paused, auto-paused or off for a while, its weekly window is at the park threshold, or it is
+  on extra usage.
 - **When it helps.** Your work starts when the window of a busy account is about to run out and the next one
   would otherwise begin only when you do.
 - **When it cannot help.** An account held back by its weekly limit. A sleeping Mac (the app keeps the Mac awake

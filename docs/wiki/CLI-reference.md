@@ -66,7 +66,7 @@ sessionhopper warmup set [<profile>] [mode smart|fixed] [time HH:MM|none] [days 
                          [delivery local|scheduled|both] [scheduled-time HH:MM|none]
                          [scheduled-days sun,…|all] [follow-when-scheduled on|off]
 sessionhopper warmup now <profile>        send now (refused while its 5-hour window is open, the profile is paused or
-                                          auto-paused, its weekly window is at the park threshold, or it is on extra usage)
+                                          auto-paused, off for a while, its weekly window is at the park threshold, or it is on extra usage)
 sessionhopper warmup tick                 one check, for cron or a systemd timer (see Warm-up)
 sessionhopper warmup forget               delete the learned start times
 sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh] [--force]

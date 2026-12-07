@@ -111,8 +111,8 @@ final class WarmupTests: XCTestCase {
 
     func testNoLiveWeeklySampleSendsNothing() {
         let e = eff()
-        XCTAssertEqual(decide(e, facts(e, now: at(7, 1)) { $0.weekly = nil }), .skip("no live weekly usage sample yet"))
-        XCTAssertEqual(decide(e, facts(e, now: at(11, 1), active: true) { $0.weekly = nil }), .skip("no live weekly usage sample yet"))
+        XCTAssertEqual(decide(e, facts(e, now: at(7, 1)) { $0.weekly = nil }), .skip("no weekly usage sample yet"))
+        XCTAssertEqual(decide(e, facts(e, now: at(11, 1), active: true) { $0.weekly = nil }), .skip("no weekly usage sample yet"))
     }
 
     func testFailedSendCountsTowardTheCapOnlyWhenItReachedAnthropic() {
@@ -442,6 +442,38 @@ final class WarmupTests: XCTestCase {
         try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: LimitWindow(usedPercentage: 98, resetsAt: now + 86400), sampledAt: now), to: s.env.paths.limits("wu-a"))
         let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now, force: "wu-a", source: "cli")
         XCTAssertEqual(r.lines, ["wu-a: refused, weekly limit 98%"])
+        XCTAssertTrue(s.launches.isEmpty)
+    }
+
+    func testExpiredWeeklySampleCountsAsResetAndAllowsAPlannedSend() throws {
+        let s = try Stub()
+        let now = Date().timeIntervalSince1970
+        let c = Calendar.current, d = Date(timeIntervalSince1970: now)
+        try s.config {
+            $0.profiles = [Profile(name: "wu-a", dir: s.sb.profileDir(".claude-wu-a").path, exportConfigDir: true)]
+            $0.warmup.enabled = true
+            $0.warmup.mode = "fixed"
+            $0.warmup.time = Warmup.hhmm(c.component(.hour, from: d) * 60 + c.component(.minute, from: d))
+        }
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: LimitWindow(usedPercentage: 99, resetsAt: now - 60), sampledAt: now - 8 * 86400),
+                          to: s.env.paths.limits("wu-a"))
+        let ctx = Warmup.Context.load(s.env, now: now)
+        let p = ctx.config.profiles[0]
+        XCTAssertEqual(ctx.facts(p).weekly, 0, "the weekly window reset")
+        XCTAssertTrue(isSend(ctx.verdict(p), "planned"), "\(ctx.verdict(p))")
+    }
+
+    func testManualSendRefusedWhileOffForAWhile() throws {
+        let s = try Stub()
+        let now = Date().timeIntervalSince1970
+        try s.config { $0.profiles = [Profile(name: "wu-a", dir: s.sb.profileDir(".claude-wu-a").path, exportConfigDir: true)] }
+        var st = WarmupState()
+        st.profiles["wu-a"] = WarmupState.Profile()
+        st.profiles["wu-a"]?.disabledUntil = now + 3600
+        st.profiles["wu-a"]?.disabledWhy = "not logged in"
+        st.save(s.env.paths)
+        let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now, force: "wu-a", source: "cli")
+        XCTAssertEqual(r.lines, ["wu-a: refused, not logged in until \(Warmup.clock(now + 3600))"])
         XCTAssertTrue(s.launches.isEmpty)
     }
 

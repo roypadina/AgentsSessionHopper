@@ -17,8 +17,8 @@ does not move it.
 A send happens only when every guard passes:
 
 - warm-up is on for the profile, and the profile is not paused
-- the weekly window is under the profile's park threshold, and a live weekly sample exists (a new profile gets one
-  from the usage refresh)
+- the weekly window is under the profile's park threshold, and a weekly sample exists (a new profile gets one from
+  the usage refresh; an expired one counts as 0%, the weekly window has reset)
 - no 5-hour window is open. A status-line sample with no 5-hour window counts as unknown, for at most 5 hours
   after that sample
 - no busy session on that profile
@@ -45,7 +45,7 @@ is never a start: warm-up logs it and pauses that profile the same way.
 
 **Send now.** `sessionhopper warmup now <profile>` sends one ping by hand. It is refused while the profile's
 5-hour window is open, the profile is paused or auto-paused, its weekly window is at or over the park threshold,
-it runs on extra usage, or 6 sends went out in the last 24 hours.
+it is off for a while (not logged in, no 5-hour window), it runs on extra usage, or 6 sends went out in the last 24 hours.
 
 ## Modes
 
