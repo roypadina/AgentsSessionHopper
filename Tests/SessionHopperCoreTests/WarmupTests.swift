@@ -341,7 +341,7 @@ final class WarmupTests: XCTestCase {
         }
     }
 
-    func testTickSendsOnlyToDueClaudeProfilesAndRespectsCapAndPreview() throws {
+    func testTickSendsOnlyToDueClaudeProfilesRespectsCapAndPreview() throws {
         let s = try Stub()
         let now = Date().timeIntervalSince1970
         let hhmm = Warmup.hhmm(Calendar.current.component(.hour, from: Date(timeIntervalSince1970: now)) * 60
@@ -387,6 +387,23 @@ final class WarmupTests: XCTestCase {
         _ = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 60)
         XCTAssertEqual(s.launches.count, 2)
         XCTAssertEqual(EventLog.read(s.env.paths).filter { $0.detail?.hasPrefix("preview") == true }.count, 1)
+        // Preview off: its would-be window no longer blocks a real send.
+        try s.config { $0.warmup.dryRun = false }
+        s.reset(floor(now / 600) * 600 + Warmup.window)
+        XCTAssertEqual(Warmup.Context.load(s.env, now: now + 120).facts(HopperConfig.load(s.env.paths).profiles[0]).window, .closed)
+        // (The preview used this slot's planned send, so ask for one by hand: not refused as "open".)
+        let real = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 120, force: "wu-a", source: "cli")
+        XCTAssertEqual(s.launches.count, 3, real.lines.joined())
+
+        // The daily cap holds in the tick too: with max 1 and one send in 24 h, nothing more goes out.
+        try s.config { $0.warmup.maxPerDay = 1 }
+        try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: nil, sampledAt: now), to: s.env.paths.limits("wu-a"))
+        var st = WarmupState.load(s.env.paths)
+        st.profiles["wu-a"]?.sends = [.init(t: now - 3600, trigger: "reset", result: "started", resetsAt: now - 60)]
+        st.save(s.env.paths)
+        FileIO.touch(s.env.paths.warmupActivity)   // working: reset-follow would send if the cap allowed
+        _ = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 180)
+        XCTAssertEqual(s.launches.count, 3)
     }
 
     func testProbeGate() throws {

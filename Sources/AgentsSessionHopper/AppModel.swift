@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Reads the engine's state directory every couple of seconds and writes the user's choices back
 /// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh. The one exception is opt-in:
+/// per profile whose usage is over 6 hours old (`UsageRefresh`), on Refresh, or for an opt-in warm-up (`Warmup`). The one exception is opt-in:
 /// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
 @MainActor
 final class AppModel: ObservableObject {
@@ -92,7 +92,7 @@ final class AppModel: ObservableObject {
     /// Fresh usage from Claude itself (`UsageRefresh`): every Claude profile, or only those with no sample in 6 h.
     func refreshUsage(onlyStale: Bool = false) {
         if !onlyStale { refreshSpend(force: true) }
-        guard !refreshing else { return }
+        guard !refreshing, !warming else { return }
         let config = config, env = env
         let now = Date().timeIntervalSince1970
         let profiles = onlyStale ? Warmup.gateProbes(UsageRefresh.due(config, limits: snapshot.limits, tried: tried, now: now), env: env, now: now)
@@ -112,16 +112,19 @@ final class AppModel: ObservableObject {
     /// Held while a warm-up send is due within 30 minutes, so idle sleep does not skip it (a closed lid still sleeps).
     private var awake: NSObjectProtocol?
 
-    /// One warm-up pass (`Warmup.tick`), off the main thread. Shares `refreshing` with the usage refresh so the two
-    /// never run `claude` at once; a busy minute is simply skipped.
+    /// A warm-up pass runs. Its own flag, so the Refresh button does not flicker every minute; the two never overlap.
+    private var warming = false
+
+    /// One warm-up pass (`Warmup.tick`), off the main thread. Never at the same time as the usage refresh; a busy
+    /// minute is simply skipped.
     func tickWarmup() {
         guard config.warmupOn else { setAwake(nil); return }
-        guard !refreshing else { return }
-        refreshing = true
+        guard !refreshing, !warming else { return }
+        warming = true
         let env = env
         Task.detached {
             let r = Warmup.tick(env: env, stop: Terminator(handleSignals: false))
-            await MainActor.run { self.refreshing = false; self.setAwake(r.awakeUntil); self.refresh() }
+            await MainActor.run { self.warming = false; self.setAwake(r.awakeUntil); self.refresh() }
         }
     }
 

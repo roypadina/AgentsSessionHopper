@@ -1107,7 +1107,7 @@ func warmupCommand(_ a: [String]) -> Int32 {
         warnStaleClaudeBin()
         let r = Warmup.tick(env: env, stop: Terminator(), force: p.name, source: "cli")
         r.lines.forEach(out)
-        return r.lines.contains { $0.contains("refused") } || r.lines.isEmpty ? 1 : 0
+        return r.lines.contains { $0.contains("refused") || $0.contains("another warm-up pass") } || r.lines.isEmpty ? 1 : 0
     case "tick":
         warnStaleClaudeBin()
         Warmup.tick(env: env, stop: Terminator()).lines.forEach(out)

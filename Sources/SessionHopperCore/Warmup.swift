@@ -441,7 +441,9 @@ public enum Warmup {
         public func facts(_ p: Profile) -> Facts {
             let e = config.warmup(for: p)
             var f = Facts(now: now)
-            let ps = state.profiles[p.name] ?? WarmupState.Profile()
+            var ps = state.profiles[p.name] ?? WarmupState.Profile()
+            // A preview's would-be window means nothing once preview is off.
+            if !e.dryRun { ps.previewUntil = nil }
             f.paused = p.isPaused(now: now)
             f.weekly = limits[p.name]?.sevenDay.flatMap { $0.isLive(now: now) ? $0.usedPercentage : nil }
             f.park = config.hard(p.name)
@@ -647,6 +649,7 @@ extension Warmup {
         if e.delivery != "local" {
             parts.append("scheduled job \(e.scheduledTime.map(hhmm) ?? "time not set") \(dayList(e.scheduledDays))" + (e.delivery == "both" ? " and local" : ""))
         }
+        parts.append("delivery \(e.delivery)")
         if e.follows { parts.append("also when a window resets while you work") }
         if e.dryRun { parts.append("preview only") }
         parts.append("max \(e.maxPerDay)/day")
