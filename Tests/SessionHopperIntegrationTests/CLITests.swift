@@ -171,3 +171,48 @@ final class CLITests: XCTestCase {
         XCTAssertEqual(try h.run(["switch", "--session", "nope"]).code, 1)
     }
 }
+
+/// `sessionhopper warmup`: settings, status and the open-window refusal through the real CLI (time-dependent sends are
+/// covered in-process by WarmupTests with an injected clock).
+final class WarmupCLITests: XCTestCase {
+    var h: Harness!
+    override func setUpWithError() throws { h = try Harness() }
+    override func tearDown() { h.cleanup() }
+
+    func testSettingsStatusAndRefusals() throws {
+        XCTAssertTrue(try h.run(["warmup"]).stdout.contains("Warm-up: off"))
+        XCTAssertEqual(try h.run(["warmup", "on"]).code, 0)
+        XCTAssertEqual(try h.run(["warmup", "set", "mode", "fixed", "time", "06:30", "days", "mon,tue", "lead", "90", "delivery", "both", "scheduled-time", "05:00"]).code, 0)
+        XCTAssertEqual(try h.run(["warmup", "off", "work"]).code, 0)
+        var c = HopperConfig.load(h.env.paths)
+        XCTAssertEqual(c.warmup.time, "06:30")
+        XCTAssertEqual(c.warmup.days, [2, 3])
+        XCTAssertEqual(c.warmup.delivery, "both")
+        XCTAssertEqual(c.profile(named: "work")?.warmup?.enabled, false)
+        let s = try h.run(["warmup", "--json"])
+        XCTAssertEqual(s.code, 0, s.stderr)
+        let rows = (json(s.stdout)?["profiles"] as? [[String: Any]]) ?? []
+        XCTAssertEqual(rows.first { $0["profile"] as? String == "work" }?["enabled"] as? Bool, false)
+        XCTAssertEqual(rows.first { $0["profile"] as? String == "default" }?["delivery"] as? String, "both")
+        XCTAssertNotEqual(try h.run(["warmup", "set", "lead", "5"]).code, 0, "lead is 30 to 270")
+        XCTAssertNotEqual(try h.run(["warmup", "set", "mode", "sometimes"]).code, 0)
+        // Off for all also turns off profiles turned on by name (the kill switch).
+        _ = try h.run(["warmup", "on", "work"])
+        _ = try h.run(["warmup", "off"])
+        c = HopperConfig.load(h.env.paths)
+        XCTAssertFalse(c.warmupOn)
+        _ = try h.run(["warmup", "default", "work"])
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup)
+    }
+
+    func testNowIsRefusedWhileTheWindowIsOpen() throws {
+        try FileIO.encode(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 10, resetsAt: Date().timeIntervalSince1970 + 3600), sevenDay: nil,
+                                        sampledAt: Date().timeIntervalSince1970), to: h.env.paths.limits("default"))
+        let r = try h.run(["warmup", "now", "default"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stdout.contains("refused, its window is open"), r.stdout + r.stderr)
+        XCTAssertTrue(h.launches.filter { $0.contains("--model haiku") }.isEmpty, "nothing sent")
+    }
+}
+
+private func json(_ s: String) -> [String: Any]? { FileIO.jsonObject(Data(s.utf8)) }
