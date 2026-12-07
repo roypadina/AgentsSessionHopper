@@ -26,7 +26,7 @@ public enum CloudJob {
 
     /// "CRON_TZ=Asia/Jerusalem 0 6 * * 1,2": `days` 1 = Sunday (cron 0), nil = every day.
     public static func cron(minutes: Int, days: [Int]?, tz: String = TimeZone.current.identifier) -> String {
-        let dow = days.map { $0.map { String($0 - 1) }.joined(separator: ",") } ?? "*"
+        let dow = days.map { Set($0).sorted().map { String($0 - 1) }.joined(separator: ",") } ?? "*"
         return "CRON_TZ=\(tz) \(minutes % 60) \(minutes / 60) * * \(dow)"
     }
 
@@ -64,13 +64,14 @@ public enum CloudJob {
     }
 
     /// One `claude -p` on `p` that may call RemoteTrigger (and the `schedule` skill when `skill`).
-    static func drive(_ p: Profile, prompt: String, skill: Bool, env: HopperEnvironment, stop: Terminator) -> OneShot.Attempt {
+    /// `bypass`: create and update ask for permission, and -p cannot answer; list runs without asking.
+    static func drive(_ p: Profile, prompt: String, skill: Bool, bypass: Bool, env: HopperEnvironment, stop: Terminator) -> OneShot.Attempt {
         guard let claude = Claude.locate(env) else { var a = OneShot.Attempt(); a.exit = 127; a.stderr = "claude not found on PATH"; return a }
         let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: p, sessionID: "", env: env, userStatusCommand: nil)
-        // RemoteTrigger create asks for permission, and -p cannot answer: only these tools exist in the child, so skip the prompt.
+        // Only these tools exist in the child, so skipping the permission prompt (bypass) reaches nothing else.
         let tools = skill ? "RemoteTrigger,Skill,ToolSearch" : "RemoteTrigger,ToolSearch"
-        let args = ["-p", "--model", model, "--tools", tools, "--allowedTools", tools, "--permission-mode", "bypassPermissions", "--strict-mcp-config",
-                    "--setting-sources", "", "--no-session-persistence", "--max-turns", "8", "--output-format", "stream-json", "--verbose"]
+        let args = ["-p", "--model", model, "--tools", tools, "--allowedTools", tools] + (bypass ? ["--permission-mode", "bypassPermissions"] : [])
+            + ["--strict-mcp-config", "--setting-sources", "", "--no-session-persistence", "--max-turns", "8", "--output-format", "stream-json", "--verbose"]
         let watchdog = DispatchWorkItem { if let c = stop.child, c.isRunning { c.terminate() } }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
         let a = OneShot.attempt(claude, args: args, env: childEnv, stdin: InputFeed(Data(prompt.utf8)), passThrough: false,
@@ -87,6 +88,18 @@ public enum CloudJob {
     }
 
     static func ok(_ c: OneShot.Attempt.RemoteCall) -> Bool { c.status.map { (200..<300).contains($0) } ?? false }
+
+    /// RemoteTrigger calls the run made beyond the one asked for, e.g. "delete trig_X, update trig_Y"; nil when none.
+    static func unexpected(_ a: OneShot.Attempt, _ expected: (OneShot.Attempt.RemoteCall) -> Bool) -> String? {
+        let other = a.remote.filter { !expected($0) }
+        return other.isEmpty ? nil : other.map { "\($0.action.isEmpty ? "?" : $0.action) \($0.triggerID ?? "-")" }.joined(separator: ", ")
+    }
+
+    static func checkUnexpected(_ a: OneShot.Attempt, _ p: Profile, _ expected: (OneShot.Attempt.RemoteCall) -> Bool) throws {
+        guard let u = unexpected(a, expected) else { return }
+        throw HopperError("the run made RemoteTrigger calls it was not asked for (\(u)): ASH stored and forgot nothing. "
+                          + "Check `sessionhopper warmup cloud list \(p.name)` and claude.ai/code/routines")
+    }
 
     static func why(_ a: OneShot.Attempt) -> String {
         if OneShot.classify(a, now: FileIO.now()) == .login { return "not logged in" }
@@ -107,6 +120,7 @@ public enum CloudJob {
                               env: HopperEnvironment, stop: Terminator, source: String = "cli") throws -> Created {
         if p.isGateway { throw HopperError("\(p.name) is an API-key profile: it has no 5-hour window to warm up") }
         guard ["scheduled", "both"].contains(delivery) else { throw HopperError("delivery is scheduled or both") }
+        if days?.isEmpty == true { throw HopperError("days is empty: give sun,mon,… or all") }
         let config = HopperConfig.load(env.paths)
         if let old = p.warmup?.cloudJobId {
             guard replace else { throw HopperError("\(p.name) already has cloud job \(old): add --replace to turn it off and make a new one") }
@@ -114,7 +128,8 @@ public enum CloudJob {
         }
         let minutes = time ?? config.warmup(for: p).time ?? 6 * 60
         let cron = cron(minutes: minutes, days: days)
-        let a = drive(p, prompt: createPrompt(p, body: createBody(cron: cron)), skill: true, env: env, stop: stop)
+        let a = drive(p, prompt: createPrompt(p, body: createBody(cron: cron)), skill: true, bypass: true, env: env, stop: stop)
+        try checkUnexpected(a, p) { $0.action == "create" }
         let creates = a.remote.filter { $0.action == "create" }
         guard !creates.isEmpty else { throw HopperError("no cloud job was created: \(why(a))") }
         guard let t = creates.filter(ok).compactMap({ trigger($0.body.flatMap { FileIO.jsonObject(Data($0.utf8)) }) }).first else {
@@ -142,10 +157,12 @@ public enum CloudJob {
         guard let id = p.warmup?.cloudJobId, validID(id) else { throw HopperError("\(p.name) has no cloud job stored") }
         let a = drive(p, prompt: intro(p, "off") + """
             Call the RemoteTrigger tool exactly once, with action "update", trigger_id "\(id)" and body {"enabled": false}. Call nothing else. Then reply with the tool's result.
-            """, skill: false, env: env, stop: stop)
+            """, skill: false, bypass: true, env: env, stop: stop)
+        // An update on another job is not this one turned off: nothing is forgotten then.
+        try checkUnexpected(a, p) { $0.action == "update" && $0.triggerID == id }
         // shortcut: 404 is assumed to mean "deleted on claude.ai" (not seen live).
-        let gone = a.remote.contains { $0.action == "update" && $0.status == 404 }
-        guard gone || a.remote.contains(where: { $0.action == "update" && ok($0) }) else {
+        let gone = a.remote.contains { $0.status == 404 }
+        guard gone || a.remote.contains(where: ok) else {
             throw HopperError("cloud job \(id) was not turned off: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
         }
         var c = HopperConfig.load(env.paths)
@@ -158,17 +175,20 @@ public enum CloudJob {
         return (id, gone)
     }
 
-    /// The account's scheduled jobs, live.
-    public static func list(_ p: Profile, env: HopperEnvironment, stop: Terminator) throws -> [Trigger] {
+    /// The account's scheduled jobs, live. `warning` names RemoteTrigger calls other than the list.
+    public static func list(_ p: Profile, env: HopperEnvironment, stop: Terminator) throws -> (jobs: [Trigger], warning: String?) {
         if p.isGateway { throw HopperError("\(p.name) is an API-key profile: it has no cloud jobs") }
         let a = drive(p, prompt: intro(p, "list") + """
             Call the RemoteTrigger tool exactly once, with action "list". Call nothing else. Then reply with the tool's result.
-            """, skill: false, env: env, stop: stop)
+            """, skill: false, bypass: false, env: env, stop: stop)
+        let warning = unexpected(a) { $0.action == "list" }.map {
+            "warning: the run made RemoteTrigger calls it was not asked for (\($0)): check `sessionhopper warmup cloud list \(p.name)` again and claude.ai/code/routines"
+        }
         guard let c = a.remote.first(where: { $0.action == "list" && ok($0) }), let o = c.body.flatMap({ FileIO.jsonObject(Data($0.utf8)) }) else {
             throw HopperError("could not list the cloud jobs: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
         }
         // shortcut: the list reply's shape was not seen; any array of objects with a trig_ id counts.
-        return o.values.compactMap { $0 as? [[String: Any]] }.flatMap { $0.compactMap { trigger($0) } }
+        return (o.values.compactMap { $0 as? [[String: Any]] }.flatMap { $0.compactMap { trigger($0) } }, warning)
     }
 
     static func edit(_ c: inout HopperConfig, _ p: Profile, _ change: (inout WarmupSettings) -> Void) {

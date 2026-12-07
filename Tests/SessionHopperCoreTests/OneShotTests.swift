@@ -98,5 +98,17 @@ final class OneShotTests: XCTestCase {
         XCTAssertNil(CloudJob.trigger(["id": "trig_x; rm -rf"]), "only a plain trig_ id is kept")
         XCTAssertEqual(CloudJob.cron(minutes: 6 * 60 + 5, days: [1, 7], tz: "Asia/Jerusalem"), "CRON_TZ=Asia/Jerusalem 5 6 * * 0,6")
         XCTAssertEqual(CloudJob.cron(minutes: 0, days: nil, tz: "UTC"), "CRON_TZ=UTC 0 0 * * *")
+        XCTAssertEqual(CloudJob.cron(minutes: 0, days: [7, 1, 7, 2], tz: "UTC"), "CRON_TZ=UTC 0 0 * * 0,1,6", "sorted, no repeats")
+    }
+
+    /// A list reply is cut after its last "]" when the summary line follows an array.
+    func testRemoteTriggerBodyKeepsATrailingArray() {
+        var a = OneShot.Attempt()
+        for line in [
+            #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"RemoteTrigger","input":{"action":"update","trigger_id":"trig_X"}}]}}"#,
+            #"{"type":"user","message":{"content":[{"tool_use_id":"t1","type":"tool_result","content":"HTTP 200\n[{\"id\":\"trig_X\"}]\nDone."}]}}"#
+        ] { a.read(line: line, now: 0) }
+        XCTAssertEqual(a.remote.first?.triggerID, "trig_X")
+        XCTAssertEqual(a.remote.first?.body, #"[{"id":"trig_X"}]"#)
     }
 }

@@ -1070,6 +1070,9 @@ func warmupCommand(_ a: [String]) -> Int32 {
             if p == nil, sub == "off" { for c in config.profiles { edit(c) { $0.enabled = nil } } }
         }
         save()
+        if sub == "off", config.profiles.contains(where: { $0.warmup?.cloudJobId != nil }) {
+            out("Cloud jobs keep running on claude.ai: turn each off with `sessionhopper warmup cloud off <profile>`.")
+        }
         if sub == "on" {
             // Turning it on by hand clears a self-pause or a pause after a failure.
             var st = WarmupState.load(env.paths)
@@ -1194,7 +1197,9 @@ func warmupCloud(_ a: [String]) -> Int32 {
         case "list":
             guard a.isEmpty else { die(usage) }
             out("Stored: " + (p.warmup?.cloudJobId ?? "none"))
-            for t in try CloudJob.list(p, env: env, stop: stop) {
+            let l = try CloudJob.list(p, env: env, stop: stop)
+            if let w = l.warning { say(w) }
+            for t in l.jobs {
                 out("  \(t.id)  \(t.name ?? "-")  \(t.cron ?? "-")  \(t.enabled.map { $0 ? "enabled" : "disabled" } ?? "-")  next \(t.nextRunAt ?? "-")")
             }
         case "off":

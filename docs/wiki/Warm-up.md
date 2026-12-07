@@ -97,9 +97,13 @@ sessionhopper warmup cloud off work                        # disable it, forget 
 ```
 
 How it works, and what to know:
-- ASH runs one `claude -p` on that profile (Sonnet, `--allowedTools RemoteTrigger,Skill`, `--strict-mcp-config`,
-  `--setting-sources ""`, nothing saved). Claude Code's own `RemoteTrigger` tool makes the call and adds the
-  account's login itself: ASH never reads a token. The `schedule` skill supplies the account's cloud environment. On an account with none, that skill may create one.
+- ASH runs one `claude -p` on that profile: Sonnet, `--strict-mcp-config`, `--setting-sources ""`, nothing saved, and
+  - create: `--tools RemoteTrigger,Skill,ToolSearch --allowedTools <same> --permission-mode bypassPermissions`
+  - off: `--tools RemoteTrigger,ToolSearch --allowedTools <same> --permission-mode bypassPermissions`
+  - list: `--tools RemoteTrigger,ToolSearch --allowedTools <same>` (no permission mode)
+
+  The run skips Claude Code's permission prompt (for create and off) because `-p` cannot answer one; only those tools
+  exist in that child. Claude Code's own `RemoteTrigger` tool makes the call and adds the account's login itself: ASH never reads a token. The `schedule` skill supplies the account's cloud environment. On an account with none, that skill may create one.
 - The prompt carries the exact job: name "ASH warm-up", `CRON_TZ=<your time zone> M H * * <days>`, "reply ok" on
   Haiku, no repository, no tools, no connectors (`clear_mcp_connections`). It asks for one create call only.
 - `RemoteTrigger` is **not in Anthropic's public docs** and may change or go away. If it does, create fails and
@@ -107,6 +111,8 @@ How it works, and what to know:
 - Each create, list or off costs one small `claude -p` request on that account.
 - On success ASH stores the job id, its time, days and delivery on the profile, and logs a `warmup` event
   "cloud job created <id> HH:MM". `warmup status` and `--json` show the id and time.
+- **`sessionhopper warmup off` (and the Settings switch) does not stop a cloud job.** It keeps firing on claude.ai until
+  `warmup cloud off`; `warmup off` reminds you while any profile still has one.
 - **There is no delete.** `cloud off` sets the job to disabled and prints its page,
   `https://claude.ai/code/routines/<id>`, where you delete it.
 - A profile with a stored job refuses another create; `--replace` turns the old one off first and stops if that

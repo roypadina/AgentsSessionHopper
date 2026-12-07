@@ -80,6 +80,8 @@ public enum OneShot {
         public struct RemoteCall: Sendable {
             public var id: String
             public var action: String
+            /// `input.trigger_id` (get/update): which job the call touched.
+            public var triggerID: String?
             public var status: Int?
             public var body: String?
         }
@@ -100,7 +102,8 @@ public enum OneShot {
             case "assistant":
                 for c in (obj["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
                 where c["type"] as? String == "tool_use" && c["name"] as? String == "RemoteTrigger" {
-                    remote.append(RemoteCall(id: c["id"] as? String ?? "", action: (c["input"] as? [String: Any])?["action"] as? String ?? ""))
+                    let input = c["input"] as? [String: Any]
+                    remote.append(RemoteCall(id: c["id"] as? String ?? "", action: input?["action"] as? String ?? "", triggerID: input?["trigger_id"] as? String))
                 }
             case "user":
                 // The tool's reply text is "HTTP <status>\n<json body>".
@@ -109,9 +112,9 @@ public enum OneShot {
                             ?? (c["content"] as? [[String: Any]])?.compactMap({ $0["text"] as? String }).joined() else { continue }
                     let head = text.prefix { $0 != "\n" }
                     remote[i].status = head.hasPrefix("HTTP ") ? Int(head.dropFirst(5)) : nil
-                    // create/update append a summary line after the JSON: keep the body up to its last "}".
+                    // create/update append a summary line after the JSON: keep the body up to its last "}" or "]".
                     let rest = text.count > head.count ? String(text.dropFirst(head.count + 1)) : nil
-                    remote[i].body = rest.map { r in r.lastIndex(of: "}").map { String(r[...$0]) } ?? r }
+                    remote[i].body = rest.map { r in r.lastIndex { $0 == "}" || $0 == "]" }.map { String(r[...$0]) } ?? r }
                 }
             case "result":
                 resultLine = line

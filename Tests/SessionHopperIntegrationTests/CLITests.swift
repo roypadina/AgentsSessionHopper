@@ -216,7 +216,7 @@ final class WarmupCLITests: XCTestCase {
 }
 
 /// `warmup cloud`: the fake `claude` plays a `-p` run that calls RemoteTrigger. It reads the action from the prompt
-/// and `cloud-behave` (ok | refuse | lost | http403) for how the run goes.
+/// and `cloud-behave` (ok | refuse | lost | http403 | gone | wrongid | extra) for how the run goes.
 final class WarmupCloudCLITests: XCTestCase {
     var h: Harness!
     override func setUpWithError() throws {
@@ -226,7 +226,9 @@ final class WarmupCloudCLITests: XCTestCase {
             B=$(cat "$T/cloud-behave" 2>/dev/null || echo ok)
             A=list; case "$P" in *'action "create"'*) A=create;; *'action "update"'*) A=update;; esac
             [ "$B" = refuse ] && { echo '{"type":"result","subtype":"success","is_error":false,"result":"I will not create scheduled tasks."}'; exit 0; }
-            printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tu1","name":"RemoteTrigger","input":{"action":"%s"}}]}}\n' "$A"
+            ID=$(printf '%s' "$P" | sed -n 's/.*trigger_id "\(trig_[A-Za-z0-9]*\)".*/\1/p' | head -1)
+            [ "$B" = wrongid ] && ID=trig_OTHER
+            printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tu1","name":"RemoteTrigger","input":{"action":"%s"%s}}]}}\n' "$A" "${ID:+,\"trigger_id\":\"$ID\"}"
             [ "$B" = lost ] && { echo '{"type":"result","subtype":"error_max_turns","is_error":true,"result":""}'; exit 1; }
             case "$B$A" in
               http403*) R='HTTP 403\n{\"error\":\"forbidden\"}';;
@@ -236,6 +238,7 @@ final class WarmupCloudCLITests: XCTestCase {
               *) R='HTTP 200\n{\"data\":[{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"CRON_TZ=UTC 0 6 * * *\",\"enabled\":true,\"next_run_at\":\"2030-01-01T06:00:00Z\"}]}';;
             esac
             printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu1","content":"%s"}]}}\n' "$R"
+            [ "$B" = extra ] && echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tu2","name":"RemoteTrigger","input":{"action":"delete","trigger_id":"trig_X9"}}]}}'
             echo '{"type":"result","subtype":"success","is_error":false,"result":"done"}'; exit 0
             """#)
     }
@@ -309,6 +312,48 @@ final class WarmupCloudCLITests: XCTestCase {
         let l = try h.run(["warmup", "cloud", "list", "work"])
         XCTAssertEqual(l.code, 0, l.stderr)
         XCTAssertTrue(l.stdout.contains("Stored: none") && l.stdout.contains("trig_NEW1  ASH warm-up"), l.stdout)
+    }
+
+    func testOffNeedsAnUpdateOnTheStoredJob() throws {
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("wrongid", "cloud-behave")
+        let r = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("update trig_OTHER") && r.stderr.contains("warmup cloud list work"), r.stderr)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1", "not forgotten")
+        XCTAssertTrue(h.launches.last?.contains("--permission-mode bypassPermissions") == true)
+    }
+
+    func testUnexpectedRemoteTriggerCallsFailCreateAndOffAndWarnOnList() throws {
+        try h.write("extra", "cloud-behave")
+        var r = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("delete trig_X9") && r.stderr.contains("warmup cloud list work"), r.stderr)
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId)
+        try h.write("ok", "cloud-behave")
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("extra", "cloud-behave")
+        r = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("delete trig_X9"), r.stderr)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1")
+        r = try h.run(["warmup", "cloud", "list", "work"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stderr.contains("warning") && r.stderr.contains("delete trig_X9"), r.stderr)
+        XCTAssertTrue(r.stdout.contains("trig_NEW1  ASH warm-up"), r.stdout)
+        let launch = h.launches.last ?? ""
+        XCTAssertTrue(launch.contains("--tools RemoteTrigger,ToolSearch --allowedTools RemoteTrigger,ToolSearch --strict-mcp-config"), launch)
+        XCTAssertFalse(launch.contains("bypassPermissions"), "list runs without skipping the prompt")
+    }
+
+    func testEmptyDaysIsRefusedAndWarmupOffRemindsOfCloudJobs() throws {
+        let r = try h.run(["warmup", "cloud", "create", "work", "days", ""])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("days is empty"), r.stderr)
+        XCTAssertTrue(h.launches.isEmpty, "nothing ran")
+        XCTAssertFalse(try h.run(["warmup", "off"]).stdout.contains("keep running on claude.ai"))
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertTrue(try h.run(["warmup", "off"]).stdout.contains("Cloud jobs keep running on claude.ai"))
     }
 
     func testGatewayIsRefused() throws {

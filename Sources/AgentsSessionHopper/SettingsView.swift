@@ -281,7 +281,7 @@ private struct ExtraUsageSettings: View {
 }
 
 /// Warm-up (opt-in): start an account's 5-hour window before you do. Global settings; each account picks Default, On or Off.
-private struct WarmupSettingsPane: View {
+struct WarmupSettingsPane: View {
     @ObservedObject var model: AppModel
     private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
     /// The default as it applies to a profile with no settings of its own.

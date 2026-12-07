@@ -426,12 +426,15 @@ sessionhopper warmup cloud off work                        # disable it, back to
 Be aware of how this works:
 - ASH runs one `claude -p` on that profile (Sonnet) that calls Claude Code's own `RemoteTrigger` tool, with the
   `schedule` skill to find the account's cloud environment. On an account with none, that skill may create one. Claude Code adds the login itself; ASH reads no token.
+  The run skips Claude Code's permission prompt (`--permission-mode bypassPermissions`, for create and off) because `-p` cannot answer one; only those tools exist in that child.
 - That tool is **not in Anthropic's public docs** and may change or go away; then create fails and you fall back
   to the manual steps below.
 - Each create, list or off costs one small `claude -p` request on that account.
 - The job: "reply ok" on Haiku, no repository, no connectors, no tools asked for
   (the server still stores its own default tool list), your local time zone (`CRON_TZ=`).
 - **There is no delete.** `cloud off` disables the job; delete it at `claude.ai/code/routines`.
+- **`sessionhopper warmup off` (and the Settings switch) does not stop a cloud job.** It keeps firing on claude.ai until
+  `warmup cloud off`; `warmup off` reminds you while any profile still has one.
 - A profile with a stored job refuses a second create; `--replace` turns the old one off first.
 - If a create run ends before its result is read, a job may exist anyway: run `warmup cloud list` before trying again.
 

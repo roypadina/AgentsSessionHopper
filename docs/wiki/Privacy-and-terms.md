@@ -51,7 +51,7 @@ Anthropic speaks to warm-up pings, and timing the window is not a purpose they e
 low and the cost would be high. Leave it off if that is not a risk you accept.
 
 Cloud jobs (`warmup cloud create`) add one more point: the `RemoteTrigger` tool they go through is part of Claude
-Code but not in Anthropic's public docs, so it may change or stop working at any time.
+Code but not in Anthropic's public docs, so it may change or stop working at any time. The run skips Claude Code's permission prompt (`--permission-mode bypassPermissions`, for create and off) because `-p` cannot answer one; only those tools exist in that child.
 
 ## Your part
 
