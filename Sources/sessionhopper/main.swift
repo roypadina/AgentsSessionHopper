@@ -130,6 +130,12 @@ let usage = """
                                               off for a while, weekly-full or on extra usage)
       sessionhopper warmup tick                 one pass, for cron or a systemd timer (the app ticks every minute)
       sessionhopper warmup forget               delete the learned start times
+      sessionhopper warmup cloud create <profile> [time HH:MM] [days sun,…|all] [delivery scheduled|both] [--replace]
+                                              make a claude.ai scheduled job that does the planned start (one `claude -p`
+                                              on that account through Claude Code's RemoteTrigger tool; default: its warm-up
+                                              time or 06:00, every day, delivery both)
+      sessionhopper warmup cloud list <profile> the stored job and the account's jobs, live
+      sessionhopper warmup cloud off <profile>  turn the job off and go back to local delivery (delete it on claude.ai)
       sessionhopper version | --version | -v    this tool's version (does not start claude)
       sessionhopper log [-n 20] [--json]        the switch log
       sessionhopper doctor                      check claude, logins, shared history, thresholds
@@ -1051,7 +1057,8 @@ func warmupCommand(_ a: [String]) -> Int32 {
         if let x = a.first { die("no Claude profile named \(x)") }
         if sub == "default" {
             guard let p else { die("usage: sessionhopper warmup default <profile>  (clears its own warm-up settings)") }
-            edit(p) { $0 = WarmupSettings() }
+            // A live cloud job stays known: only `warmup cloud off` forgets it.
+            edit(p) { w in let id = w.cloudJobId; w = WarmupSettings(); w.cloudJobId = id }
         } else {
             edit(p) { $0.enabled = sub == "on" }
             // Off for all is the kill switch: profiles turned on by name go off too.
@@ -1113,12 +1120,14 @@ func warmupCommand(_ a: [String]) -> Int32 {
         warnStaleClaudeBin()
         Warmup.tick(env: env, stop: Terminator()).lines.forEach(out)
         return 0
+    case "cloud":
+        return warmupCloud(a)
     case "forget":
         Warmup.forget(env.paths)
         out("Learned start times deleted.")
         return 0
     default:
-        die("usage: sessionhopper warmup [status [--json]|on|off|default [<profile>]|set …|now <profile>|tick|forget]")
+        die("usage: sessionhopper warmup [status [--json]|on|off|default [<profile>]|set …|now <profile>|tick|forget|cloud …]")
     }
     let now = Date().timeIntervalSince1970
     let ctx = Warmup.Context.load(env, now: now)
@@ -1139,9 +1148,60 @@ func warmupCommand(_ a: [String]) -> Int32 {
         let why = p.isGateway ? "no 5-hour window (API key)" : !r.enabled ? "off" : "\(r.verdict == "send" ? "due now, " : "")\(r.why)"
         out("  \(pad(p.name, 15)) \(why)\(own)")
         if let s = r.scheduled { out("  \(pad("", 15)) \(s)") }
+        if let id = r.cloudJob { out("  \(pad("", 15)) cloud job \(id) \(r.cloudTime ?? "")") }
     }
     if ctx.config.profiles.contains(where: { ctx.config.warmup(for: $0).enabled && ctx.config.warmup(for: $0).mode == "smart" }) {
         out("Learned: " + Warmup.describe(ctx.learned, fallback: fallback).joined(separator: " · "))
+    }
+    return 0
+}
+
+/// `warmup cloud create <profile> [time HH:MM] [days …|all] [delivery scheduled|both] [--replace] | list <profile> | off <profile>`.
+func warmupCloud(_ a: [String]) -> Int32 {
+    var a = a
+    let replace = has("--replace", in: &a)
+    let usage = "usage: sessionhopper warmup cloud create <profile> [time HH:MM] [days sun,…|all] [delivery scheduled|both] [--replace] | list <profile> | off <profile>"
+    guard a.count >= 2, let p = HopperConfig.load(env.paths).profile(named: a[1]) else { die(a.count >= 2 ? "no profile named \(a[1])" : usage) }
+    let sub = a[0]
+    a.removeFirst(2)
+    let stop = Terminator()
+    do {
+        switch sub {
+        case "create":
+            guard a.count % 2 == 0 else { die(usage) }
+            var time: Int?, days: [Int]?, delivery = "both"
+            while a.count >= 2 {
+                let (k, v) = (a[0], a[1])
+                a.removeFirst(2)
+                switch k {
+                case "time": guard let m = Warmup.minutes(v) else { die("time is HH:MM") }; time = m
+                case "days": days = try Warmup.parseDays(v)
+                case "delivery": delivery = v
+                default: die(usage)
+                }
+            }
+            warnStaleClaudeBin()
+            let r = try CloudJob.create(p, time: time, days: days, delivery: delivery, replace: replace, env: env, stop: stop)
+            out("Cloud job \(r.trigger.id) created on \(p.name): \(r.time) \(Warmup.dayList(days.map(Set.init))), delivery \(delivery)"
+                + (r.trigger.nextRunAt.map { ", next run \($0)" } ?? ""))
+            out("Manage or delete it on claude.ai: \(CloudJob.url(r.trigger.id))")
+            if r.extra > 0 { say("warning: \(r.extra) more create call(s) ran: check `sessionhopper warmup cloud list \(p.name)` and turn extra jobs off on claude.ai") }
+        case "list":
+            guard a.isEmpty else { die(usage) }
+            out("Stored: " + (p.warmup?.cloudJobId ?? "none"))
+            for t in try CloudJob.list(p, env: env, stop: stop) {
+                out("  \(t.id)  \(t.name ?? "-")  \(t.cron ?? "-")  \(t.enabled.map { $0 ? "enabled" : "disabled" } ?? "-")  next \(t.nextRunAt ?? "-")")
+            }
+        case "off":
+            guard a.isEmpty else { die(usage) }
+            let id = try CloudJob.off(p, env: env, stop: stop)
+            out("Cloud job \(id) turned off; \(p.name) is back to local delivery.")
+            out("There is no delete here: delete it on claude.ai: \(CloudJob.url(id))")
+        default: die(usage)
+        }
+    } catch {
+        say("\(error)")
+        return 1
     }
     return 0
 }

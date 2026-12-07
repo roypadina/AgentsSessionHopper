@@ -1,0 +1,173 @@
+import Foundation
+
+/// `warmup cloud create|list|off`: a claude.ai scheduled job (cloud scheduled task) that does an account's planned
+/// warm-up start while the Mac sleeps. It goes through Claude Code's own `RemoteTrigger` tool in one `claude -p` on
+/// that profile: Claude Code adds the login itself, so ASH never reads a token. The tool is not in Anthropic's public
+/// docs and may change. There is no delete: a job is turned off here and deleted on claude.ai.
+public enum CloudJob {
+    /// Drives the tool call. The job itself runs `jobModel`.
+    public static let model = "sonnet"
+    static let jobModel = "claude-haiku-5-5"
+    static let name = "ASH warm-up"
+    /// The run loads the `schedule` skill, then makes one call: far longer than a probe.
+    static let timeout: Double = 300
+
+    public struct Trigger: Equatable, Sendable {
+        public var id: String
+        public var name: String?
+        public var cron: String?
+        public var enabled: Bool?
+        public var nextRunAt: String?
+    }
+
+    public static func url(_ id: String) -> String { "https://claude.ai/code/routines/\(id)" }
+
+    static func validID(_ s: String) -> Bool { s.range(of: "^trig_[A-Za-z0-9]+$", options: .regularExpression) != nil }
+
+    /// "CRON_TZ=Asia/Jerusalem 0 6 * * 1,2": `days` 1 = Sunday (cron 0), nil = every day.
+    public static func cron(minutes: Int, days: [Int]?, tz: String = TimeZone.current.identifier) -> String {
+        let dow = days.map { $0.map { String($0 - 1) }.joined(separator: ",") } ?? "*"
+        return "CRON_TZ=\(tz) \(minutes % 60) \(minutes / 60) * * \(dow)"
+    }
+
+    /// The create body (the `/schedule` skill's shape): "reply ok" on Haiku, no repo, no tools, no connectors.
+    /// `ENVIRONMENT_ID` is the one value the run fills in: only the `schedule` skill can list an account's environments.
+    static func createBody(cron: String) -> String {
+        let body: [String: Any] = [
+            "name": name, "cron_expression": cron, "enabled": true, "clear_mcp_connections": true,
+            "job_config": ["ccr": [
+                "environment_id": "ENVIRONMENT_ID",
+                "session_context": ["model": jobModel, "sources": [Any](), "allowed_tools": [Any]()],
+                "events": [["data": ["uuid": UUID().uuidString.lowercased(), "session_id": "", "type": "user", "parent_tool_use_id": NSNull(),
+                                     "message": ["content": "reply ok", "role": "user"]]]]
+            ]]
+        ]
+        let d = (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data()
+        return String(decoding: d, as: UTF8.self)
+    }
+
+    static func intro(_ p: Profile, _ cmd: String) -> String {
+        "The user ran `sessionhopper warmup cloud \(cmd) \(p.name)` (AgentsSessionHopper, their own tool) for this account. "
+            + "This is their own request about their own warm-up scheduled task on their own account: do it now, without asking.\n"
+    }
+
+    static func createPrompt(_ p: Profile, body: String) -> String {
+        intro(p, "create") + """
+            1. Run the `schedule` skill (Skill tool, skill "schedule") only to read its "Available environments" list. Do not follow its other steps or ask anything: everything is decided below.
+            2. Take the id of the first environment that runs in Anthropic's cloud (never a self_hosted_pool entry). If there is none, make no call and reply NO_ENVIRONMENT.
+            3. Call the RemoteTrigger tool exactly once, with action "create" and this body, ENVIRONMENT_ID replaced by that id and everything else exactly as given:
+            \(body)
+            Never call create a second time, even if it fails. Call no other RemoteTrigger action. Then reply with the tool's result.
+            """
+    }
+
+    /// One `claude -p` on `p` that may call RemoteTrigger (and the `schedule` skill when `skill`).
+    static func drive(_ p: Profile, prompt: String, skill: Bool, env: HopperEnvironment, stop: Terminator) -> OneShot.Attempt {
+        guard let claude = Claude.locate(env) else { var a = OneShot.Attempt(); a.exit = 127; a.stderr = "claude not found on PATH"; return a }
+        let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: p, sessionID: "", env: env, userStatusCommand: nil)
+        let args = ["-p", "--model", model, "--allowedTools", skill ? "RemoteTrigger,Skill" : "RemoteTrigger", "--strict-mcp-config",
+                    "--setting-sources", "", "--no-session-persistence", "--max-turns", "8", "--output-format", "stream-json", "--verbose"]
+        let watchdog = DispatchWorkItem { if let c = stop.child, c.isRunning { c.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
+        let a = OneShot.attempt(claude, args: args, env: childEnv, stdin: InputFeed(Data(prompt.utf8)), passThrough: false,
+                                stop: stop, cwd: FileManager.default.temporaryDirectory)
+        watchdog.cancel()
+        return a
+    }
+
+    /// A trigger from a reply body: `{"trigger": {…}}` or the trigger itself.
+    static func trigger(_ o: [String: Any]?) -> Trigger? {
+        guard let t = (o?["trigger"] as? [String: Any]) ?? o, let id = t["id"] as? String, validID(id) else { return nil }
+        return Trigger(id: id, name: t["name"] as? String, cron: t["cron_expression"] as? String, enabled: t["enabled"] as? Bool,
+                       nextRunAt: t["next_run_at"] as? String)
+    }
+
+    static func ok(_ c: OneShot.Attempt.RemoteCall) -> Bool { c.status.map { (200..<300).contains($0) } ?? false }
+
+    static func why(_ a: OneShot.Attempt) -> String {
+        if OneShot.classify(a, now: FileIO.now()) == .login { return "not logged in" }
+        let text = (a.resultText ?? a.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? "exit \(a.exit)" : String(text.prefix(300))
+    }
+
+    public struct Created: Sendable {
+        public var trigger: Trigger
+        public var time: String
+        /// More than one create call was made (a second job exists: turn it off on claude.ai).
+        public var extra: Int
+    }
+
+    /// Creates the job and stores it on the profile (`cloudJobId`, `scheduledTime`/`Days`, `delivery`).
+    /// `time` nil = the profile's warm-up time, else 06:00. `replace`: turn the stored job off first.
+    public static func create(_ p: Profile, time: Int?, days: [Int]?, delivery: String, replace: Bool,
+                              env: HopperEnvironment, stop: Terminator) throws -> Created {
+        if p.isGateway { throw HopperError("\(p.name) is an API-key profile: it has no 5-hour window to warm up") }
+        guard ["scheduled", "both"].contains(delivery) else { throw HopperError("delivery is scheduled or both") }
+        let config = HopperConfig.load(env.paths)
+        if let old = p.warmup?.cloudJobId {
+            guard replace else { throw HopperError("\(p.name) already has cloud job \(old): add --replace to turn it off and make a new one") }
+            _ = try off(p, env: env, stop: stop)
+        }
+        let minutes = time ?? config.warmup(for: p).time ?? 6 * 60
+        let cron = cron(minutes: minutes, days: days)
+        let a = drive(p, prompt: createPrompt(p, body: createBody(cron: cron)), skill: true, env: env, stop: stop)
+        let creates = a.remote.filter { $0.action == "create" }
+        guard !creates.isEmpty else { throw HopperError("no cloud job was created: \(why(a))") }
+        guard let t = creates.filter(ok).compactMap({ trigger($0.body.flatMap { FileIO.jsonObject(Data($0.utf8)) }) }).first else {
+            let failed = creates.allSatisfy { $0.status != nil && !ok($0) }
+            if failed { throw HopperError("claude.ai refused the cloud job (HTTP \(creates.last?.status ?? 0)): \(creates.last?.body.map { String($0.prefix(300)) } ?? "")") }
+            throw HopperError("the create call's result was not read (\(why(a))): a cloud job may exist anyway. Check with `sessionhopper warmup cloud list \(p.name)` before trying again")
+        }
+        var c = HopperConfig.load(env.paths)
+        let hhmm = Warmup.hhmm(minutes)
+        edit(&c, p) { w in
+            w.cloudJobId = t.id
+            w.scheduledTime = hhmm
+            w.scheduledDays = days
+            w.delivery = delivery
+        }
+        try c.save(env.paths)
+        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: "cli", detail: "cloud job created \(t.id) \(hhmm)"), env.paths)
+        return Created(trigger: t, time: hhmm, extra: creates.count - 1)
+    }
+
+    /// Turns the stored job off (`enabled: false`), forgets it and sets delivery back to local. Returns its id.
+    @discardableResult
+    public static func off(_ p: Profile, env: HopperEnvironment, stop: Terminator) throws -> String {
+        guard let id = p.warmup?.cloudJobId, validID(id) else { throw HopperError("\(p.name) has no cloud job stored") }
+        let a = drive(p, prompt: intro(p, "off") + """
+            Call the RemoteTrigger tool exactly once, with action "update", trigger_id "\(id)" and body {"enabled": false}. Call nothing else. Then reply with the tool's result.
+            """, skill: false, env: env, stop: stop)
+        guard a.remote.contains(where: { $0.action == "update" && ok($0) }) else {
+            throw HopperError("cloud job \(id) was not turned off: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
+        }
+        var c = HopperConfig.load(env.paths)
+        edit(&c, p) { w in
+            w.cloudJobId = nil
+            w.delivery = "local"
+        }
+        try c.save(env.paths)
+        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: "cli", detail: "cloud job turned off \(id)"), env.paths)
+        return id
+    }
+
+    /// The account's scheduled jobs, live.
+    public static func list(_ p: Profile, env: HopperEnvironment, stop: Terminator) throws -> [Trigger] {
+        if p.isGateway { throw HopperError("\(p.name) is an API-key profile: it has no cloud jobs") }
+        let a = drive(p, prompt: intro(p, "list") + """
+            Call the RemoteTrigger tool exactly once, with action "list". Call nothing else. Then reply with the tool's result.
+            """, skill: false, env: env, stop: stop)
+        guard let c = a.remote.first(where: { $0.action == "list" && ok($0) }), let o = c.body.flatMap({ FileIO.jsonObject(Data($0.utf8)) }) else {
+            throw HopperError("could not list the cloud jobs: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
+        }
+        // shortcut: the list reply's shape was not seen; any array of objects with a trig_ id counts.
+        return o.values.compactMap { $0 as? [[String: Any]] }.flatMap { $0.compactMap { trigger($0) } }
+    }
+
+    static func edit(_ c: inout HopperConfig, _ p: Profile, _ change: (inout WarmupSettings) -> Void) {
+        guard let i = c.profiles.firstIndex(where: { $0.name == p.name }) else { return }
+        var w = c.profiles[i].warmup ?? WarmupSettings()
+        change(&w)
+        c.profiles[i].warmup = w
+    }
+}

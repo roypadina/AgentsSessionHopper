@@ -73,7 +73,16 @@ public enum OneShot {
         public var isError = false
         public var stderr = ""
         public var exit: Int32 = 0
+        /// RemoteTrigger tool calls in this run (`warmup cloud`): the action asked for and the HTTP reply, when one came.
+        public var remote: [RemoteCall] = []
         public init() {}
+
+        public struct RemoteCall: Sendable {
+            public var id: String
+            public var action: String
+            public var status: Int?
+            public var body: String?
+        }
 
         /// Feeds one stdout line.
         public mutating func read(line: String, now: Double) {
@@ -87,6 +96,20 @@ public enum OneShot {
                     || ((info["overageStatus"] as? String)?.hasPrefix("allowed") == true && status?.hasPrefix("allowed") != true) { overage = true }
                 if info["status"] as? String == "rejected" {
                     rejected = (info["rateLimitType"] as? String ?? "five_hour", (info["resetsAt"] as? NSNumber)?.doubleValue)
+                }
+            case "assistant":
+                for c in (obj["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
+                where c["type"] as? String == "tool_use" && c["name"] as? String == "RemoteTrigger" {
+                    remote.append(RemoteCall(id: c["id"] as? String ?? "", action: (c["input"] as? [String: Any])?["action"] as? String ?? ""))
+                }
+            case "user":
+                // The tool's reply text is "HTTP <status>\n<json body>".
+                for c in (obj["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? [] where c["type"] as? String == "tool_result" {
+                    guard let i = remote.firstIndex(where: { $0.id == c["tool_use_id"] as? String }), let text = c["content"] as? String
+                            ?? (c["content"] as? [[String: Any]])?.compactMap({ $0["text"] as? String }).joined() else { continue }
+                    let head = text.prefix { $0 != "\n" }
+                    remote[i].status = head.hasPrefix("HTTP ") ? Int(head.dropFirst(5)) : nil
+                    remote[i].body = text.count > head.count ? String(text.dropFirst(head.count + 1)) : nil
                 }
             case "result":
                 resultLine = line

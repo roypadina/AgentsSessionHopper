@@ -28,6 +28,8 @@ public struct WarmupSettings: Codable, Equatable, Sendable {
     public var scheduledDays: [Int]?
     /// delivery scheduled: still send local reset-follow pings (T2) while you work. Default on.
     public var followResetsWhenScheduled: Bool?
+    /// The claude.ai scheduled job `warmup cloud create` made on this account (profile override only).
+    public var cloudJobId: String?
 
     public init() {}
 
@@ -484,17 +486,24 @@ public enum Warmup {
         public var why: String
         public var until: Double?
         public var scheduled: String?
+        /// The cloud job `warmup cloud create` made, and its HH:MM (shown even while warm-up is off).
+        public var cloudJob: String?
+        public var cloudTime: String?
     }
 
     public static func row(_ ctx: Context, _ p: Profile) -> Row {
         let e = ctx.config.warmup(for: p), f = ctx.facts(p)
         let v = decide(e, f, gateway: p.isGateway)
         let sched = e.enabled && e.cloud ? scheduledCheck(cloud: f.cloud, sample: ctx.limits[p.name], now: ctx.now) : nil
+        var r: Row
         switch v {
-        case .send(let t, let why): return Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "send", why: "\(t): \(why)", scheduled: sched)
-        case .wait(let u, let why): return Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "wait", why: why, until: u, scheduled: sched)
-        case .skip(let why): return Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "skip", why: why, scheduled: sched)
+        case .send(let t, let why): r = Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "send", why: "\(t): \(why)", scheduled: sched)
+        case .wait(let u, let why): r = Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "wait", why: why, until: u, scheduled: sched)
+        case .skip(let why): r = Row(profile: p.name, enabled: e.enabled, delivery: e.delivery, verdict: "skip", why: why, scheduled: sched)
         }
+        r.cloudJob = p.warmup?.cloudJobId
+        r.cloudTime = r.cloudJob != nil ? e.scheduledTime.map(hhmm) : nil
+        return r
     }
 
     /// The earliest send some profile waits for within `awakeAhead`, for profiles with keep-awake on. nil = none.
