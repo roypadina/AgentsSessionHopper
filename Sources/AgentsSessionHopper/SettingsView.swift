@@ -340,7 +340,7 @@ private struct WarmupSettingsPane: View {
                     Toggle("Keep doing that with my scheduled job", isOn: bind(\.followResetsWhenScheduled, true))
                 }
             } header: { Text("When") } footer: {
-                Text("Before I usually start: it learns the time of your first prompt on each weekday (a few weeks) and sends the lead time before it. A window that resets while you work is started again at once, unless the new window would still be open at the next planned start. My scheduled job: you made a claude.ai scheduled task on that account yourself (claude.ai/code/routines or /schedule); AgentsSessionHopper sends no planned request then and keeps its own clear of that time. Not yet verified: that a scheduled run starts the window.").formFooter()
+                Text("Before I usually start: it learns the time of your first prompt on each weekday (a few weeks) and sends the lead time before it. A window that resets while you work is started again at once, unless the new window would still be open at the next planned start. My scheduled job: a claude.ai scheduled task on that account, made with Create cloud job… below or by you (claude.ai/code/routines or /schedule); AgentsSessionHopper sends no planned request then and keeps its own clear of that time. Not yet verified: that a scheduled run starts the window.").formFooter()
             }
             Section {
                 ForEach(claude) { p in
