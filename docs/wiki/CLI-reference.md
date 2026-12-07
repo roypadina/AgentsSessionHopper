@@ -69,6 +69,12 @@ sessionhopper warmup now <profile>        send now (refused while its 5-hour win
                                           auto-paused, off for a while, its weekly window is at the park threshold, or it is on extra usage)
 sessionhopper warmup tick                 one check, for cron or a systemd timer (see Warm-up)
 sessionhopper warmup forget               delete the learned start times
+sessionhopper warmup cloud create <profile> [time HH:MM] [days sun,…|all] [delivery scheduled|both] [--replace]
+                                          a claude.ai scheduled job for the planned start (one `claude -p` through
+                                          Claude Code's undocumented RemoteTrigger tool; default: its warm-up time or
+                                          06:00, every day, delivery both; --replace turns the stored job off first)
+sessionhopper warmup cloud list <profile> the stored job id, and the account's jobs live
+sessionhopper warmup cloud off <profile>  disable the job, forget it, delivery back to local (delete it on claude.ai)
 sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh] [--force]
                                           one marked `alias claude=… shim` line in your shell's startup file
 sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains

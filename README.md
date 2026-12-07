@@ -410,10 +410,32 @@ next window starts before you do. A window's start is rounded down to 10 minutes
 
 ### Cloud backup: a scheduled job on the account
 
-A scheduled job in claude.ai runs on Anthropic's side, so it fires even when your Mac is asleep. You create it
-yourself, one per account (ASH does not create it). It is unverified that a scheduled run opens the 5-hour
-window; `warmup status` tells you whether the last slot did ("matched", or "window began HH:MM, not at the
-scheduled time").
+A scheduled job in claude.ai runs on Anthropic's side, so it fires even when your Mac is asleep. One per account.
+It is unverified that a scheduled run opens the 5-hour window; `warmup status` tells you whether the last slot did
+("matched", or "window began HH:MM, not at the scheduled time").
+
+**Let ASH create it** (Settings → Warm-up → Create cloud job…, or the CLI):
+
+```bash
+sessionhopper warmup cloud create work                     # its warm-up time, else 06:00, every day, delivery both
+sessionhopper warmup cloud create work time 05:30 days mon,tue,wed,thu,fri delivery scheduled
+sessionhopper warmup cloud list work                       # the stored id and the account's jobs, live
+sessionhopper warmup cloud off work                        # disable it, back to local delivery
+```
+
+Be aware of how this works:
+- ASH runs one `claude -p` on that profile (Sonnet) that calls Claude Code's own `RemoteTrigger` tool, with the
+  `schedule` skill to find the account's cloud environment. Claude Code adds the login itself; ASH reads no token.
+- That tool is **not in Anthropic's public docs** and may change or go away; then create fails and you fall back
+  to the manual steps below.
+- Each create, list or off costs one small `claude -p` request on that account.
+- The job: "reply ok" on Haiku, no repository, no connectors, no tools asked for
+  (the server still stores its own default tool list), your local time zone (`CRON_TZ=`).
+- **There is no delete.** `cloud off` disables the job; delete it at `claude.ai/code/routines`.
+- A profile with a stored job refuses a second create; `--replace` turns the old one off first.
+- If a create run ends before its result is read, a job may exist anyway: run `warmup cloud list` before trying again.
+
+**Or create it yourself:**
 
 1. Sign in to that account in claude.ai, or start an interactive `claude` on that profile.
 2. Create a scheduled task: the web UI at `claude.ai/code/routines`, or `/schedule` in an interactive Claude Code
