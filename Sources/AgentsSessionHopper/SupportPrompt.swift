@@ -80,7 +80,7 @@ struct HopCounter {
         var extraIDs = onExtra  // a local copy: the closure cannot capture a mutating self
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true || extraIDs.contains(e.session ?? "") }
         for e in fresh {
-            if !["suggest", "extra"].contains(e.type) { pending.removeAll { $0.session == e.session } }
+            if !["suggest", "extra", "warmup"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
             case "run" where e.trigger == "error": trouble = true

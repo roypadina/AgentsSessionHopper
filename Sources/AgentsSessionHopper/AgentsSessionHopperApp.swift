@@ -32,6 +32,8 @@ struct AgentsSessionHopperApp: App {
         let paths = model.env.paths
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 10) { EventLog.wake(paths) }
+            // Warm-up catches up after sleep: a planned send that came due while asleep still sends inside its interval.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { model.tickWarmup() }
         }
         model.notifier = Notifier(model: model)
         SupportPrompt.shared.start(model: model)

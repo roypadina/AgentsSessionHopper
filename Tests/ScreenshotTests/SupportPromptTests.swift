@@ -111,6 +111,19 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertFalse(snap([], [live("s1", on: "api")], at: t0 + 31).isCalm, "a session on a paid key is not calm")
     }
 
+    func testWarmupEventChangesNothing() {
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let hop = event("switch", "s1", at: t0 + 1, from: "a", to: "b")
+        let warm = HopperEvent(type: "warmup", to: "c", trigger: "planned", source: "engine", detail: "started the window until 12:40",
+                               ts: ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: t0 + 2)))
+        let r = c.update(snapshot([hop, warm], [live("s1", on: "b")], at: t0 + 3))
+        XCTAssertEqual(r.hops, 0)
+        XCTAssertFalse(r.trouble)
+        XCTAssertFalse(r.paidExtra)
+        XCTAssertEqual(c.update(snapshot([hop, warm], [live("s1", on: "b")], at: t0 + 32)).hops, 1, "the pending hop survives a warm-up line")
+    }
+
     func testExtraUsageDisarmsAndItsHopsDoNotArm() {
         var c = HopCounter()
         _ = c.update(snapshot([], at: t0))
