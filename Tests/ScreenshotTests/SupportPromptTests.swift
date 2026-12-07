@@ -124,6 +124,21 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertEqual(c.update(snapshot([hop, warm], [live("s1", on: "b")], at: t0 + 32)).hops, 1, "the pending hop survives a warm-up line")
     }
 
+    func testWarmupStartsAreCountedButNeverArm() {
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let warm = { (detail: String, t: Double) in
+            HopperEvent(type: "warmup", to: "c", trigger: "planned", source: "engine", detail: detail,
+                        ts: ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: t)))
+        }
+        let evs = [warm("started the window until 12:40", t0 + 1), warm("preview: would send (planned start)", t0 + 2),
+                   warm("already open until 09:00", t0 + 3), warm("no usage in the reply (exit 1)", t0 + 4)]
+        let r = c.update(snapshot(evs, at: t0 + 5))
+        XCTAssertEqual(r.warmups, 1, "only a verified start")
+        XCTAssertEqual(r.arms, 0)
+        XCTAssertEqual(c.update(snapshot(evs, at: t0 + 6)).warmups, 0, "counted once")
+    }
+
     func testExtraUsageDisarmsAndItsHopsDoNotArm() {
         var c = HopCounter()
         _ = c.update(snapshot([], at: t0))

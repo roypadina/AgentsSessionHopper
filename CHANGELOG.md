@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Delivery modes `local`, `scheduled` and `both`: pair ASH with a claude.ai scheduled job on the account as a cloud backup; `warmup status` shows whether the scheduled slot started a window.
 - Alert kind `warmup` (off by default) for a send that started a window and for a self-pause.
 - `sessionhopper doctor` prints one line per warm-up profile with its plan. Each send is a `warmup` event in the log.
+- The Ko-fi receipt shows "5-hour windows started early since <date>" once warm-up has started a window (it never triggers the card).
 
 ### Changed
 - The 6-hour automatic usage refresh skips a warm-up profile whose window is not open while a new window would still be open at the next planned slot. Manual Refresh is unchanged.
