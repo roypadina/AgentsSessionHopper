@@ -230,6 +230,7 @@ final class WarmupCloudCLITests: XCTestCase {
             [ "$B" = lost ] && { echo '{"type":"result","subtype":"error_max_turns","is_error":true,"result":""}'; exit 1; }
             case "$B$A" in
               http403*) R='HTTP 403\n{\"error\":\"forbidden\"}';;
+              gone*) R='HTTP 404\n{\"error\":\"not found\"}';;
               *create) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"x\",\"enabled\":true,\"next_run_at\":\"2030-01-01T04:00:00Z\"}}';;
               *update) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_OLD1\",\"enabled\":false}}';;
               *) R='HTTP 200\n{\"data\":[{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"CRON_TZ=UTC 0 6 * * *\",\"enabled\":true,\"next_run_at\":\"2030-01-01T06:00:00Z\"}]}';;
@@ -255,7 +256,8 @@ final class WarmupCloudCLITests: XCTestCase {
         XCTAssertTrue(launch.contains("--output-format stream-json"), launch)
         let prompt = h.read("prompts") ?? ""
         XCTAssertTrue(prompt.contains("sessionhopper warmup cloud create work"), "the prompt says the user asked for it")
-        XCTAssertTrue(prompt.contains("CRON_TZ=\(TimeZone.current.identifier) 30 5 * * 1,5"), prompt)
+        // The child's zone is the Mac's, not the test's (TZ=UTC runs): OneShotTests pins the full string.
+        XCTAssertTrue(prompt.contains("CRON_TZ=") && prompt.contains(" 30 5 * * 1,5"), prompt)
         XCTAssertTrue(prompt.contains("Never call create a second time"))
         // status and --json show it even while warm-up is off.
         XCTAssertTrue(try h.run(["warmup"]).stdout.contains("cloud job trig_NEW1 05:30"))
@@ -263,9 +265,10 @@ final class WarmupCloudCLITests: XCTestCase {
         let row = rows.first { $0["profile"] as? String == "work" }
         XCTAssertEqual(row?["cloudJob"] as? String, "trig_NEW1")
         XCTAssertEqual(row?["cloudTime"] as? String, "05:30")
-        // `warmup default` keeps a live job known.
+        // `warmup default` keeps a live job known, with its time.
         _ = try h.run(["warmup", "default", "work"])
         XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1")
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.scheduledTime, "05:30")
     }
 
     func testExistingJobNeedsReplaceAndReplaceTurnsTheOldOneOffFirst() throws {
@@ -295,6 +298,14 @@ final class WarmupCloudCLITests: XCTestCase {
         XCTAssertNil(w?.cloudJobId)
         XCTAssertEqual(w?.delivery, "local")
         XCTAssertEqual(try h.run(["warmup", "cloud", "off", "work"]).code, 1, "nothing stored")
+        // Deleted on claude.ai first: `off` still forgets it.
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("gone", "cloud-behave")
+        let g = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(g.code, 0, g.stderr)
+        XCTAssertTrue(g.stdout.contains("already gone"), g.stdout)
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId)
+        try h.write("ok", "cloud-behave")
         let l = try h.run(["warmup", "cloud", "list", "work"])
         XCTAssertEqual(l.code, 0, l.stderr)
         XCTAssertTrue(l.stdout.contains("Stored: none") && l.stdout.contains("trig_NEW1  ASH warm-up"), l.stdout)

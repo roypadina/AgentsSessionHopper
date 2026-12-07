@@ -30,7 +30,7 @@ accounts.
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
 - It makes no network requests of its own to Anthropic or anyone else besides the opt-in ones below: no telemetry. The update check is opt-in: the app asks once whether to check automatically; with your yes it downloads the release feed from GitHub once a day, sending nothing about you. The optional skill
-  install runs Claude Code's own `claude plugin install`, which downloads the plugin from GitHub. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`. Warm-up (opt-in, off by default) runs `claude` too: one tiny `claude -p` per due send, the same probe, on that account.
+  install runs Claude Code's own `claude plugin install`, which downloads the plugin from GitHub. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`. Warm-up (opt-in, off by default) runs `claude` too: one tiny `claude -p` per due send, the same probe, on that account. `warmup cloud create|list|off` (only when you run it or click it) runs one `claude -p` on Sonnet on that account that calls Claude Code's own `RemoteTrigger` tool (and its `schedule` skill, which may create a cloud environment on an account that has none) to make, list or disable a claude.ai scheduled job; Claude Code adds the login, ASH never sees it.
 - API-key spend is opt-in (Settings → General → API-Key Spend). Turned on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item, sent only there). Off, it makes none of these requests.
 - It edits your shell's startup file only when you click **Add the line** (or run `sessionhopper shell
   install`): one marked line, after a backup, removable the same way.
@@ -49,6 +49,9 @@ path, and signed in with a plan `claude -p` still draws from subscription limits
 cancelled; if it resumes, the mechanism ends). Plan limits assume ordinary individual use, nothing from
 Anthropic speaks to warm-up pings, and timing the window is not a purpose they endorse. The chance of action is
 low and the cost would be high. Leave it off if that is not a risk you accept.
+
+Cloud jobs (`warmup cloud create`) add one more point: the `RemoteTrigger` tool they go through is part of Claude
+Code but not in Anthropic's public docs, so it may change or stop working at any time.
 
 ## Your part
 

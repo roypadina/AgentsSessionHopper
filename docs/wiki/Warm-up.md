@@ -99,7 +99,7 @@ sessionhopper warmup cloud off work                        # disable it, forget 
 How it works, and what to know:
 - ASH runs one `claude -p` on that profile (Sonnet, `--allowedTools RemoteTrigger,Skill`, `--strict-mcp-config`,
   `--setting-sources ""`, nothing saved). Claude Code's own `RemoteTrigger` tool makes the call and adds the
-  account's login itself: ASH never reads a token. The `schedule` skill supplies the account's cloud environment.
+  account's login itself: ASH never reads a token. The `schedule` skill supplies the account's cloud environment. On an account with none, that skill may create one.
 - The prompt carries the exact job: name "ASH warm-up", `CRON_TZ=<your time zone> M H * * <days>`, "reply ok" on
   Haiku, no repository, no tools, no connectors (`clear_mcp_connections`). It asks for one create call only.
 - `RemoteTrigger` is **not in Anthropic's public docs** and may change or go away. If it does, create fails and

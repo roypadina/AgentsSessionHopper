@@ -131,14 +131,17 @@ public enum CloudJob {
         return Created(trigger: t, time: hhmm, extra: creates.count - 1)
     }
 
-    /// Turns the stored job off (`enabled: false`), forgets it and sets delivery back to local. Returns its id.
+    /// Turns the stored job off (`enabled: false`), forgets it and sets delivery back to local. Returns its id, and
+    /// `gone` when claude.ai answered 404 (deleted there already: forgotten all the same).
     @discardableResult
-    public static func off(_ p: Profile, env: HopperEnvironment, stop: Terminator, source: String = "cli") throws -> String {
+    public static func off(_ p: Profile, env: HopperEnvironment, stop: Terminator, source: String = "cli") throws -> (id: String, gone: Bool) {
         guard let id = p.warmup?.cloudJobId, validID(id) else { throw HopperError("\(p.name) has no cloud job stored") }
         let a = drive(p, prompt: intro(p, "off") + """
             Call the RemoteTrigger tool exactly once, with action "update", trigger_id "\(id)" and body {"enabled": false}. Call nothing else. Then reply with the tool's result.
             """, skill: false, env: env, stop: stop)
-        guard a.remote.contains(where: { $0.action == "update" && ok($0) }) else {
+        // shortcut: 404 is assumed to mean "deleted on claude.ai" (not seen live).
+        let gone = a.remote.contains { $0.action == "update" && $0.status == 404 }
+        guard gone || a.remote.contains(where: { $0.action == "update" && ok($0) }) else {
             throw HopperError("cloud job \(id) was not turned off: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
         }
         var c = HopperConfig.load(env.paths)
@@ -147,8 +150,8 @@ public enum CloudJob {
             w.delivery = "local"
         }
         try c.save(env.paths)
-        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: "cloud job turned off \(id)"), env.paths)
-        return id
+        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: gone ? "cloud job \(id) gone, forgotten" : "cloud job turned off \(id)"), env.paths)
+        return (id, gone)
     }
 
     /// The account's scheduled jobs, live.

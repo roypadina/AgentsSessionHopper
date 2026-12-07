@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Reads the engine's state directory every couple of seconds and writes the user's choices back
 /// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`), on Refresh, or for an opt-in warm-up (`Warmup`). The one exception is opt-in:
+/// per profile whose usage is over 6 hours old (`UsageRefresh`), on Refresh, for an opt-in warm-up (`Warmup`), or a cloud job you ask for (`CloudJob`). The one exception is opt-in:
 /// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
 @MainActor
 final class AppModel: ObservableObject {

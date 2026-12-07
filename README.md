@@ -425,7 +425,7 @@ sessionhopper warmup cloud off work                        # disable it, back to
 
 Be aware of how this works:
 - ASH runs one `claude -p` on that profile (Sonnet) that calls Claude Code's own `RemoteTrigger` tool, with the
-  `schedule` skill to find the account's cloud environment. Claude Code adds the login itself; ASH reads no token.
+  `schedule` skill to find the account's cloud environment. On an account with none, that skill may create one. Claude Code adds the login itself; ASH reads no token.
 - That tool is **not in Anthropic's public docs** and may change or go away; then create fails and you fall back
   to the manual steps below.
 - Each create, list or off costs one small `claude -p` request on that account.

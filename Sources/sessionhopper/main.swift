@@ -1057,8 +1057,13 @@ func warmupCommand(_ a: [String]) -> Int32 {
         if let x = a.first { die("no Claude profile named \(x)") }
         if sub == "default" {
             guard let p else { die("usage: sessionhopper warmup default <profile>  (clears its own warm-up settings)") }
-            // A live cloud job stays known: only `warmup cloud off` forgets it.
-            edit(p) { w in let id = w.cloudJobId; w = WarmupSettings(); w.cloudJobId = id }
+            // A live cloud job stays known, with its time: only `warmup cloud off` forgets it.
+            edit(p) { w in
+                guard w.cloudJobId != nil else { w = WarmupSettings(); return }
+                var k = WarmupSettings()
+                (k.cloudJobId, k.scheduledTime, k.scheduledDays, k.delivery) = (w.cloudJobId, w.scheduledTime, w.scheduledDays, w.delivery)
+                w = k
+            }
         } else {
             edit(p) { $0.enabled = sub == "on" }
             // Off for all is the kill switch: profiles turned on by name go off too.
@@ -1194,8 +1199,9 @@ func warmupCloud(_ a: [String]) -> Int32 {
             }
         case "off":
             guard a.isEmpty else { die(usage) }
-            let id = try CloudJob.off(p, env: env, stop: stop)
-            out("Cloud job \(id) turned off; \(p.name) is back to local delivery.")
+            let (id, gone) = try CloudJob.off(p, env: env, stop: stop)
+            out(gone ? "Cloud job \(id) is already gone on claude.ai; forgotten, \(p.name) is back to local delivery."
+                     : "Cloud job \(id) turned off; \(p.name) is back to local delivery.")
             out("There is no delete here: delete it on claude.ai: \(CloudJob.url(id))")
         default: die(usage)
         }
