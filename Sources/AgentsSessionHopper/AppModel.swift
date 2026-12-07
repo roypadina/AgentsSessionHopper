@@ -128,6 +128,30 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Profiles with a `warmup cloud` run going (a minute or more), and the last error per profile.
+    @Published private(set) var cloudBusy: Set<String> = []
+    @Published var cloudErrors: [String: String] = [:]
+
+    /// Creates (`time` set) or turns off (`time` nil) a profile's claude.ai scheduled job, off the main thread.
+    func cloudJob(_ name: String, time: Int?) {
+        guard let p = config.profile(named: name), !cloudBusy.contains(name) else { return }
+        cloudBusy.insert(name)
+        cloudErrors[name] = nil
+        let env = env
+        Task.detached {
+            var err: String?
+            do {
+                let stop = Terminator(handleSignals: false)
+                if let time {
+                    _ = try CloudJob.create(p, time: time, days: nil, delivery: "both", replace: false, env: env, stop: stop, source: "menu")
+                } else {
+                    try CloudJob.off(p, env: env, stop: stop, source: "menu")
+                }
+            } catch { err = "\(error)" }
+            await MainActor.run { self.cloudBusy.remove(name); self.cloudErrors[name] = err; self.refresh() }
+        }
+    }
+
     private func setAwake(_ until: Double?) {
         if until != nil, awake == nil {
             awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Warm-up send due soon")

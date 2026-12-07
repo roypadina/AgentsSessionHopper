@@ -100,13 +100,13 @@ public enum CloudJob {
     /// Creates the job and stores it on the profile (`cloudJobId`, `scheduledTime`/`Days`, `delivery`).
     /// `time` nil = the profile's warm-up time, else 06:00. `replace`: turn the stored job off first.
     public static func create(_ p: Profile, time: Int?, days: [Int]?, delivery: String, replace: Bool,
-                              env: HopperEnvironment, stop: Terminator) throws -> Created {
+                              env: HopperEnvironment, stop: Terminator, source: String = "cli") throws -> Created {
         if p.isGateway { throw HopperError("\(p.name) is an API-key profile: it has no 5-hour window to warm up") }
         guard ["scheduled", "both"].contains(delivery) else { throw HopperError("delivery is scheduled or both") }
         let config = HopperConfig.load(env.paths)
         if let old = p.warmup?.cloudJobId {
             guard replace else { throw HopperError("\(p.name) already has cloud job \(old): add --replace to turn it off and make a new one") }
-            _ = try off(p, env: env, stop: stop)
+            _ = try off(p, env: env, stop: stop, source: source)
         }
         let minutes = time ?? config.warmup(for: p).time ?? 6 * 60
         let cron = cron(minutes: minutes, days: days)
@@ -127,13 +127,13 @@ public enum CloudJob {
             w.delivery = delivery
         }
         try c.save(env.paths)
-        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: "cli", detail: "cloud job created \(t.id) \(hhmm)"), env.paths)
+        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: "cloud job created \(t.id) \(hhmm)"), env.paths)
         return Created(trigger: t, time: hhmm, extra: creates.count - 1)
     }
 
     /// Turns the stored job off (`enabled: false`), forgets it and sets delivery back to local. Returns its id.
     @discardableResult
-    public static func off(_ p: Profile, env: HopperEnvironment, stop: Terminator) throws -> String {
+    public static func off(_ p: Profile, env: HopperEnvironment, stop: Terminator, source: String = "cli") throws -> String {
         guard let id = p.warmup?.cloudJobId, validID(id) else { throw HopperError("\(p.name) has no cloud job stored") }
         let a = drive(p, prompt: intro(p, "off") + """
             Call the RemoteTrigger tool exactly once, with action "update", trigger_id "\(id)" and body {"enabled": false}. Call nothing else. Then reply with the tool's result.
@@ -147,7 +147,7 @@ public enum CloudJob {
             w.delivery = "local"
         }
         try c.save(env.paths)
-        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: "cli", detail: "cloud job turned off \(id)"), env.paths)
+        EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: "cloud job turned off \(id)"), env.paths)
         return id
     }
 

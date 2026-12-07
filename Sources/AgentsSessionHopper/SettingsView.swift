@@ -286,6 +286,9 @@ private struct WarmupSettingsPane: View {
     private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
     /// The default as it applies to a profile with no settings of its own.
     private var e: WarmupEffective { model.config.warmup(for: Profile(name: "", dir: "", exportConfigDir: false)) }
+    /// The account whose cloud-job time field is open, and that time.
+    @State private var cloudFor: String?
+    @State private var cloudTime = Date()
 
     var body: some View {
         let ctx = Warmup.Context.load(model.env, now: model.snapshot.now)
@@ -352,9 +355,10 @@ private struct WarmupSettingsPane: View {
                             .labelsHidden().fixedSize()
                         }
                     } label: { Text(p.displayName) }
+                    cloudRow(p)
                 }
             } header: { Text("Accounts") } footer: {
-                Text("Default follows the switch above. Paused accounts, accounts at their weekly park threshold and API-key profiles never get one, nor does an account a session is using right now.").formFooter()
+                Text("Default follows the switch above. Paused accounts, accounts at their weekly park threshold and API-key profiles never get one, nor does an account a session is using right now. A cloud job is a claude.ai scheduled task that does the planned start while the Mac sleeps: making or turning one off runs one small request on that account through Claude Code's own RemoteTrigger tool, which Anthropic does not document and may change. Turn off only disables it; delete it at claude.ai/code/routines.").formFooter()
             }
             Section {
                 LabeledContent("At most per account per day") {
@@ -372,6 +376,39 @@ private struct WarmupSettingsPane: View {
             if let err = model.lastError { Text(err).foregroundStyle(.red) }
         }
         .formStyle(.grouped)
+    }
+
+    /// "Create cloud job…" (then a time and Create), or "Cloud job HH:MM · Turn off"; progress and errors inline.
+    @ViewBuilder private func cloudRow(_ p: Profile) -> some View {
+        let name = p.name
+        LabeledContent {
+            HStack(spacing: 8) {
+                if model.cloudBusy.contains(name) {
+                    ProgressView().controlSize(.small)
+                    Text("Working…").foregroundStyle(.secondary)
+                } else if p.warmup?.cloudJobId != nil {
+                    Text("Cloud job \(p.warmup?.scheduledTime ?? "")").foregroundStyle(.secondary)
+                    Button("Turn off") { model.cloudJob(name, time: nil) }
+                } else if cloudFor == name {
+                    DatePicker("Cloud job time", selection: $cloudTime, displayedComponents: .hourAndMinute).labelsHidden()
+                    Button("Create") {
+                        let c = Calendar.current.dateComponents([.hour, .minute], from: cloudTime)
+                        model.cloudJob(name, time: (c.hour ?? 6) * 60 + (c.minute ?? 0))
+                        cloudFor = nil
+                    }
+                    Button("Cancel") { cloudFor = nil }
+                } else {
+                    Button("Create cloud job…") {
+                        let m = model.config.warmup(for: p).time ?? 6 * 60
+                        cloudTime = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+                        cloudFor = name
+                    }
+                }
+            }
+        } label: {
+            Text("Cloud job").foregroundStyle(.secondary).padding(.leading, 12).accessibilityLabel("Cloud job for \(p.displayName)")
+        }
+        if let err = model.cloudErrors[name] { Text(err).foregroundStyle(.red).font(.callout) }
     }
 
     private func lead(_ m: Int) -> String { m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min" }
