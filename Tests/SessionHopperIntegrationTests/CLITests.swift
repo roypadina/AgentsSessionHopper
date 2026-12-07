@@ -215,4 +215,170 @@ final class WarmupCLITests: XCTestCase {
     }
 }
 
+/// `warmup cloud`: the fake `claude` plays a `-p` run that calls RemoteTrigger. It reads the action from the prompt
+/// and `cloud-behave` (ok | refuse | lost | http403 | gone | wrongid | extra) for how the run goes.
+final class WarmupCloudCLITests: XCTestCase {
+    var h: Harness!
+    override func setUpWithError() throws {
+        h = try Harness()
+        try h.scenario(#"""
+            P=$(cat); echo "$P" >> "$T/prompts"
+            B=$(cat "$T/cloud-behave" 2>/dev/null || echo ok)
+            A=list; case "$P" in *'action "create"'*) A=create;; *'action "update"'*) A=update;; esac
+            [ "$B" = refuse ] && { echo '{"type":"result","subtype":"success","is_error":false,"result":"I will not create scheduled tasks."}'; exit 0; }
+            ID=$(printf '%s' "$P" | sed -n 's/.*trigger_id "\(trig_[A-Za-z0-9]*\)".*/\1/p' | head -1)
+            [ "$B" = wrongid ] && ID=trig_OTHER
+            printf '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tu1","name":"RemoteTrigger","input":{"action":"%s"%s}}]}}\n' "$A" "${ID:+,\"trigger_id\":\"$ID\"}"
+            [ "$B" = lost ] && { echo '{"type":"result","subtype":"error_max_turns","is_error":true,"result":""}'; exit 1; }
+            case "$B$A" in
+              http403*) R='HTTP 403\n{\"error\":\"forbidden\"}';;
+              gone*) R='HTTP 404\n{\"error\":\"not found\"}';;
+              *create) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"x\",\"enabled\":true,\"next_run_at\":\"2030-01-01T04:00:00Z\"}}\nScheduled task runs at 2026-12-08T04:00:00Z: https://claude.ai/code/routines/trig_NEW1';;
+              *update) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_OLD1\",\"enabled\":false}}';;
+              *) R='HTTP 200\n{\"data\":[{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"CRON_TZ=UTC 0 6 * * *\",\"enabled\":true,\"next_run_at\":\"2030-01-01T06:00:00Z\"}]}';;
+            esac
+            printf '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"tu1","content":"%s"}]}}\n' "$R"
+            [ "$B" = extra ] && echo '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"tu2","name":"RemoteTrigger","input":{"action":"delete","trigger_id":"trig_X9"}}]}}'
+            echo '{"type":"result","subtype":"success","is_error":false,"result":"done"}'; exit 0
+            """#)
+    }
+    override func tearDown() { h.cleanup() }
+
+    func testCreateStoresTheJobAndLogsIt() throws {
+        let r = try h.run(["warmup", "cloud", "create", "work", "time", "05:30", "days", "mon,fri"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stdout.contains("trig_NEW1"), r.stdout)
+        let w = HopperConfig.load(h.env.paths).profile(named: "work")?.warmup
+        XCTAssertEqual(w?.cloudJobId, "trig_NEW1")
+        XCTAssertEqual(w?.scheduledTime, "05:30")
+        XCTAssertEqual(w?.scheduledDays, [2, 6])
+        XCTAssertEqual(w?.delivery, "both")
+        XCTAssertEqual(h.events().last?.detail, "cloud job created trig_NEW1 05:30")
+        let launch = h.launches.last ?? ""
+        XCTAssertTrue(launch.contains("--tools RemoteTrigger,Skill,ToolSearch --allowedTools RemoteTrigger,Skill,ToolSearch --permission-mode bypassPermissions --strict-mcp-config --setting-sources"), launch)
+        XCTAssertTrue(launch.contains("--output-format stream-json"), launch)
+        let prompt = h.read("prompts") ?? ""
+        XCTAssertTrue(prompt.contains("sessionhopper warmup cloud create work"), "the prompt says the user asked for it")
+        // The child's zone is the Mac's, not the test's (TZ=UTC runs): OneShotTests pins the full string.
+        XCTAssertTrue(prompt.contains("CRON_TZ=") && prompt.contains(" 30 5 * * 1,5"), prompt)
+        XCTAssertTrue(prompt.contains("Never call create a second time"))
+        // status and --json show it even while warm-up is off.
+        XCTAssertTrue(try h.run(["warmup"]).stdout.contains("cloud job trig_NEW1 05:30"))
+        let rows = (json(try h.run(["warmup", "--json"]).stdout)?["profiles"] as? [[String: Any]]) ?? []
+        let row = rows.first { $0["profile"] as? String == "work" }
+        XCTAssertEqual(row?["cloudJob"] as? String, "trig_NEW1")
+        XCTAssertEqual(row?["cloudTime"] as? String, "05:30")
+        // `warmup default` keeps a live job known, with its time.
+        _ = try h.run(["warmup", "default", "work"])
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1")
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.scheduledTime, "05:30")
+    }
+
+    func testExistingJobNeedsReplaceAndReplaceTurnsTheOldOneOffFirst() throws {
+        try h.config { c in
+            var w = WarmupSettings(); w.cloudJobId = "trig_OLD1"; w.delivery = "both"
+            c.profiles[c.profiles.firstIndex { $0.name == "default" }!].warmup = w
+        }
+        let r = try h.run(["warmup", "cloud", "create", "default"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("--replace"), r.stderr)
+        XCTAssertTrue(h.launches.isEmpty, "nothing ran")
+        let r2 = try h.run(["warmup", "cloud", "create", "default", "--replace"])
+        XCTAssertEqual(r2.code, 0, r2.stderr)
+        let prompts = h.read("prompts") ?? ""
+        XCTAssertTrue(prompts.contains(#"trigger_id "trig_OLD1""#), prompts)
+        XCTAssertLessThan(prompts.range(of: #"action "update""#)!.lowerBound, prompts.range(of: #"action "create""#)!.lowerBound)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "default")?.warmup?.cloudJobId, "trig_NEW1")
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "default")?.warmup?.scheduledTime, "06:00", "no warm-up time: 06:00")
+    }
+
+    func testOffClearsTheJob() throws {
+        _ = try h.run(["warmup", "cloud", "create", "work", "delivery", "scheduled"])
+        let r = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stdout.contains("https://claude.ai/code/routines/trig_NEW1"), r.stdout)
+        let w = HopperConfig.load(h.env.paths).profile(named: "work")?.warmup
+        XCTAssertNil(w?.cloudJobId)
+        XCTAssertEqual(w?.delivery, "local")
+        XCTAssertEqual(try h.run(["warmup", "cloud", "off", "work"]).code, 1, "nothing stored")
+        // Deleted on claude.ai first: `off` still forgets it.
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("gone", "cloud-behave")
+        let g = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(g.code, 0, g.stderr)
+        XCTAssertTrue(g.stdout.contains("already gone"), g.stdout)
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId)
+        try h.write("ok", "cloud-behave")
+        let l = try h.run(["warmup", "cloud", "list", "work"])
+        XCTAssertEqual(l.code, 0, l.stderr)
+        XCTAssertTrue(l.stdout.contains("Stored: none") && l.stdout.contains("trig_NEW1  ASH warm-up"), l.stdout)
+    }
+
+    func testOffNeedsAnUpdateOnTheStoredJob() throws {
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("wrongid", "cloud-behave")
+        let r = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("update trig_OTHER") && r.stderr.contains("warmup cloud list work"), r.stderr)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1", "not forgotten")
+        XCTAssertTrue(h.launches.last?.contains("--permission-mode bypassPermissions") == true)
+    }
+
+    func testUnexpectedRemoteTriggerCallsFailCreateAndOffAndWarnOnList() throws {
+        try h.write("extra", "cloud-behave")
+        var r = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("delete trig_X9") && r.stderr.contains("warmup cloud list work"), r.stderr)
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId)
+        try h.write("ok", "cloud-behave")
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        try h.write("extra", "cloud-behave")
+        r = try h.run(["warmup", "cloud", "off", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("delete trig_X9"), r.stderr)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId, "trig_NEW1")
+        r = try h.run(["warmup", "cloud", "list", "work"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stderr.contains("warning") && r.stderr.contains("delete trig_X9"), r.stderr)
+        XCTAssertTrue(r.stdout.contains("trig_NEW1  ASH warm-up"), r.stdout)
+        let launch = h.launches.last ?? ""
+        XCTAssertTrue(launch.contains("--tools RemoteTrigger,ToolSearch --allowedTools RemoteTrigger,ToolSearch --strict-mcp-config"), launch)
+        XCTAssertFalse(launch.contains("bypassPermissions"), "list runs without skipping the prompt")
+    }
+
+    func testEmptyDaysIsRefusedAndWarmupOffRemindsOfCloudJobs() throws {
+        let r = try h.run(["warmup", "cloud", "create", "work", "days", ""])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("days is empty"), r.stderr)
+        XCTAssertTrue(h.launches.isEmpty, "nothing ran")
+        XCTAssertFalse(try h.run(["warmup", "off"]).stdout.contains("keep running on claude.ai"))
+        _ = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertTrue(try h.run(["warmup", "off"]).stdout.contains("Cloud jobs keep running on claude.ai"))
+    }
+
+    func testGatewayIsRefused() throws {
+        let key = h.t.appendingPathComponent("or.key").path
+        XCTAssertEqual(try h.run(["profiles", "add", "gw", "--openrouter", "--model", "opus=anthropic/claude-opus-5", "--key-file", key]).code, 0)
+        let r = try h.run(["warmup", "cloud", "create", "gw"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("API-key profile"), r.stderr)
+        XCTAssertTrue(h.launches.isEmpty)
+    }
+
+    func testRefusalLostResultAndHTTPErrorStoreNothing() throws {
+        try h.write("refuse", "cloud-behave")
+        var r = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("no cloud job was created: I will not"), r.stderr)
+        try h.write("lost", "cloud-behave")
+        r = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("a cloud job may exist anyway") && r.stderr.contains("warmup cloud list work"), r.stderr)
+        try h.write("http403", "cloud-behave")
+        r = try h.run(["warmup", "cloud", "create", "work"])
+        XCTAssertTrue(r.stderr.contains("refused the cloud job (HTTP 403)"), r.stderr)
+        XCTAssertNil(HopperConfig.load(h.env.paths).profile(named: "work")?.warmup?.cloudJobId)
+    }
+}
+
 private func json(_ s: String) -> [String: Any]? { FileIO.jsonObject(Data(s.utf8)) }

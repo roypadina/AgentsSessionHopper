@@ -73,7 +73,18 @@ public enum OneShot {
         public var isError = false
         public var stderr = ""
         public var exit: Int32 = 0
+        /// RemoteTrigger tool calls in this run (`warmup cloud`): the action asked for and the HTTP reply, when one came.
+        public var remote: [RemoteCall] = []
         public init() {}
+
+        public struct RemoteCall: Sendable {
+            public var id: String
+            public var action: String
+            /// `input.trigger_id` (get/update): which job the call touched.
+            public var triggerID: String?
+            public var status: Int?
+            public var body: String?
+        }
 
         /// Feeds one stdout line.
         public mutating func read(line: String, now: Double) {
@@ -87,6 +98,23 @@ public enum OneShot {
                     || ((info["overageStatus"] as? String)?.hasPrefix("allowed") == true && status?.hasPrefix("allowed") != true) { overage = true }
                 if info["status"] as? String == "rejected" {
                     rejected = (info["rateLimitType"] as? String ?? "five_hour", (info["resetsAt"] as? NSNumber)?.doubleValue)
+                }
+            case "assistant":
+                for c in (obj["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
+                where c["type"] as? String == "tool_use" && c["name"] as? String == "RemoteTrigger" {
+                    let input = c["input"] as? [String: Any]
+                    remote.append(RemoteCall(id: c["id"] as? String ?? "", action: input?["action"] as? String ?? "", triggerID: input?["trigger_id"] as? String))
+                }
+            case "user":
+                // The tool's reply text is "HTTP <status>\n<json body>".
+                for c in (obj["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? [] where c["type"] as? String == "tool_result" {
+                    guard let i = remote.firstIndex(where: { $0.id == c["tool_use_id"] as? String }), let text = c["content"] as? String
+                            ?? (c["content"] as? [[String: Any]])?.compactMap({ $0["text"] as? String }).joined() else { continue }
+                    let head = text.prefix { $0 != "\n" }
+                    remote[i].status = head.hasPrefix("HTTP ") ? Int(head.dropFirst(5)) : nil
+                    // create/update append a summary line after the JSON: keep the body up to its last "}" or "]".
+                    let rest = text.count > head.count ? String(text.dropFirst(head.count + 1)) : nil
+                    remote[i].body = rest.map { r in r.lastIndex { $0 == "}" || $0 == "]" }.map { String(r[...$0]) } ?? r }
                 }
             case "result":
                 resultLine = line
