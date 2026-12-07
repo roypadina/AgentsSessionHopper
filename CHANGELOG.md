@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-07
+
 ### Added
 - `sessionhopper warmup cloud create|list|off <profile>` and Settings → Warm-up → Create cloud job… / Turn off: ASH creates the claude.ai scheduled job for an account's planned warm-up start. One `claude -p` on that profile calls Claude Code's own `RemoteTrigger` tool (Claude Code adds the login; ASH reads no token). That tool is not in Anthropic's public docs and may change; each call costs one small request on the account; there is no delete (`off` disables the job, delete it on claude.ai). `warmup status` and `--json` show each profile's job id and time.
 
