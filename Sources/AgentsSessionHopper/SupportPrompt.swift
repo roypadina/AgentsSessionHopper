@@ -338,6 +338,16 @@ struct PopoverWindowReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if let window { SupportPrompt.shared.popover = window }
         }
+        // The panel's content changed height (a card dismissed, a list collapsed). The window's resize/move
+        // notifications did not always arrive (log, 2026-12-07), so pin from the content side as well.
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    if let w = self?.window, w === SupportPrompt.shared.popover { SupportPanel.pinPopover(w, "content") }
+                }
+            }
+        }
     }
 }
 

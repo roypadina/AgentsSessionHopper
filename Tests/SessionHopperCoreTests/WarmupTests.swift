@@ -6,6 +6,12 @@ final class WarmupTests: XCTestCase {
     let cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Jerusalem")!; return c }()
     let h: Double = 3600
 
+    /// Reasons print clock times in the process time zone (`ProfileLimits.clock`); CI runs in UTC.
+    override class func setUp() {
+        super.setUp()
+        NSTimeZone.default = TimeZone(identifier: "Asia/Jerusalem")!
+    }
+
     /// 2026-12-07 is a Monday.
     func at(_ hour: Int, _ minute: Int = 0, day: Int = 7, month: Int = 12) -> Double {
         cal.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!.timeIntervalSince1970
