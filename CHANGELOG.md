@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-07
+
 ### Added
 - Warm-up (opt-in, experimental, off by default; [wiki](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up)): when a Claude account's 5-hour window has ended, one tiny `claude -p` starts the next window before you do. Smart mode learns your usual start per weekday; fixed mode uses a time you set. Guards: weekly limit, open window, busy session, daily cap, back-off, vacation pause, and a self-check that pauses a profile whose pings do not start the window.
 - `sessionhopper warmup [status|on|off|default|set|now|tick|forget]`; `tick` is for cron or a systemd timer on Linux and servers.
