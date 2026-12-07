@@ -109,7 +109,9 @@ public enum OneShot {
                             ?? (c["content"] as? [[String: Any]])?.compactMap({ $0["text"] as? String }).joined() else { continue }
                     let head = text.prefix { $0 != "\n" }
                     remote[i].status = head.hasPrefix("HTTP ") ? Int(head.dropFirst(5)) : nil
-                    remote[i].body = text.count > head.count ? String(text.dropFirst(head.count + 1)) : nil
+                    // create/update append a summary line after the JSON: keep the body up to its last "}".
+                    let rest = text.count > head.count ? String(text.dropFirst(head.count + 1)) : nil
+                    remote[i].body = rest.map { r in r.lastIndex(of: "}").map { String(r[...$0]) } ?? r }
                 }
             case "result":
                 resultLine = line

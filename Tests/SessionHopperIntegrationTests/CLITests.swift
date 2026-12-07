@@ -231,7 +231,7 @@ final class WarmupCloudCLITests: XCTestCase {
             case "$B$A" in
               http403*) R='HTTP 403\n{\"error\":\"forbidden\"}';;
               gone*) R='HTTP 404\n{\"error\":\"not found\"}';;
-              *create) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"x\",\"enabled\":true,\"next_run_at\":\"2030-01-01T04:00:00Z\"}}';;
+              *create) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"x\",\"enabled\":true,\"next_run_at\":\"2030-01-01T04:00:00Z\"}}\nScheduled task runs at 2026-12-08T04:00:00Z: https://claude.ai/code/routines/trig_NEW1';;
               *update) R='HTTP 200\n{\"trigger\":{\"id\":\"trig_OLD1\",\"enabled\":false}}';;
               *) R='HTTP 200\n{\"data\":[{\"id\":\"trig_NEW1\",\"name\":\"ASH warm-up\",\"cron_expression\":\"CRON_TZ=UTC 0 6 * * *\",\"enabled\":true,\"next_run_at\":\"2030-01-01T06:00:00Z\"}]}';;
             esac
@@ -252,7 +252,7 @@ final class WarmupCloudCLITests: XCTestCase {
         XCTAssertEqual(w?.delivery, "both")
         XCTAssertEqual(h.events().last?.detail, "cloud job created trig_NEW1 05:30")
         let launch = h.launches.last ?? ""
-        XCTAssertTrue(launch.contains("--allowedTools RemoteTrigger,Skill --strict-mcp-config --setting-sources"), launch)
+        XCTAssertTrue(launch.contains("--tools RemoteTrigger,Skill,ToolSearch --allowedTools RemoteTrigger,Skill,ToolSearch --permission-mode bypassPermissions --strict-mcp-config --setting-sources"), launch)
         XCTAssertTrue(launch.contains("--output-format stream-json"), launch)
         let prompt = h.read("prompts") ?? ""
         XCTAssertTrue(prompt.contains("sessionhopper warmup cloud create work"), "the prompt says the user asked for it")
