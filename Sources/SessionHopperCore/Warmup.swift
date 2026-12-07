@@ -519,6 +519,8 @@ public enum Warmup {
         defer { close(fd) }
         var ctx = Context.load(env, now: now, cal: cal)
         guard ctx.config.warmupOn || force != nil else { return out }
+        // Sends go one by one (up to a minute each): each is verified against its own start time.
+        let real0 = Date().timeIntervalSince1970
         if ctx.state.since == nil { ctx.state.since = now }
         for p in ctx.config.profiles where !p.isGateway {
             if stop.requested { break }
@@ -538,7 +540,8 @@ public enum Warmup {
                 guard case .send(let t, let w) = ctx.verdict(p) else { continue }
                 (trigger, why) = (t, w)
             }
-            let line = send(p, trigger: trigger, why: why, ctx: &ctx, env: env, stop: stop, now: now, source: source)
+            let line = send(p, trigger: trigger, why: why, ctx: &ctx, env: env, stop: stop,
+                            now: now + max(0, Date().timeIntervalSince1970 - real0), source: source)
             out.lines.append("\(p.name): \(line)")
             ctx.state.save(env.paths)
         }
