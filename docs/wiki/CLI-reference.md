@@ -51,12 +51,23 @@ sessionhopper mcp share on|off <profile...>  share one MCP login store between p
                                           setup-token; /login and /logout are off there (see Shared MCP logins)
 sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
 sessionhopper alerts [status]             which alerts go where: Mac notification and/or ntfy, per profile
-sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|all> [mac on|off]
+sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
                         [ntfy on|off] [active-only on|off]
 sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file | ntfy fallback < file
                                           topic on stdin keeps a public one out of shell history; off also forgets
                                           the token and fallback; each send is a line in ntfy.log in the state folder
 sessionhopper alerts test | alerts log [-n 20]
+sessionhopper warmup [status] [--json]    warm-up plan and reason per profile (opt-in, experimental)
+sessionhopper warmup on|off|default [<profile>]   no profile = default for all; `off` for all also turns off profiles
+                                          turned on by name (kill switch); `default <profile>` clears its own settings;
+                                          `on` clears a self-pause and back-off
+sessionhopper warmup set [<profile>] [mode smart|fixed] [time HH:MM|none] [days sun,mon,…|all] [lead <min>]
+                         [follow on|off] [max <n>] [dry-run on|off] [keep-awake on|off]
+                         [delivery local|scheduled|both] [scheduled-time HH:MM|none]
+                         [scheduled-days sun,…|all] [follow-when-scheduled on|off]
+sessionhopper warmup now <profile>        send now (refused while its 5-hour window is open)
+sessionhopper warmup tick                 one check, for cron or a systemd timer (see Warm-up)
+sessionhopper warmup forget               delete the learned start times
 sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh] [--force]
                                           one marked `alias claude=… shim` line in your shell's startup file
 sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains

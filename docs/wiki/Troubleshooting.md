@@ -18,3 +18,20 @@ sessionhopper doctor
 | "No conversation found with session ID" after a move | The profiles do not share `projects/`; see above. |
 | My status line disappeared | Run `sessionhopper doctor`; if you used `install-hooks`, `uninstall-hooks --profile X` restores it. |
 | Hooks do nothing | Managed settings with `disableAllHooks` or `allowManagedHooksOnly` turn them off; the app cannot work there. |
+
+## Warm-up sent nothing
+
+Run `sessionhopper warmup status`: it names the reason per profile.
+
+- off: warm-up is off for the profile (`warmup on <profile>`), or paused (self-check, or you paused the profile).
+- weekly limit: the weekly window is at or over the profile's park threshold.
+- window open, or unknown: a 5-hour window is open, or a recent sample had none (unknown holds for up to 5 hours).
+- busy session on that profile.
+- cap: max sends per 24 hours reached.
+- back-off after a failure (5, 15, then 60 minutes), not logged in (off 6 hours), or no 5-hour window in the reply
+  (Team or Enterprise, off 24 hours).
+- Mac asleep: the app cannot send in sleep. A missed planned send goes out on wake while its interval lasts.
+- preview: `dry-run` is on; the log says "preview: would send".
+- learning: smart mode has under 3 learned days for that weekday and no fallback `time`.
+
+More in [Warm-up](Warm-up).

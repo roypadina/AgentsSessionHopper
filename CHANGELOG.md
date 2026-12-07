@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Warm-up (opt-in, experimental, off by default; [wiki](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up)): when a Claude account's 5-hour window has ended, one tiny `claude -p` starts the next window before you do. Smart mode learns your usual start per weekday; fixed mode uses a time you set. Guards: weekly limit, open window, busy session, daily cap, back-off, vacation pause, and a self-check that pauses a profile whose pings do not start the window.
+- `sessionhopper warmup [status|on|off|default|set|now|tick|forget]`; `tick` is for cron or a systemd timer on Linux and servers.
+- Settings → Warm-up tab: switch, planned start, per-account Default/On/Off with status, and safety limits (max per day, preview only, keep awake).
+- Delivery modes `local`, `scheduled` and `both`: pair ASH with a claude.ai scheduled job on the account as a cloud backup; `warmup status` shows whether the scheduled slot started a window.
+- Alert kind `warmup` (off by default) for a send that started a window and for a self-pause.
+- `sessionhopper doctor` prints one line per warm-up profile with its plan. Each send is a `warmup` event in the log.
+
+### Changed
+- The 6-hour automatic usage refresh skips a warm-up profile whose window is not open while a new window would still be open at the next planned slot. Manual Refresh is unchanged.
+- The Settings window is wider so ten tabs fit.
+
 ## [1.22.2] - 2026-12-06
 
 ### Fixed

@@ -30,15 +30,25 @@ accounts.
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
 - It makes no network requests of its own to Anthropic or anyone else besides the opt-in ones below: no telemetry. The update check is opt-in: the app asks once whether to check automatically; with your yes it downloads the release feed from GitHub once a day, sending nothing about you. The optional skill
-  install runs Claude Code's own `claude plugin install`, which downloads the plugin from GitHub. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
+  install runs Claude Code's own `claude plugin install`, which downloads the plugin from GitHub. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`. Warm-up (opt-in, off by default) runs `claude` too: one tiny `claude -p` per due send, the same probe, on that account.
 - API-key spend is opt-in (Settings → General → API-Key Spend). Turned on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item, sent only there). Off, it makes none of these requests.
 - It edits your shell's startup file only when you click **Add the line** (or run `sessionhopper shell
   install`): one marked line, after a backup, removable the same way.
 - It never modifies, patches or wraps the `claude` binary's traffic, and never logs in for you. Login
   happens only through Claude Code's own `claude auth login` or `/login`.
-- It does not change or get around any account's limits: each account keeps its own. Usage numbers come
-  only from the data Claude Code gives its own status line.
+- It does not raise any account's limits. With warm-up on (opt-in) it sends one small message so an account's
+  5-hour window starts before you do; each window keeps the same allowance. Usage numbers come only from the
+  data Claude Code gives its own status line.
 - Nothing is shared across machines or people.
+
+## Warm-up and the terms
+
+[Warm-up](Warm-up) is opt-in and experimental. Anthropic's Consumer Terms forbid automated access except with an
+API key or where Anthropic explicitly permits it. Claude Code's headless mode is Anthropic's own automation
+path, and signed in with a plan `claude -p` still draws from subscription limits (a planned split is paused, not
+cancelled; if it resumes, the mechanism ends). Plan limits assume ordinary individual use, nothing from
+Anthropic speaks to warm-up pings, and timing the window is not a purpose they endorse. The chance of action is
+low and the cost would be high. Leave it off if that is not a risk you accept.
 
 ## Your part
 
@@ -51,5 +61,8 @@ change at any time.
 ## What it stores
 
 Only in `~/Library/Application Support/AgentsSessionHopper/`: your profile list and settings, the last
-usage percentages per profile, live session state, and the switch log (90 days). Preferences are in the
+usage percentages per profile, live session state, and the switch log (90 days). With warm-up on: its sends and
+back-offs (`warmup.json`), the time of each day's first prompt after a 3-hour gap (`warmup-starts.jsonl`, 90
+days; no prompt text, folder or session id) and the last-prompt time (`activity`). `sessionhopper warmup forget`
+deletes the learned starts. Preferences are in the
 defaults domain `com.padina.agents-session-hopper`.
