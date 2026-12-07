@@ -84,6 +84,14 @@ public enum Doctor {
             }
             if HookInstaller.isInstalled(p) { add(.info, "\(p.name): hooks installed (sessions started without sessionhopper report usage too)") }
         }
+        if config.warmupOn {
+            let ctx = Warmup.Context.load(env, now: now)
+            for p in config.profiles where config.warmup(for: p).enabled {
+                let r = Warmup.row(ctx, p)
+                let paused = ctx.state.profiles[p.name]?.autoPaused != nil
+                add(paused ? .warn : .info, "\(p.name): warm-up \(config.warmup(for: p).delivery), \(r.verdict == "send" ? "due now: " : "")\(r.why)" + (r.scheduled.map { "; \($0)" } ?? ""))
+            }
+        }
 
         let sharing = PluginShare.sharing(config)
         if !sharing.isEmpty {
