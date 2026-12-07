@@ -157,10 +157,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                 }
             }
-            NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: nil, queue: .main) { note in
-                let w = note.object as? NSWindow
-                MainActor.assumeIsolated {
-                    if let w, w === SupportPrompt.shared.popover { SupportPanel.pinPopover(w, "resize") }
+            // Resize and move: SwiftUI can set the panel's origin again after a shrink (a card dismissed), which posts
+            // only didMove, so the top dropped below the bar even though the resize was pinned. Pin again on the next
+            // run loop too, after SwiftUI's own frame update.
+            for (name, why) in [(NSWindow.didResizeNotification, "resize"), (NSWindow.didMoveNotification, "move")] {
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                    let w = note.object as? NSWindow
+                    MainActor.assumeIsolated {
+                        guard let w, w === SupportPrompt.shared.popover else { return }
+                        SupportPanel.pinPopover(w, why)
+                        DispatchQueue.main.async { MainActor.assumeIsolated { SupportPanel.pinPopover(w, why + " later") } }
+                    }
                 }
             }
             // Sparkle asks on the second launch before any check; never under the debug hook or a bare `swift run`.

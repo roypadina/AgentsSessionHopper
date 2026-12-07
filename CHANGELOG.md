@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The 6-hour automatic usage refresh skips a warm-up profile whose window is not open while a new window would still be open at the next planned slot. Manual Refresh is unchanged.
 - The Settings window is wider so ten tabs fit.
 
+### Fixed
+- The menu-bar panel stays under the menu bar after it gets shorter (for example when you dismiss a move suggestion); before, it could hang lower on the screen until the app was restarted.
+
 ## [1.22.2] - 2026-12-06
 
 ### Fixed

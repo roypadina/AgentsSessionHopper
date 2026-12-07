@@ -459,7 +459,7 @@ public enum Warmup {
             if !e.dryRun { ps.previewUntil = nil }
             f.paused = p.isPaused(now: now)
             // An expired weekly window has reset: 0%. nil only when the profile never had a weekly sample.
-        f.weekly = limits[p.name]?.sevenDay.map { $0.isLive(now: now) ? $0.usedPercentage : 0 }
+            f.weekly = limits[p.name]?.sevenDay.map { $0.isLive(now: now) ? $0.usedPercentage : 0 }
             f.park = config.hard(p.name)
             f.window = windowState(limits[p.name], state: ps, now: now, slack: slack)
             f.busyHere = busyProfiles.contains(p.name)
