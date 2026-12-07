@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Reads the engine's state directory every couple of seconds and writes the user's choices back
 /// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`) or on Refresh. The one exception is opt-in:
+/// per profile whose usage is over 6 hours old (`UsageRefresh`), on Refresh, or for an opt-in warm-up (`Warmup`). The one exception is opt-in:
 /// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
 @MainActor
 final class AppModel: ObservableObject {
@@ -24,9 +24,14 @@ final class AppModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        // Warm-up first: the stale refresh is gated so it cannot take a planned slot, and it waits while a tick runs.
+        tickWarmup()
         refreshUsage(onlyStale: true)
         staleTimer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshUsage(onlyStale: true) }
+        }
+        warmupTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tickWarmup() }
         }
         refreshSpend()
         spendTimer = Timer.scheduledTimer(withTimeInterval: Spend.pollInterval, repeats: true) { [weak self] _ in
@@ -87,16 +92,48 @@ final class AppModel: ObservableObject {
     /// Fresh usage from Claude itself (`UsageRefresh`): every Claude profile, or only those with no sample in 6 h.
     func refreshUsage(onlyStale: Bool = false) {
         if !onlyStale { refreshSpend(force: true) }
-        guard !refreshing else { return }
+        guard !refreshing, !warming else { return }
         let config = config, env = env
         let now = Date().timeIntervalSince1970
-        let profiles = onlyStale ? UsageRefresh.due(config, limits: snapshot.limits, tried: tried, now: now) : config.profiles
+        let profiles = onlyStale ? Warmup.gateProbes(UsageRefresh.due(config, limits: snapshot.limits, tried: tried, now: now), env: env, now: now)
+            : config.profiles
         guard !profiles.isEmpty else { return }
         for p in profiles { tried[p.name] = now }
         refreshing = true
         Task.detached {
             UsageRefresh.run(profiles, env: env, stop: Terminator(handleSignals: false))
             await MainActor.run { self.refreshing = false; self.refresh() }
+        }
+    }
+
+    // MARK: Warm-up (opt-in)
+
+    private var warmupTimer: Timer?
+    /// Held while a warm-up send is due within 30 minutes, so idle sleep does not skip it (a closed lid still sleeps).
+    private var awake: NSObjectProtocol?
+
+    /// A warm-up pass runs. Its own flag, so the Refresh button does not flicker every minute; the two never overlap.
+    private var warming = false
+
+    /// One warm-up pass (`Warmup.tick`), off the main thread. Never at the same time as the usage refresh; a busy
+    /// minute is simply skipped.
+    func tickWarmup() {
+        guard config.warmupOn else { setAwake(nil); return }
+        guard !refreshing, !warming else { return }
+        warming = true
+        let env = env
+        Task.detached {
+            let r = Warmup.tick(env: env, stop: Terminator(handleSignals: false))
+            await MainActor.run { self.warming = false; self.setAwake(r.awakeUntil); self.refresh() }
+        }
+    }
+
+    private func setAwake(_ until: Double?) {
+        if until != nil, awake == nil {
+            awake = ProcessInfo.processInfo.beginActivity(options: .idleSystemSleepDisabled, reason: "Warm-up send due soon")
+        } else if until == nil, let a = awake {
+            ProcessInfo.processInfo.endActivity(a)
+            awake = nil
         }
     }
 

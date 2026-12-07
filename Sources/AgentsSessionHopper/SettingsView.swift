@@ -32,7 +32,7 @@ final class SettingsNav: ObservableObject {
 /// Classic preferences toolbar: icon + label per tab, selected one highlighted, window title follows the tab.
 @MainActor final class SettingsToolbar: NSObject, NSToolbarDelegate {
     private static let tabs: [(SettingsView.Tab, String, String)] = [
-        (.general, "General", "gearshape"), (.handOff, "Hand-off", "arrow.triangle.swap"), (.extraUsage, "Extra Usage", "creditcard"), (.prompts, "Prompts", "text.bubble"), (.alerts, "Alerts", "bell"),
+        (.general, "General", "gearshape"), (.handOff, "Hand-off", "arrow.triangle.swap"), (.extraUsage, "Extra Usage", "creditcard"), (.warmup, "Warm-up", "sunrise"), (.prompts, "Prompts", "text.bubble"), (.alerts, "Alerts", "bell"),
         (.profiles, "Profiles", "person.2"), (.commandLine, "Command line", "terminal"),
         (.log, "Log", "list.bullet.rectangle"), (.about, "About", "info.circle"),
     ]
@@ -87,7 +87,7 @@ struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var nav: SettingsNav
 
-    enum Tab: Hashable { case general, handOff, extraUsage, prompts, alerts, profiles, commandLine, log, about }
+    enum Tab: Hashable { case general, handOff, extraUsage, warmup, prompts, alerts, profiles, commandLine, log, about }
     /// Set by the status-item menu; SettingsToolbar applies it (window already open → notification, else on show).
     static var pendingTab: Tab?
     static let selectTab = Notification.Name("SettingsView.selectTab")
@@ -98,6 +98,7 @@ struct SettingsView: View {
             case .general: GeneralSettings(model: model)
             case .handOff: HandOffSettings(model: model)
             case .extraUsage: ExtraUsageSettings(model: model)
+            case .warmup: WarmupSettingsPane(model: model)
             case .prompts: PromptsSettings(model: model)
             case .alerts: AlertsSettings(model: model)
             case .profiles: ProfilesSettings(model: model)
@@ -106,8 +107,13 @@ struct SettingsView: View {
             case .about: AboutSettings(model: model)
             }
         }
-        .frame(width: 600, height: min(nav.tab.height, (NSScreen.main?.visibleFrame.height ?? 800) - 90))  // one width, height per pane (SET-8): grouped Forms have no ideal height; capped so a small screen scrolls
+        .frame(width: SettingsView.width, height: min(nav.tab.height, (NSScreen.main?.visibleFrame.height ?? 800) - 90))  // one width, height per pane (SET-8): grouped Forms have no ideal height; capped so a small screen scrolls
     }
+}
+
+extension SettingsView {
+    /// Ten toolbar tabs with their labels need more than the old 600 points.
+    static let width: CGFloat = 680
 }
 
 extension SettingsView.Tab {
@@ -117,6 +123,7 @@ extension SettingsView.Tab {
         case .general: 880
         case .handOff: 740
         case .extraUsage: 780
+        case .warmup: 900
         case .prompts: 560
         case .alerts: 900
         case .profiles: 460
@@ -271,6 +278,160 @@ private struct ExtraUsageSettings: View {
                 } })
     }
 
+}
+
+/// Warm-up (opt-in): start an account's 5-hour window before you do. Global settings; each account picks Default, On or Off.
+private struct WarmupSettingsPane: View {
+    @ObservedObject var model: AppModel
+    private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
+    /// The default as it applies to a profile with no settings of its own.
+    private var e: WarmupEffective { model.config.warmup(for: Profile(name: "", dir: "", exportConfigDir: false)) }
+
+    var body: some View {
+        let ctx = Warmup.Context.load(model.env, now: model.snapshot.now)
+        Form {
+            Section {
+                Toggle("Start 5-hour windows early", isOn: bind(\.enabled, false))
+            } header: { Text("Warm-up") } footer: {
+                Text("Experimental, off by default. On an account whose 5-hour window has ended, it sends one small request (\"reply ok\" on Haiku, no tools, nothing saved) so the next window starts before you do. Each window keeps the same allowance; nothing raises a limit. It uses Claude Code's own headless mode, but timing the window this way is not ordinary use and Anthropic has not spoken to it: use it at your own judgment.").formFooter()
+            }
+            Section {
+                Picker("Planned start", selection: bind(\.delivery, "local")) {
+                    Text("Sent by AgentsSessionHopper").tag("local")
+                    Text("By my scheduled job").tag("scheduled")
+                    Text("Both").tag("both")
+                }
+                if e.local {
+                    Picker("When", selection: bind(\.mode, "smart")) {
+                        Text("Before I usually start").tag("smart")
+                        Text("At a fixed time").tag("fixed")
+                    }
+                    if e.mode == "smart" {
+                        LabeledContent("Lead time") {
+                            HStack(spacing: 6) {
+                                Text(lead(e.lead)).monospacedDigit()
+                                Stepper("Lead time", value: bind(\.leadMinutes, 120), in: Warmup.leadRange, step: 15).labelsHidden()
+                                    .accessibilityValue(lead(e.lead))
+                            }
+                        }
+                        Toggle("Until a day is learned, send at a set time", isOn: Binding(
+                            get: { model.config.warmup.time != nil }, set: { on in model.update { $0.warmup.time = on ? "07:00" : nil } }))
+                        if e.time != nil { timePicker("Send at", \.time) }
+                        LabeledContent("Learned") {
+                            Text(ctx.learned.values.allSatisfy { if case .learning = $0 { return true }; return false }
+                                 ? "Still learning" + (e.time.map { ", sending at \(Warmup.hhmm($0))" } ?? ", nothing sent yet")
+                                 : Warmup.describe(ctx.learned, fallback: e.time).joined(separator: "\n"))
+                                .foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                        }
+                    } else {
+                        timePicker("Send at", \.time)
+                        dayToggles("On", \.days)
+                    }
+                }
+                if e.delivery != "local" {
+                    timePicker("My scheduled job runs at", \.scheduledTime)
+                    dayToggles("On", \.scheduledDays)
+                }
+                Toggle("Also when a window resets while I work", isOn: bind(\.followResets, true))
+                if e.delivery == "scheduled", e.followResets {
+                    Toggle("Keep doing that with my scheduled job", isOn: bind(\.followResetsWhenScheduled, true))
+                }
+            } header: { Text("When") } footer: {
+                Text("Before I usually start: it learns the time of your first prompt on each weekday (a few weeks) and sends the lead time before it. A window that resets while you work is started again at once, unless the new window would still be open at the next planned start. My scheduled job: you made a claude.ai scheduled task on that account yourself (claude.ai/code/routines or /schedule); AgentsSessionHopper sends no planned request then and keeps its own clear of that time. Not yet verified: that a scheduled run starts the window.").formFooter()
+            }
+            Section {
+                ForEach(claude) { p in
+                    LabeledContent {
+                        HStack(spacing: 8) {
+                            Text(status(ctx, p)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
+                            Picker("Warm-up for \(p.displayName)", selection: account(p)) {
+                                Text("Default").tag(0)
+                                Text("On").tag(1)
+                                Text("Off").tag(2)
+                            }
+                            .labelsHidden().fixedSize()
+                        }
+                    } label: { Text(p.displayName) }
+                }
+            } header: { Text("Accounts") } footer: {
+                Text("Default follows the switch above. Paused accounts, accounts at their weekly park threshold and API-key profiles never get one, nor does an account a session is using right now.").formFooter()
+            }
+            Section {
+                LabeledContent("At most per account per day") {
+                    HStack(spacing: 6) {
+                        Text("\(e.maxPerDay)").monospacedDigit()
+                        Stepper("At most per account per day", value: bind(\.maxPerDay, 4), in: 1...Warmup.hardCap).labelsHidden()
+                            .accessibilityValue("\(e.maxPerDay)")
+                    }
+                }
+                Toggle("Preview only", isOn: bind(\.dryRun, false))
+                Toggle("Keep the Mac awake up to 30 minutes for a send that is due", isOn: bind(\.keepAwake, true))
+            } header: { Text("Safety") } footer: {
+                Text("Preview writes \"would send\" to the Log and sends nothing. A sleeping Mac cannot send: a send missed in sleep goes out after wake while its time still applies, and a closed lid always sleeps. sessionhopper warmup status shows the same plan in the terminal.").formFooter()
+            }
+            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func lead(_ m: Int) -> String { m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min" }
+
+    private func bind<T>(_ kp: WritableKeyPath<WarmupSettings, T?>, _ def: T) -> Binding<T> {
+        Binding(get: { model.config.warmup[keyPath: kp] ?? def }, set: { v in model.update { $0.warmup[keyPath: kp] = v } })
+    }
+
+    private func timePicker(_ title: String, _ kp: WritableKeyPath<WarmupSettings, String?>) -> some View {
+        DatePicker(title, selection: Binding(
+            get: {
+                let m = model.config.warmup[keyPath: kp].flatMap(Warmup.minutes) ?? 7 * 60
+                return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+            },
+            set: { d in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                model.update { $0.warmup[keyPath: kp] = Warmup.hhmm((c.hour ?? 0) * 60 + (c.minute ?? 0)) }
+            }), displayedComponents: .hourAndMinute)
+    }
+
+    private func dayToggles(_ title: String, _ kp: WritableKeyPath<WarmupSettings, [Int]?>) -> some View {
+        LabeledContent(title) {
+            HStack(spacing: 4) {
+                ForEach(1...7, id: \.self) { d in
+                    let name = Calendar.current.shortWeekdaySymbols[d - 1]
+                    Toggle(name, isOn: Binding(
+                        get: { model.config.warmup[keyPath: kp]?.contains(d) ?? true },
+                        set: { on in model.update { c in
+                            var set = Set(c.warmup[keyPath: kp] ?? Array(1...7))
+                            if on { set.insert(d) } else { set.remove(d) }
+                            c.warmup[keyPath: kp] = set.count == 7 ? nil : set.sorted()
+                        } }))
+                    .toggleStyle(.button).controlSize(.small)
+                    .accessibilityLabel(Calendar.current.weekdaySymbols[d - 1])
+                }
+            }
+        }
+    }
+
+    /// 0 = default, 1 = on, 2 = off: the profile's own `enabled`.
+    private func account(_ p: Profile) -> Binding<Int> {
+        Binding(get: { p.warmup?.enabled.map { $0 ? 1 : 2 } ?? 0 },
+                set: { v in model.update { c in
+                    guard let i = c.profiles.firstIndex(where: { $0.name == p.name }) else { return }
+                    var w = c.profiles[i].warmup ?? WarmupSettings()
+                    w.enabled = v == 0 ? nil : v == 1
+                    c.profiles[i].warmup = w == WarmupSettings() ? nil : w
+                } })
+    }
+
+    /// "Open until 11:50", "Next 06:50", "Weekly limit 97%".
+    private func status(_ ctx: Warmup.Context, _ p: Profile) -> String {
+        let r = Warmup.row(ctx, p)
+        guard r.enabled else { return "Off" }
+        switch r.verdict {
+        case "send": return "Due now"
+        case "wait": return r.until.map { "Next \(Warmup.clock($0))" } ?? r.why
+        default: return r.why.prefix(1).uppercased() + r.why.dropFirst()
+        }
+    }
 }
 
 /// Label on the left, value next to its stepper on the trailing edge.
@@ -663,7 +824,7 @@ private struct GeneralSettings: View {
             Section {
                 LabeledContent("Profiles, logins and shell") { Button("Run Setup Again…") { OnboardingWindow.show(model: model) } }
             } header: { Text("Setup") } footer: {
-                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account.").formFooter()
+                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.").formFooter()
             }
             if let err = model.lastError { Text(err).foregroundStyle(.red) }
         }

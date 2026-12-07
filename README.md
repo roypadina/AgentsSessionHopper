@@ -82,6 +82,8 @@ brew install --cask roypadina/tap/agents-session-hopper
   [ntfy](https://ntfy.sh) push (ntfy.sh or your own server). Usage alerts can wait for a profile a session
   here runs on, so an account also used elsewhere stays quiet. Many sessions moving off one profile at
   once give one alert, then that profile stays quiet until it frees up.
+- **Warm-up** (opt-in, experimental; Settings → Warm-up, or `sessionhopper warmup on`): sends one tiny message when an account's
+  5-hour window has ended, so the next window starts before you do. See [Warm-up](#warm-up-opt-in-experimental).
 - **Menu-bar usage your way** (Settings → General): the fullest profile in use, every profile in use,
   the profiles you pick, or nothing.
 - **Switch log** of every suggestion, move, park and limit stop (90 days), browsable in Settings → Log or
@@ -364,6 +366,68 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   account makes a token that works but bills that account. It then compares usage and reset times with your
   other profiles and warns if two look like the same account (Claude Code shows no email for a token login).
 
+## Warm-up (opt-in, experimental)
+
+Off by default. Claude's 5-hour window starts with the first message you send after the last one ended. With
+warm-up on, AgentsSessionHopper sends one tiny message (`claude -p` on Haiku, no tools, no MCP, no hooks, no
+saved transcript, the same probe as the usage refresh) for a Claude account whose window has ended, so the
+next window starts before you do. A window's start is rounded down to 10 minutes: a ping at 07:41 opens
+07:40–12:40. A ping inside an open window does not move it. Never on API-key or gateway profiles.
+
+- **When it sends.** A planned start: shortly before the time you usually start (learned per weekday from your
+  first prompt after a 3-hour quiet gap, minus a lead of 2 hours; or a fixed time you set). And a reset-follow:
+  while you are working, right after a window ends, if a new window would not still be open at the next planned
+  start. Both only when the weekly window is under the profile's park threshold, no 5-hour window is open, no
+  session on that profile is busy, a weekly sample exists, and the daily cap (4 by default, 6 at most) is not
+  reached. A ping that runs on extra usage pauses warm-up on that profile. Two planned
+  sends in a row with no prompt in between (a vacation) pause the planned ones until you prompt again.
+- **Setup.** Settings → Warm-up, or `sessionhopper warmup on [<profile>]`. Use `warmup set dry-run on` to preview:
+  the log says "preview: would send" and nothing is sent. `sessionhopper warmup status` shows each profile's plan
+  and why it is not sending. `warmup now <profile>` sends one by hand; it is refused while the 5-hour window is
+  open, the profile is paused, auto-paused or off for a while, its weekly window is at the park threshold, or it is
+  on extra usage.
+- **When it helps.** Your work starts when the window of a busy account is about to run out and the next one
+  would otherwise begin only when you do.
+- **When it cannot help.** An account held back by its weekly limit. A sleeping Mac (the app keeps the Mac awake
+  up to 30 minutes before a due send, but not with the lid closed and it never wakes it; Linux and servers:
+  `sessionhopper warmup tick` from cron). Team and Enterprise accounts (no 5-hour window reported; warm-up turns
+  itself off for them for 24 hours).
+- **It does not raise any limit.** Each window keeps the same allowance; warm-up only moves where windows start.
+- **Terms.** Anthropic's Consumer Terms forbid automated access except with an API key or where Anthropic
+  explicitly permits it. Claude Code's headless mode is Anthropic's own automation path, and signed in with a
+  plan `claude -p` still draws from your subscription limits (Anthropic's planned split of `claude -p` from plan
+  limits is paused, not cancelled; if it resumes, this mechanism ends). Plan limits assume ordinary individual use, and nothing
+  from Anthropic speaks to warm-up pings. Timing the window is a purpose they have not endorsed. The chance of
+  action is low and the cost would be high (an account). That is why it is off by default and labelled
+  experimental. Your account, your call.
+- **Privacy.** While warm-up is on, ASH keeps the time of each day's first prompt (after a 3-hour gap, 90 days),
+  never the prompt text, folder or session id. `sessionhopper warmup forget` deletes them. Nothing leaves your Mac
+  except the ping itself. Full reference: [wiki: Warm-up](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up).
+
+<div align="center">
+<img src="docs/screenshots/settings-warmup.png" alt="Settings, Warm-up tab: the switch, when to send (smart or fixed, lead, scheduled job), per-account Default/On/Off with status, and safety limits" width="520">
+</div>
+
+### Cloud backup: a scheduled job on the account
+
+A scheduled job in claude.ai runs on Anthropic's side, so it fires even when your Mac is asleep. You create it
+yourself, one per account (ASH does not create it). It is unverified that a scheduled run opens the 5-hour
+window; `warmup status` tells you whether the last slot did ("matched", or "window began HH:MM, not at the
+scheduled time").
+
+1. Sign in to that account in claude.ai, or start an interactive `claude` on that profile.
+2. Create a scheduled task: the web UI at `claude.ai/code/routines`, or `/schedule` in an interactive Claude Code
+   session. A task with no repository, only a schedule, is fine.
+3. Prompt: something tiny and self-contained, for example "Reply ok." Pick the smallest model offered.
+4. Schedule: at least 1 hour apart; pick your usual start minus about 2 hours. Preset schedules use local time;
+   a bare 5-field cron is UTC unless you prefix it with `CRON_TZ=`.
+5. Tell ASH the same time: `sessionhopper warmup set <profile> delivery both scheduled-time 06:00`
+   (`both` = ASH also sends its own planned ping; whichever lands first opens the window, the other lands inside
+   it harmlessly. `scheduled` = ASH sends no planned ping and only keeps its own pings clear of that time.
+   Optional: `scheduled-days mon,tue,…`).
+
+Scheduled runs use your subscription usage like any session.
+
 ## How it works (and what it never does)
 
 - `sessionhopper` starts the **official, unmodified `claude`** with the profile's configuration folder
@@ -398,8 +462,10 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   which downloads it from GitHub.) Alerts you send to ntfy go to the server and topic you set, and only there.
   API-key spend is opt-in too (Settings → General → API-Key Spend): when you turn it on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item).
   To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
-- **It does not change or get around any account's limits.** Each account keeps its own; you decide
-  when a conversation continues elsewhere. With session rules you may let an agent use `sessionhopper delegate`:
+  Warm-up (opt-in) runs `claude` too: one tiny `claude -p` per due send, the same probe, on that account.
+- **It does not raise any account's limits.** With warm-up on (opt-in) it sends one small message so an account's
+  5-hour window starts before you do; each window keeps the same allowance. Otherwise each account keeps its own
+  and you decide when a conversation continues elsewhere. With session rules you may let an agent use `sessionhopper delegate`:
   the task then runs on another of your accounts and counts against that account's limits.
 
 **Your part:** use it only with accounts that are yours, never shared with anyone. Each account is
@@ -408,7 +474,7 @@ change at any time. If you run it for a bot or service, check Anthropic's terms 
 
 ## Privacy
 
-No analytics, and no network access of its own besides the opt-in update check, the ntfy alerts you set up and the API-key spend you turn on (a usage refresh runs `claude`, see above). State lives in `~/Library/Application Support/AgentsSessionHopper/`
+No analytics, and no network access of its own besides the opt-in update check, the ntfy alerts you set up and the API-key spend you turn on (a usage refresh and the opt-in warm-up run `claude`, see above). State lives in `~/Library/Application Support/AgentsSessionHopper/`
 (Linux: `~/.local/state/agents-session-hopper/`)
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when

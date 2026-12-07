@@ -107,4 +107,7 @@ Everything lives in `~/Library/Application Support/AgentsSessionHopper/`:
 | `profiles/<name>.limits.json` | last-known usage per profile |
 | `sessions/<id>.*` | live session state (removed when the session ends) |
 | `events.jsonl` | the switch log, one JSON object per line, kept 90 days |
+| `warmup.json` | warm-up sends, back-off and pauses per profile (only while warm-up is on) |
+| `warmup-starts.jsonl` | learned start times: one epoch per day's first prompt after a 3-hour gap, kept 90 days |
+| `activity` | empty file; its modification time is the last prompt (warm-up) |
 | `backups/` | copies of settings.json made by `install-hooks` |

@@ -99,7 +99,7 @@ let usage = """
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
       sessionhopper alerts [status]               which alerts go where: Mac notification and/or ntfy, per profile
-      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|all> [mac on|off]
+      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
       sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file   where ntfy alerts go (topic on
@@ -118,6 +118,18 @@ let usage = """
       sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]  one self-contained `claude -p`
                                               turn on another profile with room (skips profiles where that model is spent);
                                               prints the answer. For a session whose own account ran out of a model
+      sessionhopper warmup [status] [--json]    warm-up (opt-in): what it will send and why, per profile
+      sessionhopper warmup on|off|default [<profile>]  no profile = the default for all (off for all also turns
+                                              off profiles turned on by name); default clears a profile's own settings
+      sessionhopper warmup set [<profile>] [mode smart|fixed] [time HH:MM|none] [days sun,mon,…|all] [lead <min>]
+                              [follow on|off] [max <n>] [dry-run on|off] [keep-awake on|off]
+                              [delivery local|scheduled|both] [scheduled-time HH:MM|none] [scheduled-days sun,…|all]
+                              [follow-when-scheduled on|off]  (scheduled: a claude.ai scheduled job you made does
+                              the planned start; ASH only keeps clear of its time)
+      sessionhopper warmup now <profile>        send one now (refused while its window is open, paused,
+                                              off for a while, weekly-full or on extra usage)
+      sessionhopper warmup tick                 one pass, for cron or a systemd timer (the app ticks every minute)
+      sessionhopper warmup forget               delete the learned start times
       sessionhopper version | --version | -v    this tool's version (does not start claude)
       sessionhopper log [-n 20] [--json]        the switch log
       sessionhopper doctor                      check claude, logins, shared history, thresholds
@@ -127,7 +139,7 @@ let usage = """
                                               go straight to claude (or link the binary as *-shim)
 
     Not affiliated with Anthropic. It starts the unmodified `claude`, never reads your Claude login, and makes
-    no network requests of its own (`refresh` runs `claude`, one small request per profile). A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
+    no network requests of its own (`refresh` and warm-up run `claude`, one small request per profile). A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
     With `mcp share` on, it also keeps the shared MCP store free of account logins and backs up its MCP logins (key names only shown).
     """
 
@@ -1003,12 +1015,135 @@ func refreshCommand(_ a: [String]) -> Int32 {
     var ps = a.isEmpty ? config.profiles : config.profiles.filter { a.contains($0.name) }
     if let bad = a.first(where: { n in !config.profiles.contains { $0.name == n } }) { die("no profile named \(bad)") }
     if stale {
-        let due = Set(UsageRefresh.due(config, limits: LimitStore.all(config, env.paths), now: Date().timeIntervalSince1970).map(\.name))
+        // The warm-up gate: an automatic probe must not take a planned warm-up slot.
+        let due = Set(Warmup.gateProbes(UsageRefresh.due(config, limits: LimitStore.all(config, env.paths), now: Date().timeIntervalSince1970), env: env).map(\.name))
         ps = ps.filter { due.contains($0.name) }
     }
     let r = UsageRefresh.run(ps, env: env, stop: Terminator())
     r.lines.forEach(out)
     return r.ok ? 0 : 1
+}
+
+/// `warmup [status] [--json] | on|off|default [<profile>] | set [<profile>] <key> <value>… | now <profile> | tick | forget`.
+func warmupCommand(_ a: [String]) -> Int32 {
+    var a = a
+    var config = HopperConfig.load(env.paths)
+    func save() { do { try config.save(env.paths) } catch { die("\(error)") } }
+    func profileArg() -> Profile? {
+        guard let n = a.first, let p = config.profile(named: n) else { return nil }
+        a.removeFirst()
+        if p.isGateway { die("\(p.name) is an API-key profile: it has no 5-hour window to warm up") }
+        return p
+    }
+    /// `p` nil = the default for every profile.
+    func edit(_ p: Profile?, _ change: (inout WarmupSettings) -> Void) {
+        guard let p, let i = config.profiles.firstIndex(where: { $0.name == p.name }) else { change(&config.warmup); return }
+        var w = config.profiles[i].warmup ?? WarmupSettings()
+        change(&w)
+        config.profiles[i].warmup = w == WarmupSettings() ? nil : w
+    }
+    let json = has("--json", in: &a)
+    let sub = a.isEmpty ? "status" : a.removeFirst()
+    switch sub {
+    case "status": break
+    case "on", "off", "default":
+        let p = profileArg()
+        if let x = a.first { die("no Claude profile named \(x)") }
+        if sub == "default" {
+            guard let p else { die("usage: sessionhopper warmup default <profile>  (clears its own warm-up settings)") }
+            edit(p) { $0 = WarmupSettings() }
+        } else {
+            edit(p) { $0.enabled = sub == "on" }
+            // Off for all is the kill switch: profiles turned on by name go off too.
+            if p == nil, sub == "off" { for c in config.profiles { edit(c) { $0.enabled = nil } } }
+        }
+        save()
+        if sub == "on" {
+            // Turning it on by hand clears a self-pause or a pause after a failure.
+            var st = WarmupState.load(env.paths)
+            for name in p.map({ [$0.name] }) ?? Array(st.profiles.keys) {
+                st.profiles[name]?.autoPaused = nil; st.profiles[name]?.mismatches = 0
+                st.profiles[name]?.disabledUntil = nil; st.profiles[name]?.backoffUntil = nil
+            }
+            st.save(env.paths)
+        }
+    case "set":
+        let p = profileArg()
+        guard !a.isEmpty, a.count % 2 == 0 else {
+            die("usage: sessionhopper warmup set [<profile>] [mode smart|fixed] [time HH:MM|none] [days sun,mon,…|all] [lead <min>] [follow on|off] [max <n>] [dry-run on|off] [keep-awake on|off] [delivery local|scheduled|both] [scheduled-time HH:MM|none] [scheduled-days sun,…|all] [follow-when-scheduled on|off]")
+        }
+        func onOff(_ k: String, _ v: String) -> Bool {
+            guard v == "on" || v == "off" else { die("\(k) takes on or off") }
+            return v == "on"
+        }
+        func int(_ k: String, _ v: String) -> Int {
+            guard let n = Int(v) else { die("\(k) takes a number") }
+            return n
+        }
+        func days(_ v: String) -> [Int]? { do { return try Warmup.parseDays(v) } catch { die("\(error)") } }
+        var pairs: [(String, String)] = []
+        while a.count >= 2 { pairs.append((a[0], a[1])); a.removeFirst(2) }
+        edit(p) { w in
+            for (k, v) in pairs {
+                switch k {
+                case "mode": w.mode = v
+                case "time": w.time = v == "none" ? nil : v
+                case "days": w.days = days(v)
+                case "lead": w.leadMinutes = int(k, v)
+                case "follow": w.followResets = onOff(k, v)
+                case "max": w.maxPerDay = int(k, v)
+                case "dry-run": w.dryRun = onOff(k, v)
+                case "keep-awake": w.keepAwake = onOff(k, v)
+                case "delivery": w.delivery = v
+                case "scheduled-time": w.scheduledTime = v == "none" ? nil : v
+                case "scheduled-days": w.scheduledDays = days(v)
+                case "follow-when-scheduled": w.followResetsWhenScheduled = onOff(k, v)
+                default: die("unknown setting \(k) (see: sessionhopper help)")
+                }
+            }
+        }
+        save()
+    case "now":
+        guard let p = profileArg(), a.isEmpty else { die("usage: sessionhopper warmup now <profile>") }
+        warnStaleClaudeBin()
+        let r = Warmup.tick(env: env, stop: Terminator(), force: p.name, source: "cli")
+        r.lines.forEach(out)
+        return r.lines.contains { $0.contains("refused") || $0.contains("another warm-up pass") } || r.lines.isEmpty ? 1 : 0
+    case "tick":
+        warnStaleClaudeBin()
+        Warmup.tick(env: env, stop: Terminator()).lines.forEach(out)
+        return 0
+    case "forget":
+        Warmup.forget(env.paths)
+        out("Learned start times deleted.")
+        return 0
+    default:
+        die("usage: sessionhopper warmup [status [--json]|on|off|default [<profile>]|set …|now <profile>|tick|forget]")
+    }
+    let now = Date().timeIntervalSince1970
+    let ctx = Warmup.Context.load(env, now: now)
+    let claude = ctx.config.profiles
+    let fallback = ctx.config.warmup(for: Profile(name: "", dir: "", exportConfigDir: false)).time
+    if json {
+        struct Out: Encodable { var settings: WarmupSettings; var learned: [String]; var profiles: [Warmup.Row] }
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        let o = Out(settings: ctx.config.warmup, learned: Warmup.describe(ctx.learned, fallback: fallback), profiles: claude.map { Warmup.row(ctx, $0) })
+        out(String(data: (try? enc.encode(o)) ?? Data(), encoding: .utf8) ?? "{}")
+        return 0
+    }
+    out("Warm-up: " + Warmup.summary(ctx.config.warmup(for: Profile(name: "", dir: "", exportConfigDir: false))))
+    for p in claude {
+        let r = Warmup.row(ctx, p)
+        let own = p.warmup != nil && r.enabled ? " [own: \(Warmup.summary(ctx.config.warmup(for: p)))]" : ""
+        let why = p.isGateway ? "no 5-hour window (API key)" : !r.enabled ? "off" : "\(r.verdict == "send" ? "due now, " : "")\(r.why)"
+        out("  \(pad(p.name, 15)) \(why)\(own)")
+        if let s = r.scheduled { out("  \(pad("", 15)) \(s)") }
+    }
+    if ctx.config.profiles.contains(where: { ctx.config.warmup(for: $0).enabled && ctx.config.warmup(for: $0).mode == "smart" }) {
+        out("Learned: " + Warmup.describe(ctx.learned, fallback: fallback).joined(separator: " · "))
+    }
+    return 0
 }
 
 func versionCommand(_: [String]) -> Int32 { out("sessionhopper \(HopperInfo.version)"); return 0 }
@@ -1017,7 +1152,7 @@ let commands: [String: ([String]) -> Int32] = [
     "shim": shimCommand, "run": runCommand,
     "hook": hookCommand, "statusline": statusLineCommand, "status": statusCommand, "refresh": refreshCommand, "sessions": sessionsCommand,
     "switch": switchCommand, "hold": holdCommand, "profiles": profilesCommand, "login": loginCommand, "mcp": mcpCommand, "alerts": alertsCommand, "delegate": delegateCommand, "plugins": pluginsCommand,
-    "config": configCommand, "shell": shellCommand, "plugin": pluginCommand, "log": logCommand, "doctor": doctorCommand,
+    "config": configCommand, "shell": shellCommand, "plugin": pluginCommand, "log": logCommand, "doctor": doctorCommand, "warmup": warmupCommand,
     "install-hooks": { hooksCommand($0, install: true) }, "uninstall-hooks": { hooksCommand($0, install: false) },
     "help": { _ in out(usage); return 0 }, "--help": { _ in out(usage); return 0 },
     "version": versionCommand, "--version": versionCommand, "-v": versionCommand

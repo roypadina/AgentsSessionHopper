@@ -71,16 +71,16 @@ struct HopCounter {
 
     /// Hops confirmed by this snapshot, how many of them may arm the card (not onto a pay-per-use profile or by a
     /// session on extra usage: no tip ask next to a fresh bill), whether something went wrong (a park, a limit stop,
-    /// a failed `run`), and whether a session went on with paid extra usage. Kept apart from `trouble`: a retried
-    /// `run` clears that.
-    mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool, paidExtra: Bool) {
+    /// a failed `run`), whether a session went on with paid extra usage, and the warm-up sends that started a 5-hour
+    /// window (never arm). Kept apart from `trouble`: a retried `run` clears that.
+    mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool, paidExtra: Bool, warmups: Int) {
         let fresh = seen.map { seen in s.events.filter { !seen.contains($0.id) } } ?? []
         seen = (seen ?? []).union(s.events.map(\.id))
-        var hops = 0, arms = 0, trouble = false, paidExtra = false
+        var hops = 0, arms = 0, trouble = false, paidExtra = false, warmups = 0
         var extraIDs = onExtra  // a local copy: the closure cannot capture a mutating self
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true || extraIDs.contains(e.session ?? "") }
         for e in fresh {
-            if !["suggest", "extra"].contains(e.type) { pending.removeAll { $0.session == e.session } }
+            if !["suggest", "extra", "warmup"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
             case "run" where e.trigger == "error": trouble = true
@@ -88,6 +88,7 @@ struct HopCounter {
                 hops += 1; trouble = false
                 if !paid(e) { arms += 1 }
             case "park", "limit": trouble = true
+            case "warmup" where e.detail?.hasPrefix("started the window") == true: warmups += 1  // Warmup.verify's verified start only
             case "extra":
                 paidExtra = true
                 if let id = e.session { onExtra.insert(id); extraIDs.insert(id) }
@@ -105,7 +106,7 @@ struct HopCounter {
             }
             return true
         }
-        return (hops, arms, trouble, paidExtra)
+        return (hops, arms, trouble, paidExtra, warmups)
     }
 }
 
@@ -145,6 +146,7 @@ final class SupportPrompt {
 
     private static let installDateKey = "supportInstallDate"
     private static let hopsKey = "supportHops"
+    private static let warmupsKey = "supportWarmups"
     private static let stateKey = "supportPrompt"
 
     private var state: SupportPromptState {
@@ -156,6 +158,7 @@ final class SupportPrompt {
     }
 
     var hops: Int { UserDefaults.standard.integer(forKey: Self.hopsKey) }
+    var warmups: Int { UserDefaults.standard.integer(forKey: Self.warmupsKey) }
 
     /// A hop arms one try for 12 hours: later, the card would no longer follow anything the user remembers.
     nonisolated static func armed(_ at: Date?, now: Date = Date()) -> Bool {
@@ -194,8 +197,9 @@ final class SupportPrompt {
 
     /// Every snapshot: count confirmed hops; a park, limit stop or failed run disarms and closes an open card.
     private func update(_ s: HopperSnapshot) {
-        let (n, arms, trouble, paidExtra) = counter.update(s)
+        let (n, arms, trouble, paidExtra, w) = counter.update(s)
         if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey) }
+        if w > 0 { UserDefaults.standard.set(warmups + w, forKey: Self.warmupsKey) }
         if arms > 0 { armedAt = Date(); armedSpend = model?.spendUSD ?? [:] }
         if n > arms { armedAt = nil }  // a move onto a pay-per-use profile: no tip ask next to a fresh bill
         if trouble || paidExtra {  // paid extra usage: no tip ask next to a fresh bill
@@ -271,7 +275,7 @@ final class SupportPrompt {
     func present(record: Bool = true) {
         guard !showing else { return }
         showing = true
-        SupportPanel.show(hops: hops, profiles: model?.config.profiles.filter { !$0.isGateway }.count ?? 0,
+        SupportPanel.show(hops: hops, warmups: warmups, profiles: model?.config.profiles.filter { !$0.isGateway }.count ?? 0,
                           since: UserDefaults.standard.object(forKey: Self.installDateKey) as? Date ?? Date(),
                           onAnswer: { [weak self] answer in self?.answer(answer, record: record) },
                           onClosed: { [weak self] in self?.showing = false })
@@ -334,6 +338,16 @@ struct PopoverWindowReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if let window { SupportPrompt.shared.popover = window }
         }
+        // The panel's content changed height (a card dismissed, a list collapsed). The window's resize/move
+        // notifications did not always arrive (log, 2026-12-07), so pin from the content side as well.
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    if let w = self?.window, w === SupportPrompt.shared.popover { SupportPanel.pinPopover(w, "content") }
+                }
+            }
+        }
     }
 }
 
@@ -374,7 +388,7 @@ enum SupportPanel {
     /// Transparent room around the card: shadow on top/right, coffee burst on left/bottom.
     static let insets = EdgeInsets(top: 12, leading: 48, bottom: 48, trailing: 12)
 
-    static func show(hops: Int, profiles: Int, since: Date,
+    static func show(hops: Int, warmups: Int, profiles: Int, since: Date,
                      onAnswer: @escaping (SupportPromptState.Answer) -> Void,
                      onClosed: @escaping @MainActor () -> Void) {
         guard panel == nil else { return }
@@ -391,7 +405,7 @@ enum SupportPanel {
         p.isOpaque = false
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        let host = NSHostingView(rootView: SupportPromptView(hops: hops, profiles: profiles, since: since))
+        let host = NSHostingView(rootView: SupportPromptView(hops: hops, profiles: profiles, since: since, warmups: warmups))
         p.contentView = host
         let size = host.fittingSize
         let visible = screen.visibleFrame  // card lands 12pt in from the top-right corner (= the insets)
@@ -490,6 +504,7 @@ struct SupportPromptView: View {
     let hops: Int
     let profiles: Int
     let since: Date  // first launch of this version: hops are counted from then
+    var warmups = 0  // warm-up sends that started a 5-hour window
     var settled = false  // start fully printed, no entry animation (screenshot renders)
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -571,6 +586,7 @@ struct SupportPromptView: View {
                 .font(.system(size: 10, design: .monospaced)).foregroundStyle(faded)
                 .padding(.bottom, 6)
             if hops > 0 { row("Hops since \(SupportPrompt.sinceText(since))", hops.formatted()) }
+            if warmups > 0 { row("5-hour windows started early since \(SupportPrompt.sinceText(since))", warmups.formatted()) }
             if profiles > 0 { row("Profiles in rotation", profiles.formatted()) }
             row("App price", "$0.00")
             Divider().overlay(faded.opacity(0.5)).padding(.vertical, 3)

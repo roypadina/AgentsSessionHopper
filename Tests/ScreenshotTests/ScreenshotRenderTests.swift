@@ -50,6 +50,10 @@ final class ScreenshotRenderTests: XCTestCase {
                       Profile(name: "work", dir: home.appendingPathComponent(".claude-work").path, exportConfigDir: true),
                       { var w = Profile(name: "spare", dir: home.appendingPathComponent(".claude-spare").path, exportConfigDir: true, priority: 2); w.extraUsage = true; return w }(),
                       Profile(name: "openrouter", dir: home.appendingPathComponent(".claude").path, exportConfigDir: false, kind: Gateway.openRouter)]
+        // Warm-up on by default with a fallback time; spare turned off on its own.
+        c.warmup.enabled = true
+        c.warmup.time = "07:00"
+        c.profiles[2].warmup = { var w = WarmupSettings(); w.enabled = false; return w }()
         try c.save(p)
         let now = Date().timeIntervalSince1970
         try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 42, resetsAt: now + 7200),
@@ -87,7 +91,7 @@ final class ScreenshotRenderTests: XCTestCase {
         try render(WelcomeView(onSetUp: {}, onDone: {}).background(Color(nsColor: .windowBackgroundColor)), name: "welcome.png", dir: dir)
         try render(PopoverView(model: model).background(Color(nsColor: .windowBackgroundColor)), name: "popover.png", dir: dir)
         // Only the images the README shows: an unshown render is an orphan file.
-        for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.extraUsage, "settings-extra-usage.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
+        for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.extraUsage, "settings-extra-usage.png"), (.warmup, "settings-warmup.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
             try render(SettingsView(model: model, nav: { let n = SettingsNav(); n.tab = tab; return n }()).background(Color(nsColor: .windowBackgroundColor)), name: name, dir: dir)
         }
         try render(RenameProfileSheet(model: model, profile: model.config.profiles[1]).background(Color(nsColor: .windowBackgroundColor)), name: "settings-rename.png", dir: dir)
@@ -150,9 +154,12 @@ final class ScreenshotRenderTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         // The pane is capped to the screen (SettingsView): a CI runner's small screen gets less than the pane asks for.
         let cap = (NSScreen.main?.visibleFrame.height ?? 800) - 90
-        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: 600, height: min(SettingsView.Tab.general.height, cap)))
+        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.general.height, cap)))
         nav.tab = .about
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: 600, height: min(SettingsView.Tab.about.height, cap)))
+        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.about.height, cap)))
+        nav.tab = .warmup
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.warmup.height, cap)))
     }
 }

@@ -58,6 +58,7 @@ public enum HookHandler {
         case "UserPromptSubmit":
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
+            Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
             return notice(f, event: event)
         case "PostToolUse":
             return notice(f, event: event)
