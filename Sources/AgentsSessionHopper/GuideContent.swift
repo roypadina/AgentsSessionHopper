@@ -24,30 +24,30 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.24.0"
+    static let reviewedFor = "1.25.0"
 
     static let tour: [GuidePage] = [
-        GuidePage(tour: "menu-bar", introduced: "NEXT",
+        GuidePage(tour: "menu-bar", introduced: "1.25.0",
                   title: "Find it in the menu bar",
                   text: "Click the icon for the menu-bar window: one row per profile with its usage and what comes next. Right-click the icon for its menu, where AgentsSessionHopper Guide opens this guide again.",
                   picture: "The menu bar icon showing 88%, and the menu-bar window with three profiles and their usage.", art: .menuBar),
-        GuidePage(tour: "profiles", introduced: "NEXT",
+        GuidePage(tour: "profiles", introduced: "1.25.0",
                   title: "One profile per Claude account",
                   text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Run Setup Again… in Settings › General finds or adds them; Settings › Profiles lists them.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles),
-        GuidePage(tour: "start", introduced: "NEXT",
+        GuidePage(tour: "start", introduced: "1.25.0",
                   title: "Start Claude Code with sessionhopper",
                   text: "Run sessionhopper instead of claude, or let Setup add a shell alias so claude does it. Only sessions started this way can move to another profile.",
                   picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
-        GuidePage(tour: "confirm", introduced: "NEXT",
+        GuidePage(tour: "confirm", introduced: "1.25.0",
                   title: "You confirm every move",
                   text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the same conversation goes on there when the current turn ends.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
-        GuidePage(tour: "full", introduced: "NEXT",
+        GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
                   text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
                   picture: "Settings, Extra Usage: Work allowed at priority 5, and the order of use with three plans, then Work's extra usage.", art: .full),
-        GuidePage(tour: "sessions", introduced: "NEXT",
+        GuidePage(tour: "sessions", introduced: "1.25.0",
                   title: "Move, hold or pause by hand",
                   text: "Each profile's row has a menu of its sessions: move one to another profile at turn end, or Hold it. Right-click a row to pause that profile. The ⋯ menu moves all sessions at once.",
                   picture: "Work's sessions menu: Move All 2 To, and a session's menu with Move to Personal, Move to Team and Hold.", art: .sessions)
@@ -56,7 +56,7 @@ enum GuideApp {
     /// What's New pages, one per feature worth showing after an update. The adoption release starts with the
     /// standard page that points existing users at the tour.
     static let news: [GuidePage] = [
-        GuidePage(news: "guide", introduced: "NEXT",
+        GuidePage(news: "guide", introduced: "1.25.0",
                   title: "New: the AgentsSessionHopper Guide",
                   text: "A short guide walks through profiles, starting sessions, moves and full plans. Open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu or Settings › General.",
                   picture: "The first page of the AgentsSessionHopper Guide: the menu bar icon and the menu-bar window.", art: .menuBar,
