@@ -199,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opening AgentsSessionHopper again (Finder, Raycast) shows Settings: the way in when the icon is hidden (MBX-8).
     @MainActor func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { SettingsWindow.show() }
-        GuideLauncher.userOpenedApp()  // opens what a login launch held back
+        if ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil { GuideLauncher.userOpenedApp() }  // opens what a login launch held back
         return true
     }
 }

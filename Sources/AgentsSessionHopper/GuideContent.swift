@@ -33,7 +33,7 @@ enum GuideApp {
                   picture: "The menu bar icon showing 88%, and the menu-bar window with three profiles and their usage.", art: .menuBar),
         GuidePage(tour: "profiles", introduced: "NEXT",
                   title: "One profile per Claude account",
-                  text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Set Up Profiles… in the Welcome window finds or adds them; Settings › Profiles lists them.",
+                  text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Run Setup Again… in Settings › General finds or adds them; Settings › Profiles lists them.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles),
         GuidePage(tour: "start", introduced: "NEXT",
                   title: "Start Claude Code with sessionhopper",
@@ -45,11 +45,11 @@ enum GuideApp {
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
         GuidePage(tour: "full", introduced: "NEXT",
                   title: "When a plan is full",
-                  text: "Past 97% the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
+                  text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
                   picture: "Settings, Extra Usage: Work allowed at priority 5, and the order of use with three plans, then Work's extra usage.", art: .full),
         GuidePage(tour: "sessions", introduced: "NEXT",
                   title: "Move, hold or pause by hand",
-                  text: "Each profile's row has a menu of its sessions: move one now, or Hold it on its profile. Right-click a row to pause that profile. The ⋯ menu moves all sessions at once.",
+                  text: "Each profile's row has a menu of its sessions: move one to another profile at turn end, or Hold it. Right-click a row to pause that profile. The ⋯ menu moves all sessions at once.",
                   picture: "Work's sessions menu: Move All 2 To, and a session's menu with Move to Personal, Move to Team and Hold.", art: .sessions)
     ]
 
@@ -192,7 +192,7 @@ private struct MockRow: View {
 
     static let three = [
         MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until the reset at 18:00", sessions: 1),
-        MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 88, window: "5h", next: "At this pace: switch to Personal ≈ 16:40", sessions: 2),
+        MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 88, window: "5h", next: "At this pace: full ≈ 16:40", sessions: 2),
         MockRow(name: "Team", symbol: "checkmark.circle.fill", color: .green, pct: 12, window: "7d", next: "Ready", sessions: 0)
     ]
 
