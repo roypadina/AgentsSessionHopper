@@ -41,7 +41,7 @@ enum GuideApp {
                   picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
         GuidePage(tour: "confirm", introduced: "1.25.0",
                   title: "You confirm every move",
-                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the same conversation goes on there when the current turn ends. Settings › Hand-off has Move without asking if you prefer that.",
+                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
