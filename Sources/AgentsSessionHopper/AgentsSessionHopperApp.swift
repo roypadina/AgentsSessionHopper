@@ -25,6 +25,7 @@ struct AgentsSessionHopperApp: App {
     }
 
     @MainActor static func makeModel() -> AppModel {
+        _ = WelcomeWindow.ranBefore  // before SupportPrompt and Welcome write their first-launch keys
         let model = AppModel(env: .current(selfPath: cliPath))
         SettingsWindow.model = model
         EventLog.prune(model.env.paths, days: 90)
@@ -143,6 +144,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApplication.shared.setActivationPolicy(.accessory)
         MainActor.assumeIsolated {
+            let quietLaunch = GuideLauncher.launchedAtLogin  // guide: read while launching (Open at Login = SMAppService)
+            let existingInstall = WelcomeWindow.ranBefore
             StatusMenu.shared.install()
             HotkeyCenter.register(Hotkey.saved)
             // The menu-bar panel opens only on a click or the hotkey (user actions): force the activation when it becomes key.
@@ -174,6 +177,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil, Bundle.main.bundleIdentifier != nil {
                 _ = Updates.controller
             }
+            // Waits for Welcome and Setup. The only call: the CLI, the shim and hooks are another executable (Sources/sessionhopper)
+            // that never links this target, and tests never run this delegate. Never under the debug hook, like Welcome.
+            if ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil {
+                GuideLauncher.start(existingInstall: existingInstall, quietLaunch: quietLaunch)
+            }
         }
         #if DEBUG
         // Test hook: ASH_DEBUG_OPEN="Settings…" (any status-menu title) fires that item exactly as a click would.
@@ -191,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opening AgentsSessionHopper again (Finder, Raycast) shows Settings: the way in when the icon is hidden (MBX-8).
     @MainActor func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { SettingsWindow.show() }
+        GuideLauncher.userOpenedApp()  // opens what a login launch held back
         return true
     }
 }

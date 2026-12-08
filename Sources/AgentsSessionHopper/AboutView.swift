@@ -54,6 +54,10 @@ struct AboutView: View {
             }
 
             Link("Report an issue", destination: HopperInfo.repo.appendingPathComponent("issues")).font(.callout)
+            Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }
+                .buttonStyle(.link)
+                .font(.callout)
+                .help("A short tour of profiles, starting sessions, moves and full plans")
 
             Divider()
 

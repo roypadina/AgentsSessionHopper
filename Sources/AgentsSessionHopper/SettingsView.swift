@@ -120,7 +120,7 @@ extension SettingsView.Tab {
     /// Chosen from each pane's rows; re-pick when rows change.
     var height: CGFloat {
         switch self {
-        case .general: 880
+        case .general: 980
         case .handOff: 740
         case .extraUsage: 780
         case .warmup: 900
@@ -858,6 +858,13 @@ private struct GeneralSettings: View {
             }
             Section("Keyboard Shortcut") { HotkeyRecorder() }
             SpendSection(model: model)
+            Section("Guide") {
+                GuideSettingsToggle()
+                LabeledContent("A short tour of the app") {
+                    Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }
+                        .help("A short tour of profiles, starting sessions, moves and full plans")
+                }
+            }
             Section {
                 LabeledContent("Profiles, logins and shell") { Button("Run Setup Again…") { OnboardingWindow.show(model: model) } }
             } header: { Text("Setup") } footer: {

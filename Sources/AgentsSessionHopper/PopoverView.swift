@@ -60,6 +60,10 @@ struct MoreMenu: View {
             Button("Request a feature") { NSWorkspace.shared.open(StatusMenu.requestFeature) }
             Button("Contribute") { NSWorkspace.shared.open(StatusMenu.contribute) }
             Button("About AgentsSessionHopper") { AboutWindow.show() }
+            Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }
+            if GuideLauncher.hasNews {
+                Button(GuideLauncher.hasPendingNews ? "What's New in AgentsSessionHopper · New" : "What's New in AgentsSessionHopper") { GuideWindow.showNews() }
+            }
             Button("Support on Ko-fi ☕") { NSWorkspace.shared.open(HopperInfo.koFi) }
             Divider()
             Button("Quit AgentsSessionHopper") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")

@@ -4,6 +4,7 @@ import SwiftUI
 /// The setup: profiles, then history, shell line, plugin, checks. On demand from the welcome, the panel and Settings → General.
 @MainActor enum OnboardingWindow {
     private static var window: NSWindow?
+    static var isShowing: Bool { window?.isVisible == true }
 
     static func show(model: AppModel) {
         if window == nil {
