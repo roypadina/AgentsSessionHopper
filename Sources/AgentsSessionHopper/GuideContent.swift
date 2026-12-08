@@ -1,0 +1,304 @@
+import AppKit
+import SessionHopperCore
+import SwiftUI
+
+/// The app's side of the guide kit (GuideState.swift + GuideWindow.swift are vendored and identical everywhere): the
+/// adapter, the pages and their pictures. A change users can see updates this file in the same change: a `news` page
+/// stamped NEXT (or, for a feature that has one, an updated stamp of NEXT plus a changed line), every `tour` page
+/// that describes it, and the CHANGELOG.
+@MainActor
+enum GuideApp {
+    static let name = "AgentsSessionHopper"
+    /// The app's site page, else its GitHub releases.
+    static let releaseNotes = URL(string: "https://apps.roypadina.synology.me/apps/agents-session-hopper/")!
+    /// Marketing version: one source for the app, the CLI and the tests (no bundle under `swift test`).
+    static var version: String { HopperInfo.version }
+    /// Other windows the guide waits for: Welcome, Setup, the Ko-fi card, the menu-bar window, a sheet (Add, Rename).
+    static var isBusy: Bool {
+        WelcomeWindow.isShowing || OnboardingWindow.isShowing || SupportPrompt.shared.showing
+            || SupportPrompt.shared.popover?.isVisible == true || NSApp.windows.contains { $0.attachedSheet != nil }
+    }
+    /// Like every other AgentsSessionHopper window: Dock icon while open, brought to the front.
+    static func present(_ window: NSWindow) {
+        AccessoryWindows.shared.show(window)
+    }
+
+    /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
+    static let reviewedFor = "1.25.0"
+
+    static let tour: [GuidePage] = [
+        GuidePage(tour: "menu-bar", introduced: "1.25.0",
+                  title: "Find it in the menu bar",
+                  text: "Click the icon for the menu-bar window: one row per profile with its usage and what comes next. Right-click the icon for its menu, where AgentsSessionHopper Guide opens this guide again.",
+                  picture: "The menu bar icon showing 88%, and the menu-bar window with three profiles and their usage.", art: .menuBar),
+        GuidePage(tour: "profiles", introduced: "1.25.0",
+                  title: "One profile per Claude account",
+                  text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Run Setup Again… in Settings › General finds or adds them; Settings › Profiles lists them.",
+                  picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles),
+        GuidePage(tour: "start", introduced: "1.25.0",
+                  title: "Start Claude Code with sessionhopper",
+                  text: "Run sessionhopper instead of claude, or let Setup add a shell alias so claude does it. Only sessions started this way can move to another profile.",
+                  picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
+        GuidePage(tour: "confirm", introduced: "1.25.0",
+                  title: "You confirm every move",
+                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
+                  picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
+        GuidePage(tour: "full", introduced: "1.25.0",
+                  title: "When a plan is full",
+                  text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
+                  picture: "Settings, Extra Usage: Work allowed at priority 5, and the order of use with three plans, then Work's extra usage.", art: .full),
+        GuidePage(tour: "sessions", introduced: "1.25.0",
+                  title: "Move, hold or pause by hand",
+                  text: "Each profile's row has a menu of its sessions: move one to another profile at turn end, or Hold it. Right-click a row to pause that profile. The ⋯ menu moves all sessions together.",
+                  picture: "Work's sessions menu: Move All 2 To, and a session's menu with Move to Personal, Move to Team and Hold.", art: .sessions)
+    ]
+
+    /// What's New pages, one per feature worth showing after an update. The adoption release starts with the
+    /// standard page that points existing users at the tour.
+    static let news: [GuidePage] = [
+        GuidePage(news: "guide", introduced: "1.25.0",
+                  title: "New: the AgentsSessionHopper Guide",
+                  text: "A short guide walks through profiles, starting sessions, moves and full plans. Open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu or Settings › General.",
+                  picture: "The first page of the AgentsSessionHopper Guide: the menu bar icon and the menu-bar window.", art: .menuBar,
+                  guide: "menu-bar")
+    ]
+}
+
+/// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions }
+
+/// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
+/// inert, fits 512 × 250.
+struct GuidePicture: View {
+    let art: GuideArt
+
+    /// The card's prompt, as `SuggestionCard.headline` words it (GuideContentTests checks it).
+    static let prompt = "Work is near its usage limit (88%). Continue this conversation on Personal?"
+
+    var body: some View {
+        switch art {
+        case .menuBar:
+            VStack(spacing: 6) {
+                HStack(spacing: 14) {
+                    Spacer()
+                    Image(systemName: "wifi")
+                    HStack(spacing: 3) {
+                        Image(nsImage: MenuBarLabel.glyph)
+                        Text("88%").monospacedDigit()
+                    }
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.15)))
+                    Text("Mon 9:41")
+                }
+                .font(.system(size: 13))
+                .padding(.horizontal, 12)
+                .frame(width: 400, height: 24)
+                .background(.bar)
+                MockPanel(rows: MockRow.three).padding(.leading, 40)
+            }
+        case .profiles:
+            MockBox(width: 440) {
+                ForEach(MockProfile.all, id: \.name) { p in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(p.label).bold()
+                            Text("\(p.name) · \(p.dir)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Label("Logged in", systemImage: "checkmark.circle.fill").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.green)
+                        MockPopUp("Default (1)")
+                    }
+                    .padding(.vertical, 4)
+                    if p.name != MockProfile.all.last?.name { Divider() }
+                }
+            }
+        case .start:
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    ForEach([Color.red, .yellow, .green], id: \.self) { Circle().fill($0.opacity(0.8)).frame(width: 10, height: 10) }
+                }
+                .padding(.bottom, 6)
+                Text("~/Code/app $ sessionhopper")
+                Text("[sessionhopper] ").foregroundStyle(.gray) + Text("starting on personal (42%)")
+                Text(" ")
+                Text("~/Code/api $ sessionhopper -P work")
+                Text("[sessionhopper] ").foregroundStyle(.gray) + Text("starting on work (31%)")
+            }
+            .font(.system(size: 13, design: .monospaced))
+            .foregroundStyle(.white)
+            .padding(14)
+            .frame(width: 440, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.12)))
+            .environment(\.colorScheme, .dark)
+        case .confirm:
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(Self.prompt).fixedSize(horizontal: false, vertical: true)
+                    Text("~/Code/app · working").font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Button("Move to Personal at turn end") {}.buttonStyle(.borderedProminent)
+                        Button("Not now") {}
+                        Button("Hold") {}
+                    }
+                    .controlSize(.small)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
+                MockRow.three[1]
+            }
+            .padding(14)
+            .frame(width: 360)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+            .allowsHitTesting(false)
+        case .full:
+            HStack(alignment: .top, spacing: 14) {
+                MockBox(width: 250, header: "Extra Usage") {
+                    ForEach([("Personal", "Not allowed"), ("Work", "Allowed, priority 5"), ("Team", "Not allowed")], id: \.0) { name, value in
+                        HStack { Text(name); Spacer(); MockPopUp(value) }.padding(.vertical, 2)
+                    }
+                }
+                MockBox(width: 200, header: "Order of Use") {
+                    ForEach(Array([("Personal", "plan"), ("Work", "plan"), ("Team", "plan"), ("Work", "extra usage")].enumerated()), id: \.offset) { i, u in
+                        HStack { Text("\(i + 1). \(u.0)"); Spacer(); Text(u.1).foregroundStyle(.secondary) }.padding(.vertical, 2)
+                    }
+                }
+            }
+        case .sessions:
+            ZStack(alignment: .topLeading) {
+                MockPanel(rows: [MockRow.three[1]])
+                HStack(alignment: .top, spacing: 2) {
+                    MockMenu(items: ["Move All 2 To ›", "-", "~/Code/app · working · 1a2b3c4d ›", "~/Code/api · idle · 3c4d5e6f ›"], selected: 2)
+                    MockMenu(items: ["Move to Personal (42%)", "Move to Team (12%)", "-", "Hold"], selected: nil).padding(.top, 38)
+                }
+                .padding(.leading, 40).padding(.top, 84)
+            }
+            .frame(width: 480, height: 240, alignment: .topLeading)
+        }
+    }
+}
+
+/// Made-up profiles for the pictures: never the user's own.
+private struct MockProfile {
+    let label: String, name: String, dir: String
+    static let all = [MockProfile(label: "Personal", name: "personal", dir: "~/.claude"),
+                      MockProfile(label: "Work", name: "work", dir: "~/.claude-work"),
+                      MockProfile(label: "Team", name: "team", dir: "~/.claude-team")]
+}
+
+/// A copy of `ProfileRow`'s layout with fixed values (the real row reads the state directory and the clock).
+private struct MockRow: View {
+    let name: String, symbol: String, color: Color, pct: Double, window: String, next: String, sessions: Int
+
+    static let three = [
+        MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until the reset at 18:00", sessions: 1),
+        MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 88, window: "5h", next: "At this pace: full ≈ 16:40", sessions: 2),
+        MockRow(name: "Team", symbol: "checkmark.circle.fill", color: .green, pct: 12, window: "7d", next: "Ready", sessions: 0)
+    ]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol).foregroundStyle(color).frame(width: 14)
+                    Text(name).lineLimit(1).frame(width: 76, alignment: .leading)
+                    Gauge(value: pct, in: 0...100) { EmptyView() }.gaugeStyle(.linearCapacity).tint(color)
+                    Text("\(window) \(Int(pct))%").monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                }
+                Text(next).font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
+            }
+            HStack(spacing: 2) {
+                Text("\(sessions) session\(sessions == 1 ? "" : "s")")
+                Image(systemName: "chevron.down").font(.caption2)
+            }
+            .frame(width: 84, alignment: .trailing)
+            .opacity(sessions == 0 ? 0 : 1)
+        }
+    }
+}
+
+/// A copy of the menu-bar window's header and rows.
+private struct MockPanel: View {
+    let rows: [MockRow]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text("AgentsSessionHopper").font(.headline)
+                Spacer()
+                Image(systemName: "arrow.clockwise")
+                Image(systemName: "gearshape")
+                Image(systemName: "ellipsis.circle")
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(rows, id: \.name) { $0 }
+            }
+        }
+        .padding(14)
+        .frame(width: 360)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+    }
+}
+
+/// A grouped Settings section.
+private struct MockBox<Content: View>: View {
+    let width: CGFloat
+    var header: String?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let header { Text(header).font(.headline) }
+            VStack(alignment: .leading, spacing: 4) { content }
+                .padding(10)
+                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        }
+        .frame(width: width)
+    }
+}
+
+/// A pop-up button's look, without one.
+private struct MockPopUp: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(title)
+            Image(systemName: "chevron.up.chevron.down").font(.caption2)
+        }
+        .padding(.horizontal, 7).padding(.vertical, 2)
+        .background(.background, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
+    }
+}
+
+/// An open menu; "-" is a separator.
+private struct MockMenu: View {
+    let items: [String]
+    let selected: Int?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                if item == "-" {
+                    Divider().padding(.vertical, 4)
+                } else {
+                    Text(item)
+                        .foregroundStyle(i == selected ? .white : .primary)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(i == selected ? Color.accentColor : .clear))
+                }
+            }
+        }
+        .font(.system(size: 13))
+        .padding(5)
+        .fixedSize()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(.separator))
+        .shadow(radius: 6, y: 2)
+    }
+}

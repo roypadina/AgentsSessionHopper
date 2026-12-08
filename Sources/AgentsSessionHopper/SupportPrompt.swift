@@ -239,9 +239,10 @@ final class SupportPrompt {
         // Not now: our own UI up (menu-bar window, Settings, About, Welcome, setup, Sparkle), no longer calm, nobody
         // settled at the desk (input in the last 10 s, but not mid-typing), a menu open or a mouse button down, the
         // screen locked, a call (mic in use), an event logged in the last 2 min (the engine is busy with something), or
-        // the first 2 min after a wake when an on-wake command is set (it may be restarting the user's agents).
+        // the first 2 min after a wake when an on-wake command is set (it may be restarting the user's agents), the guide
+        // up or for a day after it opened by itself.
         // Skipped, not queued: the next calm look tries again.
-        guard Self.armed(armedAt), !showing, popover?.isVisible != true,
+        guard Self.armed(armedAt), !showing, popover?.isVisible != true, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
               calm, (model?.snapshot.quietFor ?? 0) > 120,
               model?.config.onWake == nil || Date().timeIntervalSince(wokeAt ?? .distantPast) > 130,

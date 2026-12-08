@@ -10,3 +10,5 @@ import SessionHopperCore
     static let requestFeature = URL(string: "https://example.com")!, contribute = URL(string: "https://example.com")!
     func switchLog() {}
 }
+@MainActor enum GuideWindow { static func showTour() {}; static func showNews() {} }  // GuideWindow.swift: the ⋯ menu's guide items
+@MainActor enum GuideLauncher { static let hasNews = false, hasPendingNews = false }  // GuideWindow.swift; the demo never opens the menu

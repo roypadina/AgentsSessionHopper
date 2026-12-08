@@ -8,6 +8,10 @@ import SwiftUI
 enum WelcomeWindow {
     static let shownKey = "didShowWelcome"
     private static var window: NSWindow?
+    static var isShowing: Bool { window?.isVisible == true }
+    /// The guide's "ran before" (every GUI launch since 1.2.0 sets `shownKey`). Read once, before `showIfNeeded` writes
+    /// it: both makeModel() and applicationDidFinishLaunching touch it first, whichever SwiftUI runs first.
+    static let ranBefore = UserDefaults.standard.bool(forKey: shownKey)
 
     static func showIfNeeded(model: AppModel) {
         guard ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil,

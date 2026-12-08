@@ -43,6 +43,11 @@ through `SESSIONHOPPER_STATE_DIR`, `SESSIONHOPPER_HOME` and `SESSIONHOPPER_CLAUD
 1. **Fork** and branch: `git checkout -b feat/my-thing`.
 2. Make your change; run `swift test`.
 3. Match the surrounding style; no drive-by refactors.
+   A change users can see (new feature, changed behaviour, moved or renamed control) also updates
+   `Sources/AgentsSessionHopper/GuideContent.swift`: a What's New page stamped `"NEXT"` (or `updated: "NEXT"` + `changed:` on the
+   feature's existing page), every guide page that describes it, and the CHANGELOG. Fixes get no page.
+   `swift test --filter ScreenshotTests.Guide` checks the pages; `swift test --filter test_renderGuide` renders them,
+   light and dark, into `$RENDER_GUIDE` (default `$TMPDIR/guide-renders/AgentsSessionHopper`).
 4. Open a **Pull Request** against `main`. CI must be green and the maintainer must approve.
 
 ## Commit messages

@@ -101,6 +101,52 @@ final class ScreenshotRenderTests: XCTestCase {
         try render(AddProfileSheet(model: model, isPresented: .constant(true)).background(Color(nsColor: .windowBackgroundColor)), name: "add-claude.png", dir: dir)
     }
 
+    /// Every Guide and What's New page, light and dark, as the guide window shows it (560 × 520), into RENDER_GUIDE
+    /// (default: $TMPDIR/guide-renders/AgentsSessionHopper).
+    func test_renderGuide() throws {
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["RENDER_GUIDE"] ?? NSTemporaryDirectory() + "guide-renders/AgentsSessionHopper")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let size = NSSize(width: 560, height: 520)
+        for dark in [false, true] {
+            let suffix = dark ? "-dark" : ""
+            for (i, page) in GuideApp.tour.enumerated() {
+                let model = GuideModel(pages: GuideApp.tour)
+                model.page = i
+                try renderPage(GuideView(model: model, close: {}), size: size, dark: dark, to: dir.appendingPathComponent("tour-\(page.id)\(suffix).png"))
+            }
+            let labels = GuideApp.news.map { GuidePageLabel(badge: GuideSchedule.badge($0, seen: "0").text) }
+            for (i, page) in GuideApp.news.enumerated() {
+                let model = GuideModel(pages: GuideApp.news, labels: labels, isNews: true)
+                model.page = i
+                try renderPage(GuideView(model: model, close: {}), size: size, dark: dark, to: dir.appendingPathComponent("news-\(page.id)\(suffix).png"))
+            }
+        }
+    }
+
+    /// The guide's drawn card says what the real one says.
+    func test_guidePromptMatchesCard() {
+        var c = HopperConfig()
+        c.profiles = [Profile(name: "work", dir: "/w", exportConfigDir: true, label: "Work"),
+                      Profile(name: "personal", dir: "/p", exportConfigDir: true, label: "Personal")]
+        XCTAssertEqual(SuggestionCard.headline(Suggestion(from: "work", to: "personal", percent: 88, reason: "threshold"), count: 1, config: c),
+                       GuidePicture.prompt)
+    }
+
+    private func renderPage(_ view: some View, size: NSSize, dark: Bool, to url: URL) throws {
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height)
+            .background(Color(nsColor: .windowBackgroundColor))  // cacheDisplay skips the window background
+            .environment(\.controlActiveState, .key))
+        host.frame = NSRect(origin: .zero, size: size)
+        let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        win.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        win.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try XCTUnwrap(rep.representation(using: .png, properties: [:])).write(to: url)
+    }
+
     /// Always runs: the views build and lay out with sample data.
     func test_viewsLayOut() throws {
         let (model, root) = try sampleModel()

@@ -85,6 +85,14 @@ import SessionHopperCore
         item("Request a feature", #selector(feature))
         item("Contribute", #selector(contribute))
         item("About AgentsSessionHopper", #selector(about))
+        item("AgentsSessionHopper Guide", #selector(guide)).keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
+        let allNews = item("Show All What's New Pages", #selector(allNews))  // hold ⌥; unreleased pages too, for review
+        allNews.keyEquivalentModifierMask = .option
+        allNews.isAlternate = true
+        if GuideLauncher.hasNews {
+            let news = item("What's New in AgentsSessionHopper", #selector(whatsNew))
+            if GuideLauncher.hasPendingNews { news.badge = NSMenuItemBadge(string: "New") }  // after a login launch
+        }
         item("Support on Ko-fi ☕", #selector(kofi)).keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
         let preview = item("Show Support Prompt Now", #selector(previewSupport))  // hold ⌥; never recorded
         preview.keyEquivalentModifierMask = .option
@@ -138,6 +146,9 @@ import SessionHopperCore
     @objc private func contribute() { NSWorkspace.shared.open(Self.contribute) }
     @objc private func checkForUpdates() { Updates.check() }
     @objc private func about() { AboutWindow.show() }
+    @objc private func guide() { GuideWindow.showTour() }
+    @objc private func allNews() { GuideWindow.showAllNews() }
+    @objc private func whatsNew() { GuideWindow.showNews() }
     @objc private func kofi() { NSWorkspace.shared.open(HopperInfo.koFi) }
     @objc private func previewSupport() { SupportPrompt.shared.present(record: false) }
     private static let supportAnswers: [SupportPromptState.Answer] = [.support, .snooze, .never]
