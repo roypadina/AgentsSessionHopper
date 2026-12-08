@@ -141,7 +141,7 @@ xattr -dr com.apple.quarantine /Applications/AgentsSessionHopper.app
 Open the app. On first launch a **Welcome** window explains what it does, where its icon is and how to
 start Claude Code with it, and has an **Open at Login** switch (Settings → About → **Welcome Guide…** shows
 it again). A short tour follows it: **AgentsSessionHopper Guide** in the icon's right-click menu (also the ⋯
-menu, About and Settings → General) opens it again. Its **Set Up Profiles…** button opens the **setup window**, which walks through everything, one
+menu, About and Settings → General) opens it again. The Welcome window's **Set Up Profiles…** button opens the **setup window**, which walks through everything, one
 click per step, and shows what each step changes before it does it:
 
 1. **Profiles**: finds your Claude Code folders (`~/.claude`, `~/.claude-*`) or adds new ones, and logs

@@ -41,7 +41,7 @@ enum GuideApp {
                   picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
         GuidePage(tour: "confirm", introduced: "1.25.0",
                   title: "You confirm every move",
-                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the same conversation goes on there when the current turn ends.",
+                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the same conversation goes on there when the current turn ends. Settings › Hand-off has Move without asking if you prefer that.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
@@ -49,7 +49,7 @@ enum GuideApp {
                   picture: "Settings, Extra Usage: Work allowed at priority 5, and the order of use with three plans, then Work's extra usage.", art: .full),
         GuidePage(tour: "sessions", introduced: "1.25.0",
                   title: "Move, hold or pause by hand",
-                  text: "Each profile's row has a menu of its sessions: move one to another profile at turn end, or Hold it. Right-click a row to pause that profile. The ⋯ menu moves all sessions at once.",
+                  text: "Each profile's row has a menu of its sessions: move one to another profile at turn end, or Hold it. Right-click a row to pause that profile. The ⋯ menu moves all sessions together.",
                   picture: "Work's sessions menu: Move All 2 To, and a session's menu with Move to Personal, Move to Team and Hold.", art: .sessions)
     ]
 
