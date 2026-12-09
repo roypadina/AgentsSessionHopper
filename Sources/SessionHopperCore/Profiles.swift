@@ -105,7 +105,7 @@ public enum Profiles {
     public static func environment(for profile: Profile, base: [String: String]) -> [String: String] {
         var env = base
         env["CLAUDE_CONFIG_DIR"] = profile.exportConfigDir ? profile.dir : nil
-        // Claude Code 2.1.339+ stops a resumed conversation started on another `/login` account at a
+        // Recent Claude Code (seen from 2.1.339) stops a resumed conversation started on another `/login` account at a
         // "This session belongs to another account" dialog; moving across accounts is our whole job.
         env["CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG"] = "1"
         // Inherited from a session on the shared MCP store: each profile's logins live in its own folder, and only

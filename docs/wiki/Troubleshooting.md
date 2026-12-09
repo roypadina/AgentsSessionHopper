@@ -18,7 +18,7 @@ sessionhopper doctor
 | "No conversation found with session ID" after a move | The profiles do not share `projects/`; see above. |
 | My status line disappeared | Run `sessionhopper doctor`; if you used `install-hooks`, `uninstall-hooks --profile X` restores it. |
 | Hooks do nothing | Managed settings with `disableAllHooks` or `allowManagedHooksOnly` turn them off; the app cannot work there. |
-| A moved session shows "This session belongs to another account" and does nothing | Claude Code 2.1.339+ asks before a conversation continues on another `/login` account. AgentsSessionHopper 1.25.2+ turns that question off for every `claude` it starts; a session started before the update gets it at its next start. On screen now: pick **Exit Claude Code** and resume it with `sessionhopper --resume <id>`, rather than **Copy … and continue**, which makes a copy with a new id. |
+| A moved session shows "This session belongs to another account" and does nothing | Recent Claude Code versions (seen from 2.1.339) ask before a conversation continues on another `/login` account. AgentsSessionHopper 1.25.2+ turns that question off for every `claude` it starts; a session started before the update keeps asking on every move until you exit it and run `sessionhopper --resume <id>`. On screen now: pick **Exit Claude Code** and resume it with `sessionhopper --resume <id>`, rather than `Copy to <account> and continue`, which makes a copy with a new id. |
 
 ## Warm-up sent nothing
 

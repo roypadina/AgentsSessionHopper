@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.25.2] - 2026-12-09
 
 ### Fixed
-- Moving a session to another account no longer stops at Claude Code's "This session belongs to another account" dialog (Claude Code 2.1.339 and later). The session used to wait there, sending nothing, while AgentsSessionHopper reported the move as done. Every `claude` it starts now has `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`, so the conversation continues in place with the same session id. This holds for profiles signed in with `/login` and for profiles that run on a setup-token. Sessions started before the update get the fix once they are started again.
+- Moving a session to another account no longer stops at Claude Code's "This session belongs to another account" dialog (recent Claude Code versions, seen from 2.1.339). The session used to wait there, sending nothing, while AgentsSessionHopper reported the move as done. Every `claude` it starts now has `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1`, so the conversation continues in place with the same session id. This holds for profiles signed in with `/login` and for profiles that run on a setup-token. Sessions already running keep the old behaviour until you exit them and start them again (`/exit`, then `sessionhopper -c` or `sessionhopper --resume <id>`).
 - If someone picks "Copy to … and continue" in that dialog, AgentsSessionHopper now follows the copy, the same way it follows `/clear`. Before, its next move resumed the original conversation, without anything done after the copy.
 
 ## [1.25.1] - 2026-12-09
