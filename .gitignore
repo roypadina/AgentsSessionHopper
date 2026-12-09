@@ -4,3 +4,4 @@ dist/
 .swiftpm/
 .build-linux/
 __pycache__/
+build/

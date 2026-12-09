@@ -941,6 +941,7 @@ private struct AlertsSettings: View {
             } header: { Text("ntfy") } footer: {
                 Text("Alerts can also go to your phone through ntfy (ntfy.sh or your own server): the only requests the app sends besides the update check, and only while a topic is set. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.").formFooter()
             }
+            PopupStyleSection(model: model)
             ForEach([AlertSettings.everyProfile] + model.config.profiles.map(\.name), id: \.self) { name in
                 Section {
                     ForEach(AlertKind.kinds(gateway: model.config.profile(named: name)?.isGateway), id: \.self) { kind in row(name, kind, ntfyOn: s.ntfyOn) }
@@ -958,7 +959,8 @@ private struct AlertsSettings: View {
             server = s.ntfyServer ?? ""
             topic = s.ntfyTopic ?? ""
             // Screenshot renders run with a temp state dir: never ask the real Keychain there.
-            hasToken = ProcessInfo.processInfo.environment["RENDER_SCREENSHOTS"] == nil && (try? Gateway.key(Alerts.tokenEntry, env: model.env)) != nil
+            hasToken = ProcessInfo.processInfo.environment["RENDER_SCREENSHOTS"] == nil && ProcessInfo.processInfo.environment["RENDER_STYLES"] == nil
+                && (try? Gateway.key(Alerts.tokenEntry, env: model.env)) != nil
         }
     }
 
@@ -1001,11 +1003,74 @@ private struct AlertsSettings: View {
     private func test() {
         let env = model.env
         let r = Alerts.test(env: env)
-        guard r.ntfy else { note = "Mac notification sent; ntfy is not set up"; return }
+        guard r.ntfy else { note = "Pop-up shown; ntfy is not set up"; return }
         note = "Sending…"
         Task.detached {
             let status = Alerts.sendNtfy(r, env: env)
             await MainActor.run { note = status.map { (200..<300).contains($0) ? "ntfy: sent" : "ntfy: refused (HTTP \($0))" } ?? "ntfy: no answer" }
+        }
+    }
+}
+
+/// Settings › Alerts › Pop-up Style: one style per kind of alert, each with a Preview, and Restore Defaults.
+struct PopupStyleSection: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Section {
+            ForEach(Self.order, id: \.self) { kind in
+                LabeledContent(Self.label(kind)) {
+                    HStack(spacing: 8) {
+                        Picker(Self.label(kind), selection: binding(kind)) {
+                            ForEach(AlertStyle.allCases, id: \.self) { Text(Self.name($0)).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                        Button("Preview") { AlertPanel.showPreview(kind: kind, style: model.config.alertStyle(for: kind.rawValue)) }
+                            .help("Show a sample of this alert in its style")
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Restore Defaults") { model.update { $0.alertStyles = [:] } }
+                    .disabled(AlertKind.allCases.allSatisfy { model.config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
+            }
+        } header: { Text("Pop-up Style") } footer: {
+            Text("Hairline is a flat card. Capsule is a one-line pill and Island is a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
+        }
+        // Re-show an open preview with the new choice, silently.
+        .onChange(of: model.config.alertStyles) { _, _ in
+            if AlertPanel.isPreviewShowing {
+                let kind = AlertPanel.lastPreviewKind
+                AlertPanel.showPreview(kind: kind, style: model.config.alertStyle(for: kind.rawValue), sound: false)
+            }
+        }
+    }
+
+    private func binding(_ kind: AlertKind) -> Binding<AlertStyle> {
+        Binding(get: { model.config.alertStyle(for: kind.rawValue) }, set: { style in model.update { $0.alertStyles[kind.rawValue] = style.rawValue } })
+    }
+
+    /// News first, then by how much it needs you: the default ladder from Island to Hairline.
+    static let order: [AlertKind] = [.switched, .warmup, .paid, .usageWarning, .usageCritical, .noRoom]
+
+    static func label(_ kind: AlertKind) -> String {
+        switch kind {
+        case .switched: "Moved to another profile"
+        case .noRoom: "No profile has room"
+        case .usageWarning: "Usage warning, or asks to move"
+        case .usageCritical: "Limit hit or login expired"
+        case .paid: "Paid usage started"
+        case .warmup: "Warm-up"
+        }
+    }
+
+    static func name(_ style: AlertStyle) -> String {
+        switch style {
+        case .hairline: "Hairline"
+        case .capsule: "Capsule"
+        case .island: "Island"
         }
     }
 }

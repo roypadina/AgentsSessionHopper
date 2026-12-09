@@ -29,3 +29,28 @@ extension HopperConfig {
         return alertStyles[k.rawValue].flatMap(AlertStyle.init(rawValue:)) ?? k.defaultStyle
     }
 }
+
+// Public inits so the app can build sample pop-ups (Settings › Preview, Guide pictures) without a live session.
+extension SessionRecord {
+    public init(session: String, profile: String, cwd: String) {
+        self.init(session: session, resume: session, pid: 0, child: 0, profile: profile, cwd: cwd, started: "")
+    }
+}
+
+extension LiveSession {
+    public init(record: SessionRecord, busy: Bool) {
+        self.init(record: record, busy: busy, held: false, pending: nil, suggestion: nil, waitingUntil: nil)
+    }
+}
+
+extension Suggestion {
+    public init(from: String, to: String?, percent: Double?, reason: String, detail: String?) {
+        self.init(from: from, to: to, percent: percent, reason: reason, dismissed: false, detail: detail)
+    }
+}
+
+extension AlertRecord {
+    public init(kind: String, profile: String, title: String, body: String) {
+        self.init(id: "sample", ts: "", kind: kind, profile: profile, title: title, body: body, mac: true, ntfy: false)
+    }
+}

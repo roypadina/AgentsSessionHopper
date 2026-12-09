@@ -87,6 +87,7 @@ public struct SuggestionGroup: Identifiable, Equatable, Sendable {
     public var sessions: [LiveSession]
     public var id: String { Self.key(suggestion) }
     public static func key(_ s: Suggestion) -> String { "\(s.from)|\(s.reason)|\(s.to ?? "-")" }
+    public init(suggestion: Suggestion, sessions: [LiveSession]) { self.suggestion = suggestion; self.sessions = sessions }
 }
 
 public enum HopperInfo {
