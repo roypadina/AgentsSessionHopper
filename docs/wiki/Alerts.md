@@ -5,17 +5,17 @@ AgentsSessionHopper can tell you, on your Mac and on your phone, when something 
 | Kind | When |
 |---|---|
 | `switch` | Sessions left a profile on their own (usage limit, login, threshold) and continue on another one. Names both. |
-| `no-room` | No profile has room: a session waits for a reset or stopped. On by default as a Mac notification. |
+| `no-room` | No profile has room: a session waits for a reset or stopped. On by default as a Mac pop-up. |
 | `usage-warning` | A profile passed the suggest threshold (85% by default). |
 | `usage-critical` | A profile passed the park threshold (97% by default). |
-| `paid` | A session moved onto a pay-per-use (API key) profile (instead of `switch`), or a session runs on a Claude account's extra usage (allowed in Settings → Extra Usage; one alert per account until its plan resets). On by default as a Mac notification. Set on the API-key profile (`alerts set <api-key profile> paid ntfy on`) or All Profiles. Sessions moving there together give one alert, then 10 minutes of quiet. A session that starts there gives none. |
+| `paid` | A session moved onto a pay-per-use (API key) profile (instead of `switch`), or a session runs on a Claude account's extra usage (allowed in Settings → Extra Usage; one alert per account until its plan resets). On by default as a Mac pop-up. Set on the API-key profile (`alerts set <api-key profile> paid ntfy on`) or All Profiles. Sessions moving there together give one alert, then 10 minutes of quiet. A session that starts there gives none. |
 | `warmup` | A warm-up send started a 5-hour window, or warm-up paused a profile after its self-check. Off by default. See [Warm-up](Warm-up). |
 
-A move you asked for yourself (menu, notification, `switch`) is not an alert, except `paid`: money is spent either way.
+A move you asked for yourself (menu, pop-up, `switch`) is not an alert, except `paid`: money is spent either way.
 
 ## Where they go
 
-- **Mac**: a notification from the menu-bar app (it must be running).
+- **Mac**: a pop-up from the menu-bar app (it must be running), in the style chosen for its kind in Settings → Alerts → Pop-up Style.
 - **ntfy**: a push to [ntfy](https://ntfy.sh) on ntfy.sh or your own server, sent by `sessionhopper` itself,
   so it works on Linux servers too.
 
@@ -37,7 +37,7 @@ In the app: Settings → Alerts. It applies as you type; clear the topic to turn
 
 ## Per profile, per kind, per channel
 
-Every kind is switched on or off for each profile, as a Mac notification and as an ntfy push. A box under
+Every kind is switched on or off for each profile, as a Mac pop-up and as an ntfy push. A box under
 **All Profiles** sets it for every profile; a profile's own box overrides it.
 
 ```bash

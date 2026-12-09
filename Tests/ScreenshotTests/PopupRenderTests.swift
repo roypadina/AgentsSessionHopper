@@ -126,11 +126,29 @@ final class PopupRenderTests: XCTestCase {
         let settingsSize = CGSize(width: SettingsView.width, height: 420)
         for dark in [false, true] {
             let name = "settings-popup-style-\(dark ? "dark" : "light")"
-            try Self.png(Form { PopupStyleSection(model: model) }.formStyle(.grouped).background(Color(nsColor: .windowBackgroundColor)),
+            try Self.png(Form { PopupStyleSection(config: model.config, update: model.update) }.formStyle(.grouped).background(Color(nsColor: .windowBackgroundColor)),
                          size: settingsSize, to: dir.appendingPathComponent("\(name).png"), dark: dark)
             settings.append(figure(name, settingsSize.width, dark: dark))
         }
         sections.insert("<h2>Settings › Alerts › Pop-up Style</h2><div class=\"row\">\(settings.joined())</div>", at: 2)
+
+        // The new and changed Guide and What's New pages, as the guide window shows them (560 × 520).
+        var guide: [String] = []
+        let labels = GuideApp.news.map { GuidePageLabel(badge: GuideSchedule.badge($0, seen: "0").text) }
+        for (list, isNews, ids) in [(GuideApp.news, true, ["alert-styles", "alert-style-cases"]), (GuideApp.tour, false, ["confirm", "alert-styles"])] {
+            for id in ids {
+                let i = try XCTUnwrap(list.firstIndex { $0.id == id })
+                for dark in [false, true] {
+                    let model = GuideModel(pages: list, labels: isNews ? labels : nil, isNews: isNews)
+                    model.page = i
+                    let name = "\(isNews ? "news" : "tour")-\(id)-\(dark ? "dark" : "light")"
+                    try Self.png(GuideView(model: model, close: {}).background(Color(nsColor: .windowBackgroundColor)),
+                                 size: CGSize(width: 560, height: 520), to: dir.appendingPathComponent("\(name).png"), dark: dark)
+                    guide.append(figure(name, 560, dark: dark))
+                }
+            }
+        }
+        sections.insert("<h2>Guide and What's New (stamped NEXT)</h2><div class=\"row\">\(guide.joined())</div>", at: 0)
 
         let html = """
             <!doctype html><meta charset="utf-8"><title>AgentsSessionHopper pop-up styles</title>

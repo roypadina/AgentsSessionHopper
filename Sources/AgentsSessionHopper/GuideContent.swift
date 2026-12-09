@@ -39,10 +39,15 @@ enum GuideApp {
                   title: "Start Claude Code with sessionhopper",
                   text: "Run sessionhopper instead of claude, or let Setup add a shell alias so claude does it. Only sessions started this way can move to another profile.",
                   picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
-        GuidePage(tour: "confirm", introduced: "1.25.0",
+        GuidePage(tour: "confirm", introduced: "1.25.0", updated: "NEXT",
+                  changed: "The question now also appears as a pop-up on your screen.",
                   title: "You confirm every move",
-                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
+                  text: "Near a profile's limit, 85% by default, a pop-up and the menu-bar window ask whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
+        GuidePage(tour: "alert-styles", introduced: "NEXT",
+                  title: "Alerts as pop-ups",
+                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it. Settings › Alerts › Pop-up Style picks Island, Capsule or Hairline for each case.",
+                  picture: "The default ladder: a move as an Island, the move question as a Capsule, a hit limit as a Hairline.", art: .styleLadder),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
                   text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
@@ -60,12 +65,22 @@ enum GuideApp {
                   title: "New: the AgentsSessionHopper Guide",
                   text: "A short guide walks through profiles, starting sessions, moves and full plans. Open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu or Settings › General.",
                   picture: "The first page of the AgentsSessionHopper Guide: the menu bar icon and the menu-bar window.", art: .menuBar,
-                  guide: "menu-bar")
+                  guide: "menu-bar"),
+        GuidePage(news: "alert-styles", introduced: "NEXT",
+                  title: "New alert styles",
+                  text: "Alerts and the question whether to move now appear as AgentsSessionHopper's own pop-up instead of a macOS banner. Island is a dark tab under the menu bar, Capsule a one-line pill and Hairline a flat card.",
+                  picture: "The same move question as an Island, a Capsule and a Hairline, each with its name and one line.", art: .styleTrio,
+                  guide: "alert-styles"),
+        GuidePage(news: "alert-style-cases", introduced: "NEXT",
+                  title: "A style for each case",
+                  text: "News is an Island, a usage warning or move question a Capsule, and a hit limit or full plan a Hairline. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
+                  picture: "The default ladder next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
+                  guide: "alert-styles")
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -174,7 +189,66 @@ struct GuidePicture: View {
                 .padding(.leading, 40).padding(.top, 84)
             }
             .frame(width: 480, height: 240, alignment: .topLeading)
+        case .styleTrio:  // the same question in each style, as it first appears
+            Self.rows([(AlertStyle.island, "A dark tab under the menu bar"), (.capsule, "A one-line pill that opens"),
+                       (.hairline, "A flat card, always open")].map { style, line in
+                (PopupStyleSection.name(style), line, style, Popups.sample(.usageWarning))
+            })
+        case .styleLadder:
+            Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
+        case .styleCases:
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach([("Island · moved, warm-up", AlertKind.switched), ("Capsule · warning, question", .usageWarning),
+                             ("Hairline · limit, no room", .usageCritical)], id: \.0) { caption, kind in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(caption).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Self.popup(Popups.sample(kind), kind.defaultStyle, scale: 0.27)
+                        }
+                    }
+                }
+                .frame(width: 160, alignment: .leading)
+                Form { PopupStyleSection(config: HopperConfig()) }
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .scrollDisabled(true)
+                    .frame(width: SettingsView.width, height: 470)
+                    .scaleEffect(0.44, anchor: .topLeading)
+                    .frame(width: SettingsView.width * 0.44, height: 470 * 0.44, alignment: .topLeading)
+            }
         }
+    }
+
+    /// The default ladder in three steps: the case it covers and the kind whose sample shows it.
+    static let ladder: [(String, AlertKind)] = [("Moved, warm-up", .switched), ("Usage warning, move question", .usageWarning),
+                                                ("Limit hit, no room", .usageCritical)]
+
+    /// Name and line on the left, the real pop-up on the right, one row per style.
+    private static func rows(_ rows: [(String, String, AlertStyle, PopupItem)]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 16) {
+            ForEach(rows, id: \.2) { name, line, style, item in
+                GridRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.callout.weight(.semibold))
+                        Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(width: 150, alignment: .leading)
+                    // about 300 pt wide each, so the picture keeps a margin inside its 512 pt box
+                    popup(item, style, scale: style == .island ? 0.64 : style == .capsule ? 0.51 : 0.53)
+                }
+            }
+        }
+    }
+
+    /// A real pop-up as it first appears (compact styles collapsed unless critical), transparent inset cropped,
+    /// scaled down, inert.
+    static func popup(_ item: PopupItem, _ style: AlertStyle, scale: CGFloat) -> some View {
+        let size = item.pinnedOpen ? style.expanded : style.collapsed ?? style.expanded
+        return AlertContent(state: PanelState(item: item, style: style), onAction: { _ in })
+            .disabled(true)
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
     }
 }
 

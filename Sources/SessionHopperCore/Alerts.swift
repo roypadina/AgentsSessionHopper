@@ -65,7 +65,7 @@ public struct AlertSettings: Codable, Equatable, Sendable {
         public var mac: Bool, ntfy: Bool, activeOnly: Bool
     }
 
-    /// Defaults: a Mac notification when no profile has room (what the app always did) or a session starts billing
+    /// Defaults: a Mac pop-up when no profile has room (what the app always did) or a session starts billing
     /// an API key, nothing else;
     /// usage alerts only for profiles a session here runs on.
     public func effective(_ profile: String, _ kind: AlertKind) -> Effective {

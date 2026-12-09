@@ -913,7 +913,7 @@ private struct SpendSection: View {
     }
 }
 
-/// Which alerts go where: a Mac notification and/or ntfy, per profile and kind (`AlertSettings`).
+/// Which alerts go where: a Mac pop-up and/or ntfy, per profile and kind (`AlertSettings`).
 private struct AlertsSettings: View {
     @ObservedObject var model: AppModel
     @State private var server = ""
@@ -941,7 +941,7 @@ private struct AlertsSettings: View {
             } header: { Text("ntfy") } footer: {
                 Text("Alerts can also go to your phone through ntfy (ntfy.sh or your own server): the only requests the app sends besides the update check, and only while a topic is set. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.").formFooter()
             }
-            PopupStyleSection(model: model)
+            PopupStyleSection(config: model.config, update: model.update)
             ForEach([AlertSettings.everyProfile] + model.config.profiles.map(\.name), id: \.self) { name in
                 Section {
                     ForEach(AlertKind.kinds(gateway: model.config.profile(named: name)?.isGateway), id: \.self) { kind in row(name, kind, ntfyOn: s.ntfyOn) }
@@ -1014,7 +1014,9 @@ private struct AlertsSettings: View {
 
 /// Settings › Alerts › Pop-up Style: one style per kind of alert, each with a Preview, and Restore Defaults.
 struct PopupStyleSection: View {
-    @ObservedObject var model: AppModel
+    let config: HopperConfig
+    /// nil: a picture (the Guide), not a working control.
+    var update: (((inout HopperConfig) -> Void) -> Void)?
 
     var body: some View {
         Section {
@@ -1026,30 +1028,30 @@ struct PopupStyleSection: View {
                         }
                         .labelsHidden()
                         .fixedSize()
-                        Button("Preview") { AlertPanel.showPreview(kind: kind, style: model.config.alertStyle(for: kind.rawValue)) }
+                        Button("Preview") { AlertPanel.showPreview(kind: kind, style: config.alertStyle(for: kind.rawValue)) }
                             .help("Show a sample of this alert in its style")
                     }
                 }
             }
             HStack {
                 Spacer()
-                Button("Restore Defaults") { model.update { $0.alertStyles = [:] } }
-                    .disabled(AlertKind.allCases.allSatisfy { model.config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
+                Button("Restore Defaults") { update? { $0.alertStyles = [:] } }
+                    .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
             }
         } header: { Text("Pop-up Style") } footer: {
             Text("Hairline is a flat card. Capsule is a one-line pill and Island is a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
         }
         // Re-show an open preview with the new choice, silently.
-        .onChange(of: model.config.alertStyles) { _, _ in
+        .onChange(of: config.alertStyles) { _, _ in
             if AlertPanel.isPreviewShowing {
                 let kind = AlertPanel.lastPreviewKind
-                AlertPanel.showPreview(kind: kind, style: model.config.alertStyle(for: kind.rawValue), sound: false)
+                AlertPanel.showPreview(kind: kind, style: config.alertStyle(for: kind.rawValue), sound: false)
             }
         }
     }
 
     private func binding(_ kind: AlertKind) -> Binding<AlertStyle> {
-        Binding(get: { model.config.alertStyle(for: kind.rawValue) }, set: { style in model.update { $0.alertStyles[kind.rawValue] = style.rawValue } })
+        Binding(get: { config.alertStyle(for: kind.rawValue) }, set: { style in update? { $0.alertStyles[kind.rawValue] = style.rawValue } })
     }
 
     /// News first, then by how much it needs you: the default ladder from Island to Hairline.

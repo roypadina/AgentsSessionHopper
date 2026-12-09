@@ -46,7 +46,7 @@ brew install --cask roypadina/tap/agents-session-hopper
   login email, a usage bar and what comes next: when it switches at the current pace, when a full profile is free
   again, or that it is ready. Each row's sessions sit in a menu with their moves, Cancel Move and Hold.
   Usage no session has reported for 6 hours is refreshed by itself; the Refresh button (⌘R) refreshes every profile now.
-- **You confirm every move.** At 85% (adjustable), when another profile has room, a notification and
+- **You confirm every move.** At 85% (adjustable), when another profile has room, a pop-up and
   the menu bar ask: *"work is near its usage limit (88%). Continue this conversation on personal?"*
   Confirm, and the session moves when the current turn ends, resuming the same conversation.
 - **Limit stops ask too.** If Claude Code stops on a usage limit, you are asked whether to continue on
@@ -78,7 +78,7 @@ brew install --cask roypadina/tap/agents-session-hopper
   stays spent until its reset.
 - **Alerts on your Mac and your phone** (Settings → Alerts, or `sessionhopper alerts`): when sessions
   move off a profile and where to, when no profile has room, and when a profile passes the warning or
-  critical threshold. Each kind is switched on per profile, as a Mac notification and/or an
+  critical threshold. Each kind is switched on per profile, as a Mac pop-up and/or an
   [ntfy](https://ntfy.sh) push (ntfy.sh or your own server). Usage alerts can wait for a profile a session
   here runs on, so an account also used elsewhere stays quiet. Many sessions moving off one profile at
   once give one alert, then that profile stays quiet until it frees up.
@@ -227,7 +227,7 @@ sessionhopper doctor
   Claude subscription is full), `order` (by its place in the profile list) or `manual` (only when you ask
   for it: `-P openrouter --only`, `switch openrouter`). Under `last` and `manual`, `-P openrouter`
   without `--only` still starts on a Claude profile with room.
-- **A session moving onto a pay-per-use profile** gives a `paid` alert (Mac notification by default, instead of
+- **A session moving onto a pay-per-use profile** gives a `paid` alert (Mac pop-up by default, instead of
   a `switch` alert), also when you moved it yourself. A session that starts there gives none.
   `sessionhopper alerts set <api-key profile> paid ntfy on` sends it to ntfy too.
 - A revoked or wrong key makes `claude` retry for minutes before it fails. `CLAUDE_CODE_MAX_RETRIES=2` in
