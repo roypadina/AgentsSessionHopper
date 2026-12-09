@@ -8,7 +8,8 @@ import Foundation
 ///
 /// Events and fields used (https://code.claude.com/docs/en/hooks):
 /// - common input: `hook_event_name`, `session_id`
-/// - `SessionStart.source` == "clear": `/clear` started a new conversation in the same process
+/// - `SessionStart.source` == "clear" / "fork": `/clear`, or a copy (the account dialog's "Copy to … and continue"),
+///   started a new conversation in the same process
 /// - `Stop.background_tasks[]` (`id`, `type`, `status`, `description`, `command`): work still in flight
 /// - `Stop.session_crons[]` (`id`, `schedule`, `recurring`, `prompt`): scheduled tasks, listed in a continue prompt
 /// - `StopFailure.error` == "rate_limit" (not `error_type`)
@@ -48,7 +49,7 @@ public enum HookHandler {
         let conversation = FileIO.readString(f.current) ?? poolID
         let sid = ev["session_id"] as? String
         if event == "SessionStart" {
-            if ev["source"] as? String == "clear", let sid { try? FileIO.write(sid, to: f.current) }
+            if ["clear", "fork"].contains(ev["source"] as? String), let sid { try? FileIO.write(sid, to: f.current) }
             return sessionContext(env: env)
         }
         // A different conversation (e.g. a nested `claude` that inherited our environment) is not ours.

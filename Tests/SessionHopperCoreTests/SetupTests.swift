@@ -124,6 +124,7 @@ final class ProfileTests: XCTestCase {
         let work = Profile(name: "work", dir: "/h/.claude-work", exportConfigDir: true)
         XCTAssertNil(Profiles.environment(for: def, base: ["CLAUDE_CONFIG_DIR": "/elsewhere"])["CLAUDE_CONFIG_DIR"])
         XCTAssertEqual(Profiles.environment(for: work, base: [:])["CLAUDE_CONFIG_DIR"], "/h/.claude-work")
+        XCTAssertEqual(Profiles.environment(for: def, base: [:])["CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG"], "1")
         XCTAssertEqual(Profiles.loginCommand(for: work) { $0.replacingOccurrences(of: "/h", with: "~") }, "CLAUDE_CONFIG_DIR=~/.claude-work claude auth login")
     }
 }

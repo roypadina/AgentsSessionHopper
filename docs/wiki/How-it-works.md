@@ -10,6 +10,8 @@ CLAUDE_CONFIG_DIR=<profile folder> claude --session-id <id> --settings '{"hooks"
 
 - For `~/.claude` the variable is left unset by default (setting it makes Claude Code look for a
   differently named login). `sessionhopper profiles export-config-dir <name> on` changes that.
+- `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` is set too. Recent Claude Code (seen from 2.1.339) otherwise stops a conversation that
+  started on another `/login` account at a "This session belongs to another account" question, and a move would wait there.
 - `--settings` applies to this session only and writes no file. Its hooks are added to yours, not
   replacing them ([settings precedence](https://code.claude.com/docs/en/settings)).
 - `claude` stays in the same process group, so it owns the terminal. Ctrl-C goes to Claude Code;
