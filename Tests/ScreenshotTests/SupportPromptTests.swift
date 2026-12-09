@@ -222,4 +222,13 @@ final class SupportPromptTests: XCTestCase {
         let s = snapshot([event("suggest", "s1", at: t0 - 300), event("switch", "s1", at: t0 - 60, from: "a", to: "b")], at: t0)
         XCTAssertEqual(s.quietFor, 60, accuracy: 1)
     }
+
+    /// No Ko-fi card while an alert pop-up is open, nor in the 2 min after one opened or closed.
+    func test_alertsQuiet() {
+        let now = Date()
+        XCTAssertTrue(SupportPrompt.alertsQuiet(open: [], lastActivity: .distantPast, now: now))
+        XCTAssertFalse(SupportPrompt.alertsQuiet(open: ["alert|usage-critical|work"], lastActivity: .distantPast, now: now))
+        XCTAssertFalse(SupportPrompt.alertsQuiet(open: [], lastActivity: now.addingTimeInterval(-60), now: now))
+        XCTAssertTrue(SupportPrompt.alertsQuiet(open: [], lastActivity: now.addingTimeInterval(-121), now: now))
+    }
 }

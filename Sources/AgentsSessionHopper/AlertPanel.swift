@@ -55,6 +55,8 @@ enum AlertPanel {
     private(set) static var lastPreviewKind: AlertKind = .switched
 
     static var openKeys: [String] { active.map(\.key) }
+    /// Last time a pop-up opened or closed: the Ko-fi card waits 2 min after it (`SupportPrompt.alertsQuiet`).
+    private(set) static var lastActivity = Date.distantPast
     static var isPreviewShowing: Bool { active.contains { $0.key == previewKey } }
 
     /// Settings › Alerts › Pop-up Style: a sample of `kind` in `style`, whose buttons only close it.
@@ -79,6 +81,10 @@ enum AlertPanel {
                 show(item, style: style, sound: sound, onAction: onAction)
             }
             return
+        }
+        if item.key != previewKey {
+            lastActivity = Date()
+            SupportPrompt.shared.makeWay()  // an alert beats the Ko-fi card
         }
         let state = PanelState(item: item, style: style)
         let panel = makePanel(state)
@@ -163,6 +169,7 @@ enum AlertPanel {
 
     private static func remove(at idx: Int) {
         let panel = active[idx].panel
+        if active[idx].key != previewKey { lastActivity = Date() }
         active[idx].state.observers.forEach(NotificationCenter.default.removeObserver)
         active.remove(at: idx)
         NSAnimationContext.runAnimationGroup({ ctx in
