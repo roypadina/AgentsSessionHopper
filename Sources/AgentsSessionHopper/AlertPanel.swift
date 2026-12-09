@@ -14,8 +14,9 @@ private final class KeyablePanel: NSPanel {
     var item: PopupItem
     let style: AlertStyle
     var isKey = false { didSet { if isKey != oldValue { onPinnedChange() } } }
-    /// Pointer over the panel (set by the view after its 0.3 s close delay); holds back an auto-close.
-    var pointerInside = false
+    /// Pointer over the panel (set by the view after its 0.3 s close delay); holds back an auto-close and opens a
+    /// compact panel, which pushes the panels below it down.
+    var pointerInside = false { didSet { if pointerInside != oldValue { onPinnedChange() } } }
     @ObservationIgnored var onPinnedChange: () -> Void = {}  // stack height may have changed
     @ObservationIgnored var raise: () -> Void = {}  // hovered compact panel comes to the front of the stack
     @ObservationIgnored var observers: [NSObjectProtocol] = []
@@ -29,11 +30,11 @@ private final class KeyablePanel: NSPanel {
     var geometry: PopupShape.Geometry { shape.geometry(item.content) }
     var panelSize: CGSize { shape.panelSize(item.content) }
 
-    /// Height the stack reserves: collapsed unless pinned open (hover-expansion overlaps the panel below).
-    var visualHeight: CGFloat {
-        guard let collapsed = geometry.collapsed, !(item.pinnedOpen || isKey) else { return geometry.open.height }
-        return collapsed.height
-    }
+    /// Height the panel shows now: collapsed unless pinned open, clicked (key) or pointed at.
+    var visualHeight: CGFloat { pointerInside ? openHeight : restHeight }
+    /// Height without the pointer: whether the panel fits on screen is decided at rest, so opening it never hides it.
+    var restHeight: CGFloat { item.pinnedOpen || isKey ? openHeight : geometry.collapsed?.height ?? openHeight }
+    private var openHeight: CGFloat { geometry.open.height }
 }
 
 // Compact shapes keep a fixed, always-open panel frame plus a transparent inset for their own shadow; the shape
@@ -109,14 +110,16 @@ enum AlertPanel {
         let all = frames(for: active.map(\.state), screen: screen)
         guard let mine = active.firstIndex(where: { $0.panel === panel }) else { return }
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        panel.alphaValue = 0
-        panel.setFrame(reduce ? all[mine] : all[mine].offsetBy(dx: 0, dy: 14), display: false)
-        panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = reduce ? 0.12 : 0.28
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-            panel.animator().setFrame(all[mine], display: true)
+        if let frame = all[mine] {  // nil: no room on screen yet, reflow shows it when there is
+            panel.alphaValue = 0
+            panel.setFrame(reduce ? frame : frame.offsetBy(dx: 0, dy: 14), display: false)
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = reduce ? 0.12 : 0.28
+                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                panel.animator().alphaValue = 1
+                panel.animator().setFrame(frame, display: true)
+            }
         }
         reflow()
 
@@ -126,11 +129,11 @@ enum AlertPanel {
         if let after = item.autoClose { autoClose(panel, key: item.key, after: after) }
     }
 
-    /// New content for an open panel (same style), no sound, no announcement.
+    /// New content for an open panel (same style), no sound, no announcement, no raise: Notifier re-shows open
+    /// questions on every refresh, and raising them would cover a hover-opened panel above.
     static func update(key: String, item: PopupItem) {
         guard let entry = active.first(where: { $0.key == key }) else { return }
         if entry.state.item != item { entry.state.item = item }
-        entry.panel.orderFrontRegardless()
     }
 
     static func dismiss(key: String) {
@@ -193,6 +196,12 @@ enum AlertPanel {
             ctx.duration = reduce ? 0 : 0.2
             ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
             for (entry, rect) in zip(active, frames(for: active.map(\.state), screen: screen)) {
+                guard let rect else { entry.panel.orderOut(nil); continue }  // waits for room
+                if !entry.panel.isVisible {
+                    entry.panel.setFrame(rect, display: false)
+                    entry.panel.alphaValue = 1
+                    entry.panel.orderFrontRegardless()
+                }
                 entry.panel.animator().setFrame(rect, display: true)
             }
         }
@@ -204,28 +213,35 @@ enum AlertPanel {
     }
 
     /// Top-down stack, each panel `gap` below the visible height of the one above. An Island hugs the menu bar (and
-    /// notch) only when it is first.
-    private static func frames(for states: [PanelState], screen: NSScreen) -> [NSRect] {
+    /// notch) only when it is first. nil: no room below the others yet.
+    private static func frames(for states: [PanelState], screen: NSScreen) -> [NSRect?] {
         guard let first = states.first else { return [] }
         let top = first.shape == .island
             ? min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
             : screen.visibleFrame.maxY - margin
-        let offsets = stackOffsets(states.map(\.visualHeight), gap: gap, room: top - screen.visibleFrame.minY)
+        let offsets = stackOffsets(states.map(\.visualHeight), rest: states.map(\.restHeight), gap: gap, room: top - screen.visibleFrame.minY)
         return zip(states, offsets).map { state, offset in
+            guard let offset else { return nil }
             let size = state.panelSize
             return NSRect(x: screen.visibleFrame.midX - size.width / 2, y: top - offset - size.height, width: size.width, height: size.height)
         }
     }
 
-    /// Distance from the stack top for each panel. Clamps to the last fully visible slot: beyond it, extra panels
-    /// overlap that slot instead of going below the screen's bottom edge.
-    static func stackOffsets(_ heights: [CGFloat], gap: CGFloat, room: CGFloat) -> [CGFloat] {
+    /// Distance from the stack top for each panel, from the height each shows now: an opened panel pushes the ones
+    /// below it down and they come back up when it closes, so no two overlap. A panel that would not fit above the
+    /// screen's bottom (`room`) at its `rest` height waits hidden (nil), and so does every panel after it; the first
+    /// always shows. Panels above an opened one never move.
+    static func stackOffsets(_ heights: [CGFloat], rest: [CGFloat]? = nil, gap: CGFloat, room: CGFloat) -> [CGFloat?] {
+        let rest = rest ?? heights
         var next: CGFloat = 0
-        var lastFit: CGFloat = 0
-        return heights.map { height in
-            if next == 0 || next + height + gap <= room { lastFit = next }
-            next += height + gap
-            return lastFit
+        var full = false
+        return heights.indices.map { i in
+            if full || (i > 0 && next + rest[i] > room) {
+                full = true
+                return nil
+            }
+            defer { next += heights[i] + gap }
+            return next
         }
     }
 }

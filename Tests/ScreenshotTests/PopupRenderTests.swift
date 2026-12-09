@@ -76,7 +76,7 @@ final class PopupRenderTests: XCTestCase {
         let stack: [(PopupItem, AlertStyle)] = [(Popups.sample(.warmup), .island), (Popups.sample(.usageWarning), .handoff),
                                                 (Popups.sample(.paid), .capsule), (Popups.sample(.noRoom), .handoff)]
         let states = stack.map { PanelState(item: $0.0, style: $0.1) }
-        let offsets = AlertPanel.stackOffsets(states.map(\.visualHeight), gap: 10, room: 2000)
+        let offsets = AlertPanel.stackOffsets(states.map(\.visualHeight), gap: 10, room: 2000).map { $0 ?? 0 }
         let canvas = CGSize(width: 640, height: (offsets.last ?? 0) + (states.last?.panelSize.height ?? 0))
         var stackFigures: [String] = []
         for dark in [false, true] {

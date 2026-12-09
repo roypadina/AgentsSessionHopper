@@ -49,8 +49,9 @@ warm-up, test) closes by itself after 12 seconds, unless you point at it or clic
 | Hairline | A flat card | — |
 
 Settings → Alerts → Pop-up Style picks a style for each case, with a Preview button and Restore Defaults.
-Island and Capsule stay small until you point at or click them; critical alerts always open fully. The choice is
-saved as `alertStyles` in `config.json`.
+Island and Capsule stay small until you point at or click them; critical alerts always open fully. An alert that
+carries no accounts (test, warm-up, paid usage, a usage alert with no move question) shows only its text in Handoff.
+The choice is saved as `alertStyles` in `config.json`.
 
 ## Per profile, per kind, per channel
 
