@@ -1068,13 +1068,7 @@ struct PopupStyleSection: View {
         }
     }
 
-    static func name(_ style: AlertStyle) -> String {
-        switch style {
-        case .hairline: "Hairline"
-        case .capsule: "Capsule"
-        case .island: "Island"
-        }
-    }
+    static func name(_ style: AlertStyle) -> String { style.shape.name }
 }
 
 private struct CommandLineSettings: View {

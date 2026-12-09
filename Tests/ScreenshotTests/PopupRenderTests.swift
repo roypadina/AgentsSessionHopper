@@ -64,9 +64,10 @@ final class PopupRenderTests: XCTestCase {
             let style = kind.defaultStyle
             for dark in [false, true] {
                 let name = "ladder-\(kind.rawValue)-\(dark ? "dark" : "light")"
-                try Self.png(AlertContent(state: PanelState(item: Popups.sample(kind), style: style), onAction: { _ in }),
-                             size: style.panelSize, to: dir.appendingPathComponent("\(name).png"), dark: dark)
-                ladder.append(figure(name, style.panelSize.width, dark: dark, caption: "\(PopupStyleSection.label(kind)) → \(style.rawValue)"))
+                let state = PanelState(item: Popups.sample(kind), style: style)
+                try Self.png(AlertContent(state: state, onAction: { _ in }),
+                             size: state.panelSize, to: dir.appendingPathComponent("\(name).png"), dark: dark)
+                ladder.append(figure(name, state.panelSize.width, dark: dark, caption: "\(PopupStyleSection.label(kind)) → \(style.rawValue)"))
             }
         }
         sections.append("<h2>Default ladder (as shown, not forced open)</h2><div class=\"row\">\(ladder.joined())</div>")
@@ -76,7 +77,7 @@ final class PopupRenderTests: XCTestCase {
                                                 (Popups.sample(.usageCritical), .hairline), (Popups.sample(.noRoom), .hairline)]
         let states = stack.map { PanelState(item: $0.0, style: $0.1) }
         let offsets = AlertPanel.stackOffsets(states.map(\.visualHeight), gap: 10, room: 2000)
-        let canvas = CGSize(width: 640, height: (offsets.last ?? 0) + (states.last?.style.panelSize.height ?? 0))
+        let canvas = CGSize(width: 640, height: (offsets.last ?? 0) + (states.last?.panelSize.height ?? 0))
         var stackFigures: [String] = []
         for dark in [false, true] {
             let name = "stack-\(dark ? "dark" : "light")"
@@ -92,28 +93,35 @@ final class PopupRenderTests: XCTestCase {
         }
         sections.append("<h2>Stack (Island, Capsule, Hairline, Hairline)</h2><div class=\"row\">\(stackFigures.joined())</div>")
 
-        // Every style × sample; compact styles collapsed (c) and open (x) unless critical (always open).
+        // Every shape × theme × sample; compact shapes collapsed (c) and open (x) unless critical (always open).
+        // A new shape or theme shows up here by itself.
         sections.append("<h2>Every style</h2>")
-        for style in AlertStyle.allCases {
-            for (sample, item) in Self.samples {
-                let forms = style.collapsed != nil && !item.pinnedOpen ? ["c", "x"] : ["x"]
-                var cells: [String] = []
-                for form in forms {
-                    for dark in [false, true] {
-                        let name = "\(style.rawValue)-\(sample)-\(form)-\(dark ? "dark" : "light")"
-                        let rep = try Self.png(AlertContent(state: PanelState(item: item, style: style), forceExpanded: form == "x", onAction: { _ in }),
-                                               size: style.panelSize, to: dir.appendingPathComponent("\(name).png"), dark: dark)
-                        if form == "c", let collapsed = style.collapsed {
-                            // Click-through guard: the area only the open shape covers must be fully transparent.
-                            let probe = style == .island ? CGPoint(x: style.inset + 10, y: collapsed.height + 50)
-                                                         : CGPoint(x: style.panelSize.width / 2, y: collapsed.height + 60)
-                            let alpha = rep.colorAt(x: Int(probe.x * 2), y: Int(probe.y * 2))?.alphaComponent ?? 1
-                            XCTAssertEqual(alpha, 0, "\(name): collapsed panel paints outside its shape, clicks there would not pass through")
+        for theme in PopupTheme.all {
+            for shape in PopupShape.allCases {
+                let style = try XCTUnwrap(AlertStyle(rawValue: shape.rawValue))
+                for (sample, item) in Self.samples {
+                    let state = PanelState(item: item, style: style)
+                    let g = state.geometry, size = state.panelSize
+                    let forms = g.collapsed != nil && !item.pinnedOpen ? ["c", "x"] : ["x"]
+                    var cells: [String] = []
+                    for form in forms {
+                        for dark in [false, true] {
+                            let name = "\(theme.id)-\(shape.rawValue)-\(sample)-\(form)-\(dark ? "dark" : "light")"
+                            let rep = try Self.png(AlertContent(state: state, forceExpanded: form == "x", onAction: { _ in })
+                                                       .environment(\.popupTheme, theme),
+                                                   size: size, to: dir.appendingPathComponent("\(name).png"), dark: dark)
+                            if form == "c", let collapsed = g.collapsed {
+                                // Click-through guard: the area only the open shape covers must be fully transparent.
+                                let probe = shape == .island ? CGPoint(x: g.inset + 10, y: collapsed.height + 50)
+                                                             : CGPoint(x: size.width / 2, y: collapsed.height + 60)
+                                let alpha = rep.colorAt(x: Int(probe.x * 2), y: Int(probe.y * 2))?.alphaComponent ?? 1
+                                XCTAssertEqual(alpha, 0, "\(name): collapsed panel paints outside its shape, clicks there would not pass through")
+                            }
+                            cells.append(figure(name, size.width, dark: dark))
                         }
-                        cells.append(figure(name, style.panelSize.width, dark: dark))
                     }
+                    sections.append("<h3>\(theme.id) · \(shape.rawValue) · \(sample)</h3><div class=\"row\">\(cells.joined())</div>")
                 }
-                sections.append("<h3>\(style.rawValue) · \(sample)</h3><div class=\"row\">\(cells.joined())</div>")
             }
         }
 

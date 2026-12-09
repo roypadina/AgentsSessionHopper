@@ -25,37 +25,20 @@ private final class KeyablePanel: NSPanel {
         self.style = style
     }
 
+    var shape: PopupShape { style.shape }
+    var geometry: PopupShape.Geometry { shape.geometry(item.content) }
+    var panelSize: CGSize { shape.panelSize(item.content) }
+
     /// Height the stack reserves: collapsed unless pinned open (hover-expansion overlaps the panel below).
     var visualHeight: CGFloat {
-        guard let collapsed = style.collapsed, !(item.pinnedOpen || isKey) else { return style.expanded.height }
+        guard let collapsed = geometry.collapsed, !(item.pinnedOpen || isKey) else { return geometry.open.height }
         return collapsed.height
     }
 }
 
-/// Per-style geometry. Capsule and Island keep a fixed, always-expanded panel frame plus a transparent inset for the
-/// SwiftUI shadow; the shape animates inside it. The window server passes clicks through fully transparent pixels,
-/// so the empty area never blocks what is below. Never set `ignoresMouseEvents`: setting it, even to false, turns
-/// that per-pixel pass-through off.
-extension AlertStyle {
-    var expanded: CGSize {
-        switch self {
-        case .hairline: CGSize(width: 560, height: 184)
-        case .capsule: CGSize(width: 580, height: 176)
-        case .island: CGSize(width: 560, height: 172)
-        }
-    }
-
-    var collapsed: CGSize? {
-        switch self {
-        case .capsule: CGSize(width: 580, height: 56)
-        case .island: CGSize(width: 460, height: 40)  // wide enough for the title
-        case .hairline: nil
-        }
-    }
-
-    var inset: CGFloat { collapsed == nil ? 0 : 28 }  // sides and bottom; the top edge stays put
-    var panelSize: CGSize { CGSize(width: expanded.width + 2 * inset, height: expanded.height + inset) }
-}
+// Compact shapes keep a fixed, always-open panel frame plus a transparent inset for their own shadow; the shape
+// animates inside it. The window server passes clicks through fully transparent pixels, so the empty area never
+// blocks what is below. Never set `ignoresMouseEvents`: setting it, even to false, turns that pass-through off.
 
 /// Floating, non-activating panels that stack from the top of the screen. Islands stay together at the top, and only
 /// the first one hugs the menu bar.
@@ -85,7 +68,7 @@ enum AlertPanel {
     }
 
     /// Every button closes the panel, then calls `onAction`. An open key gets the new content in place.
-    static func show(_ item: PopupItem, style: AlertStyle, sound: Bool = true, onAction: @escaping (PopupAction.Role) -> Void) {
+    static func show(_ item: PopupItem, style: AlertStyle, sound: Bool = true, onAction: @escaping (PopupRole) -> Void) {
         if active.contains(where: { $0.key == item.key }) { return update(key: item.key, item: item) }
         // No screen at all (e.g. woke with displays not yet back): retry instead of losing the alert.
         guard let screen = screenUnderMouse() else {
@@ -98,7 +81,7 @@ enum AlertPanel {
             return
         }
         let state = PanelState(item: item, style: style)
-        let panel = makePanel(style)
+        let panel = makePanel(state)
         state.onPinnedChange = { reflow() }
         state.raise = { [weak panel] in panel?.orderFrontRegardless() }
         state.observers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
@@ -112,7 +95,7 @@ enum AlertPanel {
             onAction(role)
         })
         // Islands stay together at the top of the stack; everything else joins at the bottom.
-        let index = style == .island ? (active.lastIndex { $0.state.style == .island }.map { $0 + 1 } ?? 0) : active.count
+        let index = state.shape == .island ? (active.lastIndex { $0.state.shape == .island }.map { $0 + 1 } ?? 0) : active.count
         active.insert((item.key, panel, state), at: index)
         if active.count > maxOpen, let oldest = active.firstIndex(where: { $0.key.hasPrefix("alert|") && $0.panel !== panel }) {
             remove(at: oldest)
@@ -133,7 +116,7 @@ enum AlertPanel {
 
         // The panel never takes VoiceOver focus (non-activating, app never active): speak it.
         AccessibilityNotification.Announcement("\(item.word.capitalized): \(item.title). \(item.detail)").post()
-        if sound, item.tone != .info { NSSound(named: "Funk")?.play() }
+        if sound, item.level != .info { NSSound(named: "Funk")?.play() }
         if let after = item.autoClose { autoClose(panel, key: item.key, after: after) }
     }
 
@@ -159,13 +142,13 @@ enum AlertPanel {
         }
     }
 
-    private static func makePanel(_ style: AlertStyle) -> NSPanel {
-        let panel = KeyablePanel(contentRect: NSRect(origin: .zero, size: style.panelSize),
+    private static func makePanel(_ state: PanelState) -> NSPanel {
+        let panel = KeyablePanel(contentRect: NSRect(origin: .zero, size: state.panelSize),
                                  styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false  // Swift owns it via `active`
         panel.isFloatingPanel = true
         panel.level = .screenSaver
-        panel.hasShadow = style.inset == 0  // compact styles draw their own shadow inside the transparent inset
+        panel.hasShadow = state.geometry.inset == 0  // inset shapes draw their own shadow inside the transparent inset
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hidesOnDeactivate = false
@@ -217,12 +200,12 @@ enum AlertPanel {
     /// notch) only when it is first.
     private static func frames(for states: [PanelState], screen: NSScreen) -> [NSRect] {
         guard let first = states.first else { return [] }
-        let top = first.style == .island
+        let top = first.shape == .island
             ? min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
             : screen.visibleFrame.maxY - margin
         let offsets = stackOffsets(states.map(\.visualHeight), gap: gap, room: top - screen.visibleFrame.minY)
         return zip(states, offsets).map { state, offset in
-            let size = state.style.panelSize
+            let size = state.panelSize
             return NSRect(x: screen.visibleFrame.midX - size.width / 2, y: top - offset - size.height, width: size.width, height: size.height)
         }
     }
@@ -240,126 +223,22 @@ enum AlertPanel {
     }
 }
 
+/// The kit's `PopupView` for one panel: opens on hover or click (key), and always for critical pop-ups, so hover is
+/// never the only way in. Hover also brings the panel to the front and holds back its auto-close.
 struct AlertContent: View {
     let state: PanelState
     var forceExpanded = false  // review renders and Guide pictures: draw Capsule/Island open without hover or focus
-    let onAction: (PopupAction.Role) -> Void
-
-    @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.colorSchemeContrast) var contrast
-    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
-    @Environment(\.self) var environment  // Island resolves its hue as dark
-    @State var hovering = false
-    @State var hoverGeneration = 0
-
-    var item: PopupItem { state.item }
+    let onAction: (PopupRole) -> Void
+    @State private var hovering = false
 
     var body: some View {
-        Group {
-            switch state.style {
-            case .hairline: hairlineCard
-            case .capsule: capsuleCard
-            case .island: islandCard
-            }
-        }
-        .frame(width: state.style.panelSize.width, height: state.style.panelSize.height, alignment: .top)
-        .onChange(of: hovering) { _, inside in state.pointerInside = inside }
-    }
-
-    /// The compact styles open on hover or click (key), and always for critical pop-ups: hover is never the only way in.
-    var isExpanded: Bool { forceExpanded || hovering || state.isKey || item.pinnedOpen }
-
-    func stateRow(size: CGFloat = 12) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: item.symbol).font(.system(size: size, weight: .semibold))
-            Text(item.word).font(.system(size: size, weight: .semibold, design: .rounded)).tracking(0.6)
-        }
-        .foregroundStyle(item.tone.signal)
-    }
-
-    /// `skipPrimary`: Capsule keeps its filled button in the top row instead.
-    func actions(plain: Bool = false, short: Bool = false, skipPrimary: Bool = false) -> some View {
-        HStack(spacing: 8) {
-            ForEach(Array(item.actions.enumerated()), id: \.offset) { i, a in
-                if !(skipPrimary && i == 0) {
-                    Button(short ? a.short : a.title) { onAction(a.role) }
-                        .buttonStyle(SignalButtonStyle(signal: item.tone.signal, prominent: i == 0, plain: plain))
-                        .help(a.help)
-                }
-            }
-            Spacer(minLength: 0)
-        }
-    }
-}
-
-/// One button look for the whole panel: hover highlight, press shrink. `prominent` fills with the tone's hue (exactly
-/// one per panel); the rest have a soft fill and no outline. Custom on purpose: this app is never active and the
-/// panel is not key until clicked, so system `.borderedProminent` buttons would render gray and lose the hue.
-struct SignalButtonStyle: ButtonStyle {
-    var signal: Color
-    var prominent = false
-    var plain = false  // Hairline: flat text buttons, the prominent one a filled rounded rectangle
-
-    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
-        if plain {
-            PlainButtonBody(cfg: configuration, signal: signal, prominent: prominent)
-        } else {
-            SignalButtonBody(cfg: configuration, signal: signal, prominent: prominent)
-        }
-    }
-
-    private struct PlainButtonBody: View {
-        let cfg: Configuration
-        let signal: Color
-        let prominent: Bool
-        @State private var hover = false
-        @Environment(\.colorSchemeContrast) private var contrast
-
-        var body: some View {
-            let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-            cfg.label
-                .font(.system(size: 13, weight: prominent ? .semibold : .medium))
-                .lineLimit(1)
-                .padding(.horizontal, prominent ? 12 : 8)
-                .frame(height: 28)
-                .foregroundStyle(prominent ? AnyShapeStyle(PopupTheme.onSignal) : AnyShapeStyle(.primary))
-                .background(shape.fill(prominent ? AnyShapeStyle(signal) : AnyShapeStyle(Color.primary.opacity(hover ? 0.08 : 0))))
-                // Text-only buttons get an edge under Increase Contrast so they still read as buttons.
-                .overlay(shape.strokeBorder(contrast == .increased && !prominent ? Color.primary : .clear, lineWidth: 1.5))
-                .opacity(prominent && hover ? 0.92 : 1)
-                .scaleEffect(cfg.isPressed ? 0.97 : 1)
-                .animation(.easeOut(duration: 0.12), value: hover)
-                .contentShape(shape)
-                .onHover { hover = $0 }
-        }
-    }
-
-    private struct SignalButtonBody: View {
-        let cfg: Configuration
-        let signal: Color
-        let prominent: Bool
-        @State private var hover = false
-        @Environment(\.colorSchemeContrast) private var contrast
-
-        var body: some View {
-            cfg.label
-                .font(PopupTheme.button)
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-                .frame(height: 32)
-                .foregroundStyle(prominent ? AnyShapeStyle(PopupTheme.onSignal) : AnyShapeStyle(.primary))
-                .background(
-                    Capsule()
-                        .fill(prominent ? AnyShapeStyle(signal) : AnyShapeStyle(Color.primary.opacity(hover ? 0.14 : 0.08)))
-                        // No outline: soft fill only; an edge under Increase Contrast so it still reads as a button.
-                        .overlay(Capsule().strokeBorder(contrast == .increased && !prominent ? Color.primary : .clear, lineWidth: 1.5))
-                )
-                // Hover never brightens the filled button: white on a lighter fill fell to ~4.1:1.
-                .opacity(prominent && hover ? 0.92 : 1)
-                .scaleEffect(cfg.isPressed ? 0.97 : 1)
-                .animation(.easeOut(duration: 0.12), value: hover)
-                .contentShape(Capsule())
-                .onHover { hover = $0 }
-        }
+        PopupView(content: state.item.content, shape: state.shape,
+                  expanded: forceExpanded || hovering || state.isKey || state.item.pinnedOpen,
+                  onHover: { inside in
+                      hovering = inside
+                      state.pointerInside = inside
+                      if inside { state.raise() }
+                  },
+                  onAction: { onAction(PopupRole(rawValue: $0) ?? .ok) })
     }
 }

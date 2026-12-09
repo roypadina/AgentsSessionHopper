@@ -1,56 +1,43 @@
 import SessionHopperCore
 import SwiftUI
 
-/// How much a pop-up asks for attention. Drives hue, symbol and state word together: never colour alone.
-enum PopupTone {
-    case info, warn, critical
+/// What a pop-up button does here; its `PopupButton.id` is the raw value.
+enum PopupRole: String { case move, notNow, hold, ok }
 
-    var signal: Color {
-        switch self {
-        case .info: PopupTheme.info
-        case .warn: PopupTheme.warn
-        case .critical: PopupTheme.critical
-        }
+extension PopupButton {
+    init(_ role: PopupRole, _ title: String, short: String? = nil, help: String) {
+        self.init(id: role.rawValue, title: title, short: short ?? title, help: help)
     }
 }
 
-struct PopupAction: Equatable {
-    enum Role { case move, notNow, hold, ok }
-    var role: Role
-    var title: String
-    var short: String
-    var help: String
+extension AlertStyle {
+    /// The kit shape for this setting (same raw values; `PopupTests` checks the two lists match).
+    var shape: PopupShape { PopupShape(rawValue: rawValue) ?? .hairline }
 }
 
-/// What one pop-up shows: an engine alert (`AlertRecord`) or a move question (`SuggestionGroup`).
+/// One pop-up: an engine alert (`AlertRecord`) or a move question (`SuggestionGroup`).
+@dynamicMemberLookup
 struct PopupItem: Equatable {
     /// "ask|<from>" or "alert|<kind>|<profile>": one panel per key.
     var key: String
     /// AlertKind raw value (or "test"): picks the style.
     var kind: String
-    var tone: PopupTone
-    var symbol: String
-    var word: String
-    var title: String
-    var detail: String
-    var meta: String?
-    /// Usage percent, drawn with a "%" unit; nil = no numeral.
-    var numeral: String?
-    /// The first one is the one filled button.
-    var actions: [PopupAction]
+    var content: PopupContent
     /// News closes by itself; nil = stays until answered.
     var autoClose: TimeInterval?
 
     /// Critical pop-ups always show the full card, never the compact form.
-    var pinnedOpen: Bool { tone == .critical }
+    var pinnedOpen: Bool { content.level == .critical }
+
+    subscript<T>(dynamicMember path: KeyPath<PopupContent, T>) -> T { content[keyPath: path] }
 }
 
 @MainActor
 enum Popups {
-    static let ok = PopupAction(role: .ok, title: "OK", short: "OK", help: "Close this alert")
+    static let ok = PopupButton(.ok, "OK", help: "Close this alert")
 
-    /// Tone, symbol and state word per kind; "test" and unknown kinds read as news.
-    static func look(_ kind: String) -> (PopupTone, String, String) {
+    /// Level, symbol and state word per kind; "test" and unknown kinds read as news.
+    static func look(_ kind: String) -> (PopupLevel, String, String) {
         switch AlertKind(rawValue: kind) {
         case .switched: (.info, "arrow.triangle.swap", "MOVED")
         case .warmup: (.info, "sunrise.fill", "WARM-UP")
@@ -62,15 +49,16 @@ enum Popups {
         }
     }
 
-    private static func percent(_ p: Double?) -> String? { p.map { "\(Int($0.rounded()))" } }
+    private static func badge(_ p: Double?) -> PopupBadge? { p.map { PopupBadge(value: "\(Int($0.rounded()))", unit: "%", caption: "used") } }
 
     /// An engine alert. `percent`: the profile's usage now (only shown for usage alerts).
     static func item(_ r: AlertRecord, percent p: Double?) -> PopupItem {
         let (tone, symbol, word) = look(r.kind)
         let usage = (r.kind == AlertKind.usageWarning.rawValue || r.kind == AlertKind.usageCritical.rawValue) && r.profile != AlertSettings.everyProfile
-        return PopupItem(key: "alert|\(r.kind)|\(r.profile)", kind: r.kind, tone: tone, symbol: symbol, word: word,
-                         title: r.title, detail: r.body, meta: nil, numeral: usage ? percent(p) : nil,
-                         actions: [ok], autoClose: tone == .info ? 12 : nil)
+        return PopupItem(key: "alert|\(r.kind)|\(r.profile)", kind: r.kind,
+                         content: PopupContent(level: tone, symbol: symbol, word: word, title: r.title, detail: r.body,
+                                               badge: usage ? badge(p) : nil, actions: [ok]),
+                         autoClose: tone == .info ? 12 : nil)
     }
 
     /// The move question for every session on one profile (same words as the menu-bar window's card).
@@ -82,19 +70,19 @@ enum Popups {
         let from = config.display(sug.from)
         let n = g.sessions.count
         let what = n == 1 ? "this conversation" : "these \(n) conversations"
-        var actions = [PopupAction(role: .notNow, title: "Not now", short: "Not now", help: "Ask again later"),
-                       PopupAction(role: .hold, title: "Hold", short: "Hold",
+        var actions = [PopupButton(.notNow, "Not now", help: "Ask again later"),
+                       PopupButton(.hold, "Hold",
                                    help: n == 1 ? "Keep this session on its profile: no park, no automatic move."
                                                 : "Keep these \(n) sessions on their profile: no park, no automatic move.")]
         if let to = sug.to {
-            actions.insert(PopupAction(role: .move, title: "Move to \(config.display(to)) at turn end", short: "Move",
+            actions.insert(PopupButton(.move, "Move to \(config.display(to)) at turn end", short: "Move",
                                        help: "Continue \(what) on \(config.display(to)) when the turn ends"), at: 0)
         }
-        return PopupItem(
-            key: "ask|\(sug.from)", kind: kind, tone: tone, symbol: symbol, word: word,
+        return PopupItem(key: "ask|\(sug.from)", kind: kind, content: PopupContent(
+            level: tone, symbol: symbol, word: word,
             title: sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit",
             detail: (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
-            meta: SuggestionCard.detail(g.sessions, tilde: tilde), numeral: percent(sug.percent), actions: actions, autoClose: nil)
+            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: badge(sug.percent), actions: actions))
     }
 
     /// An open or new question already says what this usage or no-room alert would: show only the question.

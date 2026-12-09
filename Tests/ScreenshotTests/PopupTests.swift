@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import AgentsSessionHopper
 @testable import SessionHopperCore
@@ -20,9 +21,9 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(item.kind, "usage-warning")
         XCTAssertEqual(item.title, "Work is near its usage limit")
         XCTAssertEqual(item.detail, "Continue these 2 conversations on Personal?")
-        XCTAssertEqual(item.actions.map(\.role), [.move, .notNow, .hold])
+        XCTAssertEqual(item.actions.map(\.id), [PopupRole.move, .notNow, .hold].map(\.rawValue))
         XCTAssertEqual(item.actions[0].title, "Move to Personal at turn end")
-        XCTAssertEqual(item.numeral, "88")
+        XCTAssertEqual(item.badge?.value, "88")
         XCTAssertEqual(item.meta, SuggestionCard.detail(g.sessions, tilde: { $0 }))
         XCTAssertNil(item.autoClose)
 
@@ -38,17 +39,17 @@ final class PopupTests: XCTestCase {
 
         let full = Popups.item(Popups.sampleGroup(from: "work", to: nil, folders: ["~/a"]), config: config, tilde: { $0 })
         XCTAssertEqual(full.kind, "no-room")
-        XCTAssertEqual(full.actions.map(\.role), [.notNow, .hold], "nothing to move to: Not now is the filled one")
+        XCTAssertEqual(full.actions.map(\.id), [PopupRole.notNow, .hold].map(\.rawValue), "nothing to move to: Not now is the filled one")
         XCTAssertEqual(full.detail, "No other profile has room right now.")
     }
 
     func test_recordItem() {
         let usage = Popups.item(AlertRecord(kind: "usage-warning", profile: "work", title: "t", body: "b"), percent: 87.6)
-        XCTAssertEqual(usage.actions.map(\.role), [.ok])
-        XCTAssertEqual(usage.numeral, "88")
+        XCTAssertEqual(usage.actions.map(\.id), [PopupRole.ok.rawValue])
+        XCTAssertEqual(usage.badge?.value, "88")
         XCTAssertNil(usage.autoClose)
-        XCTAssertNil(Popups.item(AlertRecord(kind: "usage-critical", profile: "*", title: "t", body: "b"), percent: 90).numeral)
-        XCTAssertNil(Popups.item(AlertRecord(kind: "paid", profile: "work", title: "t", body: "b"), percent: 90).numeral)
+        XCTAssertNil(Popups.item(AlertRecord(kind: "usage-critical", profile: "*", title: "t", body: "b"), percent: 90).badge?.value)
+        XCTAssertNil(Popups.item(AlertRecord(kind: "paid", profile: "work", title: "t", body: "b"), percent: 90).badge?.value)
         for kind in ["switch", "warmup", "test"] {
             XCTAssertEqual(Popups.item(AlertRecord(kind: kind, profile: "work", title: "t", body: "b"), percent: nil).autoClose, 12, kind)
         }
@@ -77,9 +78,11 @@ final class PopupTests: XCTestCase {
         let warn = PanelState(item: Popups.sample(.usageWarning), style: .capsule)
         XCTAssertEqual(warn.visualHeight, 56)
         warn.isKey = true
-        XCTAssertEqual(warn.visualHeight, AlertStyle.capsule.expanded.height)
-        XCTAssertEqual(PanelState(item: Popups.sample(.usageCritical), style: .capsule).visualHeight, AlertStyle.capsule.expanded.height)
-        XCTAssertEqual(PanelState(item: Popups.sample(.switched), style: .hairline).visualHeight, AlertStyle.hairline.expanded.height)
+        XCTAssertEqual(warn.visualHeight, warn.geometry.open.height)
+        let critical = PanelState(item: Popups.sample(.usageCritical), style: .capsule)
+        XCTAssertEqual(critical.visualHeight, critical.geometry.open.height)
+        let news = PanelState(item: Popups.sample(.switched), style: .hairline)
+        XCTAssertEqual(news.visualHeight, news.geometry.open.height)
     }
 
     /// Every kind has a Settings row label and a sample in its own tone.
@@ -89,5 +92,75 @@ final class PopupTests: XCTestCase {
             XCTAssertFalse(PopupStyleSection.label(kind).isEmpty)
             XCTAssertEqual(Popups.sample(kind).kind, kind.rawValue)
         }
+    }
+
+    /// Every setting has a kit shape and every kit shape a setting.
+    func test_shapesMatchStyles() {
+        XCTAssertEqual(AlertStyle.allCases.map(\.rawValue), PopupShape.allCases.map(\.rawValue))
+        XCTAssertEqual(AlertStyle.allCases.map(\.shape), PopupShape.allCases)
+    }
+
+    /// Every text token of every theme reaches 4.5:1 on what it is drawn on, light and dark, on glass (measured on the
+    /// theme's `contrastBackground`, the solid colour it reads as) and on the opaque Increase Contrast surface.
+    /// shortcut: the Increase Contrast hue variants are not checked: `NSAppearance(named:)` returns plain Aqua for the
+    /// high-contrast names offscreen. They are deeper (light) or brighter (dark) than the checked hues.
+    func test_themeContrast() {
+        let looks: [(NSAppearance.Name, island: NSAppearance.Name)] = [(.aqua, .darkAqua), (.darkAqua, .darkAqua)]
+        for theme in PopupTheme.all {
+            for (env, islandEnv) in looks {
+                let look = "\(theme.id) \(env.rawValue)"
+                let signals = PopupLevel.allCases.map(theme.signal)
+                let texts = [("primary", theme.primaryText), ("secondary", theme.secondaryText)] + zip(["info", "warn", "critical"], signals).map { ($0, $1) }
+                for (where_, base) in [("glass", theme.contrastBackground), ("opaque", theme.opaqueSurface)] {
+                    let bg = Self.rgb(base, env)
+                    let button = Self.over(Self.rgb(theme.softFill, env), bg)  // a soft-fill button or tile on it
+                    for (name, ink) in texts {
+                        Self.check(Self.rgb(ink, env), on: bg, "\(look): \(name) text on \(where_)")
+                    }
+                    Self.check(Self.rgb(theme.primaryText, env), on: button, "\(look): button text on \(where_)")
+                }
+                for (level, fill) in zip(PopupLevel.allCases, signals) {
+                    Self.check(Self.rgb(theme.onSignal, env), on: Self.rgb(fill, env), "\(look): text on the filled \(level) button")
+                }
+                let island = Self.rgb(theme.islandFill, islandEnv)
+                for (name, ink) in [("text", theme.islandText)] + texts.dropFirst() {
+                    Self.check(Self.rgb(ink, islandEnv), on: island, "\(look): Island \(name)")
+                }
+            }
+        }
+    }
+
+    /// The contrast test sees what the screen sees: dynamic tokens resolve per appearance.
+    func test_themeResolvesPerAppearance() {
+        let info = PopupTheme.nativeGlass.info
+        XCTAssertNotEqual(Self.rgb(info, .aqua).r, Self.rgb(info, .darkAqua).r)
+        XCTAssertEqual(Self.rgb(PopupTheme.nativeGlass.primaryText, .darkAqua).r, 1, accuracy: 0.01)
+        XCTAssertEqual(Self.rgb(PopupTheme.nativeGlass.primaryText, .aqua).r, 0, accuracy: 0.01)
+    }
+
+    typealias RGBA = (r: Double, g: Double, b: Double, a: Double)
+
+    private static func rgb(_ color: Color, _ look: NSAppearance.Name) -> RGBA {
+        var out: RGBA = (0, 0, 0, 0)
+        NSAppearance(named: look)!.performAsCurrentDrawingAppearance {
+            let c = NSColor(color).usingColorSpace(.sRGB)!
+            out = (c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent)
+        }
+        return out
+    }
+
+    /// `top` composited over an opaque `bottom` (sRGB, as the screen blends).
+    private static func over(_ top: RGBA, _ bottom: RGBA) -> RGBA {
+        (top.r * top.a + bottom.r * (1 - top.a), top.g * top.a + bottom.g * (1 - top.a), top.b * top.a + bottom.b * (1 - top.a), 1)
+    }
+
+    private static func check(_ ink: RGBA, on bg: RGBA, _ what: String) {
+        func lum(_ c: RGBA) -> Double {
+            func lin(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+            return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
+        }
+        let a = lum(over(ink, bg)), b = lum(bg)
+        let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(what): \(String(format: "%.2f", ratio)):1")
     }
 }

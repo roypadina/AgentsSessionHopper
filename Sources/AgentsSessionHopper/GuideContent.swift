@@ -243,7 +243,8 @@ struct GuidePicture: View {
     /// A real pop-up as it first appears (compact styles collapsed unless critical), transparent inset cropped,
     /// scaled down, inert.
     static func popup(_ item: PopupItem, _ style: AlertStyle, scale: CGFloat) -> some View {
-        let size = item.pinnedOpen ? style.expanded : style.collapsed ?? style.expanded
+        let g = style.shape.geometry(item.content)
+        let size = item.pinnedOpen ? g.open : g.collapsed ?? g.open
         return AlertContent(state: PanelState(item: item, style: style), onAction: { _ in })
             .disabled(true)
             .frame(width: size.width, height: size.height, alignment: .top)
