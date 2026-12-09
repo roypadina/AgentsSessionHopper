@@ -151,7 +151,7 @@ struct ProfileRow: View {
         let c = model.config
         var text = "Ready"
         if let pct = l.percent(now: now) {
-            let resets = l.blocking(now: now)?.window.resetsAt.map(ProfileLimits.clock)
+            let resets = l.blocking(now: now)?.window.resetsAt.map { ProfileLimits.clock($0) }
             if pct >= c.hard(profile.name) {
                 text = l.freeAt(under: c.hard(profile.name), now: now).map { "Full · free again \(ProfileLimits.clock($0))" } ?? "Full"
             } else if active,

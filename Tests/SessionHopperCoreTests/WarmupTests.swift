@@ -410,7 +410,7 @@ final class WarmupTests: XCTestCase {
         // Manual send on the profile that is off works (it is the user's request) and verifies.
         s.reset(now + 2 * 3600)
         let manual = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now + 180, force: "wu-b", source: "cli")
-        XCTAssertEqual(manual.lines, ["wu-b: already open until \(Warmup.clock(now + 2 * 3600))"])
+        XCTAssertEqual(manual.lines, ["wu-b: already open until \(Warmup.clock(now + 2 * 3600, now: now))"])
         XCTAssertEqual(s.launches.count, 2)
 
         // Preview: nothing sent, logged once, not again while the would-be window lasts.
@@ -479,7 +479,7 @@ final class WarmupTests: XCTestCase {
         st.profiles["wu-a"]?.disabledWhy = "not logged in"
         st.save(s.env.paths)
         let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now, force: "wu-a", source: "cli")
-        XCTAssertEqual(r.lines, ["wu-a: refused, not logged in until \(Warmup.clock(now + 3600))"])
+        XCTAssertEqual(r.lines, ["wu-a: refused, not logged in until \(Warmup.clock(now + 3600, now: now))"])
         XCTAssertTrue(s.launches.isEmpty)
     }
 
