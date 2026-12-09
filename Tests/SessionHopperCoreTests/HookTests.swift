@@ -91,6 +91,9 @@ final class HookTests: XCTestCase {
         XCTAssertEqual(FileIO.readString(f.current), other)
         hook(#"{"hook_event_name":"UserPromptSubmit","session_id":"\#(other)"}"#)
         XCTAssertTrue(FileIO.exists(f.busy), "after /clear the new id is the conversation")
+        let copy = "33333333-3333-3333-3333-333333333333"
+        hook(#"{"hook_event_name":"SessionStart","source":"fork","session_id":"\#(copy)"}"#)
+        XCTAssertEqual(FileIO.readString(f.current), copy, "a copy made at the account dialog is followed like /clear")
     }
 
     func testInstalledHookLogsLimitOnlyWhenUnsupervised() {
