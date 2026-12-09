@@ -118,9 +118,11 @@ public struct ProfileLimits: Codable, Equatable, Sendable {
         return [pct, l.note(now: now)].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
-    public static func clock(_ epoch: Double) -> String {
+    /// "HH:mm" on the same day as `now`, else "EEE HH:mm". `now` is the caller's decision time (tests pin it).
+    public static func clock(_ epoch: Double, now: Double = Date().timeIntervalSince1970) -> String {
         let f = DateFormatter()
-        f.dateFormat = Calendar.current.isDateInToday(Date(timeIntervalSince1970: epoch)) ? "HH:mm" : "EEE HH:mm"
+        let sameDay = Calendar.current.isDate(Date(timeIntervalSince1970: epoch), inSameDayAs: Date(timeIntervalSince1970: now))
+        f.dateFormat = sameDay ? "HH:mm" : "EEE HH:mm"
         return f.string(from: Date(timeIntervalSince1970: epoch))
     }
 

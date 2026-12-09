@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-09
+
+### Fixed
+- Times in warm-up messages and status lines say the weekday only when they fall on another day than the moment they describe, not today's date (the warm-up tests failed on every day but one).
+
 ## [1.25.0] - 2026-12-08
 
 ### Added

@@ -309,7 +309,7 @@ public enum Warmup {
 
     static func trigger(_ e: WarmupEffective, _ f: Facts, at t: Double) -> (String, String)? {
         if e.local, !f.vacation, let slot = f.local.first(where: { $0.p <= t && t < $0.s + 3600 }), (f.state.lastPlanned ?? 0) < slot.p {
-            return ("planned", "planned start, \(Int(e.lead)) min before \(clock(slot.s))")
+            return ("planned", "planned start, \(Int(e.lead)) min before \(clock(slot.s, now: f.now))")
         }
         if e.follows, f.active, !(nextPlanned(f, e, after: t).map { $0 < t + window } ?? false) {
             return ("reset", "a window reset while you work")
@@ -323,13 +323,13 @@ public enum Warmup {
         guard !gateway else { return .skip("API-key profile, no 5-hour window") }
         guard e.enabled else { return .skip("off") }
         if let why = accountBlock(f) { return .skip(why) }
-        if let d = f.state.disabledUntil, d > now { return .skip("\(f.state.disabledWhy ?? "off for now") until \(clock(d))") }
+        if let d = f.state.disabledUntil, d > now { return .skip("\(f.state.disabledWhy ?? "off for now") until \(clock(d, now: now))") }
         switch f.window {
         case .open(let until):
-            let why = "window open until \(clock(until))"
+            let why = "window open until \(clock(until, now: now))"
             return trigger(e, f, at: until).map { .wait(until: until, why: "\(why), then \($0.1)") } ?? .skip(why)
         case .unknown(let until):
-            let why = "window unknown (a session reported none) until \(clock(until))"
+            let why = "window unknown (a session reported none) until \(clock(until, now: now))"
             return trigger(e, f, at: until).map { .wait(until: until, why: "\(why), then \($0.1)") } ?? .skip(why)
         case .closed: break
         }
@@ -341,7 +341,7 @@ public enum Warmup {
             guard f.weekly != nil else { return .skip("no weekly usage sample yet") }
             return .send(trigger: t, why: why)
         }
-        if e.local, !f.vacation, let p = f.local.map(\.p).filter({ $0 > now }).min() { return .wait(until: p, why: "planned send at \(clock(p))") }
+        if e.local, !f.vacation, let p = f.local.map(\.p).filter({ $0 > now }).min() { return .wait(until: p, why: "planned send at \(clock(p, now: now))") }
         if e.local, f.vacation { return .skip("planned sends paused: two unused mornings (resumes at your next prompt)") }
         return .skip("nothing planned")
     }
@@ -386,14 +386,14 @@ public enum Warmup {
     /// For delivery scheduled / both: did the last scheduled slot start a window? (`matched`, `other`, `not seen`.)
     public static func scheduledCheck(cloud: [Double], sample l: ProfileLimits?, now: Double) -> String? {
         guard let c = cloud.filter({ $0 <= now && now - $0 < 86400 }).max() else { return nil }
-        guard let l, let r = l.fiveHour?.resetsAt, l.sampledAt >= c else { return "scheduled \(clock(c)): not seen yet (no usage sample since)" }
+        guard let l, let r = l.fiveHour?.resetsAt, l.sampledAt >= c else { return "scheduled \(clock(c, now: now)): not seen yet (no usage sample since)" }
         let start = r - window
-        if abs(start - c) <= 600 { return "scheduled \(clock(c)): matched (window began \(clock(start)))" }
-        if l.sampledAt < c + window { return "scheduled \(clock(c)): window began \(clock(start)), not at the scheduled time" }
-        return "scheduled \(clock(c)): not seen yet (no usage sample inside that window)"
+        if abs(start - c) <= 600 { return "scheduled \(clock(c, now: now)): matched (window began \(clock(start, now: now)))" }
+        if l.sampledAt < c + window { return "scheduled \(clock(c, now: now)): window began \(clock(start, now: now)), not at the scheduled time" }
+        return "scheduled \(clock(c, now: now)): not seen yet (no usage sample inside that window)"
     }
 
-    public static func clock(_ t: Double) -> String { ProfileLimits.clock(t) }
+    public static func clock(_ t: Double, now: Double) -> String { ProfileLimits.clock(t, now: now) }
 
     // MARK: - Activity (smart mode's signal)
 
@@ -559,8 +559,8 @@ public enum Warmup {
             let trigger: String, why: String
             if let force {
                 guard force == p.name else { continue }
-                if case .open(let u) = ctx.facts(p).window { out.lines.append("\(p.name): refused, its window is open until \(clock(u))"); continue }
-                let off = ps.disabledUntil.flatMap { $0 > now ? "\(ps.disabledWhy ?? "off for now") until \(clock($0))" : nil }
+                if case .open(let u) = ctx.facts(p).window { out.lines.append("\(p.name): refused, its window is open until \(clock(u, now: now))"); continue }
+                let off = ps.disabledUntil.flatMap { $0 > now ? "\(ps.disabledWhy ?? "off for now") until \(clock($0, now: now))" : nil }
                 if let why = accountBlock(ctx.facts(p)) ?? off ?? (Policy.load(ctx.config, env.paths, now: now).onExtra(p) ? "it runs on extra usage" : nil) {
                     out.lines.append("\(p.name): refused, \(why)"); continue
                 }
@@ -649,10 +649,10 @@ public enum Warmup {
         guard !a.isError, a.resultLine != nil else { rec.result = "failed"; return (rec, "the run failed (exit \(a.exit))") }
         if r >= now + window - 1800, r <= now + window + 60 {
             rec.result = "started"
-            return (rec, "started the window until \(clock(r))")
+            return (rec, "started the window until \(clock(r, now: now))")
         }
         rec.result = "open"
-        return (rec, "already open until \(clock(r))")
+        return (rec, "already open until \(clock(r, now: now))")
     }
 }
 

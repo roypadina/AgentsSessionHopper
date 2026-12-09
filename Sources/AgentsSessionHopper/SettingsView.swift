@@ -465,7 +465,7 @@ struct WarmupSettingsPane: View {
         guard r.enabled else { return "Off" }
         switch r.verdict {
         case "send": return "Due now"
-        case "wait": return r.until.map { "Next \(Warmup.clock($0))" } ?? r.why
+        case "wait": return r.until.map { "Next \(Warmup.clock($0, now: Date().timeIntervalSince1970))" } ?? r.why
         default: return r.why.prefix(1).uppercased() + r.why.dropFirst()
         }
     }
