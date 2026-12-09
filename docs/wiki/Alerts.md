@@ -35,6 +35,23 @@ in `ntfy.log` in the state folder (`topic=primary` or `topic=fallback`, never th
 
 In the app: Settings → Alerts. It applies as you type; clear the topic to turn ntfy off.
 
+## Pop-up styles (Mac)
+
+Since 1.26.0, Mac alerts and the question whether to move a session are AgentsSessionHopper's own pop-up at the
+top of the screen, not macOS notifications. The buttons are the same as in the menu-bar window. News (moved,
+warm-up, test) closes by itself after 12 seconds, unless you point at it or click it. VoiceOver announces each one.
+
+| Style | Looks like | Default for |
+|---|---|---|
+| Handoff | The session, the account it leaves and the one it goes to, each with its usage bar; with no room, every account's reset time | moved, usage warning or move question, limit hit or login expired, no room |
+| Island | A dark tab under the menu bar | warm-up |
+| Capsule | A one-line pill | paid usage |
+| Hairline | A flat card | — |
+
+Settings → Alerts → Pop-up Style picks a style for each case, with a Preview button and Restore Defaults.
+Island and Capsule stay small until you point at or click them; critical alerts always open fully. The choice is
+saved as `alertStyles` in `config.json`.
+
 ## Per profile, per kind, per channel
 
 Every kind is switched on or off for each profile, as a Mac pop-up and as an ntfy push. A box under
