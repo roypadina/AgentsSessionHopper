@@ -1039,7 +1039,7 @@ struct PopupStyleSection: View {
                     .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
             }
         } header: { Text("Pop-up Style") } footer: {
-            Text("Hairline is a flat card. Capsule is a one-line pill and Island is a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
+            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
         }
         // Re-show an open preview with the new choice, silently.
         .onChange(of: config.alertStyles) { _, _ in
@@ -1054,7 +1054,7 @@ struct PopupStyleSection: View {
         Binding(get: { config.alertStyle(for: kind.rawValue) }, set: { style in update? { $0.alertStyles[kind.rawValue] = style.rawValue } })
     }
 
-    /// News first, then by how much it needs you: the default ladder from Island to Hairline.
+    /// News first, then by how much it needs you.
     static let order: [AlertKind] = [.switched, .warmup, .paid, .usageWarning, .usageCritical, .noRoom]
 
     static func label(_ kind: AlertKind) -> String {

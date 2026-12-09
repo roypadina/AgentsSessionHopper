@@ -94,6 +94,29 @@ final class PopupTests: XCTestCase {
         }
     }
 
+    /// Handoff's accounts: the move question's from/to with usage, no room's every profile and its reset, a move alert's target.
+    func test_handoffFlow() throws {
+        let ask = try XCTUnwrap(Popups.sample(.usageWarning).flow)
+        XCTAssertEqual([ask.from.name, ask.to.name], ["Work", "Personal"])
+        XCTAssertEqual([ask.from.percent, ask.to.percent], [88, 12])
+        XCTAssertEqual(ask.verb, "suggested")
+        XCTAssertEqual(ask.subject, "~/Code/api, ~/Code/app")
+
+        let full = try XCTUnwrap(Popups.sample(.noRoom).flow)
+        XCTAssertEqual(full.verb, "no target")
+        XCTAssertNil(full.to.percent, "no target: a wait tile, no bar")
+        XCTAssertEqual(full.to.caption, "Waiting for reset at 16:00", "the earliest reset")
+        XCTAssertEqual(full.all.map(\.name), ["Work", "Personal", "Team", "Research", "Client", "Backup"])
+        XCTAssertEqual(full.all[1].caption, "17:10")
+
+        let moved = try XCTUnwrap(Popups.sample(.switched).flow)
+        XCTAssertEqual([moved.from.name, moved.to.name, moved.verb], ["Work", "Personal", "moved"])
+        XCTAssertNil(Popups.sample(.warmup).flow)
+        XCTAssertNil(Popups.item(Popups.sampleRecord(.switched), percent: nil).flow, "no usage given: Handoff shows the text only")
+        XCTAssertEqual(PopupShape.handoff.geometry(Popups.sample(.noRoom).content).open.height,
+                       PopupShape.handoff.geometry(Popups.sample(.usageWarning).content).open.height + 10 + 2 * 33 + 6, "two rows of accounts")
+    }
+
     /// Every setting has a kit shape and every kit shape a setting.
     func test_shapesMatchStyles() {
         XCTAssertEqual(AlertStyle.allCases.map(\.rawValue), PopupShape.allCases.map(\.rawValue))

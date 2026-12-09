@@ -41,11 +41,11 @@ final class PopupRenderTests: XCTestCase {
             ("usage-warning", Popups.item(Popups.sampleRecord(.usageWarning), percent: 88)),
             ("ask-warning", Popups.sample(.usageWarning)),
             ("ask-critical", Popups.sample(.usageCritical)),
-            ("ask-login", Popups.item(Popups.sampleGroup(percent: 61, reason: "login"), config: c, tilde: { $0 })),
+            ("ask-login", Popups.item(Popups.sampleGroup(percent: 61, reason: "login"), config: Popups.sampleConfig, tilde: { $0 }, usage: Popups.sampleUsage(work: 61))),
             ("ask-no-room", Popups.sample(.noRoom)),
             ("worst", Popups.item(Popups.sampleGroup(from: "Engineering team account", to: "Personal backup account", percent: 99, reason: "limit",
                                                      detail: "Claude Code stopped: the weekly limit for Opus models was reached on this account",
-                                                     folders: longFolders), config: c, tilde: { $0 })),
+                                                     folders: longFolders), config: c, tilde: { $0 }, usage: { _ in (99, nil) })),
         ]
     }
 
@@ -73,8 +73,8 @@ final class PopupRenderTests: XCTestCase {
         sections.append("<h2>Default ladder (as shown, not forced open)</h2><div class=\"row\">\(ladder.joined())</div>")
 
         // A stack: Islands together on top, then the rest in arrival order.
-        let stack: [(PopupItem, AlertStyle)] = [(Popups.sample(.switched), .island), (Popups.sample(.usageWarning), .capsule),
-                                                (Popups.sample(.usageCritical), .hairline), (Popups.sample(.noRoom), .hairline)]
+        let stack: [(PopupItem, AlertStyle)] = [(Popups.sample(.warmup), .island), (Popups.sample(.usageWarning), .handoff),
+                                                (Popups.sample(.paid), .capsule), (Popups.sample(.noRoom), .handoff)]
         let states = stack.map { PanelState(item: $0.0, style: $0.1) }
         let offsets = AlertPanel.stackOffsets(states.map(\.visualHeight), gap: 10, room: 2000)
         let canvas = CGSize(width: 640, height: (offsets.last ?? 0) + (states.last?.panelSize.height ?? 0))
@@ -91,7 +91,7 @@ final class PopupRenderTests: XCTestCase {
             try Self.png(view, size: canvas, to: dir.appendingPathComponent("\(name).png"), dark: dark)
             stackFigures.append(figure(name, canvas.width, dark: dark))
         }
-        sections.append("<h2>Stack (Island, Capsule, Hairline, Hairline)</h2><div class=\"row\">\(stackFigures.joined())</div>")
+        sections.append("<h2>Stack (Island, Handoff, Capsule, Handoff)</h2><div class=\"row\">\(stackFigures.joined())</div>")
 
         // Every shape × theme × sample; compact shapes collapsed (c) and open (x) unless critical (always open).
         // A new shape or theme shows up here by itself.
@@ -164,8 +164,8 @@ final class PopupRenderTests: XCTestCase {
             .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}figure{margin:0;padding:16px;border-radius:10px}
             .light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
             <h1>AgentsSessionHopper pop-up styles</h1>
-            <p>Default ladder: moved and warm-up → Island; paid and usage warning (incl. the move question) → Capsule; limit hit, login
-            expired and no room → Hairline. c = collapsed, x = open. Critical pop-ups are always open. Material renders flat offscreen.</p>
+            <p>Defaults: moved, usage warning, limit hit or login expired, and no room (incl. the move question) → Handoff; warm-up →
+            Island; paid → Capsule. c = collapsed, x = open. Critical pop-ups are always open. Material renders flat offscreen.</p>
             \(sections.joined(separator: "\n"))
             """
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)

@@ -33,7 +33,7 @@ final class Notifier {
         let fresh = seenAlerts.map { seen in alerts.filter { !seen.contains($0.id) } } ?? []
         seenAlerts = (seenAlerts ?? []).union(alerts.map(\.id))
         for r in fresh where r.mac && !Popups.shadowed(kind: r.kind, profile: r.profile, by: groups) {
-            AlertPanel.show(Popups.item(r, percent: snapshot.percent(r.profile)), style: config.alertStyle(for: r.kind)) { _ in }
+            AlertPanel.show(Popups.item(r, percent: snapshot.percent(r.profile), config: config, usage: snapshot.usage), style: config.alertStyle(for: r.kind)) { _ in }
         }
 
         let asked = Set(groups.map { "ask|\($0.suggestion.from)" })
@@ -45,7 +45,7 @@ final class Notifier {
         }
 
         for g in groups {
-            let item = Popups.item(g, config: config, tilde: model.tilde)
+            let item = Popups.item(g, config: config, tilde: model.tilde, usage: snapshot.usage)
             let from = g.suggestion.from
             let style = config.alertStyle(for: item.kind)
             if AlertPanel.openKeys.contains(item.key), openKinds[item.key] != item.kind {

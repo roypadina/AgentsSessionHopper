@@ -29,6 +29,7 @@ struct PopupTheme: Identifiable, Sendable {
     var shadow: Color
     var islandShadow: Color
     // Signal hues (deep in light mode, bright in dark mode) and the text on a filled signal button
+    var good: Color                     // a usage bar with room
     var info: Color
     var warn: Color
     var critical: Color
@@ -92,6 +93,7 @@ struct PopupTheme: Identifiable, Sendable {
         contrastStrokeWidth: 2,
         shadow: .black.opacity(0.3),
         islandShadow: .black.opacity(0.45),
+        good: dyn(light: rgb(0.10, 0.50, 0.22), dark: rgb(0.30, 0.85, 0.45)),        // #1A8038 / #4DD973
         info: dyn(light: rgb(0.00, 0.416, 0.522), dark: rgb(0.24, 0.88, 1.00),         // #006A85 / #3DE1FF
                   hcLight: rgb(0.00, 0.35, 0.44), hcDark: rgb(0.50, 0.92, 1.00)),
         warn: dyn(light: rgb(0.60, 0.36, 0.00), dark: rgb(1.00, 0.70, 0.14),           // #9A5B00 / #FFB224

@@ -4,14 +4,14 @@ import XCTest
 final class AlertStyleTests: XCTestCase {
     func test_defaultLadder() {
         let c = HopperConfig()
-        XCTAssertEqual(c.alertStyle(for: "switch"), .island)
+        XCTAssertEqual(c.alertStyle(for: "switch"), .handoff)
         XCTAssertEqual(c.alertStyle(for: "warmup"), .island)
         XCTAssertEqual(c.alertStyle(for: "paid"), .capsule)
-        XCTAssertEqual(c.alertStyle(for: "usage-warning"), .capsule)
-        XCTAssertEqual(c.alertStyle(for: "usage-critical"), .hairline)
-        XCTAssertEqual(c.alertStyle(for: "no-room"), .hairline)
-        XCTAssertEqual(c.alertStyle(for: "test"), .island)
-        XCTAssertEqual(c.alertStyle(for: "bogus"), .island)
+        XCTAssertEqual(c.alertStyle(for: "usage-warning"), .handoff)
+        XCTAssertEqual(c.alertStyle(for: "usage-critical"), .handoff)
+        XCTAssertEqual(c.alertStyle(for: "no-room"), .handoff)
+        XCTAssertEqual(c.alertStyle(for: "test"), .handoff)
+        XCTAssertEqual(c.alertStyle(for: "bogus"), .handoff)
     }
 
     func test_questionKind() {
@@ -34,7 +34,7 @@ final class AlertStyleTests: XCTestCase {
         let c = load(#"{"profiles":[{"name":"a","dir":"/a","exportConfigDir":true}]}"#)
         XCTAssertEqual(c.profiles.map(\.name), ["a"])
         XCTAssertEqual(c.alertStyles, [:])
-        XCTAssertEqual(c.alertStyle(for: "usage-warning"), .capsule)
+        XCTAssertEqual(c.alertStyle(for: "usage-warning"), .handoff)
     }
 
     func test_wrongTypeKeepsProfiles() {
@@ -46,8 +46,8 @@ final class AlertStyleTests: XCTestCase {
     func test_unknownValuesFallBack() {
         let c = load(#"{"alertStyles":{"usage-warning":"hairline","no-room":"classic","bogus":"capsule"}}"#)
         XCTAssertEqual(c.alertStyle(for: "usage-warning"), .hairline)
-        XCTAssertEqual(c.alertStyle(for: "no-room"), .hairline)
-        XCTAssertEqual(c.alertStyle(for: "switch"), .island)
+        XCTAssertEqual(c.alertStyle(for: "no-room"), .handoff)
+        XCTAssertEqual(c.alertStyle(for: "switch"), .handoff)
     }
 
     func test_roundTripAsObject() throws {

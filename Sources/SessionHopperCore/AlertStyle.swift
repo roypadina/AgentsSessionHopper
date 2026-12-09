@@ -2,16 +2,17 @@ import Foundation
 
 /// How the app's alert pop-up looks, chosen per `AlertKind` (Settings › Alerts › Pop-up Style).
 public enum AlertStyle: String, Codable, CaseIterable, Sendable {
-    case hairline, capsule, island
+    case hairline, capsule, island, handoff
 }
 
 extension AlertKind {
-    /// The escalating ladder for anyone who has not chosen: news is an Island, a warning a Capsule, a full plan a Hairline.
+    /// For anyone who has not chosen: every move case is a Handoff (the session, from one account to another),
+    /// warm-up an Island and paid usage a Capsule.
     public var defaultStyle: AlertStyle {
         switch self {
-        case .switched, .warmup: return .island
-        case .paid, .usageWarning: return .capsule
-        case .usageCritical, .noRoom: return .hairline
+        case .switched, .usageWarning, .usageCritical, .noRoom: return .handoff
+        case .warmup: return .island
+        case .paid: return .capsule
         }
     }
 
@@ -50,7 +51,7 @@ extension Suggestion {
 }
 
 extension AlertRecord {
-    public init(kind: String, profile: String, title: String, body: String) {
-        self.init(id: "sample", ts: "", kind: kind, profile: profile, title: title, body: body, mac: true, ntfy: false)
+    public init(kind: String, profile: String, title: String, body: String, to: String? = nil) {
+        self.init(id: "sample", ts: "", kind: kind, profile: profile, title: title, body: body, mac: true, ntfy: false, to: to)
     }
 }

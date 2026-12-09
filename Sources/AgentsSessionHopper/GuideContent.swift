@@ -46,8 +46,8 @@ enum GuideApp {
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
         GuidePage(tour: "alert-styles", introduced: "NEXT",
                   title: "Alerts as pop-ups",
-                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it. Settings › Alerts › Pop-up Style picks Island, Capsule or Hairline for each case.",
-                  picture: "The default ladder: a move as an Island, the move question as a Capsule, a hit limit as a Hairline.", art: .styleLadder),
+                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it. Settings › Alerts › Pop-up Style picks Handoff, Island, Capsule or Hairline for each case.",
+                  picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
                   text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
@@ -68,13 +68,13 @@ enum GuideApp {
                   guide: "menu-bar"),
         GuidePage(news: "alert-styles", introduced: "NEXT",
                   title: "New alert styles",
-                  text: "Alerts and the question whether to move now appear as AgentsSessionHopper's own pop-up instead of a macOS banner. Island is a dark tab under the menu bar, Capsule a one-line pill and Hairline a flat card.",
-                  picture: "The same move question as an Island, a Capsule and a Hairline, each with its name and one line.", art: .styleTrio,
+                  text: "Alerts and the question whether to move now appear as AgentsSessionHopper's own pop-up instead of a macOS banner. Handoff shows the session going from one account to another, with each one's usage. Island, Capsule and Hairline are smaller.",
+                  picture: "The same move question as a Handoff, from Work at 88% to Personal at 12%, and as an Island, a Capsule and a Hairline.", art: .styleTrio,
                   guide: "alert-styles"),
         GuidePage(news: "alert-style-cases", introduced: "NEXT",
                   title: "A style for each case",
-                  text: "News is an Island, a usage warning or move question a Capsule, and a hit limit or full plan a Hairline. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
-                  picture: "The default ladder next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
+                  text: "Moves, usage warnings, hit limits and no room are a Handoff; warm-up is an Island and paid usage a Capsule. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
+                  picture: "The defaults next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
                   guide: "alert-styles")
     ]
 }
@@ -189,18 +189,25 @@ struct GuidePicture: View {
                 .padding(.leading, 40).padding(.top, 84)
             }
             .frame(width: 480, height: 240, alignment: .topLeading)
-        case .styleTrio:  // the same question in each style, as it first appears
-            Self.rows([(AlertStyle.island, "A dark tab under the menu bar"), (.capsule, "A one-line pill that opens"),
-                       (.hairline, "A flat card, always open")].map { style, line in
-                (PopupStyleSection.name(style), line, style, Popups.sample(.usageWarning))
-            })
+        case .styleTrio:  // the same question: Handoff large, then the three smaller looks as they first appear
+            HStack(alignment: .top, spacing: 18) {
+                Self.labeled("Handoff", "The session, from one account to another") {
+                    Self.popup(Popups.sample(.usageWarning), .handoff, scale: 0.47)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach([(AlertStyle.island, "a dark tab", 0.46), (.capsule, "a pill that opens", 0.37), (.hairline, "a flat card", 0.38)],
+                            id: \.0) { style, line, scale in
+                        Self.labeled(PopupStyleSection.name(style), line) { Self.popup(Popups.sample(.usageWarning), style, scale: scale) }
+                    }
+                }
+            }
         case .styleLadder:
             Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
         case .styleCases:
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach([("Island · moved, warm-up", AlertKind.switched), ("Capsule · warning, question", .usageWarning),
-                             ("Hairline · limit, no room", .usageCritical)], id: \.0) { caption, kind in
+                    ForEach([("Handoff · moves, limits", AlertKind.usageWarning), ("Island · warm-up", .warmup),
+                             ("Capsule · paid usage", .paid)], id: \.0) { caption, kind in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(caption).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
                             Self.popup(Popups.sample(kind), kind.defaultStyle, scale: 0.27)
@@ -219,9 +226,8 @@ struct GuidePicture: View {
         }
     }
 
-    /// The default ladder in three steps: the case it covers and the kind whose sample shows it.
-    static let ladder: [(String, AlertKind)] = [("Moved, warm-up", .switched), ("Usage warning, move question", .usageWarning),
-                                                ("Limit hit, no room", .usageCritical)]
+    /// The defaults in three steps: the cases each covers and the kind whose sample shows it.
+    static let ladder: [(String, AlertKind)] = [("Moves, warnings, limits, no room", .usageWarning), ("Warm-up", .warmup), ("Paid usage", .paid)]
 
     /// Name and line on the left, the real pop-up on the right, one row per style.
     private static func rows(_ rows: [(String, String, AlertStyle, PopupItem)]) -> some View {
@@ -234,9 +240,17 @@ struct GuidePicture: View {
                     }
                     .frame(width: 150, alignment: .leading)
                     // about 300 pt wide each, so the picture keeps a margin inside its 512 pt box
-                    popup(item, style, scale: style == .island ? 0.64 : style == .capsule ? 0.51 : 0.53)
+                    popup(item, style, scale: style == .island ? 0.64 : style == .capsule ? 0.51 : style == .handoff ? 0.45 : 0.53)
                 }
             }
+        }
+    }
+
+    /// A style's name and short line above its picture.
+    private static func labeled(_ name: String, _ line: String, @ViewBuilder _ picture: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            (Text(name).font(.callout.weight(.semibold)) + Text("  \(line)").font(.caption).foregroundStyle(.secondary)).lineLimit(1)
+            picture()
         }
     }
 

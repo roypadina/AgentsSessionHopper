@@ -15,6 +15,16 @@ extension AlertStyle {
     var shape: PopupShape { PopupShape(rawValue: rawValue) ?? .hairline }
 }
 
+/// A profile's usage now: percent used and when its fullest window resets.
+typealias PopupUsage = (String) -> (percent: Double?, resets: Double?)
+
+extension HopperSnapshot {
+    func usage(_ profile: String) -> (percent: Double?, resets: Double?) {
+        let w = limits[profile]?.blocking(now: now)?.window
+        return (w?.usedPercentage, w?.resetsAt)
+    }
+}
+
 /// One pop-up: an engine alert (`AlertRecord`) or a move question (`SuggestionGroup`).
 @dynamicMemberLookup
 struct PopupItem: Equatable {
@@ -51,18 +61,28 @@ enum Popups {
 
     private static func badge(_ p: Double?) -> PopupBadge? { p.map { PopupBadge(value: "\(Int($0.rounded()))", unit: "%", caption: "used") } }
 
-    /// An engine alert. `percent`: the profile's usage now (only shown for usage alerts).
-    static func item(_ r: AlertRecord, percent p: Double?) -> PopupItem {
+    /// An engine alert. `percent`: the profile's usage now (only shown for usage alerts). With `config` and `usage`, a
+    /// move or no-room alert also carries Handoff's accounts.
+    static func item(_ r: AlertRecord, percent p: Double?, config: HopperConfig? = nil, usage: PopupUsage? = nil) -> PopupItem {
         let (tone, symbol, word) = look(r.kind)
+        var flow: PopupFlow?
+        if let config, let use = usage, r.profile != AlertSettings.everyProfile {
+            if r.kind == AlertKind.switched.rawValue, let to = r.to {
+                flow = Self.flow(from: r.profile, to: to, verb: "moved", subject: nil, config: config, usage: use)
+            } else if r.kind == AlertKind.noRoom.rawValue {
+                flow = Self.flow(from: r.profile, to: nil, verb: "no target", subject: nil, config: config, usage: use)
+            }
+        }
         let usage = (r.kind == AlertKind.usageWarning.rawValue || r.kind == AlertKind.usageCritical.rawValue) && r.profile != AlertSettings.everyProfile
         return PopupItem(key: "alert|\(r.kind)|\(r.profile)", kind: r.kind,
                          content: PopupContent(level: tone, symbol: symbol, word: word, title: r.title, detail: r.body,
-                                               badge: usage ? badge(p) : nil, actions: [ok]),
+                                               badge: usage ? badge(p) : nil, actions: [ok], flow: flow),
                          autoClose: tone == .info ? 12 : nil)
     }
 
     /// The move question for every session on one profile (same words as the menu-bar window's card).
-    static func item(_ g: SuggestionGroup, config: HopperConfig, tilde: (String) -> String) -> PopupItem {
+    static func item(_ g: SuggestionGroup, config: HopperConfig, tilde: (String) -> String,
+                     usage: PopupUsage = { _ in (nil, nil) }) -> PopupItem {
         let sug = g.suggestion
         let kind = AlertKind.forQuestion(reason: sug.reason, hasTarget: sug.to != nil).rawValue
         var (tone, symbol, word) = look(kind)
@@ -82,7 +102,27 @@ enum Popups {
             level: tone, symbol: symbol, word: word,
             title: sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit",
             detail: (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
-            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: badge(sug.percent), actions: actions))
+            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: badge(sug.percent), actions: actions,
+            flow: flow(from: sug.from, to: sug.to, verb: sug.to == nil ? "no target" : "suggested",
+                       subject: Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", "),
+                       config: config, usage: { p in p == sug.from ? (usage(p).percent ?? sug.percent, usage(p).resets) : usage(p) })))
+    }
+
+    /// Handoff's accounts: `from` and `to` with their usage; no `to`: every Claude profile with its reset time.
+    static func flow(from: String, to: String?, verb: String, subject: String?, config: HopperConfig, usage: PopupUsage) -> PopupFlow {
+        func account(_ p: String, _ caption: String) -> PopupFlow.Account {
+            PopupFlow.Account(name: config.display(p), caption: caption, percent: usage(p).percent)
+        }
+        guard let to else {
+            let claude = config.profiles.filter { !$0.isGateway }.map(\.name)
+            let next = claude.compactMap { usage($0).resets }.min()
+            return PopupFlow(subject: subject, from: account(from, "from"),
+                             to: PopupFlow.Account(name: "No profile has room", caption: next.map { "Waiting for reset at \(ProfileLimits.clock($0))" } ?? "Waiting for a reset",
+                                                   percent: nil, symbol: "hourglass"),
+                             verb: verb, verbSymbol: "hourglass",
+                             all: claude.map { account($0, usage($0).resets.map { ProfileLimits.clock($0) } ?? "–") })
+        }
+        return PopupFlow(subject: subject, from: account(from, "from"), to: account(to, "to"), verb: verb)
     }
 
     /// An open or new question already says what this usage or no-room alert would: show only the question.
@@ -113,17 +153,32 @@ enum Popups {
         case .usageCritical: ("Work: 97% of its 5-hour limit", "Work passed 97% of its 5-hour usage, resets 17:40.")
         case .noRoom: ("No profile has room", "A session stopped: every profile is full. More of these stay quiet until 17:40.")
         }
-        return AlertRecord(kind: kind.rawValue, profile: "Work", title: title, body: body)
+        return AlertRecord(kind: kind.rawValue, profile: "Work", title: title, body: body, to: kind == .switched ? "Personal" : nil)
+    }
+
+    /// Six made-up profiles, so no-room shows a full grid.
+    static let sampleConfig: HopperConfig = {
+        var c = HopperConfig()
+        c.profiles = ["Work", "Personal", "Team", "Research", "Client", "Backup"].map { Profile(name: $0, dir: "/\($0)", exportConfigDir: true) }
+        return c
+    }()
+
+    /// Work at `work`%, Personal at 12%, the rest at 40% (all at 100% when `full`), each resetting at a fixed time today.
+    static func sampleUsage(work: Double, full: Bool = false) -> PopupUsage {
+        let hours: [String: Double] = ["Work": 16, "Personal": 17 + 10 / 60, "Team": 16 + 40 / 60, "Research": 18 + 5 / 60, "Client": 16 + 25 / 60, "Backup": 19.5]
+        let midnight = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        return { p in (full ? 100 : p == "Work" ? work : p == "Personal" ? 12 : 40, midnight + (hours[p] ?? 16) * 3600) }
     }
 
     /// What a kind most often looks like: the move question for usage and no-room cases, the alert for the rest.
     static func sample(_ kind: AlertKind) -> PopupItem {
-        let c = HopperConfig()
+        let c = sampleConfig
         switch kind {
-        case .usageWarning: return item(sampleGroup(), config: c, tilde: { $0 })
-        case .usageCritical: return item(sampleGroup(percent: 100, reason: "limit", detail: "5-hour limit reached"), config: c, tilde: { $0 })
-        case .noRoom: return item(sampleGroup(to: nil, percent: 100, reason: "limit"), config: c, tilde: { $0 })
-        default: return item(sampleRecord(kind), percent: nil)
+        case .usageWarning: return item(sampleGroup(), config: c, tilde: { $0 }, usage: sampleUsage(work: 88))
+        case .usageCritical: return item(sampleGroup(percent: 100, reason: "limit", detail: "5-hour limit reached"), config: c, tilde: { $0 },
+                                         usage: sampleUsage(work: 100))
+        case .noRoom: return item(sampleGroup(to: nil, percent: 100, reason: "limit"), config: c, tilde: { $0 }, usage: sampleUsage(work: 100, full: true))
+        default: return item(sampleRecord(kind), percent: nil, config: c, usage: sampleUsage(work: 96))
         }
     }
 }

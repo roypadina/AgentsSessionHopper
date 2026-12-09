@@ -20,6 +20,24 @@ struct PopupBadge: Equatable, Sendable {
     var spoken: String { "\(value) \(unit == "%" ? "percent" : unit) \(caption)" }
 }
 
+/// Handoff's picture: something moving from one account to another, each with its usage, plus optionally every
+/// account (e.g. with its reset time when none has room).
+struct PopupFlow: Equatable, Sendable {
+    struct Account: Equatable, Sendable {
+        var name: String
+        var caption: String  // under the bar: "from", "to", a reset time
+        var percent: Double?  // nil: no bar
+        var symbol = "person.fill"
+    }
+
+    var subject: String?  // what moves, e.g. the session's folder; drawn large
+    var from: Account
+    var to: Account
+    var verb: String  // under the arrow: "moved", "suggested"
+    var verbSymbol = "arrow.right"
+    var all: [Account] = []
+}
+
 /// What a pop-up says, in any shape.
 struct PopupContent: Equatable, Sendable {
     var level: PopupLevel
@@ -30,10 +48,11 @@ struct PopupContent: Equatable, Sendable {
     var meta: String?
     var badge: PopupBadge?
     var actions: [PopupButton]
+    var flow: PopupFlow?  // Handoff only; the other shapes show the text
 }
 
 enum PopupShape: String, CaseIterable, Sendable {
-    case hairline, capsule, island
+    case hairline, capsule, island, handoff
 
     var name: String { rawValue.capitalized }
 
@@ -47,9 +66,14 @@ enum PopupShape: String, CaseIterable, Sendable {
 
     func geometry(_ content: PopupContent) -> Geometry {
         switch self {
-        case .hairline: Geometry(open: CGSize(width: 560, height: 184))
-        case .capsule: Geometry(open: CGSize(width: 580, height: 176), collapsed: CGSize(width: 580, height: 56), inset: 28)
-        case .island: Geometry(open: CGSize(width: 560, height: 172), collapsed: CGSize(width: 460, height: 40), inset: 28)  // wide enough for the title
+        case .hairline: return Geometry(open: CGSize(width: 560, height: 184))
+        case .capsule: return Geometry(open: CGSize(width: 580, height: 176), collapsed: CGSize(width: 580, height: 56), inset: 28)
+        case .island: return Geometry(open: CGSize(width: 560, height: 172), collapsed: CGSize(width: 460, height: 40), inset: 28)  // wide enough for the title
+        case .handoff:
+            let rows = CGFloat(((content.flow?.all.count ?? 0) + 2) / 3)
+            let middle: CGFloat = content.flow != nil ? 68 : content.meta != nil ? 18 : 0
+            let grid: CGFloat = rows > 0 ? 10 + rows * 33 + (rows - 1) * 6 : 0
+            return Geometry(open: CGSize(width: 460, height: 96 + middle + grid + (content.actions.isEmpty ? 0 : 43)))
         }
     }
 
@@ -95,6 +119,7 @@ private struct PopupCard: View {
         case .hairline: hairline
         case .capsule: capsule
         case .island: island
+        case .handoff: handoff
         }
     }
 
@@ -289,6 +314,106 @@ extension PopupCard {
         .environment(\.colorScheme, .dark)
         .modifier(PopupHover(outline: outline, onHover: onHover))
         .animation(openAnimation, value: expanded)
+    }
+}
+
+// MARK: Handoff: the session, from one account to the other
+
+extension PopupCard {
+    var handoff: some View {
+        let outline = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let flow = c.flow
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                stateRow
+                if flow?.subject != nil {
+                    Text("· \(c.title)").font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
+                }
+            }
+            Text(flow?.subject ?? c.title).font(theme.titleStrong).lineLimit(1).padding(.top, 6).padding(.bottom, 2)
+            Text(c.detail).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            if let flow {
+                HStack(spacing: 8) {
+                    tile(flow.from)
+                    VStack(spacing: 1) {
+                        Image(systemName: flow.verbSymbol).font(theme.symbol)
+                        Text(flow.verb).font(theme.caption)
+                    }
+                    .foregroundStyle(theme.secondaryText)
+                    .fixedSize()
+                    tile(flow.to)
+                }
+                .padding(.top, 10)
+                if !flow.all.isEmpty {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                        ForEach(Array(flow.all.enumerated()), id: \.offset) { _, a in miniTile(a) }
+                    }
+                    .padding(.top, 10)
+                }
+            } else if let meta = c.meta {
+                Text(meta).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1).padding(.top, 4)
+            }
+            Spacer(minLength: 0)
+            if !c.actions.isEmpty { actions(short: true) }
+        }
+        .padding(.horizontal, 15).padding(.top, 12).padding(.bottom, 12)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .background(surface(outline, edge: theme.stroke))
+        .clipShape(outline)
+        .modifier(PopupHover(outline: outline, onHover: onHover))
+    }
+
+    private func tile(_ a: PopupFlow.Account) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 5) {
+                Image(systemName: a.symbol).font(theme.stateSymbol).foregroundStyle(a.percent == nil ? signal : theme.secondaryText)
+                Text(a.name).font(theme.titleCompact).lineLimit(1)
+            }
+            .frame(height: 16)
+            usageBar(a.percent)
+            HStack {
+                Text(a.caption).lineLimit(1)
+                Spacer(minLength: 4)
+                if let p = a.percent { Text(p >= 100 ? "at limit" : "\(Int(p.rounded()))% used").fixedSize() }
+            }
+            .font(theme.caption).foregroundStyle(theme.secondaryText)
+        }
+        .padding(.horizontal, 9).padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous).fill(theme.softFill))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func miniTile(_ a: PopupFlow.Account) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(a.name).lineLimit(1)
+                Spacer(minLength: 4)
+                Text(a.caption).foregroundStyle(theme.secondaryText).fixedSize()
+            }
+            .font(theme.caption)
+            usageBar(a.percent)
+        }
+        .padding(.horizontal, 7).padding(.vertical, 5)
+        .background(RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous).fill(theme.softFill))
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(a.percent.map { "\(Int($0.rounded())) percent used" } ?? "")
+    }
+
+    /// Usage as a bar; the hue only repeats what the words next to it say.
+    @ViewBuilder private func usageBar(_ percent: Double?) -> some View {
+        if let p = percent {
+            let fill = p >= 95 ? theme.critical : p >= 80 ? theme.warn : theme.good
+            GeometryReader { geo in
+                Capsule().fill(theme.softFill)
+                    .overlay(alignment: .leading) { Capsule().fill(fill).frame(width: geo.size.width * min(max(p, 0), 100) / 100) }
+            }
+            .frame(height: 5)
+            .accessibilityHidden(true)
+        } else {
+            Spacer().frame(height: 5)
+        }
     }
 }
 
