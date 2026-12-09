@@ -39,10 +39,15 @@ enum GuideApp {
                   title: "Start Claude Code with sessionhopper",
                   text: "Run sessionhopper instead of claude, or let Setup add a shell alias so claude does it. Only sessions started this way can move to another profile.",
                   picture: "A terminal: sessionhopper starts on personal at 42%, and sessionhopper -P work starts on work.", art: .start),
-        GuidePage(tour: "confirm", introduced: "1.25.0",
+        GuidePage(tour: "confirm", introduced: "1.25.0", updated: "1.26.0",
+                  changed: "The question now also appears as a pop-up on your screen.",
                   title: "You confirm every move",
-                  text: "Near a profile's limit, 85% by default, the menu-bar window asks whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
+                  text: "Near a profile's limit, 85% by default, a pop-up and the menu-bar window ask whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
+        GuidePage(tour: "alert-styles", introduced: "1.26.0",
+                  title: "Alerts as pop-ups",
+                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it. Settings › Alerts › Pop-up Style picks Handoff, Island, Capsule or Hairline for each case.",
+                  picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
                   text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
@@ -60,12 +65,22 @@ enum GuideApp {
                   title: "New: the AgentsSessionHopper Guide",
                   text: "A short guide walks through profiles, starting sessions, moves and full plans. Open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu or Settings › General.",
                   picture: "The first page of the AgentsSessionHopper Guide: the menu bar icon and the menu-bar window.", art: .menuBar,
-                  guide: "menu-bar")
+                  guide: "menu-bar"),
+        GuidePage(news: "alert-styles", introduced: "1.26.0",
+                  title: "New alert styles",
+                  text: "Alerts and the question whether to move now appear as AgentsSessionHopper's own pop-up instead of a macOS banner. Handoff shows the session going from one account to another, with each one's usage. Island, Capsule and Hairline are smaller.",
+                  picture: "The same move question as a Handoff, from Work at 88% to Personal at 12%, and as an Island, a Capsule and a Hairline.", art: .styleTrio,
+                  guide: "alert-styles"),
+        GuidePage(news: "alert-style-cases", introduced: "1.26.0",
+                  title: "A style for each case",
+                  text: "Moves, usage warnings, hit limits and no room are a Handoff; warm-up is an Island and paid usage a Capsule. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
+                  picture: "The defaults next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
+                  guide: "alert-styles")
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -174,7 +189,81 @@ struct GuidePicture: View {
                 .padding(.leading, 40).padding(.top, 84)
             }
             .frame(width: 480, height: 240, alignment: .topLeading)
+        case .styleTrio:  // the same question: Handoff large, then the three smaller looks as they first appear
+            HStack(alignment: .top, spacing: 18) {
+                Self.labeled("Handoff", "The session, from one account to another") {
+                    Self.popup(Popups.sample(.usageWarning), .handoff, scale: 0.47)
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach([(AlertStyle.island, "a dark tab", 0.46), (.capsule, "a pill that opens", 0.37), (.hairline, "a flat card", 0.38)],
+                            id: \.0) { style, line, scale in
+                        Self.labeled(PopupStyleSection.name(style), line) { Self.popup(Popups.sample(.usageWarning), style, scale: scale) }
+                    }
+                }
+            }
+        case .styleLadder:
+            Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
+        case .styleCases:
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach([("Handoff · moves, limits", AlertKind.usageWarning), ("Island · warm-up", .warmup),
+                             ("Capsule · paid usage", .paid)], id: \.0) { caption, kind in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(caption).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
+                            Self.popup(Popups.sample(kind), kind.defaultStyle, scale: 0.27)
+                        }
+                    }
+                }
+                .frame(width: 160, alignment: .leading)
+                Form { PopupStyleSection(config: HopperConfig()) }
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden)
+                    .scrollDisabled(true)
+                    .frame(width: SettingsView.width, height: 470)
+                    .scaleEffect(0.44, anchor: .topLeading)
+                    .frame(width: SettingsView.width * 0.44, height: 470 * 0.44, alignment: .topLeading)
+            }
         }
+    }
+
+    /// The defaults in three steps: the cases each covers and the kind whose sample shows it.
+    static let ladder: [(String, AlertKind)] = [("Moves, warnings, limits, no room", .usageWarning), ("Warm-up", .warmup), ("Paid usage", .paid)]
+
+    /// Name and line on the left, the real pop-up on the right, one row per style.
+    private static func rows(_ rows: [(String, String, AlertStyle, PopupItem)]) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 16) {
+            ForEach(rows, id: \.2) { name, line, style, item in
+                GridRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).font(.callout.weight(.semibold))
+                        Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(width: 150, alignment: .leading)
+                    // about 300 pt wide each, so the picture keeps a margin inside its 512 pt box
+                    popup(item, style, scale: style == .island ? 0.64 : style == .capsule ? 0.51 : style == .handoff ? 0.45 : 0.53)
+                }
+            }
+        }
+    }
+
+    /// A style's name and short line above its picture.
+    private static func labeled(_ name: String, _ line: String, @ViewBuilder _ picture: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            (Text(name).font(.callout.weight(.semibold)) + Text("  \(line)").font(.caption).foregroundStyle(.secondary)).lineLimit(1)
+            picture()
+        }
+    }
+
+    /// A real pop-up as it first appears (compact styles collapsed unless critical), transparent inset cropped,
+    /// scaled down, inert.
+    static func popup(_ item: PopupItem, _ style: AlertStyle, scale: CGFloat) -> some View {
+        let g = style.shape.geometry(item.content)
+        let size = item.pinnedOpen ? g.open : g.collapsed ?? g.open
+        return AlertContent(state: PanelState(item: item, style: style), onAction: { _ in })
+            .disabled(true)
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
     }
 }
 

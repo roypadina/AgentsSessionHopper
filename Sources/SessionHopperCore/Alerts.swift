@@ -65,7 +65,7 @@ public struct AlertSettings: Codable, Equatable, Sendable {
         public var mac: Bool, ntfy: Bool, activeOnly: Bool
     }
 
-    /// Defaults: a Mac notification when no profile has room (what the app always did) or a session starts billing
+    /// Defaults: a Mac pop-up when no profile has room (what the app always did) or a session starts billing
     /// an API key, nothing else;
     /// usage alerts only for profiles a session here runs on.
     public func effective(_ profile: String, _ kind: AlertKind) -> Effective {
@@ -103,6 +103,8 @@ public struct AlertRecord: Codable, Equatable, Sendable, Identifiable {
     public var body: String
     public var mac: Bool
     public var ntfy: Bool
+    /// `switch`: the profile the sessions moved to (absent in older records).
+    public var to: String?
 }
 
 /// Decides which events and usage samples become alerts. Every session, hook and the app call it, so the decision
@@ -156,7 +158,8 @@ public enum Alerts {
             }
             fire(.switched, profile: from, key: "switch|\(from)", config: config, env: env, now: now, active: true,
                  title: "\(config.display(from)) → \(config.display(to))",
-                 body: "\(config.display(from)) \(why). Sessions continue on \(config.display(to)). More moves off \(config.display(from)) stay quiet until \(ProfileLimits.clock(until)).") { old in
+                 body: "\(config.display(from)) \(why). Sessions continue on \(config.display(to)). More moves off \(config.display(from)) stay quiet until \(ProfileLimits.clock(until)).",
+                 to: to) { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
         case "extra":
@@ -228,7 +231,7 @@ public enum Alerts {
     /// Under the lock: skips a kind switched off for this profile (or off while no session runs on it), asks `decide`
     /// whether the memory says it is new, records it and queues delivery.
     static func fire(_ kind: AlertKind, profile: String, key: String, config: HopperConfig, env: HopperEnvironment, now: Double,
-                     active: Bool, title: String, body: String, decide: (Memory?) -> Memory?) {
+                     active: Bool, title: String, body: String, to: String? = nil, decide: (Memory?) -> Memory?) {
         let rule = config.alerts.effective(profile, kind)
         let ntfy = rule.ntfy && config.alerts.ntfyOn
         guard rule.mac || ntfy, active || !rule.activeOnly else { return }
@@ -238,7 +241,7 @@ public enum Alerts {
             mem[key] = next
             try? FileIO.encode(mem, to: env.paths.alertMemory)
             let r = AlertRecord(id: eventID(now: now), ts: FileIO.isoNow(), kind: kind.rawValue, profile: profile,
-                                title: title, body: body, mac: rule.mac, ntfy: ntfy)
+                                title: title, body: body, mac: rule.mac, ntfy: ntfy, to: to)
             append(r, env.paths)
             return r
         }

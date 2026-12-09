@@ -98,7 +98,7 @@ let usage = """
       sessionhopper mcp share on|off <profile...>  share one MCP login store (Atlassian, Slack, … logged in once) between
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
-      sessionhopper alerts [status]               which alerts go where: Mac notification and/or ntfy, per profile
+      sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
       sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
@@ -691,7 +691,7 @@ func alertsCommand(_ a: [String]) -> Int32 {
         save()
     case "test":
         let r = Alerts.test(env: env)
-        out("Test alert written; the app shows it as a Mac notification.")
+        out("Test alert written; the app shows it as a pop-up.")
         if r.ntfy {
             let status = Alerts.sendNtfy(r, env: env)
             out("ntfy: " + (status.map { (200..<300).contains($0) ? "sent (HTTP \($0))" : "refused (HTTP \($0))" } ?? "no answer"))

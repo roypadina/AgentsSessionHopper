@@ -240,11 +240,12 @@ final class SupportPrompt {
         // settled at the desk (input in the last 10 s, but not mid-typing), a menu open or a mouse button down, the
         // screen locked, a call (mic in use), an event logged in the last 2 min (the engine is busy with something), or
         // the first 2 min after a wake when an on-wake command is set (it may be restarting the user's agents), the guide
-        // up or for a day after it opened by itself.
+        // up or for a day after it opened by itself, an alert pop-up open or one opened or closed in the last 2 min.
         // Skipped, not queued: the next calm look tries again.
         guard Self.armed(armedAt), !showing, popover?.isVisible != true, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
               calm, (model?.snapshot.quietFor ?? 0) > 120,
+              Self.alertsQuiet(open: AlertPanel.openKeys, lastActivity: AlertPanel.lastActivity, now: now),
               model?.config.onWake == nil || Date().timeIntervalSince(wokeAt ?? .distantPast) > 130,
               Self.idleSeconds() < 10, Self.idleSeconds(.keyDown) > 2,
               RunLoop.main.currentMode != .eventTracking, !Self.menuOpen(), NSEvent.pressedMouseButtons == 0,
@@ -260,6 +261,12 @@ final class SupportPrompt {
     }
 
     /// "10 Jan", or "10 Jan 2026" when the date is in an earlier year (else a year-old count reads as weeks).
+    /// Alert pop-ups are panels, which the "our UI up" check above misses, and usage alerts log no event: no tip ask
+    /// while one is open or in the 2 min after one opened or closed.
+    nonisolated static func alertsQuiet(open: [String], lastActivity: Date, now: Date = Date()) -> Bool {
+        open.isEmpty && now.timeIntervalSince(lastActivity) > 120
+    }
+
     nonisolated static func sinceText(_ since: Date, now: Date = Date()) -> String {
         let cal = Calendar.current
         return cal.component(.year, from: since) == cal.component(.year, from: now)

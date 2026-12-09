@@ -57,7 +57,7 @@ Any other argument goes to `claude` unchanged. To make this the default, see
 
 ## 3. When a profile runs low
 
-At 85% of its 5-hour or weekly window, if another profile has room, you are asked — in a notification,
+At 85% of its 5-hour or weekly window, if another profile has room, you are asked — in a pop-up,
 in the menu bar, and once inside Claude Code. Choose **Move at turn end**, **Not now** or **Hold**.
 
 From the terminal, inside the session: `! sessionhopper switch` (or name a profile:

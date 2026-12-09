@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-09
+
+### Added
+- **Pop-up alerts.** Alerts, and the question whether to move a session, now appear as AgentsSessionHopper's own pop-up at the top of the screen instead of macOS notifications. Every button is kept (Move at turn end, Not now, Hold, OK), and so are the per-profile, per-kind on/off settings in Settings → Alerts. VoiceOver announces each one. News (moved, warm-up, test) closes by itself after 12 seconds, unless you point at it or click it.
+- **Handoff**, the new default for moves, usage warnings, hit limits and no room. It shows the session, the account it leaves and the account it goes to, each with its usage bar. When no account has room, it shows every account's reset time.
+- **Island, Capsule and Hairline**, three smaller styles. Island is a dark tab under the menu bar, Capsule a one-line pill and Hairline a flat card. Island and Capsule open when you point at them or click them. Critical alerts always open fully.
+- **Settings → Alerts → Pop-up Style**: choose a style for each case, with a Preview button for each and Restore Defaults. The defaults are Handoff for moves and limits, Island for warm-up and Capsule for paid usage.
+- A Guide page, "Alerts as pop-ups", and two What's New pages.
+
+### Changed
+- The Ko-fi card no longer shows while an alert pop-up is open, or in the 2 minutes after one opened or closed. A new alert closes an open card.
+- The alerts log records where a moved session went, so the Handoff pop-up can draw both accounts.
+
 ## [1.25.2] - 2026-12-09
 
 ### Fixed

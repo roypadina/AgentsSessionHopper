@@ -118,10 +118,13 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     public var sessionRules: String?
     /// Warm-up default for every Claude profile (`Warmup`); off unless turned on.
     public var warmup = WarmupSettings()
+    /// The pop-up style chosen per alert kind: `AlertKind` raw value → `AlertStyle` raw value. Sparse: a missing kind
+    /// uses its default (`HopperConfig.alertStyle(for:)`).
+    public var alertStyles: [String: String] = [:]
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup }
+    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup, alertStyles }
 
     // Missing keys keep their defaults, so older config files keep loading.
     public init(from decoder: Decoder) throws {
@@ -142,6 +145,8 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         alerts = try c.decodeIfPresent(AlertSettings.self, forKey: .alerts) ?? d.alerts
         sessionRules = try c.decodeIfPresent(String.self, forKey: .sessionRules)
         warmup = try c.decodeIfPresent(WarmupSettings.self, forKey: .warmup) ?? d.warmup
+        // try?: a hand-edited, wrong-typed value must not make `load` fall back to an empty config.
+        alertStyles = ((try? c.decodeIfPresent([String: String].self, forKey: .alertStyles)) ?? nil) ?? d.alertStyles
     }
 
     public static func load(_ paths: StatePaths) -> HopperConfig {

@@ -44,6 +44,7 @@ final class AlertsTests: XCTestCase {
         XCTAssertEqual(alerts[0].kind, "switch")
         XCTAssertEqual(alerts[0].profile, "a")
         XCTAssertTrue(alerts[0].title.contains("b"))
+        XCTAssertEqual(alerts[0].to, "b", "the Handoff pop-up draws the target's tile")
         XCTAssertTrue(alerts[0].mac)
         XCTAssertFalse(alerts[0].ntfy, "ntfy not set up")
 

@@ -1,7 +1,7 @@
 # FAQ
 
 **Does it work without the app?** Yes. The CLI does everything; the app adds the menu bar,
-notifications and settings.
+pop-up alerts and settings.
 
 **Does it read my usage from Anthropic's servers?** Not by itself: it makes no network requests of its own (its only network use is the update check against GitHub, and only if you allow it, plus API-key spend if you turn it on). It uses the numbers Claude Code gives its own status line. To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
 

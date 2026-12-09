@@ -87,10 +87,11 @@ public struct SuggestionGroup: Identifiable, Equatable, Sendable {
     public var sessions: [LiveSession]
     public var id: String { Self.key(suggestion) }
     public static func key(_ s: Suggestion) -> String { "\(s.from)|\(s.reason)|\(s.to ?? "-")" }
+    public init(suggestion: Suggestion, sessions: [LiveSession]) { self.suggestion = suggestion; self.sessions = sessions }
 }
 
 public enum HopperInfo {
-    public static let version = "1.25.2"
+    public static let version = "1.26.0"
     public static let repo = URL(string: "https://github.com/roypadina/AgentsSessionHopper")!
     public static let koFi = URL(string: "https://ko-fi.com/roypadina")!
     public static let disclaimer = "AgentsSessionHopper is an independent open-source tool. It is not made by, affiliated with, or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC."

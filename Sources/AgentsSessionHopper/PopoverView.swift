@@ -271,7 +271,7 @@ struct SuggestionCard: View {
         let sug = group.suggestion
         VStack(alignment: .leading, spacing: 8) {
             Text(SuggestionCard.headline(sug, count: group.sessions.count, config: model.config)).fixedSize(horizontal: false, vertical: true)
-            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.tail)
+            Text(SuggestionCard.detail(group.sessions, tilde: model.tilde)).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.tail)
             HStack {
                 Button(sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end") { model.confirmMove(group) }
                     .buttonStyle(.borderedProminent)
@@ -289,12 +289,11 @@ struct SuggestionCard: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// One session: its folder and state. Several: how many work, then their folders.
-    private var detail: String {
-        let s = group.sessions
-        if s.count == 1 { return "\(model.tilde(s[0].record.cwd)) · \(s[0].busy ? "working" : "idle")" }
+    /// One session: its folder and state. Several: how many work, then their folders. (Also the pop-up's meta line.)
+    static func detail(_ s: [LiveSession], tilde: (String) -> String) -> String {
+        if s.count == 1 { return "\(tilde(s[0].record.cwd)) · \(s[0].busy ? "working" : "idle")" }
         let busy = s.filter(\.busy).count
-        let folders = Array(Set(s.map { model.tilde($0.record.cwd) })).sorted()
+        let folders = Array(Set(s.map { tilde($0.record.cwd) })).sorted()
         return "\(s.count) sessions" + (busy > 0 ? ", \(busy) working" : "") + " · " + folders.joined(separator: ", ")
     }
 

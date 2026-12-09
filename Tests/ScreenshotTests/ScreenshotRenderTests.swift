@@ -94,6 +94,9 @@ final class ScreenshotRenderTests: XCTestCase {
         for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.extraUsage, "settings-extra-usage.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
             try render(SettingsView(model: model, nav: { let n = SettingsNav(); n.tab = tab; return n }()).background(Color(nsColor: .windowBackgroundColor)), name: name, dir: dir)
         }
+        // The default move pop-up on an opaque backdrop (transparent corners lose their edge in GitHub dark mode).
+        let handoff = PanelState(item: Popups.sample(.usageWarning), style: .handoff)
+        try render(AlertContent(state: handoff, onAction: { _ in }).padding(24).background(Color(white: 0.88)), name: "popup-handoff.png", dir: dir)
         // Warm-up is taller than SettingsView's screen cap: render the pane whole.
         try render(WarmupSettingsPane(model: model).frame(width: SettingsView.width, height: 1180).background(Color(nsColor: .windowBackgroundColor)), name: "settings-warmup.png", dir: dir)
         try render(RenameProfileSheet(model: model, profile: model.config.profiles[1]).background(Color(nsColor: .windowBackgroundColor)), name: "settings-rename.png", dir: dir)

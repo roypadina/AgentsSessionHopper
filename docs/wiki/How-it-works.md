@@ -41,7 +41,7 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
 
 ## A move
 
-1. You confirm (menu, notification, `sessionhopper switch`, or the agent runs it).
+1. You confirm (menu, pop-up, `sessionhopper switch`, or the agent runs it).
 2. When the turn is over and no background job is left, the engine ends `claude` (SIGTERM, then SIGKILL
    after 10 s). "Over" means the hooks say so **and** the transcript ends with Claude's reply, so a
    reply still being written is never cut off.
