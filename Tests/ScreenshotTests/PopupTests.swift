@@ -69,51 +69,96 @@ final class PopupTests: XCTestCase {
         XCTAssertFalse(Popups.shadowed(kind: "switch", profile: "work", by: ask))
     }
 
-    func test_stackOffsets() {
-        XCTAssertEqual(AlertPanel.stackOffsets([152, 152, 152, 152], gap: 10, room: 520), [0, 162, 324, nil])
-        XCTAssertEqual(AlertPanel.stackOffsets([152, 152], gap: 10, room: 100), [0, nil], "the first always shows")
-    }
+    // MARK: Group block
 
-    /// Every expand state of a stack: an opened panel pushes the ones below down, the ones above stay, no two overlap,
-    /// all inside the screen; panels that don't fit wait hidden, in order.
-    func test_stackNeverOverlaps() {
-        let gap: CGFloat = 10
-        // Island, Capsule question, Handoff, Capsule paid: (rest, open) heights.
-        let panels: [(rest: CGFloat, open: CGFloat)] = [(40, 172), (56, 176), (207, 207), (56, 176)]
-        for room: CGFloat in [2000, 600, 420] {
-            for mask in 0..<(1 << panels.count) {
-                let heights = panels.indices.map { mask & (1 << $0) != 0 ? panels[$0].open : panels[$0].rest }
-                let offsets = AlertPanel.stackOffsets(heights, rest: panels.map(\.rest), gap: gap, room: room)
-                let shown = offsets.enumerated().compactMap { i, o in o.map { (top: $0, bottom: $0 + heights[i], i: i) } }
-                XCTAssertEqual(shown.map(\.i), Array(0..<shown.count), "hidden panels are the last ones")
-                for (a, b) in zip(shown, shown.dropFirst()) {
-                    XCTAssertGreaterThanOrEqual(b.top, a.bottom + gap, "room \(room) mask \(mask): \(b.i) overlaps \(a.i)")
-                }
-                for s in shown where heights[s.i] == panels[s.i].rest || s.top + panels[s.i].open <= room {
-                    XCTAssertLessThanOrEqual(s.bottom, room, "room \(room) mask \(mask): \(s.i) below the screen")
-                }
-                // Opening a panel never moves it or anything above it.
-                let rest = AlertPanel.stackOffsets(panels.map(\.rest), gap: gap, room: room)
-                for s in shown where rest[s.i] != nil && (0...s.i).allSatisfy({ heights[$0] == panels[$0].rest || $0 == s.i }) {
-                    XCTAssertEqual(s.top, rest[s.i], "room \(room) mask \(mask): \(s.i) moved")
-                }
-            }
+    static func rows(_ n: Int) -> [PopupBlockRow] {
+        let kinds: [AlertKind] = [.switched, .usageWarning, .noRoom, .paid, .warmup, .usageCritical]
+        return (0..<n).map { i in
+            let item = Popups.sample(kinds[i % kinds.count])
+            return PopupBlockRow(id: "r\(i)", content: item.content, urgent: item.pinnedOpen)
         }
     }
 
-    func test_visualHeight() {
-        let warn = PanelState(item: Popups.sample(.usageWarning), style: .capsule)
-        XCTAssertEqual(warn.visualHeight, 56)
-        warn.pointerInside = true
-        XCTAssertEqual(warn.visualHeight, warn.geometry.open.height, "pointed at: open, pushes the stack")
-        XCTAssertEqual(warn.restHeight, 56, "fits on screen at rest")
-        warn.pointerInside = false
-        warn.isKey = true
-        XCTAssertEqual(warn.visualHeight, warn.geometry.open.height)
-        let critical = PanelState(item: Popups.sample(.usageCritical), style: .capsule)
-        XCTAssertEqual(critical.visualHeight, critical.geometry.open.height)
-        let news = PanelState(item: Popups.sample(.switched), style: .hairline)
-        XCTAssertEqual(news.visualHeight, news.geometry.open.height)
+    /// One pop-up stays the single panel; two or more are the block. Under the pointer the form holds until it leaves.
+    func test_singleItemUsesSinglePanel() {
+        XCTAssertNil(AlertPanel.mode(count: 0, current: nil))
+        XCTAssertEqual(AlertPanel.mode(count: 1, current: nil), false, "one pop-up: the single panel")
+        XCTAssertEqual(AlertPanel.mode(count: 2, current: nil), true)
+        XCTAssertEqual(AlertPanel.mode(count: 1, current: (block: true, held: false)), false, "back to single once alone")
+        XCTAssertEqual(AlertPanel.mode(count: 3, current: (block: false, held: true)), false, "never turns into the block under the pointer")
+        XCTAssertEqual(AlertPanel.mode(count: 1, current: (block: true, held: true)), true)
+        XCTAssertNil(AlertPanel.mode(count: 0, current: (block: true, held: true)), "nothing left: closes even under the pointer")
+    }
+
+    /// At most 5 rows, the rest under "+N more"; fewer when the screen is short, never fewer than one.
+    func test_blockRowsAndOverflow() {
+        let content = Self.rows(8).map(\.content)
+        XCTAssertEqual(PopupBlockLayout.shown(content, room: 10_000), 5)
+        XCTAssertEqual(PopupBlockLayout.shown(Array(content.prefix(3)), room: 10_000), 3)
+        XCTAssertEqual(PopupBlockLayout.shown(content, room: 100), 1, "the first always shows")
+        let closed = content.map { ($0, false) }
+        XCTAssertEqual(PopupBlockLayout.height(closed, shown: 5), 40 + 5 * 57 + 45, "header, 5 rows, +N more")
+        XCTAssertEqual(PopupBlockLayout.height(Array(closed.prefix(2)), shown: 2), 40 + 2 * 57, "no +N more when all show")
+
+        let model = BlockModel()
+        model.rows = Self.rows(7)
+        XCTAssertEqual(model.title, "7 alerts")
+        XCTAssertEqual(model.shown, 5, "the 2 oldest wait under +N more; their auto-close starts only once shown")
+    }
+
+    /// Click opens a row and closes the one opened before; a second click closes it.
+    func test_accordion() {
+        let rows = Self.rows(3).map { PopupBlockRow(id: $0.id, content: $0.content) }
+        let s = PopupBlockState()
+        var changes = 0
+        s.onChange = { changes += 1 }
+        XCTAssertFalse(rows.contains(where: s.isOpen), "click to expand: every row starts closed")
+        s.toggle(rows[0])
+        XCTAssertEqual(rows.map(s.isOpen), [true, false, false])
+        s.toggle(rows[1])
+        XCTAssertEqual(rows.map(s.isOpen), [false, true, false], "one open at a time")
+        s.toggle(rows[1])
+        XCTAssertEqual(rows.map(s.isOpen), [false, false, false])
+        XCTAssertEqual(changes, 3, "every change resizes the block")
+        s.toggle(rows[2])
+        s.keep(["r0"])
+        XCTAssertFalse(s.isOpen(rows[2]), "a row that left forgets it was open")
+    }
+
+    /// At-limit and no-room rows start open and close on their own click; Always expanded opens every row.
+    func test_urgentStartsExpanded() {
+        let warn = PopupBlockRow(id: "w", content: Popups.sample(.usageWarning).content)
+        let limit = PopupBlockRow(id: "l", content: Popups.sample(.usageCritical).content, urgent: Popups.sample(.usageCritical).pinnedOpen)
+        let full = PopupBlockRow(id: "n", content: Popups.sample(.noRoom).content, urgent: Popups.sample(.noRoom).pinnedOpen)
+        XCTAssertTrue(limit.urgent && full.urgent)
+        let s = PopupBlockState()
+        XCTAssertEqual([warn, limit, full].map(s.isOpen), [false, true, true])
+        s.toggle(warn)
+        XCTAssertEqual([warn, limit, full].map(s.isOpen), [true, true, true], "opening a row never closes an urgent one")
+        s.toggle(limit)
+        XCTAssertFalse(s.isOpen(limit))
+        s.toggle(limit)
+        XCTAssertTrue(s.isOpen(limit))
+        let always = PopupBlockState()
+        always.always = true
+        XCTAssertTrue([warn, limit, full].allSatisfy(always.isOpen))
+    }
+
+    /// The block fits the visible frame with every shown row open, its top fixed under the menu bar.
+    func test_blockFitsVisibleFrame() {
+        let worst = PopupRenderTests.samples.map { PopupBlockRow(id: $0.name, content: $0.item.content, urgent: $0.item.pinnedOpen) }
+        for visible in [CGRect(x: 0, y: 0, width: 1440, height: 875), CGRect(x: 0, y: 40, width: 1280, height: 560), CGRect(x: 100, y: 0, width: 800, height: 380)] {
+            let room = visible.height - 2 * PopupBlockLayout.margin
+            let shown = PopupBlockLayout.shown(worst.map(\.content), room: room)
+            let open = PopupBlockLayout.height(worst.map { ($0.content, true) }, shown: shown)
+            XCTAssertLessThanOrEqual(open, room, "\(visible): every shown row open still fits")
+            for height in [PopupBlockLayout.height(worst.map { ($0.content, false) }, shown: shown), open] {
+                let f = PopupBlockLayout.frame(height: height, in: visible)
+                XCTAssertTrue(visible.contains(f), "\(visible): \(f) inside")
+                XCTAssertEqual(f.maxY, visible.maxY - PopupBlockLayout.margin, "top edge fixed")
+                XCTAssertEqual(f.midX, visible.midX)
+            }
+        }
     }
 
     /// Every kind has a Settings row label and a sample in its own tone.

@@ -29,6 +29,15 @@ final class PopupRenderTests: XCTestCase {
         return rep
     }
 
+    /// A sample group block (newest first: moved, near limit, no room, …) and its height.
+    static func block(rows n: Int, always: Bool = false, clickFirst: Bool = false) -> (view: some View, height: CGFloat) {
+        let model = BlockModel()
+        model.rows = Array(PopupTests.rows(n).reversed())
+        model.state.always = always
+        if clickFirst, let first = model.rows.first(where: { !$0.urgent }) { model.state.toggle(first) }
+        return (AlertBlockContent(model: model) { _, _ in }, model.height)
+    }
+
     /// The review samples: every case, plus "worst" (8 sessions, long names, folders and detail).
     static var samples: [(name: String, item: PopupItem)] {
         let c = HopperConfig()
@@ -72,26 +81,19 @@ final class PopupRenderTests: XCTestCase {
         }
         sections.append("<h2>Default ladder (as shown, not forced open)</h2><div class=\"row\">\(ladder.joined())</div>")
 
-        // A stack: Islands together on top, then the rest in arrival order.
-        let stack: [(PopupItem, AlertStyle)] = [(Popups.sample(.warmup), .island), (Popups.sample(.usageWarning), .handoff),
-                                                (Popups.sample(.paid), .capsule), (Popups.sample(.noRoom), .handoff)]
-        let states = stack.map { PanelState(item: $0.0, style: $0.1) }
-        let offsets = AlertPanel.stackOffsets(states.map(\.visualHeight), gap: 10, room: 2000).map { $0 ?? 0 }
-        let canvas = CGSize(width: 640, height: (offsets.last ?? 0) + (states.last?.panelSize.height ?? 0))
-        var stackFigures: [String] = []
-        for dark in [false, true] {
-            let name = "stack-\(dark ? "dark" : "light")"
-            let view = ZStack(alignment: .top) {
-                ForEach(Array(states.enumerated()), id: \.offset) { i, s in
-                    AlertContent(state: s, onAction: { _ in }).offset(y: offsets[i]).zIndex(Double(states.count - i))
-                }
+        // The group block: click to expand (one row clicked open, the no-room row open as urgent), always expanded,
+        // and more rows than fit (+N more).
+        var blockFigures: [String] = []
+        for (name, n, always, click) in [("block-click", 3, false, true), ("block-closed", 3, false, false),
+                                         ("block-always", 3, true, false), ("block-more", 7, false, false)] {
+            for dark in [false, true] {
+                let file = "\(name)-\(dark ? "dark" : "light")"
+                let view = Self.block(rows: n, always: always, clickFirst: click)
+                try Self.png(view.view, size: CGSize(width: PopupBlockLayout.width, height: view.height), to: dir.appendingPathComponent("\(file).png"), dark: dark)
+                blockFigures.append(figure(file, PopupBlockLayout.width, dark: dark))
             }
-            .frame(width: canvas.width, height: canvas.height, alignment: .top)
-            .background(dark ? Color(white: 0.16) : Color(white: 0.86))
-            try Self.png(view, size: canvas, to: dir.appendingPathComponent("\(name).png"), dark: dark)
-            stackFigures.append(figure(name, canvas.width, dark: dark))
         }
-        sections.append("<h2>Stack (Island, Handoff, Capsule, Handoff)</h2><div class=\"row\">\(stackFigures.joined())</div>")
+        sections.append("<h2>Group block</h2><div class=\"row\">\(blockFigures.joined())</div>")
 
         // Every shape × theme × sample; compact shapes collapsed (c) and open (x) unless critical (always open).
         // A new shape or theme shows up here by itself.

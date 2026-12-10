@@ -13,13 +13,11 @@ private final class KeyablePanel: NSPanel {
 @MainActor @Observable final class PanelState {
     var item: PopupItem
     let style: AlertStyle
-    var isKey = false { didSet { if isKey != oldValue { onPinnedChange() } } }
-    /// Pointer over the panel (set by the view after its 0.3 s close delay); holds back an auto-close and opens a
-    /// compact panel, which pushes the panels below it down.
-    var pointerInside = false { didSet { if pointerInside != oldValue { onPinnedChange() } } }
-    @ObservationIgnored var onPinnedChange: () -> Void = {}  // stack height may have changed
-    @ObservationIgnored var raise: () -> Void = {}  // hovered compact panel comes to the front of the stack
-    @ObservationIgnored var observers: [NSObjectProtocol] = []
+    var isKey = false
+    /// Pointer over the panel (set by the view after its 0.3 s close delay); holds back an auto-close and the change
+    /// to or from the group block.
+    var pointerInside = false { didSet { if pointerInside != oldValue { onPointerChange() } } }
+    @ObservationIgnored var onPointerChange: () -> Void = {}
 
     init(item: PopupItem, style: AlertStyle) {
         self.item = item
@@ -29,40 +27,67 @@ private final class KeyablePanel: NSPanel {
     var shape: PopupShape { style.shape }
     var geometry: PopupShape.Geometry { shape.geometry(item.content) }
     var panelSize: CGSize { shape.panelSize(item.content) }
+}
 
-    /// Height the panel shows now: collapsed unless pinned open, clicked (key) or pointed at.
-    var visualHeight: CGFloat { pointerInside ? openHeight : restHeight }
-    /// Height without the pointer: whether the panel fits on screen is decided at rest, so opening it never hides it.
-    var restHeight: CGFloat { item.pinnedOpen || isKey ? openHeight : geometry.collapsed?.height ?? openHeight }
-    private var openHeight: CGFloat { geometry.open.height }
+/// The group block's rows and state, observed by `AlertBlockContent`.
+@MainActor @Observable final class BlockModel {
+    var rows: [PopupBlockRow] = []
+    var room: CGFloat = .greatestFiniteMagnitude
+    let state = PopupBlockState()
+    var isKey = false
+    var pointerInside = false { didSet { if pointerInside != oldValue { onPointerChange() } } }
+    @ObservationIgnored var onPointerChange: () -> Void = {}
+
+    /// "+N more" opens the menu-bar window.
+    static let more = PopupButton(id: "more", title: "Open Menu Bar Window", short: "Open", help: "Open the AgentsSessionHopper menu-bar window")
+
+    var title: String { rows.count == 1 ? "1 alert" : "\(rows.count) alerts" }
+    /// The rows shown (newest first, the rest under "+N more").
+    var shown: Int { PopupBlockLayout.shown(rows.map(\.content), room: room) }
+    var height: CGFloat { PopupBlockLayout.height(rows.map { ($0.content, state.isOpen($0)) }, shown: shown) }
 }
 
 // Compact shapes keep a fixed, always-open panel frame plus a transparent inset for their own shadow; the shape
 // animates inside it. The window server passes clicks through fully transparent pixels, so the empty area never
 // blocks what is below. Never set `ignoresMouseEvents`: setting it, even to false, turns that pass-through off.
 
-/// Floating, non-activating panels that stack from the top of the screen. Islands stay together at the top, and only
-/// the first one hugs the menu bar.
+/// One floating, non-activating window at the top of the screen. One pop-up shows alone in its style (a compact one
+/// opens on hover); two or more show as one group block (`PopupBlockView`) whose rows open on a click, or always
+/// (Settings › Alerts › Alerts in a group). Nothing moves on hover in a block, and no other window ever moves.
 @MainActor
 enum AlertPanel {
-    private static var active: [(key: String, panel: NSPanel, state: PanelState)] = []
+    private struct Entry {
+        let key: String
+        var item: PopupItem
+        let style: AlertStyle
+        let onAction: (PopupRole) -> Void
+        var timing = false  // its auto-close is counting: starts once it is on screen (not under "+N more")
+    }
+
+    private enum Mode: Equatable { case single(String), block }
+
+    private static var entries: [Entry] = []  // oldest first; the block shows them newest first
     private static var waitingForScreen: Set<String> = []  // keys whose show() retries until a display returns
-    private static let gap: CGFloat = 10
+    private static var window: (mode: Mode, panel: NSPanel, observers: [NSObjectProtocol])?
+    private static var single: PanelState?
+    private static let block = BlockModel()
+    private static var visibleKeys: Set<String> = []
+    private static var renderQueued = false
     private static let margin: CGFloat = 12
-    /// More panels than this: the oldest alert closes (never a question).
-    private static let maxOpen = 4
     static let previewKey = "preview"
+    static let groupAlwaysKey = "alertGroupAlwaysExpanded"
 
     private(set) static var lastPreviewKind: AlertKind = .switched
 
-    static var openKeys: [String] { active.map(\.key) }
+    static var openKeys: [String] { entries.map(\.key) }
     /// Last time a pop-up opened or closed: the Ko-fi card waits 2 min after it (`SupportPrompt.alertsQuiet`).
     private(set) static var lastActivity = Date.distantPast
-    static var isPreviewShowing: Bool { active.contains { $0.key == previewKey } }
+    static var isPreviewShowing: Bool { entries.contains { $0.key.hasPrefix(previewKey) } }
 
-    /// Settings › Alerts › Pop-up Style: a sample of `kind` in `style`, whose buttons only close it.
+    /// Settings › Alerts › Pop-up Style: a sample of `kind` in `style`, whose buttons only close it. With other
+    /// pop-ups open it joins their group, as a real alert would.
     static func showPreview(kind: AlertKind, style: AlertStyle, sound: Bool = true) {
-        dismiss(key: previewKey)
+        dismissPreviews()
         lastPreviewKind = kind
         var item = Popups.sample(kind)
         item.key = previewKey
@@ -70,11 +95,29 @@ enum AlertPanel {
         show(item, style: style, sound: sound) { _ in }
     }
 
-    /// Every button closes the panel, then calls `onAction`. An open key gets the new content in place.
+    /// Settings › Alerts › Alerts in a group: three samples as a group block, whose buttons only close their row.
+    static func showGroupPreview() {
+        dismissPreviews()
+        for kind in [AlertKind.noRoom, .usageWarning, .switched] {
+            var item = Popups.sample(kind)
+            item.key = "\(previewKey)|\(kind.rawValue)"
+            item.autoClose = nil
+            show(item, style: kind.defaultStyle, sound: kind == .switched) { _ in }
+        }
+    }
+
+    /// Settings › Alerts › Alerts in a group changed: an open block follows it.
+    static func groupSettingChanged() { scheduleRender() }
+
+    private static func dismissPreviews() {
+        for key in openKeys where key.hasPrefix(previewKey) { dismiss(key: key) }
+    }
+
+    /// Every button closes the pop-up (or its row), then calls `onAction`. An open key gets the new content in place.
     static func show(_ item: PopupItem, style: AlertStyle, sound: Bool = true, onAction: @escaping (PopupRole) -> Void) {
-        if active.contains(where: { $0.key == item.key }) { return update(key: item.key, item: item) }
+        if entries.contains(where: { $0.key == item.key }) { return update(key: item.key, item: item) }
         // No screen at all (e.g. woke with displays not yet back): retry instead of losing the alert.
-        guard let screen = screenUnderMouse() else {
+        guard screenUnderMouse() != nil else {
             waitingForScreen.insert(item.key)
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(30))
@@ -83,81 +126,169 @@ enum AlertPanel {
             }
             return
         }
-        if item.key != previewKey {
+        if !item.key.hasPrefix(previewKey) {
             lastActivity = Date()
             SupportPrompt.shared.makeWay()  // an alert beats the Ko-fi card
         }
-        let state = PanelState(item: item, style: style)
-        let panel = makePanel(state)
-        state.onPinnedChange = { reflow() }
-        state.raise = { [weak panel] in panel?.orderFrontRegardless() }
-        state.observers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
-            NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) { [weak state] note in
-                let isKey = note.name == NSWindow.didBecomeKeyNotification
-                MainActor.assumeIsolated { state?.isKey = isKey }
-            }
-        }
-        panel.contentView = NSHostingView(rootView: AlertContent(state: state) { [weak panel] role in
-            if let panel { dismiss(panel) }
-            onAction(role)
-        })
-        // Islands stay together at the top of the stack; everything else joins at the bottom.
-        let index = state.shape == .island ? (active.lastIndex { $0.state.shape == .island }.map { $0 + 1 } ?? 0) : active.count
-        active.insert((item.key, panel, state), at: index)
-        if active.count > maxOpen, let oldest = active.firstIndex(where: { $0.key.hasPrefix("alert|") && $0.panel !== panel }) {
-            remove(at: oldest)
-        }
-        let all = frames(for: active.map(\.state), screen: screen)
-        guard let mine = active.firstIndex(where: { $0.panel === panel }) else { return }
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        if let frame = all[mine] {  // nil: no room on screen yet, reflow shows it when there is
-            panel.alphaValue = 0
-            panel.setFrame(reduce ? frame : frame.offsetBy(dx: 0, dy: 14), display: false)
-            panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = reduce ? 0.12 : 0.28
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().alphaValue = 1
-                panel.animator().setFrame(frame, display: true)
-            }
-        }
-        reflow()
+        entries.append(Entry(key: item.key, item: item, style: style, onAction: onAction))
+        scheduleRender()
 
         // The panel never takes VoiceOver focus (non-activating, app never active): speak it.
         AccessibilityNotification.Announcement("\(item.word.capitalized): \(item.title). \(item.detail)").post()
         if sound, item.level != .info { NSSound(named: "Funk")?.play() }
-        if let after = item.autoClose { autoClose(panel, key: item.key, after: after) }
     }
 
-    /// New content for an open panel (same style), no sound, no announcement, no raise: Notifier re-shows open
-    /// questions on every refresh, and raising them would cover a hover-opened panel above.
+    /// New content for an open pop-up (same style), no sound, no announcement: Notifier re-shows open questions on
+    /// every refresh.
     static func update(key: String, item: PopupItem) {
-        guard let entry = active.first(where: { $0.key == key }) else { return }
-        if entry.state.item != item { entry.state.item = item }
+        guard let i = entries.firstIndex(where: { $0.key == key }), entries[i].item != item else { return }
+        entries[i].item = item
+        scheduleRender()
     }
 
     static func dismiss(key: String) {
         waitingForScreen.remove(key)
-        guard let idx = active.firstIndex(where: { $0.key == key }) else { return }
-        remove(at: idx)
+        guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
+        if !key.hasPrefix(previewKey) { lastActivity = Date() }
+        entries.remove(at: i)
+        scheduleRender()
     }
 
-    /// News closes on its own, but not while the pointer is over it or it was clicked.
-    private static func autoClose(_ panel: NSPanel, key: String, after: TimeInterval) {
-        Task { @MainActor [weak panel] in
-            try? await Task.sleep(for: .seconds(after))
-            guard let panel, let entry = active.first(where: { $0.panel === panel }) else { return }
-            if entry.state.isKey || entry.state.pointerInside { autoClose(panel, key: key, after: 3) } else { dismiss(key: key) }
+    /// One pass per run-loop turn: a dismiss and re-show in the same refresh never flickers, and nothing renders from
+    /// inside a window or key notification.
+    private static func scheduleRender() {
+        guard !renderQueued else { return }
+        renderQueued = true
+        Task { @MainActor in
+            renderQueued = false
+            render()
         }
     }
 
-    private static func makePanel(_ state: PanelState) -> NSPanel {
-        let panel = KeyablePanel(contentRect: NSRect(origin: .zero, size: state.panelSize),
+    /// Single when one pop-up is open, the block for more. Under the pointer the window keeps its form (a pop-up
+    /// never turns into the block, or back, while you point at it); it changes once the pointer leaves.
+    static func mode(count: Int, current: (block: Bool, held: Bool)?) -> Bool? {
+        guard count > 0 else { return nil }
+        if let current, current.held { return current.block }
+        return count > 1
+    }
+
+    private static func render() {
+        guard let screen = screenUnderMouse() else { return }
+        let held = window != nil && (single?.pointerInside ?? false || (window?.mode == .block && block.pointerInside))
+        let current = window.map { (block: $0.mode == .block, held: held) }
+        // A held single pop-up whose item is gone can't stay.
+        let keepSingle: Bool = { if case .single(let k)? = window?.mode { entries.contains { $0.key == k } } else { true } }()
+        guard let wantsBlock = mode(count: entries.count, current: keepSingle ? current : nil) else { return closeWindow() }
+        let wanted: Mode = wantsBlock ? .block : .single(window.flatMap { if case .single(let k) = $0.mode, held { k } else { nil } } ?? entries[0].key)
+        let opening = window?.mode != wanted
+        if opening { closeWindow() }
+        refresh(wanted, screen: window?.panel.screen ?? screen)
+        if opening { open(wanted, screen: screen) }
+    }
+
+    private static func open(_ mode: Mode, screen: NSScreen) {
+        let panel: NSPanel
+        let observers: [NSObjectProtocol]
+        switch mode {
+        case .single(let key):
+            guard let e = entries.first(where: { $0.key == key }) else { return }
+            let state = PanelState(item: e.item, style: e.style)
+            state.onPointerChange = { scheduleRender() }
+            single = state
+            panel = makePanel(size: state.panelSize, shadow: state.geometry.inset == 0)  // inset shapes draw their own
+            panel.contentView = NSHostingView(rootView: AlertContent(state: state) { role in act(key: key, role: role.rawValue) })
+            observers = keyObservers(panel) { state.isKey = $0 }
+        case .block:
+            block.onPointerChange = { scheduleRender() }
+            block.state.onChange = { scheduleRender() }
+            panel = makePanel(size: CGSize(width: PopupBlockLayout.width, height: PopupBlockLayout.header), shadow: true)
+            panel.contentView = NSHostingView(rootView: AlertBlockContent(model: block) { id, button in
+                if let id { act(key: id, role: button) } else { openMenu() }
+            })
+            observers = keyObservers(panel) { block.isKey = $0 }
+        }
+        window = (mode, panel, observers)
+        let frame = frame(for: mode, screen: screen)
+        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        panel.alphaValue = 0
+        panel.setFrame(reduce ? frame : frame.offsetBy(dx: 0, dy: 14), display: false)
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = reduce ? 0.12 : 0.28
+            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+            panel.animator().setFrame(frame, display: true)
+        }
+    }
+
+    /// New content (and, for an open block, height) for `mode`; starts auto-close for what is now on screen.
+    private static func refresh(_ mode: Mode, screen: NSScreen) {
+        switch mode {
+        case .single(let key):
+            if let e = entries.first(where: { $0.key == key }), let single, single.item != e.item { single.item = e.item }
+            visibleKeys = [key]
+        case .block:
+            let always = UserDefaults.standard.bool(forKey: groupAlwaysKey)
+            if block.state.always != always { block.state.always = always }
+            let rows = entries.reversed().map { PopupBlockRow(id: $0.key, content: $0.item.content, urgent: $0.item.pinnedOpen) }
+            if block.rows != rows { block.rows = rows }
+            block.state.keep(Set(rows.map(\.id)))
+            let room = screen.visibleFrame.height - 2 * margin
+            if block.room != room { block.room = room }
+            visibleKeys = Set(rows.prefix(block.shown).map(\.id))
+            if let panel = window?.panel {
+                let frame = frame(for: .block, screen: screen)
+                if panel.frame != frame {
+                    // The top stays put; only the bottom edge moves.
+                    let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                    NSAnimationContext.runAnimationGroup { ctx in
+                        ctx.duration = reduce ? 0 : 0.2
+                        ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                        panel.animator().setFrame(frame, display: true)
+                    }
+                    panel.invalidateShadow()
+                }
+            }
+        }
+        for i in entries.indices where visibleKeys.contains(entries[i].key) && !entries[i].timing {
+            guard let after = entries[i].item.autoClose else { continue }
+            entries[i].timing = true
+            autoClose(entries[i].key, after: after)
+        }
+    }
+
+    /// A button: the pop-up (or its row) closes, then its action runs.
+    private static func act(key: String, role: String) {
+        guard let e = entries.first(where: { $0.key == key }) else { return }
+        dismiss(key: key)
+        e.onAction(PopupRole(rawValue: role) ?? .ok)
+    }
+
+    private static func openMenu() {
+        if SupportPrompt.shared.popover?.isVisible != true { StatusMenu.togglePopover() }
+    }
+
+    /// News closes on its own, counting only while it is on screen, and not while the pointer is over the window or
+    /// it was clicked (a row leaving would move the others under the pointer).
+    private static func autoClose(_ key: String, after: TimeInterval) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(after))
+            guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
+            let held = (single?.isKey ?? false) || (single?.pointerInside ?? false) || block.isKey || block.pointerInside
+            if !visibleKeys.contains(key) { entries[i].timing = false }  // folded under "+N more": starts again when shown
+            else if held { autoClose(key, after: 3) }
+            else { dismiss(key: key) }
+        }
+    }
+
+    private static func makePanel(size: CGSize, shadow: Bool) -> NSPanel {
+        let panel = KeyablePanel(contentRect: NSRect(origin: .zero, size: size),
                                  styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: false)
-        panel.isReleasedWhenClosed = false  // Swift owns it via `active`
+        panel.isReleasedWhenClosed = false  // Swift owns it via `window`
         panel.isFloatingPanel = true
         panel.level = .screenSaver
-        panel.hasShadow = state.geometry.inset == 0  // inset shapes draw their own shadow inside the transparent inset
+        panel.hasShadow = shadow
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hidesOnDeactivate = false
@@ -165,16 +296,23 @@ enum AlertPanel {
         return panel
     }
 
-    private static func dismiss(_ panel: NSPanel) {
-        guard let idx = active.firstIndex(where: { $0.panel === panel }) else { return }
-        remove(at: idx)
+    private static func keyObservers(_ panel: NSPanel, _ set: @escaping @MainActor (Bool) -> Void) -> [NSObjectProtocol] {
+        [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: panel, queue: .main) { note in
+                let isKey = note.name == NSWindow.didBecomeKeyNotification
+                MainActor.assumeIsolated { set(isKey) }
+            }
+        }
     }
 
-    private static func remove(at idx: Int) {
-        let panel = active[idx].panel
-        if active[idx].key != previewKey { lastActivity = Date() }
-        active[idx].state.observers.forEach(NotificationCenter.default.removeObserver)
-        active.remove(at: idx)
+    private static func closeWindow() {
+        guard let (_, panel, observers) = window else { return }
+        observers.forEach(NotificationCenter.default.removeObserver)
+        window = nil
+        single = nil
+        block.isKey = false
+        block.pointerInside = false
+        visibleKeys = []
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = 0.15
             panel.animator().alphaValue = 0
@@ -183,71 +321,45 @@ enum AlertPanel {
                 // close, not orderOut: a hidden panel keeps rendering
                 panel.contentView = nil
                 panel.close()
-                reflow()
             }
         })
     }
 
-    // shortcut: reflow moves every open panel to the screen under the mouse now; per-panel screens if that matters.
-    private static func reflow() {
-        guard let screen = screenUnderMouse() else { return }
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = reduce ? 0 : 0.2
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            for (entry, rect) in zip(active, frames(for: active.map(\.state), screen: screen)) {
-                guard let rect else { entry.panel.orderOut(nil); continue }  // waits for room
-                if !entry.panel.isVisible {
-                    entry.panel.setFrame(rect, display: false)
-                    entry.panel.alphaValue = 1
-                    entry.panel.orderFrontRegardless()
-                }
-                entry.panel.animator().setFrame(rect, display: true)
-            }
-        }
-    }
-
+    // shortcut: the window opens on the screen under the mouse and stays there; per-screen windows if that matters.
     private static func screenUnderMouse() -> NSScreen? {
         let location = NSEvent.mouseLocation
         return NSScreen.screens.first { $0.frame.contains(location) } ?? NSScreen.main ?? NSScreen.screens.first
     }
 
-    /// Top-down stack, each panel `gap` below the visible height of the one above. An Island hugs the menu bar (and
-    /// notch) only when it is first. nil: no room below the others yet.
-    private static func frames(for states: [PanelState], screen: NSScreen) -> [NSRect?] {
-        guard let first = states.first else { return [] }
-        let top = first.shape == .island
-            ? min(screen.visibleFrame.maxY, screen.frame.maxY - screen.safeAreaInsets.top)
-            : screen.visibleFrame.maxY - margin
-        let offsets = stackOffsets(states.map(\.visualHeight), rest: states.map(\.restHeight), gap: gap, room: top - screen.visibleFrame.minY)
-        return zip(states, offsets).map { state, offset in
-            guard let offset else { return nil }
+    /// A single pop-up centred at the top (an Island hugs the menu bar and notch); the block centred under the menu
+    /// bar, its top fixed.
+    private static func frame(for mode: Mode, screen: NSScreen) -> NSRect {
+        let visible = screen.visibleFrame
+        switch mode {
+        case .block:
+            return PopupBlockLayout.frame(height: block.height, in: visible)
+        case .single:
+            guard let state = single else { return .zero }
+            let top = state.shape == .island ? min(visible.maxY, screen.frame.maxY - screen.safeAreaInsets.top) : visible.maxY - margin
             let size = state.panelSize
-            return NSRect(x: screen.visibleFrame.midX - size.width / 2, y: top - offset - size.height, width: size.width, height: size.height)
-        }
-    }
-
-    /// Distance from the stack top for each panel, from the height each shows now: an opened panel pushes the ones
-    /// below it down and they come back up when it closes, so no two overlap. A panel that would not fit above the
-    /// screen's bottom (`room`) at its `rest` height waits hidden (nil), and so does every panel after it; the first
-    /// always shows. Panels above an opened one never move.
-    static func stackOffsets(_ heights: [CGFloat], rest: [CGFloat]? = nil, gap: CGFloat, room: CGFloat) -> [CGFloat?] {
-        let rest = rest ?? heights
-        var next: CGFloat = 0
-        var full = false
-        return heights.indices.map { i in
-            if full || (i > 0 && next + rest[i] > room) {
-                full = true
-                return nil
-            }
-            defer { next += heights[i] + gap }
-            return next
+            return NSRect(x: visible.midX - size.width / 2, y: top - size.height, width: size.width, height: size.height)
         }
     }
 }
 
-/// The kit's `PopupView` for one panel: opens on hover or click (key), and always for critical pop-ups, so hover is
-/// never the only way in. Hover also brings the panel to the front and holds back its auto-close.
+/// The group block in the app's words, from `BlockModel`.
+struct AlertBlockContent: View {
+    let model: BlockModel
+    let onAction: (String?, String) -> Void
+
+    var body: some View {
+        PopupBlockView(title: model.title, rows: model.rows, more: BlockModel.more, block: model.state, room: model.room,
+                       onHover: { model.pointerInside = $0 }, onAction: onAction)
+    }
+}
+
+/// The kit's `PopupView` for one pop-up alone: opens on hover or click (key), and always for critical pop-ups, so hover
+/// is never the only way in. Hover also holds back its auto-close.
 struct AlertContent: View {
     let state: PanelState
     var forceExpanded = false  // review renders and Guide pictures: draw Capsule/Island open without hover or focus
@@ -260,7 +372,6 @@ struct AlertContent: View {
                   onHover: { inside in
                       hovering = inside
                       state.pointerInside = inside
-                      if inside { state.raise() }
                   },
                   onAction: { onAction(PopupRole(rawValue: $0) ?? .ok) })
     }

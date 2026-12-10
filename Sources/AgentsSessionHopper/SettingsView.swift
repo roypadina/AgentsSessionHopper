@@ -1016,9 +1016,23 @@ struct PopupStyleSection: View {
     let config: HopperConfig
     /// nil: a picture (the Guide), not a working control.
     var update: (((inout HopperConfig) -> Void) -> Void)?
+    @AppStorage(AlertPanel.groupAlwaysKey) private var groupAlways = false
 
     var body: some View {
         Section {
+            LabeledContent("Alerts in a group") {
+                HStack(spacing: 8) {
+                    Picker("Alerts in a group", selection: $groupAlways) {
+                        Text("Click to expand").tag(false)
+                        Text("Always expanded").tag(true)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    Button("Preview") { AlertPanel.showGroupPreview() }
+                        .help("Show three sample alerts as one group")
+                }
+            }
+            .onChange(of: groupAlways) { _, _ in AlertPanel.groupSettingChanged() }
             ForEach(Self.order, id: \.self) { kind in
                 LabeledContent(Self.label(kind)) {
                     HStack(spacing: 8) {
@@ -1038,7 +1052,7 @@ struct PopupStyleSection: View {
                     .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
             }
         } header: { Text("Pop-up Style") } footer: {
-            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
+            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Two or more alerts at once arrive as one group: click a row to open it (or keep every row open), and at-limit and no-room rows start open. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
         }
         // Re-show an open preview with the new choice, silently.
         .onChange(of: config.alertStyles) { _, _ in
