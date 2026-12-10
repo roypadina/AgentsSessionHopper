@@ -97,6 +97,9 @@ final class ScreenshotRenderTests: XCTestCase {
         // The default move pop-up on an opaque backdrop (transparent corners lose their edge in GitHub dark mode).
         let handoff = PanelState(item: Popups.sample(.usageWarning), style: .handoff)
         try render(AlertContent(state: handoff, onAction: { _ in }).padding(24).background(Color(white: 0.88)), name: "popup-handoff.png", dir: dir)
+        // Several pop-ups at once: the group block, one row clicked open (the Guide's picture, full size).
+        let group = PopupRenderTests.block(rows: 3, clickFirst: true)
+        try render(group.view.frame(height: group.height).padding(24).background(Color(white: 0.88)), name: "popup-group.png", dir: dir)
         // Warm-up is taller than SettingsView's screen cap: render the pane whole.
         try render(WarmupSettingsPane(model: model).frame(width: SettingsView.width, height: 1180).background(Color(nsColor: .windowBackgroundColor)), name: "settings-warmup.png", dir: dir)
         try render(RenameProfileSheet(model: model, profile: model.config.profiles[1]).background(Color(nsColor: .windowBackgroundColor)), name: "settings-rename.png", dir: dir)

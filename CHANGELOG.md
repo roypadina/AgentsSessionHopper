@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-10
+
+### Changed
+- **Several pop-ups at once now arrive as one group; click a row to open it.** Two or more alerts show as one card under the menu bar: a header ("3 alerts"), a row per alert, newest first, up to 5 rows plus "+N more" (Open Menu Bar Window). Each row shows the alert, the folders and the move (Work → Personal), and keeps its buttons; a row opens in place on a click, and nothing moves when you point at it. At-limit and no-room rows start open. A single pop-up looks and works as before.
+- **Settings → Alerts → Alerts in a group**: Click to expand (the default) or Always expanded, with a Preview of three sample alerts.
+- News in a group closes by itself only after its row has been on screen for 12 seconds, never while waiting under "+N more", and not while you point at the group.
+- A What's New page, "Several alerts arrive as one group", and the Guide's "Alerts as pop-ups" page mentions groups.
+
+### Removed
+- The stack of separate pop-ups that pushed each other down when one opened.
+
 ## [1.26.1] - 2026-12-10
 
 ### Changed
