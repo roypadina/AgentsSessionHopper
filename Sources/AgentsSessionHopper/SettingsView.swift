@@ -859,7 +859,6 @@ private struct GeneralSettings: View {
             Section("Keyboard Shortcut") { HotkeyRecorder() }
             SpendSection(model: model)
             Section("Guide") {
-                GuideSettingsToggle()
                 LabeledContent("A short tour of the app") {
                     Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }
                         .help("A short tour of profiles, starting sessions, moves and full plans")
