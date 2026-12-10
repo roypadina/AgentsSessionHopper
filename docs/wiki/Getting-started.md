@@ -19,7 +19,7 @@ changes anything:
 **AgentsSessionHopper Guide**, a short paged tour of the menu-bar window, profiles, moves and full plans, opens once
 after the Welcome window; open it again from the icon's right-click menu, the ⋯ menu, About or Settings → General.
 After an update with new features, **What's New** opens once (a launch at login opens nothing; the right-click menu
-marks the item New instead). Settings → General → **Show What's New after updates** turns that off.
+marks the item New instead).
 
 ## 1. Profiles
 
