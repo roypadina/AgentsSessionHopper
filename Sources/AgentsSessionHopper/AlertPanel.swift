@@ -62,6 +62,7 @@ enum AlertPanel {
         let style: AlertStyle
         let onAction: (PopupRole) -> Void
         var timing = false  // its auto-close is counting: starts once it is on screen (not under "+N more")
+        let token = UUID()  // a timer from an earlier pop-up with the same key never closes this one
     }
 
     private enum Mode: Equatable { case single(String), block }
@@ -82,7 +83,8 @@ enum AlertPanel {
     static var openKeys: [String] { entries.map(\.key) }
     /// Last time a pop-up opened or closed: the Ko-fi card waits 2 min after it (`SupportPrompt.alertsQuiet`).
     private(set) static var lastActivity = Date.distantPast
-    static var isPreviewShowing: Bool { entries.contains { $0.key.hasPrefix(previewKey) } }
+    /// The single-style preview (not the group one): a style change re-shows it.
+    static var isPreviewShowing: Bool { entries.contains { $0.key == previewKey } }
 
     /// Settings › Alerts › Pop-up Style: a sample of `kind` in `style`, whose buttons only close it. With other
     /// pop-ups open it joins their group, as a real alert would.
@@ -102,7 +104,7 @@ enum AlertPanel {
             var item = Popups.sample(kind)
             item.key = "\(previewKey)|\(kind.rawValue)"
             item.autoClose = nil
-            show(item, style: kind.defaultStyle, sound: kind == .switched) { _ in }
+            show(item, style: kind.defaultStyle, sound: kind == .noRoom) { _ in }  // one sound for the three
         }
     }
 
@@ -151,6 +153,7 @@ enum AlertPanel {
         guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
         if !key.hasPrefix(previewKey) { lastActivity = Date() }
         entries.remove(at: i)
+        block.state.keep(Set(entries.map(\.key)))  // a key back later starts as new (an urgent row open again)
         scheduleRender()
     }
 
@@ -173,14 +176,29 @@ enum AlertPanel {
         return count > 1
     }
 
+    /// The pop-up a single window shows: the one under the pointer while it is still open, else the oldest.
+    static func singleKey(shown: String?, held: Bool, keys: [String]) -> String {
+        if let shown, held, keys.contains(shown) { return shown }
+        return keys[0]
+    }
+
     private static func render() {
-        guard let screen = screenUnderMouse() else { return }
+        guard let screen = screenUnderMouse() else {
+            // No display (e.g. woke with displays not yet back): nothing left closes now, the rest waits for one.
+            if entries.isEmpty { return closeWindow() }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(30))
+                scheduleRender()
+            }
+            return
+        }
         let held = window != nil && (single?.pointerInside ?? false || (window?.mode == .block && block.pointerInside))
         let current = window.map { (block: $0.mode == .block, held: held) }
         // A held single pop-up whose item is gone can't stay.
         let keepSingle: Bool = { if case .single(let k)? = window?.mode { entries.contains { $0.key == k } } else { true } }()
         guard let wantsBlock = mode(count: entries.count, current: keepSingle ? current : nil) else { return closeWindow() }
-        let wanted: Mode = wantsBlock ? .block : .single(window.flatMap { if case .single(let k) = $0.mode, held { k } else { nil } } ?? entries[0].key)
+        let shownKey: String? = { if case .single(let k)? = window?.mode { k } else { nil } }()
+        let wanted: Mode = wantsBlock ? .block : .single(singleKey(shown: shownKey, held: held, keys: entries.map(\.key)))
         let opening = window?.mode != wanted
         if opening { closeWindow() }
         refresh(wanted, screen: window?.panel.screen ?? screen)
@@ -254,7 +272,7 @@ enum AlertPanel {
         for i in entries.indices where visibleKeys.contains(entries[i].key) && !entries[i].timing {
             guard let after = entries[i].item.autoClose else { continue }
             entries[i].timing = true
-            autoClose(entries[i].key, after: after)
+            autoClose(entries[i].token, after: after)
         }
     }
 
@@ -271,13 +289,14 @@ enum AlertPanel {
 
     /// News closes on its own, counting only while it is on screen, and not while the pointer is over the window or
     /// it was clicked (a row leaving would move the others under the pointer).
-    private static func autoClose(_ key: String, after: TimeInterval) {
+    private static func autoClose(_ token: UUID, after: TimeInterval) {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(after))
-            guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
+            guard let i = entries.firstIndex(where: { $0.token == token }) else { return }
+            let key = entries[i].key
             let held = (single?.isKey ?? false) || (single?.pointerInside ?? false) || block.isKey || block.pointerInside
             if !visibleKeys.contains(key) { entries[i].timing = false }  // folded under "+N more": starts again when shown
-            else if held { autoClose(key, after: 3) }
+            else if held { autoClose(token, after: 3) }
             else { dismiss(key: key) }
         }
     }

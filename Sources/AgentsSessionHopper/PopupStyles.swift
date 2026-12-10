@@ -445,7 +445,8 @@ struct PopupBlockRow: Identifiable, Equatable {
     @ObservationIgnored var onChange: () -> Void = {}
 
     func startsOpen(_ row: PopupBlockRow) -> Bool { always || row.urgent }
-    func isOpen(_ row: PopupBlockRow) -> Bool { startsOpen(row) ? !collapsed.contains(row.id) : expanded == row.id }
+    /// Always expanded: every row open (its rows have no chevron, so none may be closed).
+    func isOpen(_ row: PopupBlockRow) -> Bool { always || (row.urgent ? !collapsed.contains(row.id) : expanded == row.id) }
 
     func toggle(_ row: PopupBlockRow) {
         if startsOpen(row) { collapsed.formSymmetricDifference([row.id]) } else { expanded = expanded == row.id ? nil : row.id }
@@ -633,7 +634,7 @@ extension PopupCard {
             if expanded {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(c.detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        Text(c.detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)  // whole, even when line 2 repeats it cut
                         if let meta = c.meta { Text(meta).lineLimit(1) }
                     }
                     .font(theme.meta).foregroundStyle(theme.secondaryText)

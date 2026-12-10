@@ -90,6 +90,24 @@ final class PopupTests: XCTestCase {
         XCTAssertNil(AlertPanel.mode(count: 0, current: (block: true, held: true)), "nothing left: closes even under the pointer")
     }
 
+    /// A held single pop-up whose item is gone gives way: never a dead panel over a live alert.
+    func test_heldSingleGoneGivesWay() {
+        XCTAssertEqual(AlertPanel.singleKey(shown: "a", held: true, keys: ["a", "b"]), "a", "held: stays")
+        XCTAssertEqual(AlertPanel.singleKey(shown: "a", held: true, keys: ["b"]), "b", "answered under the pointer: the live one shows")
+        XCTAssertEqual(AlertPanel.singleKey(shown: "a", held: false, keys: ["b", "a"]), "b")
+        XCTAssertEqual(AlertPanel.singleKey(shown: nil, held: false, keys: ["c"]), "c")
+    }
+
+    /// A row's open/closed state goes with it: the same key back later starts as new.
+    func test_blockStateForgetsClosedRows() {
+        let limit = PopupBlockRow(id: "ask|work", content: Popups.sample(.usageCritical).content, urgent: true)
+        let s = PopupBlockState()
+        s.toggle(limit)
+        XCTAssertFalse(s.isOpen(limit))
+        s.keep([])
+        XCTAssertTrue(s.isOpen(limit), "back after it closed: urgent starts open again")
+    }
+
     /// At most 5 rows, the rest under "+N more"; fewer when the screen is short, never fewer than one.
     func test_blockRowsAndOverflow() {
         let content = Self.rows(8).map(\.content)
@@ -142,6 +160,9 @@ final class PopupTests: XCTestCase {
         let always = PopupBlockState()
         always.always = true
         XCTAssertTrue([warn, limit, full].allSatisfy(always.isOpen))
+        s.toggle(limit)
+        s.always = true
+        XCTAssertTrue(s.isOpen(limit), "Always expanded has no chevron: a row closed before opens again")
     }
 
     /// The block fits the visible frame with every shown row open, its top fixed under the menu bar.

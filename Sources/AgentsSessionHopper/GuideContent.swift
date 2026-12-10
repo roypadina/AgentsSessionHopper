@@ -80,7 +80,7 @@ enum GuideApp {
         GuidePage(news: "alert-group", introduced: "1.27.0",
                   title: "Several alerts arrive as one group",
                   text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place; nothing moves when you point at it. Settings › Alerts › Alerts in a group can keep every row open.",
-                  picture: "One card headed 3 alerts: Moved, Near limit opened with Work at 88% going to Personal, and Paid usage.", art: .alertGroup,
+                  picture: "One card headed 3 alerts: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
                   guide: "alert-styles")
     ]
 }
