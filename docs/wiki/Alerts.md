@@ -53,6 +53,17 @@ Island and Capsule stay small until you point at or click them; critical alerts 
 carries no accounts (test, warm-up, paid usage, a usage alert with no move question) shows only its text in Handoff.
 The choice is saved as `alertStyles` in `config.json`.
 
+### Several alerts at once (since 1.27.0)
+
+Two or more pop-ups at once arrive as one group: a single card under the menu bar with a header ("3 alerts") and a
+row per alert, newest first, up to 5 rows plus "+N more" (Open Menu Bar Window). Each row shows the alert, the
+folders and the move (Work → Personal), with the alert's first button on the row and the rest inside it. Click a
+row to open it in place; nothing moves when you point at it, and no other window moves. At-limit and no-room rows
+start open. Settings → Alerts → Alerts in a group picks Click to expand (default) or Always expanded, and its
+Preview shows three sample alerts. News in a group closes by itself 12 seconds after its row is on screen, not
+while it waits under "+N more" or while you point at the group. A single pop-up keeps its style and opens on hover
+as before. The group setting is kept by the app, not in `config.json`.
+
 ## Per profile, per kind, per channel
 
 Every kind is switched on or off for each profile, as a Mac pop-up and as an ntfy push. A box under

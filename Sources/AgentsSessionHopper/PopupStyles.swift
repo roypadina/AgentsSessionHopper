@@ -3,6 +3,7 @@ import SwiftUI
 // Pop-up kit, part 2 of 2 (with PopupTheme.swift): app-neutral, meant to be copied unchanged into other apps.
 // A shape is layout only: every colour, material, font and radius comes from `@Environment(\.popupTheme)`.
 // Adding a shape = one `PopupShape` case, its `geometry` entry, and one view in `PopupCard` plus its line in `body`.
+// Two or more pop-ups at once are one group block (`PopupBlockView`): a header, a row per pop-up, "+N more".
 
 /// One button. `id` comes back through `onAction`; the first button is the one filled with the level's hue.
 struct PopupButton: Equatable, Sendable {
@@ -107,6 +108,10 @@ private struct PopupCard: View {
     let expanded: Bool
     let onHover: (Bool) -> Void
     let onAction: (String) -> Void
+    /// A row of a group block: no surface of its own; `toggle` nil = the row can't close (Always expanded).
+    var row: BlockRow?
+
+    struct BlockRow { var toggle: (() -> Void)? }
 
     @Environment(\.popupTheme) var theme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -115,11 +120,15 @@ private struct PopupCard: View {
     @Environment(\.self) var environment  // Island resolves its hue as dark
 
     var body: some View {
-        switch shape {
-        case .hairline: hairline
-        case .capsule: capsule
-        case .island: island
-        case .handoff: handoff
+        if let row {
+            blockRow(row.toggle)
+        } else {
+            switch shape {
+            case .hairline: hairline
+            case .capsule: capsule
+            case .island: island
+            case .handoff: handoff
+            }
         }
     }
 
@@ -364,7 +373,7 @@ extension PopupCard {
         .modifier(PopupHover(outline: outline, onHover: onHover))
     }
 
-    private func tile(_ a: PopupFlow.Account) -> some View {
+    func tile(_ a: PopupFlow.Account) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Image(systemName: a.symbol).font(theme.stateSymbol).foregroundStyle(a.percent == nil ? signal : theme.secondaryText)
@@ -417,6 +426,249 @@ extension PopupCard {
     }
 }
 
+// MARK: Group block: several pop-ups as one card
+
+/// One row of a group block. `urgent` rows start open.
+struct PopupBlockRow: Identifiable, Equatable {
+    var id: String
+    var content: PopupContent
+    var urgent = false
+}
+
+/// Which rows of a group block are open: a click opens one row and closes the one opened before (an accordion).
+/// Urgent rows, and every row under `always`, start open and close only on their own click.
+@MainActor @Observable final class PopupBlockState {
+    var always = false { didSet { if always != oldValue { onChange() } } }
+    private(set) var expanded: String? { didSet { if expanded != oldValue { onChange() } } }
+    private(set) var collapsed: Set<String> = [] { didSet { if collapsed != oldValue { onChange() } } }
+    /// The block's height may have changed.
+    @ObservationIgnored var onChange: () -> Void = {}
+
+    func startsOpen(_ row: PopupBlockRow) -> Bool { always || row.urgent }
+    /// Always expanded: every row open (its rows have no chevron, so none may be closed).
+    func isOpen(_ row: PopupBlockRow) -> Bool { always || (row.urgent ? !collapsed.contains(row.id) : expanded == row.id) }
+
+    func toggle(_ row: PopupBlockRow) {
+        if startsOpen(row) { collapsed.formSymmetricDifference([row.id]) } else { expanded = expanded == row.id ? nil : row.id }
+    }
+
+    /// Rows that left the block forget their state.
+    func keep(_ ids: Set<String>) {
+        if let e = expanded, !ids.contains(e) { expanded = nil }
+        collapsed.formIntersection(ids)
+    }
+}
+
+/// The block's geometry, pure: one card, its top edge fixed, only its height changes. Every row part has a fixed
+/// height, so the window is sized from content, never measured.
+enum PopupBlockLayout {
+    static let width: CGFloat = 480
+    static let header: CGFloat = 40
+    static let row: CGFloat = 56
+    static let more: CGFloat = 44
+    static let divider: CGFloat = 1
+    static let maxRows = 5
+    static let margin: CGFloat = 12
+    // An open row's parts under its 56 pt line.
+    static let detail: CGFloat = 34, meta: CGFloat = 18, flow: CGFloat = 68, actions: CGFloat = 42, bottom: CGFloat = 12
+
+    static func rowHeight(_ c: PopupContent, open: Bool) -> CGFloat {
+        guard open else { return row }
+        return row + detail + (c.meta != nil ? meta : 0) + (c.flow != nil ? flow : 0) + (c.actions.count > 1 ? actions : 0) + bottom
+    }
+
+    /// Rows shown (the rest go under "+N more"): at most `maxRows`, and only as many as fit `room` with every one
+    /// open, so opening a row never pushes another out. The first always shows.
+    static func shown(_ rows: [PopupContent], room: CGFloat) -> Int {
+        var count = min(rows.count, maxRows)
+        while count > 1, height(rows.map { ($0, true) }, shown: count) > room { count -= 1 }
+        return count
+    }
+
+    /// The card's height with the first `shown` rows (open or not) and "+N more" when rows are left out.
+    static func height(_ rows: [(PopupContent, Bool)], shown: Int) -> CGFloat {
+        header + rows.prefix(shown).reduce(0) { $0 + divider + rowHeight($1.0, open: $1.1) } + (shown < rows.count ? divider + more : 0)
+    }
+
+    /// Centred at the top of `visible`, the top edge `margin` under it whatever the height; the height capped to fit.
+    static func frame(height: CGFloat, in visible: CGRect) -> CGRect {
+        let h = min(height, visible.height - 2 * margin)
+        return CGRect(x: visible.midX - width / 2, y: visible.maxY - margin - h, width: width, height: h)
+    }
+}
+
+/// Several pop-ups as one card: a header ("3 alerts"), a row per pop-up (newest first) divided by hairlines, then
+/// "+N more" with one button. Rows open in place on a click; hover never changes the size or position of anything.
+/// `onAction`: the row's id (nil for "+N more") and the button's id.
+struct PopupBlockView: View {
+    let title: String
+    let rows: [PopupBlockRow]
+    let more: PopupButton
+    let block: PopupBlockState
+    var room: CGFloat = .greatestFiniteMagnitude
+    var onHover: (Bool) -> Void = { _ in }
+    let onAction: (String?, String) -> Void
+
+    @Environment(\.popupTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// The highest level among the rows: the header's and "+N more"'s hue.
+    var level: PopupLevel { rows.map(\.content.level).max { PopupLevel.allCases.firstIndex(of: $0)! < PopupLevel.allCases.firstIndex(of: $1)! } ?? .info }
+
+    var body: some View {
+        let outline = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let shown = PopupBlockLayout.shown(rows.map(\.content), room: room)
+        let opaque = contrast == .increased || reduceTransparency
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: "rectangle.stack").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
+                    .accessibilityHidden(true)
+                Text(title).font(theme.titleCompact)
+            }
+            .padding(.horizontal, 15)
+            .frame(height: PopupBlockLayout.header)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            ForEach(rows.prefix(shown)) { row in
+                divider
+                let open = block.isOpen(row)
+                PopupCard(c: row.content, shape: .handoff, g: PopupShape.handoff.geometry(row.content), expanded: open,
+                          onHover: { _ in }, onAction: { onAction(row.id, $0) },
+                          row: .init(toggle: block.always ? nil : { block.toggle(row) }))
+                    .frame(height: PopupBlockLayout.rowHeight(row.content, open: open), alignment: .top)
+                    .clipped()
+            }
+            if shown < rows.count {
+                divider
+                HStack {
+                    Text("+\(rows.count - shown) more").font(theme.body).foregroundStyle(theme.secondaryText)
+                    Spacer()
+                    Button(more.title) { onAction(nil, more.id) }
+                        .buttonStyle(PopupButtonStyle(signal: theme.signal(level)))
+                        .help(more.help)
+                }
+                .padding(.horizontal, 15)
+                .frame(height: PopupBlockLayout.more)
+            }
+        }
+        .frame(width: PopupBlockLayout.width)
+        .frame(maxHeight: .infinity, alignment: .top)  // the window's height: the card's edge follows it
+        .background(PopupSurface(outline: outline, opaque: opaque, edge: theme.stroke))
+        .clipShape(outline)
+        .modifier(PopupHover(outline: outline, onHover: onHover))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: rows.map(block.isOpen))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+    }
+
+    private var divider: some View {
+        Rectangle().fill(contrast == .increased ? theme.primaryText : theme.stroke).frame(height: PopupBlockLayout.divider).accessibilityHidden(true)
+    }
+}
+
+/// Glass surface (ink over material); opaque with a thicker edge under Increase Contrast or Reduce Transparency.
+private struct PopupSurface<S: InsettableShape>: View {
+    let outline: S
+    let opaque: Bool
+    let edge: Color
+    @Environment(\.popupTheme) private var theme
+
+    var body: some View {
+        ZStack {
+            if opaque {
+                outline.fill(theme.opaqueSurface)
+            } else {
+                outline.fill(theme.material)
+                outline.fill(theme.ink)
+            }
+        }
+        .overlay(outline.strokeBorder(opaque ? theme.primaryText : edge, lineWidth: opaque ? theme.contrastStrokeWidth : theme.strokeWidth))
+    }
+}
+
+extension PopupCard {
+    /// A block row: line 1 the state and title, line 2 what moves where (or the detail), the first button and a
+    /// chevron on the right; open, the detail, meta, accounts and the other buttons under it. The first button stays
+    /// in the line when the row opens, so the pointer never loses it.
+    func blockRow(_ toggle: (() -> Void)?) -> some View {
+        // A question: its folders and from → to; an alert (whose title already says the move): its detail.
+        let summary = c.flow.flatMap { f in f.subject.map { "\($0) · \(f.from.name) → \(f.to.name)" } } ?? c.detail
+        let line = HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    stateRow.fixedSize()
+                    Text(c.title).font(theme.titleCompact).lineLimit(1)
+                }
+                Text(summary).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if toggle != nil {
+                Image(systemName: "chevron.down").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
+                    .rotationEffect(.degrees(expanded ? 180 : 0))
+            }
+        }
+        .contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                if let toggle {
+                    Button(action: toggle) { line }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(spoken). \(summary)")
+                        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+                        .accessibilityHint(expanded ? "Click to collapse" : "Click to expand")
+                        .help(expanded ? "Click to collapse" : "Click to expand")
+                } else {
+                    line.accessibilityElement(children: .ignore).accessibilityLabel("\(spoken). \(summary)")
+                }
+                if let first = c.actions.first {
+                    Button(first.short) { onAction(first.id) }
+                        .buttonStyle(PopupButtonStyle(signal: signal, prominent: true))
+                        .help(first.help)
+                        .fixedSize()
+                }
+            }
+            .frame(height: PopupBlockLayout.row)
+            if expanded {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(c.detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)  // whole, even when line 2 repeats it cut
+                        if let meta = c.meta { Text(meta).lineLimit(1) }
+                    }
+                    .font(theme.meta).foregroundStyle(theme.secondaryText)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .frame(height: PopupBlockLayout.detail + (c.meta != nil ? PopupBlockLayout.meta : 0), alignment: .topLeading)
+                    if let flow = c.flow {
+                        HStack(spacing: 8) {
+                            tile(flow.from)
+                            VStack(spacing: 1) {
+                                Image(systemName: flow.verbSymbol).font(theme.symbol)
+                                Text(flow.verb).font(theme.caption)
+                            }
+                            .foregroundStyle(theme.secondaryText)
+                            .fixedSize()
+                            tile(flow.to)
+                        }
+                        .padding(.top, 8)
+                        .frame(height: PopupBlockLayout.flow, alignment: .top)
+                    }
+                    if c.actions.count > 1 {
+                        actions(short: true, skipPrimary: true)
+                            .padding(.top, 10)
+                            .frame(height: PopupBlockLayout.actions, alignment: .top)
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding(.horizontal, 15)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+    }
+}
+
 // MARK: Shared parts
 
 extension PopupCard {
@@ -444,15 +696,7 @@ extension PopupCard {
 
     /// Glass surface (ink over material); opaque with a thicker edge under Increase Contrast or Reduce Transparency.
     func surface<S: InsettableShape>(_ outline: S, edge: Color) -> some View {
-        ZStack {
-            if opaque {
-                outline.fill(theme.opaqueSurface)
-            } else {
-                outline.fill(theme.material)
-                outline.fill(theme.ink)
-            }
-        }
-        .overlay(outline.strokeBorder(opaque ? theme.primaryText : edge, lineWidth: opaque ? theme.contrastStrokeWidth : theme.strokeWidth))
+        PopupSurface(outline: outline, opaque: opaque, edge: edge)
     }
 }
 

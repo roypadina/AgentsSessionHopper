@@ -44,9 +44,10 @@ enum GuideApp {
                   title: "You confirm every move",
                   text: "Near a profile's limit, 85% by default, a pop-up and the menu-bar window ask whether to continue on a profile with room. Confirm, and the conversation goes on there when the turn ends. Or turn on Move without asking in Settings › Hand-off.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
-        GuidePage(tour: "alert-styles", introduced: "1.26.0",
+        GuidePage(tour: "alert-styles", introduced: "1.26.0", updated: "1.27.0",
+                  changed: "Two or more alerts at once now arrive as one group.",
                   title: "Alerts as pop-ups",
-                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it. Settings › Alerts › Pop-up Style picks Handoff, Island, Capsule or Hairline for each case.",
+                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it; two or more arrive as one group. Settings › Alerts › Pop-up Style picks a style for each case.",
                   picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
@@ -75,12 +76,17 @@ enum GuideApp {
                   title: "A style for each case",
                   text: "Moves, usage warnings, hit limits and no room are a Handoff; warm-up is an Island and paid usage a Capsule. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
                   picture: "The defaults next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
+                  guide: "alert-styles"),
+        GuidePage(news: "alert-group", introduced: "1.27.0",
+                  title: "Several alerts arrive as one group",
+                  text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place; nothing moves when you point at it. Settings › Alerts › Alerts in a group can keep every row open.",
+                  picture: "One card headed 3 alerts: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
                   guide: "alert-styles")
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -201,6 +207,8 @@ struct GuidePicture: View {
                     }
                 }
             }
+        case .alertGroup:
+            Self.group
         case .styleLadder:
             Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
         case .styleCases:
@@ -224,6 +232,21 @@ struct GuidePicture: View {
                     .frame(width: SettingsView.width * 0.44, height: 470 * 0.44, alignment: .topLeading)
             }
         }
+    }
+
+    /// The real group block (newest first: paid, near limit clicked open, moved), scaled to fit, inert.
+    @MainActor static var group: some View {
+        let model = BlockModel()
+        model.rows = [AlertKind.paid, .usageWarning, .switched].map { kind in
+            PopupBlockRow(id: kind.rawValue, content: Popups.sample(kind).content)
+        }
+        model.state.toggle(model.rows[1])
+        let scale: CGFloat = 0.62
+        return AlertBlockContent(model: model) { _, _ in }
+            .disabled(true)
+            .frame(width: PopupBlockLayout.width, height: model.height)
+            .scaleEffect(scale, anchor: .topLeading)
+            .frame(width: PopupBlockLayout.width * scale, height: model.height * scale, alignment: .topLeading)
     }
 
     /// The defaults in three steps: the cases each covers and the kind whose sample shows it.

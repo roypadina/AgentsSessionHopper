@@ -85,7 +85,9 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **Pop-up alerts** (Settings → Alerts → Pop-up Style): on the Mac, alerts and the question whether to move
   appear as the app's own pop-up at the top of the screen. Handoff, the default for moves and limits, shows the
   session going from one account to another with both usage bars; Island, Capsule and Hairline are smaller.
-  Pick one per case, with Preview and Restore Defaults.
+  Pick one per case, with Preview and Restore Defaults. Two or more alerts at once arrive as one group: a row
+  per alert, newest first, that opens in place on a click (Settings → Alerts → Alerts in a group: Click to
+  expand or Always expanded); at-limit and no-room rows start open.
 - **Warm-up** (opt-in, experimental; Settings → Warm-up, or `sessionhopper warmup on`): sends one tiny message when an account's
   5-hour window has ended, so the next window starts before you do. See [Warm-up](#warm-up-opt-in-experimental).
 - **Menu-bar usage your way** (Settings → General): the fullest profile in use, every profile in use,
@@ -115,7 +117,11 @@ brew install --cask roypadina/tap/agents-session-hopper
 </div>
 
 <div align="center">
-<img src="docs/screenshots/settings-alerts.png" alt="Settings, Alerts tab: ntfy server and topic, the Pop-up Style per case with Preview and Restore Defaults, then per profile which alerts go to the Mac and to ntfy" width="520">
+<img src="docs/screenshots/popup-group.png" alt="Several alerts as one group: a card headed 3 alerts with rows No room (open, with Work at limit and no profile with room), Near limit (open, Work at 88% to Personal at 12%, buttons Move, Not now and Hold) and Moved (closed, with OK)" width="480">
+</div>
+
+<div align="center">
+<img src="docs/screenshots/settings-alerts.png" alt="Settings, Alerts tab: ntfy server and topic, Alerts in a group with Preview, the Pop-up Style per case with Preview and Restore Defaults, then per profile which alerts go to the Mac and to ntfy" width="520">
 </div>
 
 ## Requirements
