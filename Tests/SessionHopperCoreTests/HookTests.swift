@@ -149,8 +149,11 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage, 50)
     }
 
-    // ENGINE RACE (not fixed here): Shell.run (StatusLineBridge.swift:~85) writes stdin to the child with SIGPIPE live; if `echo saved`
-    // exits before the write, the whole process dies with signal 13 (seen once in ~25 loaded runs). Fix: F_SETNOSIGPIPE on the write end (Darwin) / block SIGPIPE on that thread (Linux), as OneShot.swift:452-463.
+    // A command that exits without reading its input must not kill this process with SIGPIPE (1 MB overfills the pipe).
+    func testShellRunSurvivesACommandThatIgnoresItsInput() {
+        XCTAssertEqual(Shell.run("true", stdin: Data(count: 1 << 20), timeout: 5).status, 0)
+    }
+
     func testInstalledModeUsesSavedStatusLine() throws {
         let env = sb.env()
         try FileIO.write(#"{"type":"command","command":"echo saved"}"#, to: env.paths.savedStatusLine("p1"))
