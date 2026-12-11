@@ -375,6 +375,25 @@ final class HandOffTests: XCTestCase {
         XCTAssertNotNil(ExtraStore.spentUntil("default", h.env.paths, now: FileIO.now()), "used up until the plan resets")
     }
 
+    /// F5 review: a limit stop drops a queued park move, and the log says so (no dangling `queued`).
+    func testLimitStopLogsTheDroppedParkMove() throws {
+        try h.scenario("""
+            emit UserPromptSubmit
+            usage 97
+            sleep 2
+            tx reply
+            emit Stop ',"background_tasks":[{"id":"b1","type":"shell","status":"running"}]'
+            sleep 1
+            emit StopFailure ',"error":"rate_limit"'
+            sleep 1.5
+            exit 0
+            """)
+        try h.run(["--only", "default"])
+        let ev = h.events().filter { ["queued", "cancelled"].contains($0.type) }
+        XCTAssertEqual(ev.map(\.type), ["queued", "cancelled"], "\(ev)")
+        XCTAssertEqual(ev.last?.detail, "limit")
+    }
+
     func testParkNowAtHardWhenNothingHasRoom() throws {
         try h.config { $0.moveNowAtHard = true; $0.waitForReset = false }
         try h.scenario("""

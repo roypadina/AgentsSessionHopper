@@ -420,6 +420,8 @@ public final class Supervisor {
             logQueue("queued", p, from: profile.name, sessionID, detail: "retagged")
             return
         }
+        // Only a park move is left here (a retag returned above): log its drop so the log has no dangling `queued`.
+        if let old = FileIO.decode(PendingMove.self, from: f.pending) { logQueue("cancelled", old, from: profile.name, sessionID, detail: "limit") }
         let to = policy.pick(open(order, current: nil), excluding: profile.name)
         if config.autoMove, !held(f), let to {
             try? FileIO.encode(PendingMove(to: to.name, trigger: stop, source: "engine"), to: f.pending)
