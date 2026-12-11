@@ -47,6 +47,8 @@ public enum IdleGuard {
     public static let maxNudges = 3
     /// Set to 1 in the child's environment of an interactive session started with the guard on. The hook's guard
     /// writes, the teaching sentence and the waiter all require it, so `run`, `delegate` and `-p` are out by construction.
+    /// Seconds Claude Code lets the waiter live (probed: 86400 is accepted, 25 min verified).
+    public static let waiterTimeout = 86400
     public static let scopeVar = "SESSIONHOPPER_GUARD"
 
     /// The wake text for check 1...3. Never the same text twice: repeats make the model call it a hook loop.

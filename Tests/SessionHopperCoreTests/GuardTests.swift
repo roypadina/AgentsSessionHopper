@@ -227,4 +227,21 @@ final class GuardTests: QACase {
         try FileIO.write("other", to: gf().launch)
         until("launch token changed") { second() == 0 }
     }
+
+    func test_IG26_settingsJSONAddsTheWaiterOnlyWhenAsked() throws {
+        let plain = LaunchPlan.settingsJSON(selfPath: "/opt/x/sh", userStatusLine: nil)
+        XCTAssertEqual(LaunchPlan.settingsJSON(selfPath: "/opt/x/sh", userStatusLine: nil, guardWaiter: false), plain, "off is byte-identical")
+        XCTAssertFalse(plain.contains("asyncRewake"))
+        let hooks = try XCTUnwrap(json(LaunchPlan.settingsJSON(selfPath: "/opt/x/sh", userStatusLine: nil, guardWaiter: true))?["hooks"] as? [String: [[String: Any]]])
+        for ev in LaunchPlan.hookEvents {
+            let cmds = hooks[ev]!.flatMap { $0["hooks"] as! [[String: Any]] }
+            let waiters = cmds.filter { $0["asyncRewake"] as? Bool == true }
+            XCTAssertEqual(waiters.count, ["Stop", "SessionStart"].contains(ev) ? 1 : 0, ev)
+            if let w = waiters.first {
+                XCTAssertEqual(w["command"] as? String, "'/opt/x/sh' hook --guard-wait")
+                XCTAssertEqual(w["timeout"] as? Int, 86400)
+            }
+            XCTAssertTrue(cmds.contains { $0["command"] as? String == "'/opt/x/sh' hook" }, "our own hook stays")
+        }
+    }
 }
