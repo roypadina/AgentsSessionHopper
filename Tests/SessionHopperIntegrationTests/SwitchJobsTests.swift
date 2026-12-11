@@ -260,9 +260,8 @@ final class SwitchJobsTests: QACase {
         _ = h.wait(run)
     }
 
-    /// SC-03 XFAIL-S: park, wait for the reset, relaunch: the scheduled wakeups are restored too.
+    /// SC-03: park, wait for the reset, relaunch: the scheduled wakeups are restored too.
     func test_SC03_parkThenResetRestoresScheduledWakeups() throws {
-        try skipXFailOnLinux()
         let cron = #"{"id":"c1","schedule":"*/10 * * * *","recurring":true,"prompt":"check the build"}"#
         try h.scenario("""
             case "$SN" in
@@ -279,10 +278,8 @@ final class SwitchJobsTests: QACase {
         let run = try h.start(["--only", "default"], extraEnv: [QA.resetSlack: "0"])
         guard h.must(h.waitFor("launch 2 after the reset") { h.read("l2") != nil || h.launchCount() >= 2 }, "the session never came back after the park") else { return }
         h.must(!h.events("park").isEmpty, "no park event")
-        knownBug("SC-03", "a park relaunch is silent: no schedules prompt (Supervisor.swift:180-185)") {
-            h.waitFor("launch 2 took its prompt", timeout: 3) { h.read("submitted-\(h.sid.prefix(8))-2") != nil }
-            assertResumed(2, .schedules, crons: ["check the build"])
-        }
+        h.waitFor("launch 2 took its prompt", timeout: 3) { h.read("submitted-\(h.sid.prefix(8))-2") != nil }
+        assertResumed(2, .schedules, crons: ["check the build"])
         _ = h.wait(run)
     }
 }

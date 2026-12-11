@@ -99,7 +99,7 @@ public enum LaunchPlan {
     /// the move. A plain idle session resumes with no prompt, so no turn runs. An empty `template` means the default.
     public static func continuePrompt(jobs: [String], crons: [String] = [], limitStop: Bool, loginFailed: Bool = false,
                                       from: String = "", to: String = "", template: String? = nil, jobsStale: Bool = false,
-                                      windDown: Bool = false) -> String {
+                                      windDown: Bool = false, schedulesOnly: Bool = false) -> String {
         let reason = loginFailed
             ? "The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on."
             : limitStop
@@ -117,6 +117,10 @@ public enum LaunchPlan {
                 + "Before it you were asked to wind down and end your turn early. Carry on from where you stopped: re-read the end "
                 + "of the conversation, then continue the original work. If it was already complete, reply with one short line "
                 + "saying so and stop. Only the account changed; do not ask whether to continue." + jobText + cronText
+        }
+        if schedulesOnly && !loginFailed && !limitStop {
+            return "[sessionhopper] This conversation was stopped for a while and now continues on the same work; nothing was cut off."
+                + cronText + "\n\nThen end your turn; the user did not ask for anything else."
         }
         let own = template?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var s = own.isEmpty ? defaultContinuePrompt : own

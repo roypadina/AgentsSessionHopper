@@ -127,6 +127,7 @@ public final class Supervisor {
         var current: Profile?
         var previous: Profile?   // where the session ran before the current launch
         var launches = 0
+        var parked = false   // the last launch ended in a park wait; no Claude Code ran meanwhile
         /// Profiles whose login failed the pre-check of this move; probed again on the next move.
         var loggedOut: Set<String> = []
         while true {
@@ -138,6 +139,7 @@ public final class Supervisor {
 
             if request?.to == PendingMove.park {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
+                parked = true
                 continue
             }
             var target: Profile?
@@ -153,6 +155,7 @@ public final class Supervisor {
             target = target ?? policy.pick(open(order, current: nil), excluding: current?.name)
             guard let profile = target else {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
+                parked = true
                 continue
             }
             // A move lands only where Claude Code's own `claude auth status` says the login works (as `doctor` checks).
@@ -198,13 +201,16 @@ public final class Supervisor {
                 let unfinished = !last.finished
                 // The agent was told to wind down for this move (not a park), and the user did not stop that turn himself.
                 let woundDown = FileIO.readString(files.warned) == "agent" && !last.interrupted
-                if launches > 0, cutOff != nil || died || unfinished || woundDown {
+                let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
+                // Back from a park: a self-paced /loop and wakeups died with the old process (Claude Code restores the rest).
+                let schedulesOnly = parked && !crons.isEmpty
+                if launches > 0, cutOff != nil || died || unfinished || woundDown || schedulesOnly {
                     let jobs = (cutOff ?? "").split(separator: "\n").dropFirst().map(String.init)
-                    let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
                     prompt = LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
                                                           to: profile.name, template: config.continuePrompt,
                                                           jobsStale: cutOff?.hasPrefix("interrupted stale") == true,
-                                                          windDown: woundDown && cutOff == nil && !died && !unfinished)
+                                                          windDown: woundDown && cutOff == nil && !died && !unfinished,
+                                                          schedulesOnly: schedulesOnly && cutOff == nil && !died && !unfinished && !woundDown)
                 }
                 // The previous relaunch owed a prompt and no turn took it: it is still owed.
                 if launches > 0, let owed = FileIO.readString(files.owed), !owed.isEmpty { prompt = owed }
@@ -234,6 +240,7 @@ public final class Supervisor {
             userTargetAt = Date()
             if let t = userTarget { blocked[t] = nil }
             firstRun = false
+            parked = false
             launches += 1
             previous = current
             current = profile
