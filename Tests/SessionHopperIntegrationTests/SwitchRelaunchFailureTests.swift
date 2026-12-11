@@ -54,6 +54,26 @@ final class SwitchRelaunchFailureTests: QACase {
         }
     }
 
+    /// F-07 GUARD (G10): a caller env carrying `CLAUDE_SECURESTORAGE_CONFIG_DIR` (a session on the shared MCP store) must not make a
+    /// logged-in profile read "logged out": every `auth status` runs with the target profile's own environment.
+    func test_F07_loginCheckIgnoresTheCallersSecureStorageDir() throws {
+        let leak = ["CLAUDE_SECURESTORAGE_CONFIG_DIR": "/nonexistent/foreign-store"]
+        try h.scenario("""
+            case "$SN" in
+            1) \(idleLaunch1); nap 8; exit 0;;
+            *) boot resume; mark l2; nap 2; exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: leak)
+        guard h.must(h.waitFor("launch 1 idle") { h.read("idle") != nil }, "launch 1 never went idle") else { return }
+        let sid = h.sid
+        let r = try h.run(["switch", "work", "--session", sid], extraEnv: leak)
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(h.waitFor("launch 2 on work") { h.launchCount(session: sid) >= 2 }, "the move did not land: \(r.stderr)")
+        XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path)
+        _ = h.wait(run)
+    }
+
     /// F-05 XFAIL-C: a relaunch that never reports SessionStart is reported as stalled.
     func test_F05_relaunchThatNeverReportsSessionStartIsStalled() throws {
         try h.scenario("""

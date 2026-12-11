@@ -46,6 +46,7 @@ final class Harness {
             T='\(t.path)'
             if [ "$1" = auth ]; then
               echo "${CLAUDE_CONFIG_DIR:-<unset>} $*" >> "$T/auths"
+              [ -n "${CLAUDE_SECURESTORAGE_CONFIG_DIR:-}" ] && exit 1   # real claude reads "logged out" with a foreign secure-storage dir
               [ -f "$T/auth-delay" ] && sleep "$(cat "$T/auth-delay")"
               [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logged-out" ] && exit 1; exit 0
             fi
