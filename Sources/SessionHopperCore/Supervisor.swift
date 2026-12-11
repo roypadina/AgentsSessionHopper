@@ -220,6 +220,7 @@ public final class Supervisor {
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
             var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
             childEnv["SESSIONHOPPER_LAUNCH"] = token
+            if child.terminating { return 128 + SIGTERM }   // SIGTERM/SIGHUP came while no child ran (a move's pre-check)
             let pid: pid_t
             do {
                 pid = try Spawn.run(env.claudeBin, args: args, env: childEnv)
@@ -646,14 +647,19 @@ final class ChildBox: @unchecked Sendable {
     private let lock = NSLock()
     private var pid: pid_t = 0
     private var _terminating = false
+    private var sig: Int32 = 0
 
-    func set(_ p: pid_t) { lock.lock(); pid = p; lock.unlock() }
+    func set(_ p: pid_t) {
+        lock.lock(); pid = p; let s = _terminating ? sig : 0; lock.unlock()
+        if p > 0, s != 0 { kill(p, s) }   // a signal that came before this child existed
+    }
 
     var terminating: Bool { lock.lock(); defer { lock.unlock() }; return _terminating }
 
     func terminate(_ sig: Int32) {
         lock.lock()
         _terminating = true
+        self.sig = sig
         let p = pid
         lock.unlock()
         if p > 0 { kill(p, sig) }

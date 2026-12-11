@@ -223,7 +223,6 @@ final class SwitchCrashSignalTests: QACase {
 
     /// S-02 XFAIL-S: SIGTERM during a move ends the supervisor and starts no new child.
     func test_S02_sigtermDuringAMoveEndsTheSupervisor() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) \(idle); nap 20; exit 0;;
@@ -239,10 +238,8 @@ final class SwitchCrashSignalTests: QACase {
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
         guard h.must(h.waitFor("the pre-check") { (h.read("auths") ?? "").split(separator: "\n").count > before }, "no auth pre-check") else { return }
         kill(run.process.processIdentifier, SIGTERM)
-        knownBug("S-02", "Supervisor.swift:116, :198, :232, :539-545 (a signal with no child registered is lost; launch 2 starts)") {
-            h.waitFor("the supervisor to exit", timeout: 4) { !run.process.isRunning }
-            stubPids().forEach { XCTAssertNotEqual(kill($0, 0), 0, "stub \($0) still alive") }
-        }
+        h.waitFor("the supervisor to exit", timeout: 4) { !run.process.isRunning }
+        stubPids().forEach { XCTAssertNotEqual(kill($0, 0), 0, "stub \($0) still alive") }
     }
 
     /// S-03 GUARD: SIGINT and SIGQUIT to the supervisor are ignored while Claude Code runs.
