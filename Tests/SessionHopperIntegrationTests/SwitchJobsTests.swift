@@ -134,4 +134,139 @@ final class SwitchJobsTests: QACase {
         }
         _ = h.wait(run)
     }
+
+    /// J-07 GUARD (first run: XFAIL-S passed, F1's job-wait bound covers parks): a park is not blocked by the job list beyond the bound.
+    func test_J07_aParkIsNotBlockedByTheJobListBeyondTheBound() throws {
+        try h.config { $0.waitForReset = false }
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'
+               usage 98; wait_file "$(sf pending)"
+               emit UserPromptSubmit; tx user again; tx reply; emit Stop ',"background_tasks":[\(teammate)]'
+               nap 4; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start(["--only", "default"], extraEnv: [QA.jobWait: "1"])
+        let r = h.wait(run)
+        XCTAssertEqual(r.code, 2, "exit code (stderr: \(r.stderr.suffix(200)))")
+        XCTAssertFalse(h.events("park").isEmpty, "no park event")
+    }
+
+    /// J-08: a hook from the previous child that lands after the relaunch must not block the new launch's move. `late` is the late hook.
+    /// `bug` = the variant is still red; the PostToolUse one (a notice flag, not a blocker) passes today and is a plain guard.
+    private func lateHook(_ name: String, _ late: String, pendingBefore: Bool, bug: Bool) throws {
+        let h = try Harness()
+        defer { h.cleanup() }
+        if pendingBefore { try h.write("", "keepbusy") }   // launch 2 stays mid-turn, so the queued move waits
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; tx user go; tx reply
+               ( sleep 2.5; \(late); mark late-done ) &
+               mark l1; nap 8; exit 0;;
+            2) boot resume; submit_owed
+               if [ -e "$T/keepbusy" ]; then mark l2; wait_file "$T/finish2"; turn_ok; else turn_ok; mark l2; fi
+               nap 6; exit 0;;
+            3) boot resume; submit_owed; mark l3; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 up (\(name))") { h.read("l1") != nil }, "launch 1 never started") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed (\(name))")
+        guard h.must(h.waitFor("launch 2 ended its turn (\(name))") { h.read("l2") != nil }, "launch 2 never ended its turn") else { return }
+        if pendingBefore { h.must(try h.run(["switch", "default", "--session", sid]).code == 0, "switch default failed (\(name))") }
+        guard h.must(h.waitFor("the late hook (\(name))") { h.read("late-done") != nil }, "the late hook never landed") else { return }
+        if !pendingBefore {
+            let order = (h.read("hooks.log") ?? "").split(separator: "\n").map(String.init)
+            let s8 = String(sid.prefix(8))
+            h.must((order.lastIndex(of: "\(s8) 1 \(late.split(separator: " ")[1])") ?? -1) > (order.lastIndex(of: "\(s8) 2 Stop") ?? Int.max),
+                   "the late hook did not land after launch 2's Stop (\(name))")
+        }
+        if !pendingBefore { h.must(try h.run(["switch", "default", "--session", sid]).code == 0, "switch default failed (\(name))") }
+        try h.write("", "finish2")
+        let check = {
+            h.waitFor("launch 3 soon (\(name))", timeout: 4) { h.launchCount(session: sid) >= 3 }
+            XCTAssertGreaterThanOrEqual(h.launchCount(session: sid), 3, "\(name): launch 3 never started")
+        }
+        if bug { knownBug("J-08", "a dead child's late hook leaves jobs/busy that block the new launch (Supervisor.swift:187, HookHandler.swift:48-73) (\(name))", check) } else { check() }
+        _ = h.wait(run)
+    }
+
+    func test_J08_aLateHookFromThePreviousChildDoesNotBlockTheNewLaunch() throws {
+        try skipXFailOnLinux()
+        let job = #"{"id":"z","type":"shell","status":"running"}"#
+        try lateHook("late Stop with a job", #"emit Stop ',"background_tasks":[\#(job)]'"#, pendingBefore: false, bug: true)
+        try lateHook("late UserPromptSubmit", "emit UserPromptSubmit ''", pendingBefore: false, bug: true)
+        try lateHook("late PostToolUse", "emit PostToolUse ''", pendingBefore: true, bug: false)
+    }
+
+    /// J-11 DECISION: asking to move a session that leads teammates warns that they stop with the move (PD-2).
+    func test_J11_switchWarnsThatTeammatesStopWithTheMove() throws {
+        try skipXFailOnLinux()
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'; mark stopped; nap 6; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 1; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.jobWait: "1"])
+        guard h.must(h.waitFor("launch 1 stopped") { h.read("stopped") != nil }, "launch 1 never ended its turn") else { return }
+        let r = try h.run(["switch", "work", "--session", h.sid])
+        h.must(r.code == 0, "switch failed")
+        knownBug("J-11", "no warning that teammates stop with the move (PD-2)") {
+            XCTAssertTrue(r.stdout.lowercased().contains("teammate"), "stdout names no teammate: \(r.stdout)")
+        }
+        _ = h.wait(run)
+    }
+
+    /// SC-02 GUARD: a cut-in move lists the scheduled tasks in its prompt.
+    func test_SC02_cutInMoveListsTheScheduledTasks() throws {
+        let cron = #"{"id":"c1","schedule":"*/10 * * * *","recurring":true,"prompt":"check the build"}"#
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply
+               emit Stop ',"background_tasks":[],"session_crons":[\(cron)]'
+               emit UserPromptSubmit; tx user again; tx tool_use; mark mid; nap 8; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed")
+        guard h.waitFor("launch 2 up", { h.read("l2") != nil }) else { return }
+        XCTAssertTrue(h.prompt(2)?.contains(QA.cronsHeader) ?? false, "no schedules header: \(h.prompt(2) ?? "nil")")
+        assertResumed(2, .cut, crons: ["*/10 * * * *", "check the build"])
+        _ = h.wait(run)
+    }
+
+    /// SC-03 XFAIL-S: park, wait for the reset, relaunch: the scheduled wakeups are restored too.
+    func test_SC03_parkThenResetRestoresScheduledWakeups() throws {
+        try skipXFailOnLinux()
+        let cron = #"{"id":"c1","schedule":"*/10 * * * *","recurring":true,"prompt":"check the build"}"#
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply
+               emit Stop ',"background_tasks":[],"session_crons":[\(cron)]'
+               emit UserPromptSubmit; tx user again; tx tool_use
+               usage_at 98 $(in_s 3); wait_file "$(sf pending)"
+               tx reply; emit Stop ',"background_tasks":[],"session_crons":[\(cron)]'
+               mark stopped; nap 8; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start(["--only", "default"], extraEnv: [QA.resetSlack: "0"])
+        guard h.must(h.waitFor("launch 2 after the reset") { h.read("l2") != nil || h.launchCount() >= 2 }, "the session never came back after the park") else { return }
+        h.must(!h.events("park").isEmpty, "no park event")
+        knownBug("SC-03", "a park relaunch is silent: no schedules prompt (Supervisor.swift:180-185)") {
+            h.waitFor("launch 2 took its prompt", timeout: 3) { h.read("submitted-\(h.sid.prefix(8))-2") != nil }
+            assertResumed(2, .schedules, crons: ["check the build"])
+        }
+        _ = h.wait(run)
+    }
 }

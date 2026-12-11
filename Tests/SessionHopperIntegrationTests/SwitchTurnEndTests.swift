@@ -196,4 +196,94 @@ final class SwitchTurnEndTests: QACase {
         XCTAssertEqual(h.profileDir(2), h.workDir.path)
         _ = h.wait(run)
     }
+
+    /// E-03 XFAIL-S: Esc, then `switch --now` while `busy` is still stale: no "redo the interrupted step".
+    func test_E03_escThenSwitchNowDoesNotAskToRedoTheStoppedStep() throws {
+        try skipXFailOnLinux()
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; tx interrupt; mark interrupted; nap 6; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])   // default BUSY_STALE (20 s): `busy` is still there when --now arrives
+        guard h.must(h.waitFor("launch 1 interrupted") { h.read("interrupted") != nil }, "launch 1 never got interrupted") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed")
+        guard h.must(h.waitFor("launch 2 up") { h.launchCount(session: sid) >= 2 }, "launch 2 never started") else { return }
+        knownBug("E-03", "end() sees the stale busy and writes killed (Supervisor.swift end(), :180)") {
+            assertSilent(2)
+        }
+        _ = h.wait(run)
+    }
+
+    /// E-04 GUARD: Esc, then the user's next prompt completes: the queued move fires at that `Stop`, not before.
+    func test_E04_escThenTheNextPromptCompletesFiresTheMoveAtThatStop() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; wait_file "$T/queued"
+               emit PostToolUse
+               tx interrupt; emit UserPromptSubmit; tx user again; tx tool_use; mark turn2
+               wait_file "$T/finish"
+               turn_ok; nap 6; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.busyStale: "0.5"])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        try h.write("", "queued")
+        guard h.must(h.waitFor("launch 1 second turn") { h.read("turn2") != nil }, "launch 1 never started the second turn") else { return }
+        h.quiet(1.5)
+        XCTAssertEqual(h.launchCount(session: sid), 1, "moved while the second turn was running")
+        XCTAssertFalse(h.hooks(1).contains("Stop"))
+        try h.write("", "finish")
+        h.waitFor("launch 2 after the second turn's Stop") { h.launchCount(session: sid) >= 2 }
+        XCTAssertTrue(h.hooks(1).contains("Stop"), "the move came before that Stop")
+        XCTAssertEqual(h.profileDir(2), h.workDir.path)
+        _ = h.wait(run)
+    }
+
+    /// E-05 GUARD (first run: XFAIL-S passed, F6 fixed it): a lost `Stop` hook does not block: a finished transcript and an older busy flag mean idle.
+    func test_E05_aLostStopHookDoesNotBlockTheMove() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply; tx stop_summary; mark lost; nap 6; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.busyStale: "0.5"])
+        guard h.must(h.waitFor("launch 1 lost its Stop") { h.read("lost") != nil }, "launch 1 never reached the lost Stop") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
+        XCTAssertGreaterThanOrEqual(h.launchCount(session: sid), 2, "launch 2 never started")
+        _ = h.wait(run)
+    }
+
+    /// E-06 XFAIL-S: an API error in the transcript with no `StopFailure` seen: the turn is over and the relaunch carries a prompt.
+    func test_E06_anApiErrorWithoutStopFailureEndsTheTurn() throws {
+        try skipXFailOnLinux()
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx api_error; mark errored; nap 6; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.busyStale: "0.5"])
+        guard h.must(h.waitFor("launch 1 errored") { h.read("errored") != nil }, "launch 1 never hit the API error") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        knownBug("E-06", "busy stays and the transcript reads unfinished: blocked for ever (Supervisor.swift:285, Transcripts.lastTurn)") {
+            h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
+            XCTAssertGreaterThanOrEqual(h.launchCount(session: sid), 2, "launch 2 never started")
+            assertResumed(2, .any)
+        }
+        _ = h.wait(run)
+    }
 }

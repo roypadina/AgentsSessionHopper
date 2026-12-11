@@ -201,4 +201,26 @@ final class SwitchResumeTests: QACase {
         XCTAssertTrue(((try? h.run(["status"]))?.stdout ?? "").contains("stalled"), "plain status does not say stalled")
         _ = h.wait(run)
     }
+
+    /// W-06 GUARD: a park needs no continue prompt when nothing was cut (the agent was never told to stop early).
+    func test_W06_aParkNeedsNoContinuePrompt() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use
+               usage_at 98 $(in_s 3); wait_file "$(sf pending)"
+               emit PostToolUse; mark noticed
+               tx tool_result; turn_ok; nap 8; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start(["--only", "default"], extraEnv: [QA.resetSlack: "0"])
+        guard h.must(h.waitFor("launch 1 showed the park line") { h.read("noticed") != nil }, "launch 1 never reached the notice") else { return }
+        let sid = h.sid
+        h.must(h.hookOutputs(1, "PostToolUse").contains { $0.contains("past its limit threshold") }, "the park notice was not shown")
+        guard h.must(h.waitFor("launch 2 after the park") { h.read("l2") != nil }, "the session never came back after the park") else { return }
+        h.must(!h.events("park", session: sid).isEmpty, "no park event")
+        assertSilent(2)
+        _ = h.wait(run)
+    }
 }
