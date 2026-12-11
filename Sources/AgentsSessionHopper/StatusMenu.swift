@@ -30,6 +30,13 @@ import SessionHopperCore
             m.addItem(i)
             return i
         }
+        if SupportPrompt.shared.feedbackShowing {  // the feedback card is mouse-only; same four answers here
+            m.addItem(.sectionHeader(title: "Feedback for AgentsSessionHopper"))
+            for (tag, title) in ["Report a Bug…", "Request a Feature…", "Not Now", "Don't Ask Again"].enumerated() {
+                item(title, #selector(answerFeedback(_:))).tag = tag  // index into feedbackAnswers
+            }
+            m.addItem(.separator())
+        }
         if SupportPrompt.shared.showing {  // the receipt card is mouse-only; same three answers here
             m.addItem(.sectionHeader(title: "Support AgentsSessionHopper"))
             for (tag, title) in ["Tip a Coffee on Ko-fi ☕", "Ask Me in 2 Weeks", "Don't Ask Again"].enumerated() {
@@ -82,7 +89,11 @@ import SessionHopperCore
         item(Updates.menuTitle, #selector(checkForUpdates))
         m.addItem(.separator())
         item("Settings…", #selector(settings), key: ",")
-        item("Request a feature", #selector(feature))
+        item(FeedbackKind.bug.menuTitle, #selector(reportBug)).keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
+        let previewFeedback = item("Show Feedback Prompt Now", #selector(previewFeedbackCard))  // hold ⌥; never recorded
+        previewFeedback.keyEquivalentModifierMask = .option
+        previewFeedback.isAlternate = true
+        item(FeedbackKind.feature.menuTitle, #selector(feature))
         item("Contribute", #selector(contribute))
         item("About AgentsSessionHopper", #selector(about))
         item("AgentsSessionHopper Guide", #selector(guide)).keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
@@ -142,7 +153,11 @@ import SessionHopperCore
         NotificationCenter.default.post(name: SettingsView.selectTab, object: nil)
         AgentsSessionHopperApp.openSettings()
     }
-    @objc private func feature() { NSWorkspace.shared.open(Self.requestFeature) }
+    @objc private func reportBug() { FeedbackWindow.show(.bug) }
+    @objc private func feature() { FeedbackWindow.show(.feature) }
+    @objc private func previewFeedbackCard() { SupportPrompt.shared.presentFeedback(record: false) }
+    private static let feedbackAnswers: [FeedbackPromptState.Answer] = [.report(.bug), .report(.feature), .notNow, .never]
+    @objc private func answerFeedback(_ sender: NSMenuItem) { FeedbackCardPanel.answer(Self.feedbackAnswers[sender.tag]) }
     @objc private func contribute() { NSWorkspace.shared.open(Self.contribute) }
     @objc private func checkForUpdates() { Updates.check() }
     @objc private func about() { AboutWindow.show() }

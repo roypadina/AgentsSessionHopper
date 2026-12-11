@@ -14,8 +14,9 @@ and the report disclosed, with credit unless you prefer otherwise.
 
 ## Scope
 
-AgentsSessionHopper runs on-device. Its own network connections are the opt-in update check and the
-ntfy alerts you set up. It never reads or sends your Claude login. It stores only the secrets you give it
+AgentsSessionHopper runs on-device. Its own network connections are the opt-in update check, the
+ntfy alerts you set up, the API-key spend you turn on and, in release builds of the Mac app, the feedback/usage
+relay (bug reports you send and one anonymous usage report a day; see README, Usage data and bug reports). It never reads or sends your Claude login. It stores only the secrets you give it
 (API keys, setup-tokens, an ntfy token) in the Keychain or a private file. The exception is opt-in shared
 MCP logins, where it reads and rewrites the shared Claude Code credential store and keeps a local backup
 of its MCP logins. Relevant areas: the `sessionhopper`
