@@ -149,6 +149,11 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage, 50)
     }
 
+    // A command that exits without reading its input must not kill this process with SIGPIPE (1 MB overfills the pipe).
+    func testShellRunSurvivesACommandThatIgnoresItsInput() {
+        XCTAssertEqual(Shell.run("true", stdin: Data(count: 1 << 20), timeout: 5).status, 0)
+    }
+
     func testInstalledModeUsesSavedStatusLine() throws {
         let env = sb.env()
         try FileIO.write(#"{"type":"command","command":"echo saved"}"#, to: env.paths.savedStatusLine("p1"))

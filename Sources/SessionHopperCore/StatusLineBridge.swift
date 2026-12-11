@@ -82,7 +82,17 @@ enum Shell {
             box.set(outPipe.fileHandleForReading.readDataToEndOfFile())
             group.leave()
         }
-        DispatchQueue.global().async {
+        Thread.detachNewThread {
+            // The command may exit without reading its input: that write must fail, not end this process. Per fd on
+            // Darwin; on Linux SIGPIPE goes to the writing thread, which is this one and ends after the write.
+            #if os(Linux)
+            var pipeSignal = sigset_t()
+            sigemptyset(&pipeSignal)
+            sigaddset(&pipeSignal, SIGPIPE)
+            pthread_sigmask(SIG_BLOCK, &pipeSignal, nil)
+            #else
+            _ = fcntl(inPipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+            #endif
             try? inPipe.fileHandleForWriting.write(contentsOf: stdin)
             try? inPipe.fileHandleForWriting.close()
         }

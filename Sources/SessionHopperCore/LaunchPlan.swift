@@ -3,7 +3,7 @@ import Foundation
 /// How the unmodified `claude` is started for a supervised session. Pure functions, unit-tested.
 public enum LaunchPlan {
     /// Hook events the engine listens to (https://code.claude.com/docs/en/hooks).
-    public static let hookEvents = ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "StopFailure"]
+    public static let hookEvents = ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop", "StopFailure"]
 
     /// Passed with `--settings`, which ranks above user, project and local settings for this session only
     /// and writes no file; hook arrays merge with the user's own hooks instead of replacing them
@@ -95,18 +95,33 @@ public enum LaunchPlan {
         Reply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.
         """
 
-    /// Sent only when a move cut work off (or the last turn died on an error). An idle session resumes
-    /// with no prompt, so no turn runs. An empty `template` means the default.
+    /// Sent when a move cut work off, the last turn died on an error, or the agent was told to wind down for
+    /// the move. A plain idle session resumes with no prompt, so no turn runs. An empty `template` means the default.
     public static func continuePrompt(jobs: [String], crons: [String] = [], limitStop: Bool, loginFailed: Bool = false,
-                                      from: String = "", to: String = "", template: String? = nil) -> String {
+                                      from: String = "", to: String = "", template: String? = nil, jobsStale: Bool = false,
+                                      windDown: Bool = false, schedulesOnly: Bool = false) -> String {
         let reason = loginFailed
             ? "The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on."
             : limitStop
             ? "The last turn stopped on a usage limit. The user moved this conversation to another of their Claude accounts so the work can go on."
             : "This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it."
-        let jobText = jobs.isEmpty ? "" : "\n\nBackground jobs that were still running:\n" + jobs.map { "- \($0)" }.joined(separator: "\n")
+        let jobsHeader = jobsStale
+            ? "\n\nBackground jobs at the last turn end (some may have finished since, and jobs started after it are not listed; check the conversation before restarting any):\n"
+            : "\n\nBackground jobs that were still running:\n"
+        let jobText = jobs.isEmpty ? "" : jobsHeader + jobs.map { "- \($0)" }.joined(separator: "\n")
         let cronText = crons.isEmpty ? "" : "\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n"
             + crons.map { "- \($0)" }.joined(separator: "\n")
+        if windDown && !loginFailed && !limitStop {
+            // shortcut: wind-down text is built in, not templated; add a second template key if a user asks.
+            return "[sessionhopper] The user moved this conversation to another of their Claude accounts; the move is done. "
+                + "Before it you were asked to wind down and end your turn early. Carry on from where you stopped: re-read the end "
+                + "of the conversation, then continue the original work. If it was already complete, reply with one short line "
+                + "saying so and stop. Only the account changed; do not ask whether to continue." + jobText + cronText
+        }
+        if schedulesOnly && !loginFailed && !limitStop {
+            return "[sessionhopper] This conversation was stopped for a while and now continues on the same work; nothing was cut off."
+                + cronText + "\n\nThen end your turn; the user did not ask for anything else."
+        }
         let own = template?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var s = own.isEmpty ? defaultContinuePrompt : own
         for (key, value) in [("{reason}", reason), ("{jobs}", jobText), ("{crons}", cronText), ("{from}", from), ("{to}", to)] {

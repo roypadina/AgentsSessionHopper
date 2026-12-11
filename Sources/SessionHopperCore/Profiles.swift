@@ -133,12 +133,13 @@ public enum Claude {
     }
 
     /// `claude auth status` exits 0 when logged in (https://code.claude.com/docs/en/cli-reference).
-    /// Claude Code checks its own login; we only read the exit code. nil = claude not found.
+    /// Claude Code checks its own login; we only read the exit code. nil = claude not found or too slow to tell.
     public static func isLoggedIn(_ profile: Profile, env: HopperEnvironment) -> Bool? {
         // A gateway profile needs no Claude login, only its API key.
         if profile.isGateway { return (try? Gateway.key(profile, env: env)) != nil }
         guard let claude = locate(env) else { return nil }
-        return Shell.run(claude, ["auth", "status"], timeout: 15, env: authEnvironment(profile, env: env)).status == 0
+        let r = Shell.run(claude, ["auth", "status"], timeout: 15, env: authEnvironment(profile, env: env))
+        return r.status == 124 ? nil : r.status == 0   // 124 = our timeout: a slow claude is not a dead login
     }
 
     /// What `claude` sees for `profile`'s login: its folder plus the token rules of `Gateway.applyClaudeToken`.

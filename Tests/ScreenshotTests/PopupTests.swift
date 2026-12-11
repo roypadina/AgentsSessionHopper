@@ -202,9 +202,9 @@ final class PopupTests: XCTestCase {
         let full = try XCTUnwrap(Popups.sample(.noRoom).flow)
         XCTAssertEqual(full.verb, "no target")
         XCTAssertNil(full.to.percent, "no target: a wait tile, no bar")
-        XCTAssertEqual(full.to.caption, "Waiting for reset at 16:00", "the earliest reset")
+        XCTAssertTrue(full.to.caption.hasPrefix("Waiting for reset at 16:00"), full.to.caption)  // + "(<rel>)" while 16:00 is ahead
         XCTAssertEqual(full.all.map(\.name), ["Work", "Personal", "Team", "Research", "Client", "Backup"])
-        XCTAssertEqual(full.all[1].caption, "17:10")
+        XCTAssertTrue(full.all[1].caption.hasPrefix("reset at 17:10"), full.all[1].caption)
 
         let moved = try XCTUnwrap(Popups.sample(.switched).flow)
         XCTAssertEqual([moved.from.name, moved.to.name, moved.verb], ["Work", "Personal", "moved"])

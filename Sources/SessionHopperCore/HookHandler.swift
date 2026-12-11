@@ -46,23 +46,29 @@ public enum HookHandler {
         if installedProfile != nil { return nil }
 
         let f = env.paths.session(poolID)
+        // A hook of an earlier launch that the move already killed: this launch's state is not its to change.
+        if let mine = env.vars["SESSIONHOPPER_LAUNCH"], let live = FileIO.readString(f.launch), mine != live { return nil }
         let conversation = FileIO.readString(f.current) ?? poolID
         let sid = ev["session_id"] as? String
         if event == "SessionStart" {
             if ["clear", "fork"].contains(ev["source"] as? String), let sid { try? FileIO.write(sid, to: f.current) }
+            FileIO.touch(f.started)
             return sessionContext(env: env)
         }
         // A different conversation (e.g. a nested `claude` that inherited our environment) is not ours.
         if let sid, sid != conversation { return nil }
 
+        // Subagent (and teammate) hooks carry `agent_id`: they neither get nor use up the wind-down notice.
+        let sub = ev["agent_id"] is String
         switch event {
         case "UserPromptSubmit":
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
+            FileIO.remove(f.owed)   // any prompt of this conversation counts: nothing else runs before the main turn
             Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
-            return notice(f, event: event)
+            return sub ? nil : notice(f, event: event)
         case "PostToolUse":
-            return notice(f, event: event)
+            return sub ? nil : notice(f, event: event)
         case "Stop":
             let running = (ev["background_tasks"] as? [[String: Any]] ?? [])
                 .filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") }
@@ -71,6 +77,18 @@ public enum HookHandler {
             if crons.isEmpty { FileIO.remove(f.crons) } else { try? FileIO.write(crons.joined(), to: f.crons) }
             FileIO.remove(f.busy)
             FileIO.remove(f.interrupted)
+        case "SubagentStop":
+            // Same lists as Stop, scoped to the parent session. Only when Claude Code sent them: an older one must not wipe a list that is still true.
+            if let tasks = ev["background_tasks"] as? [[String: Any]] {
+                let me = ev["agent_id"] as? String
+                let running = tasks.filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") && ($0["id"] as? String) != me }
+                // Empty file, not removed: the supervisor waits a moment for the main agent's turn on the result (STOP_SETTLE).
+                if running.isEmpty { FileIO.touch(f.jobs) } else { try? FileIO.write(running.map(describe).joined(), to: f.jobs) }
+            }
+            if let list = ev["session_crons"] as? [[String: Any]] {
+                let crons = list.map(describeCron)
+                if crons.isEmpty { FileIO.remove(f.crons) } else { try? FileIO.write(crons.joined(), to: f.crons) }
+            }
         case "StopFailure":
             // The turn is over either way; a limit stop also tells the supervisor to ask (or move).
             FileIO.remove(f.busy)
@@ -120,7 +138,8 @@ public enum HookHandler {
     static func notice(_ f: SessionFiles, event: String) -> String? {
         var out: [String: Any] = [:]
         if let p = FileIO.decode(PendingMove.self, from: f.pending), !FileIO.exists(f.warned) {
-            FileIO.touch(f.warned)
+            // Who was told: a wind-down notice (agent) owes a continue prompt after the move; a park notice (user) does not.
+            try? FileIO.write(p.to == PendingMove.park ? "user" : "agent", to: f.warned)
             if p.to == PendingMove.park {
                 out["systemMessage"] = p.trigger == "paused"
                     ? "[sessionhopper] This account is paused and no other has room: the session ends when this turn ends. Resume it later or on another profile."

@@ -33,8 +33,21 @@ public final class Supervisor {
     private let child = ChildBox()
     private var signalSources: [DispatchSourceSignal] = []
     /// The profile the user explicitly moved this session to: no threshold suggestion or auto-move away from it
-    /// (only the hard threshold still acts), so a deliberate choice is not undone a second later.
+    /// for 10 minutes (a limit or login stop or a pause still acts), so a deliberate choice is not undone a second later.
     private var userTarget: String?
+    private var userTargetAt = Date.distantPast
+    /// The user's own move is kept from engine moves (suggest, auto, go back up, hard) for this long, unless a limit/login stop or a pause there ends it.
+    private func userProtected(_ p: Profile, _ policy: Policy) -> Bool {
+        userTarget == p.name && !policy.paused(p.name)
+            && Date().timeIntervalSince(userTargetAt) < knob("SESSIONHOPPER_USER_TARGET_GRACE", 600)
+    }
+    /// Profiles that refused this session with a limit or login stop the usage sample may not show, until when.
+    private var blocked: [String: Double] = [:]
+    /// `order` without the profiles blocked for this session; `current` is never dropped.
+    private func open(_ order: [Profile], current: String?) -> [Profile] {
+        let now = FileIO.now()
+        return order.filter { $0.name == current || (blocked[$0.name] ?? 0) <= now }
+    }
     /// The profile this launch already logged as running on extra usage.
     private var extraNoted: String?
     /// Status-line samples are re-read this often.
@@ -98,6 +111,9 @@ public final class Supervisor {
         defer { files.all.forEach(FileIO.remove) }
         FileIO.remove(files.hold)
         FileIO.remove(files.current)
+        // A dead supervisor's leftovers (C-05); later launches keep what was queued while a move was in flight.
+        FileIO.remove(files.pending)
+        FileIO.remove(files.ctl)
         if let h = opts.hold {
             guard config.profile(named: h) != nil else {
                 say("no profile named \(h) (sessionhopper profiles)")
@@ -109,7 +125,9 @@ public final class Supervisor {
 
         var request: PendingMove?
         var current: Profile?
+        var previous: Profile?   // where the session ran before the current launch
         var launches = 0
+        var parked = false   // the last launch ended in a park wait; no Claude Code ran meanwhile
         /// Profiles whose login failed the pre-check of this move; probed again on the next move.
         var loggedOut: Set<String> = []
         while true {
@@ -121,6 +139,7 @@ public final class Supervisor {
 
             if request?.to == PendingMove.park {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
+                parked = true
                 continue
             }
             var target: Profile?
@@ -133,9 +152,10 @@ public final class Supervisor {
                 if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
             // Paid usage the user accepts is an extra-usage slot in `pick` (`Policy.allowsExtra`), so nothing falls back here.
-            target = target ?? policy.pick(order, excluding: current?.name)
+            target = target ?? policy.pick(open(order, current: nil), excluding: current?.name)
             guard let profile = target else {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
+                parked = true
                 continue
             }
             // A move lands only where Claude Code's own `claude auth status` says the login works (as `doctor` checks).
@@ -163,6 +183,7 @@ public final class Supervisor {
             // again under the same id (`--resume` would fail with "No conversation found").
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
             var args: [String]
+            var prompt: String?
             let settings = LaunchPlan.settingsJSON(
                 selfPath: env.selfPath,
                 userStatusLine: StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths),
@@ -176,18 +197,36 @@ public final class Supervisor {
                 // The last turn died on an API error (a limit stop) and the user moved on: pick the work back up.
                 let died = FileIO.exists(files.interrupted) || ["limit_stop", "login_stop"].contains(request?.trigger ?? "")
                 // The transcript shows a turn that never got its reply, even if the hooks' turn state missed it.
-                let unfinished = !Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
-                if launches > 0, cutOff != nil || died || unfinished {
+                let last = Transcripts.lastTurn(Transcripts.find(resumeID, projects: projects))
+                let unfinished = !last.finished
+                // The agent was told to wind down for this move (not a park), and the user did not stop that turn himself.
+                let woundDown = FileIO.readString(files.warned) == "agent" && !last.interrupted
+                let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
+                // Back from a park: a self-paced /loop and wakeups died with the old process (Claude Code restores the rest).
+                let schedulesOnly = parked && !crons.isEmpty
+                if launches > 0, cutOff != nil || died || unfinished || woundDown || schedulesOnly {
                     let jobs = (cutOff ?? "").split(separator: "\n").dropFirst().map(String.init)
-                    let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
-                    args.append(LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
-                                                          to: profile.name, template: config.continuePrompt))
+                    prompt = LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
+                                                          to: profile.name, template: config.continuePrompt,
+                                                          jobsStale: cutOff?.hasPrefix("interrupted stale") == true,
+                                                          windDown: woundDown && cutOff == nil && !died && !unfinished,
+                                                          schedulesOnly: schedulesOnly && cutOff == nil && !died && !unfinished && !woundDown)
                 }
+                // The previous relaunch owed a prompt and no turn took it: it is still owed.
+                if launches > 0, let owed = FileIO.readString(files.owed), !owed.isEmpty { prompt = owed }
             }
-            files.turnFiles.forEach(FileIO.remove)
+            if let prompt { args.append(prompt) }
+            // New token before the wipe: from here on a late hook of the killed launch is ignored (HookHandler).
+            let token = UUID().uuidString
+            if (try? FileIO.write(token, to: files.launch)) == nil { FileIO.remove(files.launch) }   // no file = check skipped
+            // pending/ctl were taken when the move fired: any here was queued while it was in flight, the next launch runs it.
+            files.turnFiles.filter { $0 != files.pending && $0 != files.ctl }.forEach(FileIO.remove)
+            if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
-            let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
+            var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
+            childEnv["SESSIONHOPPER_LAUNCH"] = token
+            if child.terminating { return 128 + SIGTERM }   // SIGTERM/SIGHUP came while no child ran (a move's pre-check)
             let pid: pid_t
             do {
                 pid = try Spawn.run(env.claudeBin, args: args, env: childEnv)
@@ -198,16 +237,31 @@ public final class Supervisor {
             child.set(pid)
             loggedOut = []
             userTarget = request.flatMap { ["now", "confirm"].contains($0.trigger) && $0.to == profile.name ? profile.name : nil }
+            userTargetAt = Date()
+            if let t = userTarget { blocked[t] = nil }
             firstRun = false
+            parked = false
             launches += 1
+            previous = current
             current = profile
             extraNoted = nil
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
                                              cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
 
-            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID) {
+            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1) {
             case .exited(let code):
                 child.set(0)
+                // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
+                // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
+                if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
+                   request?.trigger != "fallback", let back = previous, back.name != profile.name {
+                    say("\(profile.name): Claude Code exited at once (exit \(code)); trying another account")
+                    EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
+                                                to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
+                    blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600)   // no engine pick of it meanwhile
+                    request = PendingMove(to: PendingMove.anywhere, trigger: "fallback", source: "engine")
+                    continue
+                }
                 if !child.terminating {
                     let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
                     printSummary(resumeID, status: (finished ? "ended, last turn finished" : "ended mid-turn, the last reply was cut off")
@@ -224,25 +278,67 @@ public final class Supervisor {
 
     // MARK: - Watching one launch
 
-    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String) -> Outcome {
+    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool) -> Outcome {
+        let launchedAt = Date()
+        var reported: Set<String> = []
+        let startDog = knob("SESSIONHOPPER_START_WATCHDOG", 45), turnDog = knob("SESSIONHOPPER_TURN_WATCHDOG", 90)
         var lastEval = Date.distantPast
         var limitHit = false
+        var jobsSince: Date?   // first tick the pending move was held by jobs alone
+        let jobWait = knob("SESSIONHOPPER_JOB_WAIT", 600), settle = knob("SESSIONHOPPER_STOP_SETTLE", 3)
+        let busyStale = knob("SESSIONHOPPER_BUSY_STALE", 20)
+        let projects = Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)
+        var transcript: URL?
+        var staleChecked: Double?
         while true {
             if let code = Spawn.reap(pid, block: false) { return .exited(code) }
             if !child.terminating {
-                if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
-                    FileIO.remove(files.ctl)
-                    if now.to != profile.name { end(pid, files: files); return .handoff(now) }
+                // Report only (no retry): the child owns the terminal, so nothing is printed here.
+                if relaunch {
+                    let age = Date().timeIntervalSince(launchedAt)
+                    let why = !FileIO.exists(files.started) && age >= startDog ? "no_session_start"
+                        : FileIO.exists(files.owed) && age >= turnDog ? "no_turn" : nil
+                    if let why, !reported.contains(why) {
+                        reported.insert(why)
+                        try? FileIO.write("\(Int(FileIO.now())) \(why)", to: files.stalled)
+                        EventLog.append(HopperEvent(type: "stalled", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
+                                                    from: profile.name, to: profile.name, trigger: why, source: "engine", detail: why), env.paths)
+                    } else if why == nil, FileIO.exists(files.stalled) { FileIO.remove(files.stalled) }   // came up after all
                 }
-                // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
-                if let p = FileIO.decode(PendingMove.self, from: files.pending), idle(files), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
-                    if p.to == profile.name {
-                        FileIO.remove(files.pending)
-                    } else {
-                        end(pid, files: files)
-                        return .handoff(p)
+                // Esc fires no Stop, so busy can outlive its turn: a deciding record newer than the flag means that turn is over.
+                if let b = FileIO.modified(files.busy) {
+                    transcript = transcript ?? Transcripts.find(sessionID, projects: projects)
+                    if let url = transcript, let m = FileIO.modified(url), m != staleChecked, m > b, FileIO.now() - m >= busyStale {
+                        staleChecked = m
+                        let last = Transcripts.lastTurn(url)
+                        if last.finished, let at = last.at, at > b, FileIO.modified(files.busy) == b { FileIO.remove(files.busy) }
                     }
                 }
+                if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
+                    FileIO.remove(files.ctl)
+                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .handoff(now) }
+                }
+                // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
+                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                    let jobs = FileIO.hasContent(files.jobs)
+                    // An empty list just written by SubagentStop: the main agent's turn on the result may be about to start.
+                    let settling = !jobs && (FileIO.modified(files.jobs).map { FileIO.now() - $0 < settle } ?? false)
+                    if jobs { jobsSince = jobsSince ?? Date() } else { jobsSince = nil }
+                    // A limit or login stop can never end its turn normally again, so it does not wait for jobs; others wait at most jobWait.
+                    let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { Date().timeIntervalSince($0) >= jobWait } ?? false)
+                    if p.to == profile.name {
+                        FileIO.remove(files.pending)
+                        FileIO.remove(files.warned)
+                        logQueue("cancelled", p, from: profile.name, sessionID, detail: "stale")
+                    } else if !settling, !jobs || waitedEnough, !relaunch || FileIO.exists(files.started) || Date().timeIntervalSince(launchedAt) >= startDog {
+                        // (a kept move waits for the new launch's SessionStart: ending it before it ran loses it)
+                        // A cancel or new switch can land since the read: only take the move that was decided on.
+                        guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { continue }
+                        FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
+                        end(pid, files: files, sessionID: sessionID)
+                        return .handoff(p)
+                    }
+                } else if !FileIO.exists(files.pending) { jobsSince = nil }
                 if FileIO.exists(files.limited) || FileIO.exists(files.loginFailed) {
                     limitHit = true
                     onLimit(profile: profile, order: order, files: files, sessionID: sessionID)
@@ -257,11 +353,24 @@ public final class Supervisor {
         }
     }
 
+    private func logQueue(_ type: String, _ m: PendingMove, from: String, _ sessionID: String, detail: String? = nil) {
+        EventLog.append(HopperEvent(type: type, session: sessionID, cwd: FileManager.default.currentDirectoryPath, from: from, to: m.to,
+                                    trigger: m.trigger, source: m.source, detail: detail), env.paths)
+    }
+
+    private func knob(_ name: String, _ def: TimeInterval) -> TimeInterval { env.vars[name].flatMap(TimeInterval.init) ?? def }
+
     private func idle(_ f: SessionFiles) -> Bool { !FileIO.exists(f.busy) && !FileIO.hasContent(f.jobs) }
 
     /// The transcript agrees the turn is over: the busy flag alone once let a move cut a reply off.
     private func turnFinished(_ id: String) -> Bool {
         Transcripts.turnFinished(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+    }
+
+    /// A finished turn that was not an Esc: only that shows the profile works again.
+    private func turnServed(_ id: String) -> Bool {
+        let last = Transcripts.lastTurn(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+        return last.finished && !last.interrupted
     }
 
     private func held(_ f: SessionFiles) -> Bool { FileIO.exists(env.paths.holdAll) || FileIO.exists(f.hold) }
@@ -270,7 +379,9 @@ public final class Supervisor {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         let pendingExists = FileIO.exists(f.pending)
-        let decision = policy.evaluate(current: profile, order: order, held: held(f))
+        let decision = policy.evaluate(current: profile, order: open(order, current: profile.name), held: held(f))
+        // A turn that completed here shows the profile works again.
+        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnServed(sessionID) { blocked[profile.name] = nil }
         // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
         if policy.onExtra(profile), extraNoted != profile.name {
             extraNoted = profile.name
@@ -278,7 +389,9 @@ public final class Supervisor {
                                     from: profile.name, to: profile.name, trigger: "extra", source: "engine",
                                     profiles: EventLog.samples(config, env.paths, now: policy.now)))
         }
-        if policy.isUrgent(decision, current: profile), !FileIO.exists(f.ctl) {
+        var isAutoMove = false
+        if case .autoMove = decision { isAutoMove = true }
+        if policy.isUrgent(decision, current: profile), !FileIO.exists(f.ctl), !(userProtected(profile, policy) && isAutoMove) {
             switch decision {
             case .autoMove(let to, _):
                 try? FileIO.encode(PendingMove(to: to, trigger: "hard", source: "engine"), to: f.ctl)
@@ -295,19 +408,21 @@ public final class Supervisor {
         case .suggest(let to, let pct):
             // A pause outranks the user's earlier move onto this profile.
             let paused = policy.paused(profile.name)
-            guard !pendingExists, !FileIO.exists(f.suggest), userTarget != profile.name || paused else { return }
+            guard !pendingExists, !FileIO.exists(f.suggest), !userProtected(profile, policy) else { return }
             try? FileIO.encode(Suggestion(from: profile.name, to: to, percent: pct, reason: paused ? "paused" : "threshold"), to: f.suggest)
             EventLog.append(HopperEvent(type: "suggest", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                         from: profile.name, to: to, trigger: "threshold", source: "engine",
                                         profiles: EventLog.samples(config, env.paths, now: policy.now)), env.paths)
         case .autoMove(let to, _):
-            guard !pendingExists, userTarget != profile.name || policy.paused(profile.name) else { return }
+            guard !pendingExists, !userProtected(profile, policy) else { return }
             try? FileIO.encode(PendingMove(to: to, trigger: policy.paused(profile.name) ? "paused" : "auto", source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: to, trigger: policy.paused(profile.name) ? "paused" : "auto", source: "engine"), from: profile.name, sessionID)
             FileIO.remove(f.suggest)
         case .park:
             // Not after a limit stop: nothing is billed while Claude Code is stopped, so ask instead.
             guard !pendingExists, !limitHit else { return }
             try? FileIO.encode(PendingMove(to: PendingMove.park, trigger: policy.paused(profile.name) ? "paused" : "park", source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: PendingMove.park, trigger: policy.paused(profile.name) ? "paused" : "park", source: "engine"), from: profile.name, sessionID)
         }
     }
 
@@ -324,24 +439,33 @@ public final class Supervisor {
         // A limit stop on extra usage the profile allows: the account has none left (or has it off) until its reset.
         // A model's own limit (Claude Code names the model) says nothing about the account's extra usage.
         let modelOnly = ["opus", "sonnet", "haiku", "fable"].contains { (detail ?? "").lowercased().contains($0) }
-        if !login, !modelOnly, policy.onExtra(profile) {
-            let until = Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now) ?? policy.now + Alerts.cooldown
+        if !login, !modelOnly, policy.extraRoom(profile) {
+            let (until, untilText) = Alerts.quietUntil(Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now), now: policy.now)
             ExtraStore.markSpent(profile.name, until: until, env.paths)
-            say("\(profile.name): extra usage is spent or off, not using it again before \(ProfileLimits.clock(until))")
+            say("\(profile.name): extra usage is spent or off, not using it again \(untilText)")
             policy = Policy.load(config, env.paths, now: policy.now)
         }
         let samples = EventLog.samples(config, env.paths, now: policy.now)
         let cwd = FileManager.default.currentDirectoryPath
         EventLog.append(HopperEvent(type: kind, session: sessionID, cwd: cwd, from: profile.name, trigger: kind,
                                     source: "hook", detail: detail, profiles: samples), env.paths)
+        // Blocked until the profile's next known reset, at most LIMIT_COOLDOWN: the sample may not show this limit.
+        let resets = [policy.limits[profile.name]?.fiveHour, policy.limits[profile.name]?.sevenDay]
+            .compactMap { $0 }.filter { $0.isLive(now: policy.now) }.compactMap(\.resetsAt)
+        blocked[profile.name] = min(resets.min() ?? .infinity, policy.now + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600))
+        if userTarget == profile.name { userTarget = nil }
         if var p = FileIO.decode(PendingMove.self, from: f.pending), p.to != PendingMove.park {
             p.trigger = stop
             try? FileIO.encode(p, to: f.pending)
+            logQueue("queued", p, from: profile.name, sessionID, detail: "retagged")
             return
         }
-        let to = policy.pick(order, excluding: profile.name)
+        // Only a park move is left here (a retag returned above): log its drop so the log has no dangling `queued`.
+        if let old = FileIO.decode(PendingMove.self, from: f.pending) { logQueue("cancelled", old, from: profile.name, sessionID, detail: "limit") }
+        let to = policy.pick(open(order, current: nil), excluding: profile.name)
         if config.autoMove, !held(f), let to {
             try? FileIO.encode(PendingMove(to: to.name, trigger: stop, source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: to.name, trigger: stop, source: "engine"), from: profile.name, sessionID)
         } else {
             FileIO.remove(f.pending)
             FileIO.remove(f.suggestShown)
@@ -354,9 +478,17 @@ public final class Supervisor {
     }
 
     /// End the child at a clean point (or now). Records what was cut off for the relaunch prompt.
-    private func end(_ pid: pid_t, files f: SessionFiles) {
+    private func end(_ pid: pid_t, files f: SessionFiles, sessionID: String) {
+        // Esc writes no Stop: an interrupt record newer than the busy flag means no turn runs, so nothing is cut.
+        let busyAt = FileIO.modified(f.busy)  // read before the clear: `old` below needs the pre-clear time
+        if let b = busyAt {
+            let last = Transcripts.lastTurn(Transcripts.find(sessionID, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+            if last.interrupted, let at = last.at, at > b { FileIO.remove(f.busy) }
+        }
         if !idle(f) {
-            try? FileIO.write("interrupted\n" + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
+            // A list from the last turn end while a newer turn runs may be out of date (no newer Stop/SubagentStop).
+            let old = (FileIO.modified(f.jobs) ?? 0) < max(busyAt ?? 0, FileIO.modified(f.interrupted) ?? 0)
+            try? FileIO.write((old ? "interrupted stale\n" : "interrupted\n") + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
         }
         kill(pid, SIGTERM)
         let deadline = Date().addingTimeInterval(env.killGrace)
@@ -384,12 +516,12 @@ public final class Supervisor {
         let next = config.waitForReset ? policy.nextRoom(candidates).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
         // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
         // ask, one card per profile. A confirmed move ends the wait below.
-        if let from, !config.autoMove, let to = policy.pick(order, excluding: from.name) {
+        if let from, !config.autoMove, let to = policy.pick(open(order, current: nil), excluding: from.name) {
             try? FileIO.encode(Suggestion(from: from.name, to: to.name, percent: policy.percent(from.name), reason: "threshold"), to: files.suggest)
         }
         logAlerting(HopperEvent(type: "park", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                     from: from?.name, to: next?.profile.name, trigger: request?.trigger ?? "launch", source: request?.source ?? "engine",
-                                    detail: next.map { "waiting for a reset, continues on \($0.profile.name) at \(ProfileLimits.clock($0.at))" },
+                                    detail: next.map { "waiting for a reset, continues on \($0.profile.name) after \(ProfileLimits.resetAt($0.at))" },
                                     profiles: EventLog.samples(config, env.paths, now: policy.now)))
         if let from, request?.trigger == "paused" {
             say("parked: \(from.name) is paused and no other profile has room")
@@ -409,7 +541,7 @@ public final class Supervisor {
         if menu {
             LaunchMenu.lines(names.map { n in (n, config.profile(named: n)?.isGateway == true ? "pay per use"
                                                  : ProfileLimits.label(policy.limits[n], now: policy.now) + "; may bill extra usage") },
-                             waitLine: next.map { "wait for a reset: continues on \($0.profile.name) at \(ProfileLimits.clock($0.at)), nothing billed meanwhile" })
+                             waitLine: next.map { "wait for a reset: continues on \($0.profile.name) after \(ProfileLimits.resetAt($0.at)), nothing billed meanwhile" })
                 .forEach(say)
         }
         /// The menu's answer as the next request; nil = keep waiting. `quit` = stop.
@@ -431,15 +563,12 @@ public final class Supervisor {
             if menu {
                 say("waiting for the reset; type another choice any time")
             } else {
-            say("waiting for a reset: continues on \(next.profile.name) at \(ProfileLimits.clock(next.at)). Nothing runs meanwhile, so nothing is billed.")
+            say("waiting for a reset: continues on \(next.profile.name) after \(ProfileLimits.resetAt(next.at)). Nothing runs meanwhile, so nothing is billed.")
             say("Ctrl-C stops waiting (continue later: sessionhopper --resume \(sessionID)). To move it now instead: sessionhopper switch <profile> --session \(files.id)")
             }
             try? FileIO.encode(SessionRecord(session: files.id, resume: sessionID, pid: getpid(), child: 0, profile: from?.name ?? next.profile.name,
                                              cwd: FileManager.default.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
             try? FileIO.write(String(next.at), to: files.waiting)
-            // The park request came from one of these; from here on they hold only a move the user confirms.
-            FileIO.remove(files.ctl)
-            FileIO.remove(files.pending)
             signal(SIGINT, SIG_DFL) // no Claude Code runs to own Ctrl-C
             defer {
                 signal(SIGINT, SIG_IGN)
@@ -459,7 +588,7 @@ public final class Supervisor {
                 }
                 let c = HopperConfig.load(env.paths)
                 let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
-                if let room = p.pick(candidates) {
+                if let room = p.pick(open(candidates, current: nil)) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return nil
@@ -531,14 +660,19 @@ final class ChildBox: @unchecked Sendable {
     private let lock = NSLock()
     private var pid: pid_t = 0
     private var _terminating = false
+    private var sig: Int32 = 0
 
-    func set(_ p: pid_t) { lock.lock(); pid = p; lock.unlock() }
+    func set(_ p: pid_t) {
+        lock.lock(); pid = p; let s = _terminating ? sig : 0; lock.unlock()
+        if p > 0, s != 0 { kill(p, s) }   // a signal that came before this child existed
+    }
 
     var terminating: Bool { lock.lock(); defer { lock.unlock() }; return _terminating }
 
     func terminate(_ sig: Int32) {
         lock.lock()
         _terminating = true
+        self.sig = sig
         let p = pid
         lock.unlock()
         if p > 0 { kill(p, sig) }

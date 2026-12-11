@@ -117,10 +117,10 @@ enum Popups {
             let claude = config.profiles.filter { !$0.isGateway }.map(\.name)
             let next = claude.compactMap { usage($0).resets }.min()
             return PopupFlow(subject: subject, from: account(from, "from"),
-                             to: PopupFlow.Account(name: "No profile has room", caption: next.map { "Waiting for reset at \(ProfileLimits.clock($0))" } ?? "Waiting for a reset",
+                             to: PopupFlow.Account(name: "No profile has room", caption: next.map { "Waiting for \(ProfileLimits.resetAt($0))" } ?? "Waiting for a reset",
                                                    percent: nil, symbol: "hourglass"),
                              verb: verb, verbSymbol: "hourglass",
-                             all: claude.map { account($0, usage($0).resets.map { ProfileLimits.clock($0) } ?? "–") })
+                             all: claude.map { account($0, usage($0).resets.map { ProfileLimits.resetAt($0) } ?? "–") })
         }
         return PopupFlow(subject: subject, from: account(from, "from"), to: account(to, "to"), verb: verb)
     }

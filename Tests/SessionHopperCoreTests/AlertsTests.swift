@@ -54,6 +54,17 @@ final class AlertsTests: XCTestCase {
         XCTAssertEqual(alerts.map(\.profile), ["a", "b", "a"], "another profile alerts on its own; a again after its window reset")
     }
 
+    func testCooldownEndIsNotCalledAResetTime() throws {
+        let (_, env) = setup { $0.alerts.set(AlertSettings.everyProfile, .switched, mac: true) }
+        Alerts.event(move("a", "b"), env: env, now: now)
+        let plain = Alerts.read(env.paths)[0].body
+        XCTAssertTrue(plain.contains("stay quiet until \(ProfileLimits.clock(now + Alerts.cooldown, now: now))."), plain)
+        XCTAssertFalse(plain.contains("reset at"), "no reset time known: the cooldown end is only a clock time")
+        try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 100, resetsAt: now + 7200), sevenDay: nil, sampledAt: now), profile: "b", env.paths)
+        Alerts.event(move("b", "c"), env: env, now: now)
+        XCTAssertTrue(Alerts.read(env.paths)[1].body.contains("stay quiet until \(ProfileLimits.resetAt(now + 7200, now: now))."))
+    }
+
     func testMovingOntoAnAPIKeyAlertsEvenWhenAskedFor() {
         let (_, env) = setup { $0.profiles.append(Profile(name: "api", dir: "/p/base", exportConfigDir: false, kind: Gateway.anthropic, label: "paid-key")) }
         for _ in 0..<3 { Alerts.event(move("a", "api", source: "cli", trigger: "now"), env: env, now: now) }

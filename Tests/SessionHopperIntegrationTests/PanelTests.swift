@@ -4,8 +4,7 @@ import XCTest
 /// `sessionhopper <claude> <flags>`: how the VS Code extension calls `claudeCode.claudeProcessWrapper`.
 /// The fake `claude` plays a panel process: stream-json in and out, answers `initialize`, echoes user messages
 /// (`--replay-user-messages`), and answers each one per `behave-<default|work>` (ok | limit).
-final class PanelTests: XCTestCase {
-    var h: Harness!
+final class PanelTests: QACase {
     var claude: String { h.t.appendingPathComponent("claude").path }
     let flags = ["--output-format", "stream-json", "--verbose", "--input-format", "stream-json", "--replay-user-messages"]
     let sid = "5b0c7f2e-0000-4000-8000-00000000beef"
@@ -13,13 +12,14 @@ final class PanelTests: XCTestCase {
     let hello = #"{"type":"user","message":{"role":"user","content":"hello"}}"#
 
     override func setUpWithError() throws {
-        h = try Harness()
+        try super.setUpWithError()
         try h.scenario(#"""
             who=default; [ -n "$CLAUDE_CONFIG_DIR" ] && who=work
             echo "$who $CLAUDE_CODE_ENTRYPOINT ${SID:-new}" >> "$T/panel-env"
             S=${SID:-5b0c7f2e-0000-4000-8000-00000000beef}
             mkdir -p "$T/home/.claude/projects/-w" && touch "$T/home/.claude/projects/-w/$S.jsonl"
             echo "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"$S\"}"
+            n=0
             while IFS= read -r line; do
               echo "$who $line" >> "$T/panel-in"
               case "$line" in
@@ -28,8 +28,12 @@ final class PanelTests: XCTestCase {
                   echo "{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"$id\"}}";;
                 *'"type":"user"'*)
                   echo "$line"
+                  # behave "hold": the n-th message is answered only once `release-<n>` exists (bounded to 20 s)
+                  if [ "$(cat "$T/behave-$who" 2>/dev/null)" = hold ]; then
+                    n=$((n+1)); i=0; while [ ! -e "$T/release-$n" ] && [ $i -lt 400 ]; do i=$((i+1)); nap 0.05; done
+                  fi
                   case "$(cat "$T/behave-$who" 2>/dev/null || echo ok)" in
-                    ok) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":4102444800}}}}'
+                    ok|hold) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":4102444800}}}}'
                         echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"panel answer from $who\"}";;
                     limit) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","rateLimitType":"five_hour","resetsAt":4102444800}}'
                         echo '{"type":"assistant","message":{"content":[{"type":"text","text":"You have hit your session limit"}]}}'
@@ -40,8 +44,6 @@ final class PanelTests: XCTestCase {
             exit 0
             """#)
     }
-
-    override func tearDown() { h.cleanup() }
 
     func count(_ s: String, _ needle: String) -> Int { s.components(separatedBy: needle).count - 1 }
 
@@ -109,6 +111,53 @@ final class PanelTests: XCTestCase {
         XCTAssertEqual(h.events().last.map { [$0.type, $0.from, $0.to, $0.trigger] }, ["switch", "default", "work", "confirm"])
         XCTAssertEqual(h.read("panel-in")?.split(separator: "\n").filter { $0.hasPrefix("work ") }, ["work " + initialize],
                        "an idle move replays only the startup request")
+    }
+
+    /// Starts a panel on a held message; returns the process, its stdin and the pipe to write more lines to.
+    private func startHeld() throws -> (Harness.Running, Pipe)? {
+        try h.write("hold", "behave-default")
+        let pipe = Pipe()
+        let run = try h.start([claude] + flags, input: pipe)
+        pipe.fileHandleForWriting.write(Data((initialize + "\n" + hello + "\n").utf8))
+        guard h.must(h.waitFor("the message reached claude") { (self.h.read("panel-in") ?? "").contains("\"content\":\"hello\"") }, "hello never reached claude"),
+              h.must(h.waitFor("the panel session record") { Sessions.find(self.sid, self.h.env.paths) != nil }, "no session record") else { return nil }
+        return (run, pipe)
+    }
+
+    private func finish(_ run: Harness.Running, _ pipe: Pipe) {
+        for n in 1...3 { try? h.write("", "release-\(n)") }
+        try? pipe.fileHandleForWriting.close()
+        _ = h.wait(run)
+    }
+
+    /// OP-01 XFAIL-S: `switch --now` on a panel session promises "within a second" but moves only at a turn end.
+    func test_OP01_nowOnAPanelSessionKeepsItsPromise() throws {
+        try skipXFailOnLinux()
+        guard let (run, pipe) = try startHeld() else { return }
+        let r = try h.run(["switch", "work", "--now", "--session", sid])
+        h.must(r.code == 0, "switch --now failed: \(r.stderr)")
+        h.quiet(1.2)
+        let moved = !h.events("switch").isEmpty
+        knownBug("OP-01", "stdout promises a restart within a second, but a panel moves only at the turn end (main.swift:293-294; PanelWrapper.swift:216-229, :259-261)") {
+            XCTAssertTrue(!r.stdout.contains("within a second") || moved, "promised a move within a second, none happened: \(r.stdout)")
+        }
+        finish(run, pipe)
+    }
+
+    /// OP-02 GUARD: a queued move is deferred while a message is handled, and done at the next turn end.
+    func test_OP02_aQueuedMoveWaitsForTheMessageInFlight() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        pipe.fileHandleForWriting.write(Data(#"{"type":"user","message":{"role":"user","content":"second"}}"#.utf8 + [10]))
+        h.quiet(1.5)
+        XCTAssertTrue(h.events("switch").isEmpty, "moved while a message was being handled")
+        XCTAssertFalse((h.read("panel-in") ?? "").contains("work "), "work started while a message was being handled")
+        for n in 1...3 { try h.write("", "release-\(n)") }
+        h.waitFor("the move") { !h.events("switch").isEmpty }
+        let sw = h.events("switch").last
+        XCTAssertEqual([sw?.from, sw?.to, sw?.trigger], ["default", "work", "confirm"])
+        try? pipe.fileHandleForWriting.close()
+        _ = h.wait(run)
     }
 
     func testOtherCallsRunOnTheChosenProfile() throws {

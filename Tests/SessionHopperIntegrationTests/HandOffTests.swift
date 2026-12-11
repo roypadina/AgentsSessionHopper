@@ -59,8 +59,8 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(h.sessionID(fromLaunch: a), h.sessionID(fromLaunch: b), "same conversation")
         XCTAssertFalse(b.contains("first prompt"), "the first prompt is not replayed")
         XCTAssertTrue(b.contains("--model opus"))
-        XCTAssertFalse(b.contains("[sessionhopper]"), "an idle move resumes silently")
-        let ev = h.events()
+        // silent idle move: W-02; prompt after the wind-down notice: W-01
+        let ev = h.events().filter { !["queued", "cancelled"].contains($0.type) }
         XCTAssertEqual(ev.map(\.type), ["suggest", "switch"])
         XCTAssertEqual(ev.last?.from, "default")
         XCTAssertEqual(ev.last?.to, "work")
@@ -167,7 +167,7 @@ final class HandOffTests: XCTestCase {
               emit UserPromptSubmit
               usage 100
               emit StopFailure ',"error":"rate_limit","error_details":"429 Too Many Requests"'
-              sleep 1
+              for _ in $(seq 100); do [ -f "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" ] && break; sleep 0.1; done
               [ -f "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" ] && cp "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" "$T/asked"
               "$SESSIONHOPPER_BIN" switch work > /dev/null
               sleep 5
@@ -175,9 +175,9 @@ final class HandOffTests: XCTestCase {
             """)
         try h.run([])
         XCTAssertNotNil(h.read("asked"), "a limit stop asks; it does not park or move by itself")
-        XCTAssertEqual(h.launches.count, 2)
+        guard h.launches.count == 2 else { XCTFail("expected 2 launches, got \(h.launches.count)"); return }
         XCTAssertTrue(h.launches[1].contains("stopped on a usage limit"), "resumes with a prompt to pick the work back up")
-        XCTAssertEqual(h.events().map(\.type), ["limit", "suggest", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["limit", "suggest", "switch"])
         XCTAssertEqual(h.events().first?.detail, "429 Too Many Requests")
         XCTAssertEqual(FileIO.decode(Suggestion.self, from: h.t.appendingPathComponent("asked"))?.detail, "429 Too Many Requests", "the suggestion names the limit")
     }
@@ -209,7 +209,7 @@ final class HandOffTests: XCTestCase {
             """)
         try h.run([])
         XCTAssertEqual(h.launches.count, 2)
-        XCTAssertEqual(h.events().map(\.type), ["login", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["login", "switch"])
         XCTAssertEqual(h.events().last?.trigger, "login_stop")
         XCTAssertTrue(h.launches[1].contains("login expired"), h.launches[1])
     }
@@ -335,7 +335,7 @@ final class HandOffTests: XCTestCase {
         try h.config { $0.moveNowAtHard = true; $0.parkBeforePaid = false; $0.autoMove = false; $0.profiles[0].extraUsage = true }
         try h.scenario("""
             emit UserPromptSubmit
-            usage 99
+            usage 100
             sleep 2
             touch "$T/turn-finished"
             exit 0
@@ -373,6 +373,25 @@ final class HandOffTests: XCTestCase {
             """)
         try h.run(["--only", "default"])
         XCTAssertNotNil(ExtraStore.spentUntil("default", h.env.paths, now: FileIO.now()), "used up until the plan resets")
+    }
+
+    /// F5 review: a limit stop drops a queued park move, and the log says so (no dangling `queued`).
+    func testLimitStopLogsTheDroppedParkMove() throws {
+        try h.scenario("""
+            emit UserPromptSubmit
+            usage 97
+            sleep 2
+            tx reply
+            emit Stop ',"background_tasks":[{"id":"b1","type":"shell","status":"running"}]'
+            sleep 1
+            emit StopFailure ',"error":"rate_limit"'
+            sleep 1.5
+            exit 0
+            """)
+        try h.run(["--only", "default"])
+        let ev = h.events().filter { ["queued", "cancelled"].contains($0.type) }
+        XCTAssertEqual(ev.map(\.type), ["queued", "cancelled"], "\(ev)")
+        XCTAssertEqual(ev.last?.detail, "limit")
     }
 
     func testParkNowAtHardWhenNothingHasRoom() throws {
@@ -413,7 +432,7 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(r.code, 0, r.stderr)
         XCTAssertEqual(h.launches.count, 2)
         XCTAssertTrue(h.launches[1].hasPrefix(h.workDir.path), h.launches[1])
-        XCTAssertEqual(h.events().map(\.type), ["park", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["park", "switch"])
         XCTAssertEqual(h.events().last?.trigger, "wait")
     }
 
@@ -487,7 +506,7 @@ final class HandOffTests: XCTestCase {
         try h.scenario("exit 0")
         let r = try h.run([])
         XCTAssertTrue(r.stderr.contains("starting on work"), r.stderr)
-        XCTAssertTrue(r.stderr.contains("skipped default 5h 98% · resets "), r.stderr)
+        XCTAssertTrue(r.stderr.contains("skipped default 5h 98% · reset at "), r.stderr)
     }
 
     func testSigtermIsForwardedToClaude() throws {

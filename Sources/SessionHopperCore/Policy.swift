@@ -72,8 +72,9 @@ public struct Policy: Sendable {
         allowsExtra(p) && !paused(p.name) && !hasRoom(p.name, under: config.hard(p.name)) && (extraSpent[p.name] ?? 0) <= now
     }
 
-    /// A session on `p` runs on extra usage now.
-    public func onExtra(_ p: Profile) -> Bool { extraRoom(p) }
+    /// A session on `p` is billed as extra usage now: the plan itself is spent (100%). Between the park threshold and
+    /// 100% the session still runs on the plan; `extraRoom` only says where it would go from there.
+    public func onExtra(_ p: Profile) -> Bool { extraRoom(p) && (percent(p.name) ?? 0) >= 100 }
 
     public func priority(_ s: Slot) -> Int { s.extra ? extraPriority(s.profile) : priority(s.profile) }
 
@@ -127,7 +128,7 @@ public struct Policy: Sendable {
             return config.parkBeforePaid ? .park(percent: 100) : .none
         }
         // Running on extra usage counts at the extra usage's priority.
-        let here = Slot(current, extra: onExtra(current))
+        let here = Slot(current, extra: extraRoom(current))
         // A slot of better priority has room again: go back up (pay-per-use to Claude, a fallback account to the
         // main ones, extra usage to a plan or to better-placed extra usage).
         if let up = levels(order).joined().first(where: { $0.name != current.name && priority($0) < priority(here) && room($0, under: config.suggest) }) {

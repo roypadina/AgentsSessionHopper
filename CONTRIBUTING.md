@@ -41,7 +41,7 @@ through `SESSIONHOPPER_STATE_DIR`, `SESSIONHOPPER_HOME` and `SESSIONHOPPER_CLAUD
 ## Workflow
 
 1. **Fork** and branch: `git checkout -b feat/my-thing`.
-2. Make your change; run `swift test`.
+2. Make your change; run `swift test`, and `Scripts/qa.sh fast` before opening a PR (switch QA suite, see `docs/qa/`).
 3. Match the surrounding style; no drive-by refactors.
    A change users can see (new feature, changed behaviour, moved or renamed control) also updates
    `Sources/AgentsSessionHopper/GuideContent.swift`: a What's New page stamped `"NEXT"` (or `updated: "NEXT"` + `changed:` on the

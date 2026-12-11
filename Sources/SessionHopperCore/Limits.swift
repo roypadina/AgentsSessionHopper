@@ -31,8 +31,8 @@ public struct LimitWindow: Codable, Equatable, Sendable {
 public struct ProfileLimits: Codable, Equatable, Sendable {
     public var fiveHour: LimitWindow?
     public var sevenDay: LimitWindow?
-    /// Behind a Claude apps gateway: how much of the user's spend limit is used. Past it is paid usage,
-    /// so it counts like an account window.
+    /// Behind a Claude apps gateway: how much of the user's spend limit is used. The gateway's spend cap: past it
+    /// the gateway refuses requests (429), so it counts like an account window (not paid usage).
     public var spendLimit: LimitWindow?
     public var sampledAt: Double
     public var session: String?
@@ -103,7 +103,7 @@ public struct ProfileLimits: Codable, Equatable, Sendable {
     public func note(now: Double) -> String {
         var parts: [String] = []
         if let w = blocking(now: now) {
-            if let r = w.window.resetsAt { parts.append("resets \(Self.clock(r))") }
+            if let r = w.window.resetsAt { parts.append(Self.resetAt(r, now: now)) }
         } else {
             parts.append("reset since last seen")
         }
@@ -124,6 +124,17 @@ public struct ProfileLimits: Codable, Equatable, Sendable {
         let sameDay = Calendar.current.isDate(Date(timeIntervalSince1970: epoch), inSameDayAs: Date(timeIntervalSince1970: now))
         f.dateFormat = sameDay ? "HH:mm" : "EEE HH:mm"
         return f.string(from: Date(timeIntervalSince1970: epoch))
+    }
+
+    /// "5M" under 100 minutes, "~3H" from 100 minutes (hours rounded); nil when `epoch` is not ahead of `now`.
+    public static func relative(_ epoch: Double, now: Double) -> String? {
+        let m = Int(((epoch - now) / 60).rounded())
+        return m <= 0 ? nil : m < 100 ? "\(m)M" : "~\(Int((Double(m) / 60).rounded(.toNearestOrAwayFromZero)))H"
+    }
+
+    /// "reset at 14:20 (5M)": the one wording of a reset time everywhere; no "(…)" once it is past.
+    public static func resetAt(_ epoch: Double, now: Double = Date().timeIntervalSince1970) -> String {
+        "reset at \(clock(epoch, now: now))" + (relative(epoch, now: now).map { " (\($0))" } ?? "")
     }
 
     public static func age(_ seconds: Double) -> String {

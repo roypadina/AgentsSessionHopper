@@ -149,7 +149,7 @@ public enum Alerts {
             guard let from = e.from, let to = e.to, from != to, !userSources.contains(e.source ?? ""),
                   !["confirm", "now"].contains(e.trigger ?? "") else { return }
             let limits = LimitStore.read(from, env.paths)
-            let until = blockedUntil(limits, threshold: config.suggest(from), now: now) ?? now + cooldown
+            let (until, untilText) = quietUntil(blockedUntil(limits, threshold: config.suggest(from), now: now), now: now)
             let why: String
             switch e.trigger ?? "" {
             case "limit_stop", "limit": why = "hit its usage limit"
@@ -158,26 +158,26 @@ public enum Alerts {
             }
             fire(.switched, profile: from, key: "switch|\(from)", config: config, env: env, now: now, active: true,
                  title: "\(config.display(from)) → \(config.display(to))",
-                 body: "\(config.display(from)) \(why). Sessions continue on \(config.display(to)). More moves off \(config.display(from)) stay quiet until \(ProfileLimits.clock(until)).",
+                 body: "\(config.display(from)) \(why). Sessions continue on \(config.display(to)). More moves off \(config.display(from)) stay quiet \(untilText).",
                  to: to) { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
         case "extra":
             // Money: a session runs on this account's extra usage. One alert per profile until its plan window resets.
             guard let p = e.from else { return }
-            let until = blockedUntil(LimitStore.read(p, env.paths), threshold: config.hard(p), now: now) ?? now + cooldown
+            let (until, untilText) = quietUntil(blockedUntil(LimitStore.read(p, env.paths), threshold: config.hard(p), now: now), now: now)
             fire(.paid, profile: p, key: "paid|\(p)", config: config, env: env, now: now, active: true,
                  title: "\(config.display(p)) is on extra usage",
-                 body: "\(config.display(p)) passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings → Extra Usage). More of these stay quiet until \(ProfileLimits.clock(until)).") { old in
+                 body: "\(config.display(p)) passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings → Extra Usage). More of these stay quiet \(untilText).") { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
         case "park":
             let from = e.from ?? AlertSettings.everyProfile
-            let until = config.profiles.filter { !$0.isGateway }
-                .compactMap { blockedUntil(LimitStore.read($0.name, env.paths), threshold: config.hard($0.name), now: now) }.min() ?? now + cooldown
+            let (until, untilText) = quietUntil(config.profiles.filter { !$0.isGateway }
+                .compactMap { blockedUntil(LimitStore.read($0.name, env.paths), threshold: config.hard($0.name), now: now) }.min(), now: now)
             fire(.noRoom, profile: from, key: "no-room", config: config, env: env, now: now, active: true,
                  title: "No profile has room",
-                 body: (e.detail.map { "A session is \($0)." } ?? "A session stopped: every profile is full.") + " More of these stay quiet until \(ProfileLimits.clock(until)).") { old in
+                 body: (e.detail.map { "A session is \($0)." } ?? "A session stopped: every profile is full.") + " More of these stay quiet \(untilText).") { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
         default:
@@ -205,7 +205,7 @@ public enum Alerts {
                 if kind == .usageWarning, seen(memory(env.paths)["\(AlertKind.usageCritical.rawValue)|\(profile)|\(short)"]) { continue }
                 fire(kind, profile: profile, key: "\(kind.rawValue)|\(profile)|\(short)", config: config, env: env, now: now, active: active,
                      title: "\(config.display(profile)): \(Int(w.usedPercentage.rounded()))% of its \(name) limit",
-                     body: "\(config.display(profile)) passed \(Int(threshold))% of its \(name) usage" + (w.resetsAt.map { ", resets \(ProfileLimits.clock($0))" } ?? "") + ".") { old in
+                     body: "\(config.display(profile)) passed \(Int(threshold))% of its \(name) usage" + (w.resetsAt.map { ", \(ProfileLimits.resetAt($0, now: now))" } ?? "") + ".") { old in
                     seen(old) ? nil : reset.map { Memory(window: $0) } ?? Memory(until: now + cooldown)
                 }
             }
@@ -218,6 +218,12 @@ public enum Alerts {
         fire(.warmup, profile: profile, key: "warmup|\(profile)", config: config, env: env, now: now, active: true, title: title, body: body) { _ in
             Memory(until: now)
         }
+    }
+
+    /// End of the quiet time plus its wording: a real reset reads "reset at …", the cooldown fallback only "until HH:mm".
+    static func quietUntil(_ blocked: Double?, now: Double) -> (at: Double, text: String) {
+        guard let b = blocked else { let t = now + cooldown; return (t, "until \(ProfileLimits.clock(t, now: now))") }
+        return (b, "until \(ProfileLimits.resetAt(b, now: now))")
     }
 
     /// The latest reset among the windows at or over `threshold`: until then the profile stays blocked. nil = none over.

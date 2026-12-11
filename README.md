@@ -244,6 +244,7 @@ sessionhopper doctor
 - **A session moving onto a pay-per-use profile** gives a `paid` alert (Mac pop-up by default, instead of
   a `switch` alert), also when you moved it yourself. A session that starts there gives none.
   `sessionhopper alerts set <api-key profile> paid ntfy on` sends it to ntfy too.
+  A session that runs on a Claude account's allowed extra usage also gives it (and the `extra` event), but only once the plan is at 100%.
 - A revoked or wrong key makes `claude` retry for minutes before it fails. `CLAUDE_CODE_MAX_RETRIES=2` in
   the caller's environment shortens that.
 
@@ -478,9 +479,9 @@ Scheduled runs use your subscription usage like any session.
   from the documented [`StopFailure` hook](https://code.claude.com/docs/en/hooks) (`error: "rate_limit"`).
   A refresh reads the `rate_limit_event` that `claude -p --output-format stream-json` prints.
 - **A move** waits until the turn and any background jobs finish (the hooks and the conversation
-  transcript must both agree), then restarts `claude --resume <id>` under the next profile. An idle
-  session comes back silently; one that was cut off gets a short continue prompt, which you can replace
-  with your own (`sessionhopper config prompt`). Moving needs every profile to share one `projects/` folder, where Claude Code
+  transcript must both agree), background jobs at most 10 minutes; then it restarts `claude --resume <id>` under the next profile. An idle
+  session comes back silently; one that was cut off, or that was told to wind down for the move, gets a short continue prompt (the cut-off one can be replaced
+  with your own: `sessionhopper config prompt`). Moving needs every profile to share one `projects/` folder, where Claude Code
   keeps conversations. Profiles added by the app do; `doctor` checks.
 - **It never reads, copies or sends** your Claude login or Claude Code's Keychain items. Login always
   happens in Claude Code's own flow. The one exception is opt-in [shared MCP logins](#shared-mcp-logins-opt-in):
@@ -534,9 +535,15 @@ Requires Xcode or the Xcode command line tools (Swift 6).
 git clone https://github.com/roypadina/AgentsSessionHopper.git
 cd AgentsSessionHopper
 swift test                        # unit + integration tests (fake `claude`, no real sessions)
+Scripts/qa.sh fast                # switch QA suite: unit + integration, summary by scenario ID (docs/qa/switch-test-plan.md)
 Scripts/package_app.sh            # dist/AgentsSessionHopper.app, CLI in Contents/Helpers/
 Scripts/package_linux.sh          # dist/sessionhopper-linux-x86_64.tar.gz, built in Docker (swift:6.4-jammy)
 ```
+
+**Testing.** `Scripts/qa.sh fast` runs the whole unit and integration suite against a fake `claude` and prints a summary per
+scenario ID (PASS, XFAIL for a known open bug, XPASS when one got fixed, FAIL); it also checks that every scenario in
+[docs/qa/switch-test-plan.md](docs/qa/switch-test-plan.md) has a test. `Scripts/qa.sh full` adds the slow tests (run it before a
+release); `ASH_QA_LIVE=1 Scripts/qa.sh live -- <dir> <dir>` is the opt-in tier with the real `claude` (spends real usage).
 
 On Linux itself: `swift test` and `swift build -c release --static-swift-stdlib --product sessionhopper`.
 

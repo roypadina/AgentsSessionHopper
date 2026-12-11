@@ -192,9 +192,19 @@ func statusCommand(_ a: [String]) -> Int32 {
         for x in s.sessions {
             var state = x.busy ? "busy" : "idle"
             if x.held { state += ", held" }
-            if let t = x.waitingUntil { state += ", parked, waits for a reset until \(ProfileLimits.clock(t))" }
-            if let p = x.pending { state += ", moving to \(p.to == "-" ? "next with room" : p.to) at turn end" }
-            else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
+            if let t = x.waitingUntil { state += ", parked, waits for a reset: \(ProfileLimits.resetAt(t))" }
+            if let t = x.stalledSince { state += ", stalled since \(ProfileLimits.clock(t)): Claude Code did not start or did not take the continue prompt" }
+            if let p = x.pending {
+                state += ", moving to \(p.to == "-" ? "next with room" : p.to) at turn end"
+                if let t = x.pendingSince { state += " (queued \(ago(t, now: s.now)))" }
+                if x.waitingOn == "turn" { state += ", waiting for the turn to end" }
+                if x.waitingOn == "jobs" {
+                    let jf = env.paths.session(x.record.session).jobs
+                    let first = (try? String(contentsOf: jf, encoding: .utf8))?.split(separator: "\n").first.map(String.init) ?? "background jobs"
+                    state += ", waiting for background work: \(first)"
+                    state += "; waits at most 10 min (SESSIONHOPPER_JOB_WAIT), or move now with `sessionhopper switch --now`"
+                }
+            } else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
             out("  \(x.record.session.prefix(8))  \(pad(x.record.profile, 10)) \(s.names[x.id].map { "\($0)  " } ?? "")\(env.tilde(x.record.cwd))  \(state)")
         }
     }
@@ -262,12 +272,20 @@ func sessionArg(_ a: inout [String]) -> String {
     die("not inside a sessionhopper session; pass --session <id> (see: sessionhopper status)")
 }
 
+/// A move onto a dead login would end this Claude Code for nothing: refuse it before anything is ended.
+/// Unknown (slow or no `claude`) is not refused; the supervisor checks again.
+func refuseLoggedOut(_ to: String?) {
+    guard let to, let p = HopperConfig.load(env.paths).profile(named: to), Claude.isLoggedIn(p, env: env) == false else { return }
+    die(p.isGateway ? "\(to): no API key (\(Gateway.keySource(p, env: env)))" : "\(to): not logged in (sessionhopper login \(to))")
+}
+
 func switchCommand(_ a: [String]) -> Int32 {
     var a = a
     if has("--all", in: &a) {
         guard let to = a.first, HopperConfig.load(env.paths).profile(named: to) != nil else { die("usage: sessionhopper switch <profile> --all") }
         let now = has("--now", in: &a)
         let moving = Sessions.live(env.paths).filter { $0.record.profile != to }
+        if !moving.isEmpty { refuseLoggedOut(to) }
         do {
             for s in moving { _ = try Control.requestMove(session: s.record.session, to: to, now: now, source: "cli", env: env) }
         } catch { die("\(error)") }
@@ -287,6 +305,7 @@ func switchCommand(_ a: [String]) -> Int32 {
         } catch { die("\(error)") }
     }
     let now = has("--now", in: &a)
+    if let s = Sessions.find(id, env.paths), s.record.profile != a.first { refuseLoggedOut(a.first) }
     do {
         let s = try Control.requestMove(session: id, to: a.first, now: now, source: "cli", env: env)
         let dest = a.first ?? "the next profile with room"

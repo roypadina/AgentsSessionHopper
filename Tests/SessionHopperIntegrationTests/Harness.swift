@@ -46,6 +46,8 @@ final class Harness {
             T='\(t.path)'
             if [ "$1" = auth ]; then
               echo "${CLAUDE_CONFIG_DIR:-<unset>} $*" >> "$T/auths"
+              [ -n "${CLAUDE_SECURESTORAGE_CONFIG_DIR:-}" ] && exit 1   # real claude reads "logged out" with a foreign secure-storage dir
+              [ -f "$T/auth-delay" ] && sleep "$(cat "$T/auth-delay")"
               [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logged-out" ] && exit 1; exit 0
             fi
             echo $$ >> "$T/pids"
@@ -55,16 +57,19 @@ final class Harness {
             SID=""; prev=""
             for a in "$@"; do { [ "$prev" = "--session-id" ] || [ "$prev" = "--resume" ]; } && SID="$a"; prev="$a"; done
             N=$(wc -l < "$T/launches" | tr -d ' ')
+            if [ -f "$T/honest-resume" ] && case " $* " in *" --resume "*) true;; *) false;; esac && ! ls "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/projects/*/"$SID.jsonl" >/dev/null 2>&1; then echo "No conversation found with session ID: $SID" >&2; exit 1; fi
             # Claude Code saves a conversation once it has a prompt; `no-transcript` plays one that has none yet.
             [ -n "$SID" ] && [ ! -f "$T/no-transcript" ] && mkdir -p "$T/home/.claude/projects/-w" && touch "$T/home/.claude/projects/-w/$SID.jsonl"
             export SID N T
             emit() { printf '{"hook_event_name":"%s","session_id":"%s"%s}' "$1" "$SID" "$2" | "$SESSIONHOPPER_BIN" hook >> "$T/hook-out"; }
             usage() { printf '{"session_id":"%s","rate_limits":{"five_hour":{"used_percentage":%s,"resets_at":4102444800}}}' "$SID" "$1" | "$SESSIONHOPPER_BIN" statusline >> "$T/statusline-out"; }
             export -f emit usage
+            . "$T/stub-lib.sh"
             trap 'exit 0' TERM
             [ -f "$T/scenario" ] && source "$T/scenario"
             while :; do sleep 0.1; done
             """, "claude", executable: true)
+        try write(Harness.stubLib, "stub-lib.sh")
         _ = try run(["profiles", "import"])
     }
 
@@ -95,10 +100,16 @@ final class Harness {
 
     struct Result { var code: Int32; var stdout: String; var stderr: String }
 
-    /// Runs the CLI in `cwd` (default: the work dir) and waits up to `timeout`.
-    @discardableResult
-    func run(_ args: [String], cwd: URL? = nil, exe: URL? = nil, extraEnv: [String: String] = [:], timeout: TimeInterval = 20,
-             stdin: String? = nil, input: Pipe? = nil, onStart: ((Process) -> Void)? = nil) throws -> Result {
+    /// A started CLI process; `wait` collects it.
+    final class Running {
+        let process: Process
+        let out: URL
+        let args: [String]
+        init(process: Process, out: URL, args: [String]) { self.process = process; self.out = out; self.args = args }
+    }
+
+    func start(_ args: [String], cwd: URL? = nil, exe: URL? = nil, extraEnv: [String: String] = [:],
+               stdin: String? = nil, input: Pipe? = nil) throws -> Running {
         let p = Process()
         p.executableURL = exe ?? Harness.binary
         p.arguments = args
@@ -123,17 +134,30 @@ final class Harness {
             p.standardInput = FileHandle.nullDevice
         }
         try p.run()
-        onStart?(p)
+        return Running(process: p, out: out, args: args)
+    }
+
+    func wait(_ r: Running, timeout: TimeInterval = 20) -> Result {
+        let p = r.process
         let deadline = Date().addingTimeInterval(timeout)
         while p.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
         if p.isRunning {
             kill(p.processIdentifier, SIGKILL)
             p.waitUntilExit()
-            XCTFail("sessionhopper \(args.joined(separator: " ")) timed out")
+            XCTFail("HARNESS: sessionhopper \(r.args.joined(separator: " ")) timed out")
         }
-        let o = (try? String(contentsOfFile: out.path + ".o", encoding: .utf8)) ?? ""
-        let e = (try? String(contentsOfFile: out.path + ".e", encoding: .utf8)) ?? ""
+        let o = (try? String(contentsOfFile: r.out.path + ".o", encoding: .utf8)) ?? ""
+        let e = (try? String(contentsOfFile: r.out.path + ".e", encoding: .utf8)) ?? ""
         return Result(code: p.terminationStatus, stdout: o, stderr: e)
+    }
+
+    /// Runs the CLI in `cwd` (default: the work dir) and waits up to `timeout`.
+    @discardableResult
+    func run(_ args: [String], cwd: URL? = nil, exe: URL? = nil, extraEnv: [String: String] = [:], timeout: TimeInterval = 20,
+             stdin: String? = nil, input: Pipe? = nil, onStart: ((Process) -> Void)? = nil) throws -> Result {
+        let r = try start(args, cwd: cwd, exe: exe, extraEnv: extraEnv, stdin: stdin, input: input)
+        onStart?(r.process)
+        return wait(r, timeout: timeout)
     }
 
     func events() -> [HopperEvent] { EventLog.read(env.paths) }
@@ -145,4 +169,189 @@ final class Harness {
         }
         return nil
     }
+}
+
+// MARK: - QA suite extensions (docs/qa): per-launch identity, sync, status, profiles
+
+extension Harness {
+    /// Conversation id of the first launch.
+    var sid: String { launches.first.flatMap { sessionID(fromLaunch: $0) } ?? "" }
+
+    /// Conversation id the stub of `role` last ran under (`ROLE` goes in through `extraEnv`).
+    func sid(role: String) -> String? { read("sid-\(role)")?.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func s8(_ session: String?) -> String { String((session ?? sid).prefix(8)) }
+
+    func argv(_ n: Int, session: String? = nil) -> [String]? {
+        guard let raw = read("argv-\(s8(session))-\(n)") else { return nil }
+        var parts = raw.components(separatedBy: "\0")
+        if parts.last == "" { parts.removeLast() }
+        return parts
+    }
+
+    func prompt(_ n: Int, session: String? = nil) -> String? {
+        guard let last = argv(n, session: session)?.last, last.hasPrefix(QA.promptPrefix) else { return nil }
+        return last
+    }
+
+    func childEnv(_ n: Int, session: String? = nil) -> [String: String] {
+        var out: [String: String] = [:]
+        for line in (read("env-\(s8(session))-\(n)") ?? "").split(separator: "\n") {
+            guard let eq = line.firstIndex(of: "=") else { continue }
+            out[String(line[..<eq])] = String(line[line.index(after: eq)...])
+        }
+        return out
+    }
+
+    /// nil = the default profile (the stub saw no `CLAUDE_CONFIG_DIR`).
+    func profileDir(_ n: Int, session: String? = nil) -> String? { childEnv(n, session: session)["CLAUDE_CONFIG_DIR"] }
+
+    func hooks(_ n: Int, session: String? = nil) -> [String] {
+        let want = "\(s8(session)) \(n) "
+        return (read("hooks.log") ?? "").split(separator: "\n").map(String.init)
+            .filter { $0.hasPrefix(want) }.map { String($0.dropFirst(want.count)) }
+    }
+
+    func hookOutputs(_ n: Int, _ name: String, session: String? = nil) -> [String] {
+        let prefix = "\(s8(session))-\(n)-"
+        let dir = t.appendingPathComponent("hook-out.d")
+        let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { f in
+            // <s8>-<n>-<seq 4>-<name>-<6 random>
+            guard f.hasPrefix(prefix), f.count > prefix.count + 5 + 7 else { return false }
+            return String(f.dropFirst(prefix.count + 5).dropLast(7)) == name
+        }.sorted()
+        return files.map { (try? String(contentsOf: dir.appendingPathComponent($0), encoding: .utf8)) ?? "" }
+    }
+
+    func launchCount(session: String? = nil) -> Int {
+        let prefix = "argv-\(s8(session))-"
+        return ((try? FileManager.default.contentsOfDirectory(atPath: t.path)) ?? []).filter { $0.hasPrefix(prefix) }.count
+    }
+
+    /// Polls every 50 ms. The timeout message has no `HARNESS:` prefix on purpose: a missing move is often the bug.
+    @discardableResult
+    /// Default 30 s: a pass returns at once; only a hang pays it. 10 s was too tight for a scenario with ~5 hook spawns under CPU load (J-06).
+    func waitFor(_ what: String, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line, _ cond: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if cond() { return true }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        if cond() { return true }
+        XCTFail("timed out waiting for \(what)", file: file, line: line)
+        return false
+    }
+
+    /// The one allowed sleep: "nothing happened" is only checked after a sync point.
+    func quiet(_ seconds: TimeInterval = 2) { Thread.sleep(forTimeInterval: seconds) }
+
+    @discardableResult
+    func must(_ cond: Bool, _ msg: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        if !cond { XCTFail("HARNESS: \(msg)", file: file, line: line) }
+        return cond
+    }
+
+    /// `status --json` as plain JSON, so keys that do not exist yet can still be read.
+    func status() throws -> [String: Any] {
+        let r = try run(["status", "--json"])
+        return (try JSONSerialization.jsonObject(with: Data(r.stdout.utf8)) as? [String: Any]) ?? [:]
+    }
+
+    func sessionStatus(_ sid: String) throws -> [String: Any]? {
+        ((try status())["sessions"] as? [[String: Any]])?.first { ($0["record"] as? [String: Any])?["session"] as? String == sid }
+    }
+
+    func sessionFiles(_ sid: String) -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: state.appendingPathComponent("sessions").path)) ?? []
+        return Set(names.filter { $0.hasPrefix(sid + ".") }.map { String($0.dropFirst(sid.count + 1)) })
+    }
+
+    func markTime(_ name: String) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: t.appendingPathComponent(name).path))?[.modificationDate] as? Date
+    }
+
+    func events(_ type: String, session: String? = nil) -> [HopperEvent] {
+        events().filter { $0.type == type && (session == nil || $0.session == session) }
+    }
+
+    func addProfile(_ name: String, shareProjects: Bool = true) throws {
+        let dir = home.appendingPathComponent(".claude-\(name)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if shareProjects {
+            try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("projects"), withDestinationURL: defaultDir.appendingPathComponent("projects"))
+        }
+        try config { $0.profiles.append(Profile(name: name, dir: dir.path, exportConfigDir: true)) }
+    }
+
+    /// An Anthropic-API-key profile. `keyFile` is always a path inside the sandbox (never the real Keychain);
+    /// `keyFile: false` = the path does not exist ("no key").
+    func addGateway(_ name: String, keyFile: Bool = true) throws {
+        let dir = home.appendingPathComponent(".claude-\(name)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let key = t.appendingPathComponent("\(name).key")
+        if keyFile { try Gateway.writePrivate(Data("sk-test-fake\n".utf8), to: key) }
+        try config { $0.profiles.append(Profile(name: name, dir: dir.path, exportConfigDir: true, kind: Gateway.anthropic, keyFile: key.path)) }
+    }
+
+    func limits(_ profile: String, five: Double, resets: Double = 4102444800) throws {
+        try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: five, resetsAt: resets), sevenDay: nil, sampledAt: 0),
+                             profile: profile, env.paths)
+    }
+}
+
+extension Harness {
+    /// Sourced by the stub after its own helpers. Bash 3.2 subset (see docs/qa): no mapfile, no ${v,,}, no sed -i.
+    static let stubLib = #"""
+    # per-launch identity, keyed on the supervised session (stays the same after /clear); SN counts its launches
+    POOL="${SESSIONHOPPER_SESSION_ID:-${SID:-none}}"; S8=$(printf %.8s "$POOL")
+    SN=$(( $(cat "$T/sn-$S8" 2>/dev/null || echo 0) + 1 )); echo "$SN" > "$T/sn-$S8"
+    OWED=""; for a in "$@"; do case "$a" in "[sessionhopper]"*) OWED=1;; esac; done
+    env | grep -E '^(CLAUDE_CONFIG_DIR|CLAUDECODE|CLAUDE_CODE_|SESSIONHOPPER_|ANTHROPIC_)' \
+      | sed -E 's/^((ANTHROPIC_[A-Z_]*(KEY|TOKEN)|CLAUDE_CODE_OAUTH_TOKEN)=).*/\1<set>/' > "$T/env-$S8-$SN"
+    [ -n "$ROLE" ] && echo "$SID" > "$T/sid-$ROLE"
+    touch "$T/up-$S8-$SN"
+    # last, so a launch counted by its argv file already has its env and sid files
+    printf '%s\0' "$@" > "$T/argv-$S8-$SN"
+    export POOL S8 SN OWED
+    mark() { touch "$T/$1"; }
+    wait_file() { local i=0; while [ ! -e "$1" ]; do i=$((i+1)); [ $i -ge $(( ${2:-10} * 20 )) ] && { echo "wait_file $1" >> "$T/sync-lost"; exit 97; }; sleep 0.05; done; }
+    wait_gone() { local i=0; while [ -e "$1" ]; do i=$((i+1)); [ $i -ge $(( ${2:-10} * 20 )) ] && { echo "wait_gone $1" >> "$T/sync-lost"; exit 97; }; sleep 0.05; done; }
+    sf() { echo "$SESSIONHOPPER_STATE_DIR/sessions/$POOL.$1"; }
+    # a sleep that SIGTERM interrupts at once (a foreground sleep defers the trap until it ends)
+    nap() { sleep "$1" & wait $!; }
+    _hook() { # <journal name> <event> <extra json> [quiet]
+      printf '%s %s %s\n' "$S8" "$SN" "$1" >> "$T/hooks.log"
+      local seq; seq=$(wc -l < "$T/hooks.log" | tr -d ' '); mkdir -p "$T/hook-out.d"
+      local o; o=$(mktemp "$T/hook-out.d/$S8-$SN-$(printf %04d "$seq")-$1-XXXXXX")
+      printf '{"hook_event_name":"%s","session_id":"%s"%s}' "$2" "$SID" "$3" | "$SESSIONHOPPER_BIN" hook > "$o"
+      [ -n "$4" ] || cat "$o" >> "$T/hook-out"; }
+    emit() { _hook "$1" "$1" "$2"; }
+    emit_sub() { _hook "sub:$1" "$1" ",\"agent_id\":\"sub1\",\"agent_type\":\"general-purpose\"$2"; }
+    boot() { _hook SessionStart SessionStart ",\"source\":\"${1:-startup}\"" quiet; }
+    # transcript lines, same shapes as ResumePromptTests. Text args must not contain " or \.
+    # every record gets a ms ISO 8601 timestamp like Claude Code writes (BSD date has no ms; perl is on macOS and the swift image)
+    tx_for() { local f="$T/home/.claude/projects/-w/$1.jsonl" ts; mkdir -p "${f%/*}"
+      ts=$(perl -MTime::HiRes=time -MPOSIX=strftime -e '$t=time; printf "%s.%03dZ", strftime("%Y-%m-%dT%H:%M:%S", gmtime($t)), ($t-int($t))*1000'); case "$2" in
+      user) printf '{"type":"user","message":{"content":"%s"}}\n' "${3:-go}";;
+      reply) echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}';;
+      tool_use) echo '{"type":"assistant","message":{"stop_reason":"tool_use","content":[]}}';;
+      tool_result) echo '{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}';;
+      interrupt) echo '{"type":"user","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}';;
+      api_error) echo '{"type":"assistant","isApiErrorMessage":true,"message":{"content":[{"type":"text","text":"API Error"}]}}';;
+      no_response) echo '{"type":"assistant","message":{"stop_reason":"stop_sequence","content":[{"type":"text","text":"No response requested."}]}}';;
+      stop_summary) echo '{"type":"system","subtype":"stop_hook_summary"}';;
+      esac | sed "s/^{/{\"timestamp\":\"$ts\",/" >> "$f"; }
+    tx() { tx_for "$SID" "$@"; }
+    turn_ok() { tx reply; emit Stop ',"background_tasks":[]'; }
+    turn_fail() { tx api_error; emit StopFailure ",\"error\":\"${1:-rate_limit}\"$2"; }
+    # the launch got a [sessionhopper] prompt: play the user turn it starts; "submitted" only if the engine saw busy
+    submit_owed() { [ -n "$OWED" ] || return 1; tx user "[sessionhopper] continue"; emit UserPromptSubmit
+      if [ -e "$(sf busy)" ]; then mark "submitted-$S8-$SN"; else mark "submit-ignored-$S8-$SN"; return 1; fi; }
+    ignore_term() { trap '' TERM; }
+    slow_exit() { trap 'mark term-seen-$S8-$SN; sleep 1; exit 0' TERM; }
+    usage_at() { printf '{"session_id":"%s","rate_limits":{"five_hour":{"used_percentage":%s,"resets_at":%s}}}' "$SID" "$1" "$2" | "$SESSIONHOPPER_BIN" statusline >> "$T/statusline-out"; }
+    set_limits() { printf '{"rate_limits":{"five_hour":{"used_percentage":%s,"resets_at":%s}}}' "$2" "${3:-4102444800}" | SESSIONHOPPER_PROFILE="$1" "$SESSIONHOPPER_BIN" statusline > /dev/null; }
+    in_s() { echo $(( $(date +%s) + $1 )); }
+    export -f mark wait_file wait_gone sf nap _hook emit emit_sub boot tx_for tx turn_ok turn_fail submit_owed usage_at set_limits in_s
+    """#
 }

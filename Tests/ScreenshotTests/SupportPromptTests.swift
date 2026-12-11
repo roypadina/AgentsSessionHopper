@@ -84,14 +84,35 @@ final class SupportPromptTests: XCTestCase {
         HopperSnapshot(config: HopperConfig(), limits: [:], sessions: sessions, events: events, now: t)
     }
 
-    func testHopCountsWhenTheConversationStillRunsThereThirtySecondsLater() {
+    func testHopCountsWhenTheConversationStillRunsThereAHundredSecondsLater() {
         var c = HopCounter()
         let old = event("switch", "s0", at: t0 - 600, from: "a", to: "b")
         XCTAssertEqual(c.update(snapshot([old], at: t0)).hops, 0, "hops logged before launch are not news")
         let hop = event("switch", "s1", at: t0 + 1, from: "a", to: "b")
-        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 2)).hops, 0, "not yet 30 s")
-        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 32)).hops, 1)
-        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 34)).hops, 0, "counted once")
+        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 2)).hops, 0, "not yet 100 s")
+        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 102)).hops, 1)
+        XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 104)).hops, 0, "counted once")
+    }
+
+    func testAStalledOrFailedRelaunchNeverArmsTheCard() {
+        var stalled = live("s1", on: "b")
+        stalled.stalledSince = t0 + 50
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let hop = event("switch", "s1", at: t0 + 1, from: "a", to: "b")
+        XCTAssertEqual(c.update(snapshot([hop], [stalled], at: t0 + 102)).hops, 0, "a stalled session kept nothing going")
+        XCTAssertFalse(snapshot([], [stalled], at: t0).isCalm, "no ask while a session is stalled")
+        for type in ["stalled", "relaunch_failed"] {
+            var d = HopCounter()
+            _ = d.update(snapshot([], at: t0))
+            XCTAssertTrue(d.update(snapshot([event(type, "s1", at: t0 + 1, from: "a", to: "b")], at: t0 + 2)).trouble, type)
+        }
+        var f = HopCounter()
+        _ = f.update(snapshot([], at: t0))
+        let fallback = event("switch", "s1", at: t0 + 1, from: "b", to: "a", trigger: "fallback")
+        let r = f.update(snapshot([fallback], [live("s1", on: "a")], at: t0 + 102))
+        XCTAssertEqual(r.hops, 1, "a fallback that kept the conversation going still counts")
+        XCTAssertEqual(r.arms, 0, "but follows a crashed relaunch: no ask")
     }
 
     func testHopOntoAPayPerUseProfileCountsButDoesNotArm() {
@@ -105,7 +126,7 @@ final class SupportPromptTests: XCTestCase {
         _ = c.update(snap([], at: t0))
         let hop = event("switch", "s1", at: t0, from: "a", to: "api")
         let run = event("run", "r1", at: t0, from: "a", to: "api", trigger: "ok")
-        let r = c.update(snap([hop, run], [live("s1", on: "api")], at: t0 + 31))
+        let r = c.update(snap([hop, run], [live("s1", on: "api")], at: t0 + 101))
         XCTAssertEqual(r.hops, 2)
         XCTAssertEqual(r.arms, 0, "no tip ask next to a fresh bill")
         XCTAssertFalse(snap([], [live("s1", on: "api")], at: t0 + 31).isCalm, "a session on a paid key is not calm")
@@ -121,7 +142,7 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertEqual(r.hops, 0)
         XCTAssertFalse(r.trouble)
         XCTAssertFalse(r.paidExtra)
-        XCTAssertEqual(c.update(snapshot([hop, warm], [live("s1", on: "b")], at: t0 + 32)).hops, 1, "the pending hop survives a warm-up line")
+        XCTAssertEqual(c.update(snapshot([hop, warm], [live("s1", on: "b")], at: t0 + 102)).hops, 1, "the pending hop survives a warm-up line")
     }
 
     func testWarmupStartsAreCountedButNeverArm() {
@@ -147,7 +168,7 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertTrue(r.paidExtra, "a session went on with paid extra usage")
         XCTAssertFalse(r.trouble)
         let hop = event("switch", "s1", at: t0 + 2, from: "b", to: "c")
-        let r2 = c.update(snapshot([extra, hop], [live("s1", on: "c")], at: t0 + 40))
+        let r2 = c.update(snapshot([extra, hop], [live("s1", on: "c")], at: t0 + 110))
         XCTAssertEqual(r2.hops, 1)
         XCTAssertEqual(r2.arms, 0, "no tip ask next to a fresh bill")
         XCTAssertFalse(r2.paidExtra, "said once")

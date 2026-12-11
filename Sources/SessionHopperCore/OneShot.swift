@@ -283,7 +283,7 @@ public enum OneShot {
             case .limit, .credits, .login:
                 // An account-wide stop past the plan on extra usage the profile allows: that extra usage is used up.
                 if case .limit(let until, _) = failure, a.rejected.map({ ModelLimits.accountWide.contains($0.type) }) ?? true,
-                   Policy.load(config, env.paths, now: FileIO.now()).onExtra(p) {
+                   Policy.load(config, env.paths, now: FileIO.now()).extraRoom(p) {
                     ExtraStore.markSpent(p.name, until: until ?? FileIO.now() + 3600, env.paths)
                 }
                 markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now(), model: model)
@@ -299,7 +299,7 @@ public enum OneShot {
         }
         if stop.requested { return 128 + SIGTERM }
         let policy = Policy.load(config, env.paths, now: FileIO.now())
-        let next = policy.nextRoom(order).map { " First reset: \($0.profile.name) at \(ProfileLimits.clock($0.at))." } ?? ""
+        let next = policy.nextRoom(order).map { " First reset: \($0.profile.name), \(ProfileLimits.resetAt($0.at))." } ?? ""
         say("no profile can take this run." + next)
         for p in order { say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(skipped.contains(p.name) && LimitStore.read(p.name, env.paths) == nil ? "unusable" : ProfileLimits.label(policy.limits[p.name], now: policy.now))") }
         if let last { emit(last, format) }
