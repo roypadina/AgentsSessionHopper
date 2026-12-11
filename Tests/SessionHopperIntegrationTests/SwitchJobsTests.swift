@@ -122,4 +122,31 @@ final class SwitchJobsTests: QACase {
         }
         _ = h.wait(run)
     }
+
+    /// SC-01 XFAIL-S: an idle move with scheduled wakeups restores them (schedules-only prompt) and a turn starts.
+    func test_SC01_idleMoveRestoresScheduledWakeups() throws {
+        try skipXFailOnLinux()
+        let cron = #"{"id":"c1","schedule":"*/10 * * * *","recurring":true,"prompt":"check the build"}"#
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply
+               emit Stop ',"background_tasks":[],"session_crons":[\(cron)]'
+               mark stopped; nap 8; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 stopped") { h.read("stopped") != nil }, "launch 1 never ended its turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        guard h.must(h.waitFor("launch 2 up") { h.launchCount(session: sid) >= 2 }, "launch 2 never started") else { return }
+        h.must(h.profileDir(2) == h.workDir.path, "launch 2 not on work")
+        knownBug("SC-01", "Supervisor.swift:180-185 (an idle move sends no prompt, so wakeups die)") {
+            XCTAssertTrue(h.prompt(2)?.contains("check the build") ?? false, "no cron line in the prompt: \(h.prompt(2) ?? "nil")")
+            XCTAssertTrue(h.prompt(2)?.contains("CronList") ?? false, "no CronList instruction")
+            assertResumed(2, .schedules, crons: ["check the build"])
+        }
+        _ = h.wait(run)
+    }
 }
