@@ -15,7 +15,7 @@ sessionhopper switch --cancel             drop this session's pending move (--se
 sessionhopper switch <profile> --all [--now]  move every live session there (at turn end unless --now)
 sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
 sessionhopper status [--json]             profiles (with login email), last-known usage, live sessions; a queued move shows how long it
-                                          waited and what on (turn or background work; `--json`: `pendingSince`, `waitingOn`);
+                                          waited and what on (turn or background work; `--json`: `pendingSince`, `waitingOn`, `stalledSince`);
                                           a relaunch that did not start shows as stalled
 sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                         (--stale: only profiles with no sample in 6 h; the app does this by itself)
@@ -91,7 +91,7 @@ sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]
                                           the answer
 sessionhopper config prompt [--file F | --reset]  the prompt a cut-off session resumes with
 sessionhopper version | --version | -v    this tool's version (does not start claude)
-sessionhopper log [-n 20] [--json]        the switch log (types: switch, run, park, limit, suggest, queued, cancelled, stalled,
+sessionhopper log [-n 20] [--json]        the switch log (types: switch, run, park, limit, login, suggest, queued, cancelled, stalled,
                                           relaunch_failed, extra, warmup)
 sessionhopper doctor                      check claude (2.1.145+), logins, shared history, thresholds,
                                           sessions running without sessionhopper

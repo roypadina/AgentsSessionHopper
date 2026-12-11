@@ -35,6 +35,7 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
 |---|---|
 | `UserPromptSubmit` | a turn is running |
 | `Stop` | the turn ended; `background_tasks` still running; `session_crons` (scheduled tasks) |
+| `SubagentStop` | a background agent finished; refreshes the job list |
 | `StopFailure` with `error: "rate_limit"` | the account hit its limit |
 | `StopFailure` with `authentication_failed`, `oauth_org_not_allowed` or `account_on_hold` | this profile cannot run (for example its login expired): handled like a limit stop |
 | `SessionStart` | tells the agent (a few dozen tokens) that the session runs under AgentsSessionHopper and on which profile; with `source: "clear"`, `/clear` started a new conversation in the same process |
@@ -56,13 +57,13 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
   transcript that ends without Claude's reply): it comes back with one `[sessionhopper]` message telling
   the agent to redo the interrupted step, restart unfinished subagents and background jobs, and carry on.
   The message lists the background jobs and scheduled tasks that were running.
-- **A queued move** ends with a short continue prompt, so the session carries on by itself.
-- **A profile you chose** (`switch <profile>`) is not moved away from by a threshold suggestion or
-  "move without asking" for 10 minutes; only the park threshold still acts.
+- **A queued move** whose agent was told to wind down ends with a short continue prompt, so the session carries on by itself.
+- **A profile you chose** (`switch <profile>`) is not moved away from for 10 minutes (no threshold suggestion, no
+  "move without asking"), unless it hits a limit or login stop there or you pause that profile.
 - **A profile whose login expired**: the turn fails, and the session moves on (or you are asked) with a
   "login expired" continue prompt. Log that profile in with `sessionhopper login <profile>`.
   After a limit or login stop the session skips that profile until its next known reset (an hour at most), or until you move there yourself.
-- **A relaunch that exits early** falls back to the next profile with room (the one it came from, if it has room) and skips the failed one for an hour.
+- **A relaunch that exits early** falls back to the next profile with room and skips the failed one for an hour.
 - **Scheduled tasks**: Claude Code restores `CronCreate` tasks on resume; a self-paced `/loop` and
   wakeups are not restored. The continue message asks the agent to check with `CronList` and re-create
   only what is missing.

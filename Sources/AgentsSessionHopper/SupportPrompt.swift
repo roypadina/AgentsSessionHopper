@@ -195,7 +195,7 @@ final class SupportPrompt {
         }
     }
 
-    /// Every snapshot: count confirmed hops; a park, limit stop or failed run disarms and closes an open card.
+    /// Every snapshot: count confirmed hops; a park, limit stop, stalled or failed relaunch, or failed run disarms and closes an open card.
     private func update(_ s: HopperSnapshot) {
         let (n, arms, trouble, paidExtra, w) = counter.update(s)
         if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey) }

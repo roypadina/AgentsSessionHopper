@@ -5,8 +5,8 @@ import XCTest
 final class SwitchRelaunchFailureTests: QACase {
     private let idleLaunch1 = "boot startup; emit UserPromptSubmit; tx user go; turn_ok; mark idle"
 
-    /// F-01 XFAIL-S: the relaunched Claude Code exits at once; the session goes back where it was.
-    func test_F01_relaunchThatExitsAtOnceFallsBackToThePreviousProfile() throws {
+    /// F-01: the relaunched Claude Code exits at once; the session falls back to the next profile with room.
+    func test_F01_relaunchThatExitsAtOnceFallsBackToAnotherProfileWithRoom() throws {
         try h.scenario("""
             case "$SN" in
             1) \(idleLaunch1); nap 8; exit 0;;

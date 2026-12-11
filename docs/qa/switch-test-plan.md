@@ -11,7 +11,7 @@
 
 - `Scripts/qa.sh fast` after every change (unit + integration against the fake `claude`; about 4 minutes with 4 workers; CI sets `ASH_QA_WORKERS=2`).
 - `Scripts/qa.sh full` before a release (adds the slow tests, `ASH_QA_SLOW=1`).
-- `ASH_QA_LIVE=1 Scripts/qa.sh live <profile dir> <profile dir>`: opt-in, spends real usage on the given profiles; runs the scripts in `Scripts/live/`.
+- `ASH_QA_LIVE=1 Scripts/qa.sh live -- <profile dir> <profile dir>`: opt-in, spends real usage on the given profiles; runs the scripts in `Scripts/live/`.
 - Rule: every new switch bug gets a scenario ID and a test (wrapped in `knownBug` until it is fixed), and a row in section 7. The runner fails on a plan ID with no test (unless `deferred`) and on a test ID that is not in the plan.
 
 
@@ -1447,7 +1447,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | R-13 | `SwitchQATablesTests.test_R13_relaunchArgsTable` | unit | PASS guard |
 | R-14 | `SwitchResumeTests.test_R14_turnFilesOfTheOldLaunchAreGoneWhenTheNewOneStarts` | it | PASS guard |
 | R-15 | `SwitchResumeTests.test_R15_callersSettingsHooksStayMergedOnRelaunch` | it | PASS guard |
-| F-01 | `SwitchRelaunchFailureTests.test_F01_relaunchThatExitsAtOnceFallsBackToThePreviousProfile` | it | fixed by G2 |
+| F-01 | `SwitchRelaunchFailureTests.test_F01_relaunchThatExitsAtOnceFallsBackToAnotherProfileWithRoom` | it | fixed by G2 |
 | F-02 | `SwitchRelaunchFailureTests.test_F02_moveToALoggedOutProfileKeepsTheSession` | it | fixed by G6 |
 | F-03 | `SwitchRelaunchFailureTests.test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs` | it | XFAIL open bug |
 | F-04 | `SwitchRelaunchFailureTests.test_F04_targetWithoutSharedProjectsIsRefusedBeforeTheChildIsEnded` | it | XFAIL open bug |

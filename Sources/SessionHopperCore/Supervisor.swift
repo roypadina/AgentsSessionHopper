@@ -33,7 +33,7 @@ public final class Supervisor {
     private let child = ChildBox()
     private var signalSources: [DispatchSourceSignal] = []
     /// The profile the user explicitly moved this session to: no threshold suggestion or auto-move away from it
-    /// (only the hard threshold still acts), so a deliberate choice is not undone a second later.
+    /// for 10 minutes (a limit or login stop or a pause still acts), so a deliberate choice is not undone a second later.
     private var userTarget: String?
     private var userTargetAt = Date.distantPast
     /// The user's own move is kept from engine moves (suggest, auto, go back up, hard) for this long, unless a limit/login stop or a pause there ends it.
