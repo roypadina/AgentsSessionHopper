@@ -1,0 +1,119 @@
+import Foundation
+
+/// Idle guard: wakes a session that went quiet with its request not marked finished.
+/// The hook only records (a candidate arming prompt, a waiter); the supervisor decides (`IdleGuard.decide`).
+public struct GuardState: Codable, Equatable, Sendable {
+    public enum Phase: String, Codable, Sendable { case unarmed, armed, done, wait, gaveup }
+    public struct Candidate: Codable, Equatable, Sendable {
+        public var promptId: String?
+        public var time: Double
+        public init(promptId: String?, time: Double) { self.promptId = promptId; self.time = time }
+    }
+
+    public var state: Phase = .unarmed
+    /// `guard off` was run in the session: nothing is sent until `guard on`, which returns to `state`.
+    public var off: Bool = false
+    /// What `guard done` / `guard wait` said.
+    public var note: String?
+    /// Checks sent since the arming prompt.
+    public var nudges: Int = 0
+    /// A guard relaunch was made since the arming prompt (at most one).
+    public var relaunched: Bool = false
+    /// A prompt the supervisor has not yet classified from the transcript.
+    public var candidate: Candidate?
+    /// Epoch time of the last change by `guard done|wait|on|off` or an arming. A candidate older than this is dropped.
+    public var since: Double = 0
+
+    public init() {}
+}
+
+public enum GuardStore {
+    public static func read(_ files: SessionFiles) -> GuardState { FileIO.decode(GuardState.self, from: files.guard) ?? GuardState() }
+
+    /// Hook, CLI and supervisor all change this file: read, change and write under one lock.
+    @discardableResult
+    public static func update(_ files: SessionFiles, _ paths: StatePaths, _ body: (inout GuardState) -> Void) -> GuardState {
+        Alerts.locked(paths, lock: ".guard.lock") {
+            var s = read(files)
+            body(&s)
+            try? FileIO.encode(s, to: files.guard)
+            return s
+        }
+    }
+}
+
+public enum IdleGuard {
+    /// Checks per arming prompt. Test knob `SESSIONHOPPER_GUARD_NUDGES`, not a setting.
+    public static let maxNudges = 3
+
+    /// The wake text for check 1...3. Never the same text twice: repeats make the model call it a hook loop.
+    public static func text(check: Int, idleMinutes: Double) -> String {
+        let n = idleMinutes >= 1 ? "\(Int(idleMinutes.rounded())) min" : "\(Int(idleMinutes * 60)) s"
+        let head = "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it."
+        let cmds = "`\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` if nothing is left, or `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` if you wait for the user"
+        switch check {
+        case 1:
+            return "\(head) The session has been idle for \(n) and your last request is not marked finished. If work is left, continue it. Otherwise run \(cmds). Then end your turn."
+        case 2:
+            return "\(head) Still idle after the first check, and neither guard command was run. Say in one line what blocks you, then continue, or run \(cmds)."
+        default:
+            return "\(head) This is the last check: after it the guard stops and tells the user the session may be stuck. Continue your work, or run \(cmds) so the user knows which."
+        }
+    }
+
+    public enum Decision: Equatable, Sendable { case wait, wake, relaunch, giveUp }
+
+    /// Everything `decide` looks at: one flag per rule, so each rule is one test case.
+    public struct Facts: Sendable {
+        public var enabled = true              // config on, not `guard off`, session in scope
+        public var phase: GuardState.Phase = .armed
+        public var busy = false                // busy flag, or the transcript turn is open
+        public var jobsOrCrons = false         // background jobs or session crons at the last Stop
+        public var moveMachinery = false       // pending / ctl / parked / limit / login / undismissed suggestion
+        public var held = false                // hold, hold-all, paused profile
+        public var userStopped = false         // Esc ended the last turn
+        public var costBlocked = false         // usage at suggest, extra usage, gateway profile
+        public var idle: Double = 0            // seconds
+        public var threshold: Double = 1200    // seconds, with jitter
+        public var nudges = 0
+        public var maxNudges = IdleGuard.maxNudges
+        public var woke = false                // a waiter claimed the wake and no UserPromptSubmit came yet
+        public var wakeAge: Double?            // age of an unclaimed wake file
+        public var takeWait: Double = 30
+        public var waiterAlive = false
+        public var canRelaunch = false         // transcript exists, SessionStart seen, no earlier guard relaunch
+        public var spacingOK = true
+        public init() {}
+    }
+
+    public static func decide(_ f: Facts) -> Decision {
+        guard f.enabled, f.phase == .armed else { return .wait }
+        if f.busy || f.jobsOrCrons || f.moveMachinery || f.held || f.userStopped || f.costBlocked { return .wait }
+        guard f.idle >= f.threshold else { return .wait }
+        // A 4th check is due: stop and tell the user.
+        if f.nudges >= f.maxNudges { return .giveUp }
+        if f.woke { return .wait }   // claimed, Claude Code holds it (typing, dialog): never relaunch over a draft
+        if let age = f.wakeAge { return age >= f.takeWait && f.canRelaunch && f.spacingOK ? .relaunch : .wait }
+        guard f.spacingOK else { return .wait }
+        if f.waiterAlive { return .wake }
+        return f.canRelaunch ? .relaunch : .wait
+    }
+
+    /// Idle seconds on a clock that stops during sleep, so a closed lid is not idleness.
+    public struct Clock: Sendable {
+        var base: Double?
+        var last: (uptime: Double, wall: Double)?
+        public init() {}
+
+        /// `changed`: anything moved (transcript, busy, jobs...). A wall clock that ran 60 s or more ahead of the uptime
+        /// means the machine slept: start counting again, so every session gets a full idle period awake.
+        public mutating func idle(uptime: Double, wall: Double, changed: Bool) -> Double {
+            if let l = last, (wall - l.wall) - (uptime - l.uptime) >= 60 { base = uptime }
+            if changed || base == nil { base = uptime }
+            last = (uptime, wall)
+            return uptime - (base ?? uptime)
+        }
+
+        public mutating func reset(uptime: Double) { base = uptime }
+    }
+}

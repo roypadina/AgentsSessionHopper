@@ -288,9 +288,9 @@ public enum Alerts {
         return f.string(from: Date(timeIntervalSince1970: now)) + "-" + String(format: "%04x", UInt16.random(in: 0...UInt16.max))
     }
 
-    static func locked<T>(_ paths: StatePaths, _ body: () -> T) -> T {
+    static func locked<T>(_ paths: StatePaths, lock: String = ".alerts.lock", _ body: () -> T) -> T {
         try? FileManager.default.createDirectory(at: paths.root, withIntermediateDirectories: true)
-        let fd = open(paths.root.appendingPathComponent(".alerts.lock").path, O_RDWR | O_CREAT, 0o600)
+        let fd = open(paths.root.appendingPathComponent(lock).path, O_RDWR | O_CREAT, 0o600)
         defer { if fd >= 0 { close(fd) } }
         // shortcut: on a lock that can't be opened it decides unlocked; a duplicate alert is the worst case.
         if fd >= 0 { _ = flock(fd, LOCK_EX) }
