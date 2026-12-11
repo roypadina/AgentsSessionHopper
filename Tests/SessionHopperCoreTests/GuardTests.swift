@@ -87,4 +87,25 @@ final class GuardTests: QACase {
         XCTAssertTrue(t[0].contains("20 min"))
         XCTAssertTrue(t[2].contains("last check"))
     }
+
+    func test_IG27_promptOriginTable() throws {
+        let url = sb.root.appendingPathComponent("t.jsonl")
+        func rec(_ id: String, _ extra: String) -> String { #"{"type":"user","promptId":"\#(id)",\#(extra)"message":{"content":"x"}}"# }
+        let lines = [
+            rec("typed", #""origin":{"kind":"human"},"promptSource":"typed","#),
+            rec("queued", #""origin":{"kind":"human"},"promptSource":"queued","#),
+            rec("peer", #""origin":{"kind":"peer"},"promptSource":"system","isMeta":true,"#),
+            rec("task", #""origin":{"kind":"task-notification","producer":"session-task"},"promptSource":"system","#),
+            rec("cron", #""promptSource":"system","isMeta":true,"#),
+            rec("bare", ""),
+            rec("weird", #""origin":{"kind":"future"},"#),
+            #"{"type":"assistant","promptId":"typed","message":{}}"#, "not json",
+        ]
+        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        let want: [String: Transcripts.PromptOrigin] = ["typed": .human, "queued": .human, "peer": .peer, "task": .taskNotification,
+                                                        "cron": .system, "bare": .human, "weird": .other]
+        for (id, o) in want { XCTAssertEqual(Transcripts.promptOrigin(url, promptId: id), o, id) }
+        XCTAssertNil(Transcripts.promptOrigin(url, promptId: "missing"))
+        XCTAssertNil(Transcripts.promptOrigin(nil, promptId: "typed"))
+    }
 }

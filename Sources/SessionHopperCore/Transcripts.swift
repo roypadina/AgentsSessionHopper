@@ -151,6 +151,29 @@ public enum Transcripts {
         return (true, false, nil)
     }
 
+    /// Who sent the prompt: what the guard needs to tell a new request (human, peer) from machinery.
+    public enum PromptOrigin: Equatable, Sendable { case human, peer, taskNotification, system, other }
+
+    /// The user record with this `promptId`, from the last 512 KB. nil = no such record (yet, or Claude Code too old to write one).
+    /// Cron and `/loop` fires have no `origin`, only `promptSource: "system"`.
+    public static func promptOrigin(_ url: URL?, promptId: String) -> PromptOrigin? {
+        guard let url, let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        try? h.seek(toOffset: size > 524_288 ? size - 524_288 : 0)
+        for line in ((try? h.readToEnd()) ?? Data()).split(separator: UInt8(ascii: "\n")).reversed() {
+            guard let rec = FileIO.jsonObject(Data(line)), rec["type"] as? String == "user", rec["promptId"] as? String == promptId else { continue }
+            switch (rec["origin"] as? [String: Any])?["kind"] as? String {
+            case "human": return .human
+            case "peer": return .peer
+            case "task-notification": return .taskNotification
+            case nil: return rec["promptSource"] as? String == "system" ? .system : .human
+            default: return .other
+            }
+        }
+        return nil
+    }
+
     static func text(of rec: [String: Any]) -> String {
         let msg = rec["message"] as? [String: Any]
         if let s = msg?["content"] as? String { return s }
