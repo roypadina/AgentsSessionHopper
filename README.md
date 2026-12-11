@@ -539,6 +539,11 @@ Scripts/package_app.sh            # dist/AgentsSessionHopper.app, CLI in Content
 Scripts/package_linux.sh          # dist/sessionhopper-linux-x86_64.tar.gz, built in Docker (swift:6.4-jammy)
 ```
 
+**Testing.** `Scripts/qa.sh fast` runs the whole unit and integration suite against a fake `claude` and prints a summary per
+scenario ID (PASS, XFAIL for a known open bug, XPASS when one got fixed, FAIL); it also checks that every scenario in
+[docs/qa/switch-test-plan.md](docs/qa/switch-test-plan.md) has a test. `Scripts/qa.sh full` adds the slow tests (run it before a
+release); `ASH_QA_LIVE=1 Scripts/qa.sh live <dir> <dir>` is the opt-in tier with the real `claude` (spends real usage).
+
 On Linux itself: `swift test` and `swift build -c release --static-swift-stdlib --product sessionhopper`.
 
 Live tests with the real `claude` (a few cents of usage; temp state, your own config untouched). Usage is

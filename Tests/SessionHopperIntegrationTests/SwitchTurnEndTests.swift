@@ -127,7 +127,7 @@ final class SwitchTurnEndTests: QACase {
         """
         case "$SN" in
         1) boot startup; emit UserPromptSubmit; tx user go; turn_ok
-           NEW=$(uuidgen | tr A-Z a-z); echo "$NEW" > "$T/new-id"
+           NEW=$( (uuidgen || cat /proc/sys/kernel/random/uuid) 2>/dev/null | tr A-Z a-z); echo "$NEW" > "$T/new-id"
            SID=$NEW; emit SessionStart ',"source":"clear"'
            \(newTurn)
            mark cleared; wait_file "$T/finish"; \(newTurn.contains("tool_result") ? "tx reply;" : "") nap 8; exit 0;;

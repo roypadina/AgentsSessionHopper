@@ -126,7 +126,7 @@ final class SwitchCrashSignalTests: QACase {
     func test_C06_childKilledFromOutsideEndsTheSupervisorWith128PlusSignal() throws {
         try h.scenario("""
             case "$SN" in
-            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark busy; nap 30; exit 0;;
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark busy; exec sleep 30;;
             *) exit 0;;
             esac
             """)

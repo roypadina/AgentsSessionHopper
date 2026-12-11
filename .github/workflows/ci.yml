@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -16,9 +17,11 @@ jobs:
       - name: Show Swift version
         run: swift --version
 
-      # Unit tests plus integration tests against a fake `claude` stub. No real Claude Code, no network.
+      # Unit tests plus integration tests against a fake `claude` stub (switch QA suite, docs/qa/). No real Claude Code, no network.
       - name: Test
-        run: swift test
+        run: Scripts/qa.sh fast
+        env:
+          ASH_QA_WORKERS: 2
 
       # RELEASE=1: universal, ad-hoc signed app + zip, the same artifact the Homebrew cask installs.
       - name: Package
@@ -33,7 +36,9 @@ jobs:
 
       # The engine and the CLI (no menu-bar app on Linux), same tests against the fake `claude` stub.
       - name: Test
-        run: swift test
+        run: Scripts/qa.sh fast
+        env:
+          ASH_QA_WORKERS: 2
 
       - name: Package
         run: swift build -c release --static-swift-stdlib --product sessionhopper

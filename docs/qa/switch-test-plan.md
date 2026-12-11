@@ -7,6 +7,14 @@
 
 # AgentsSessionHopper: switch lifecycle QA test plan
 
+## How to run
+
+- `Scripts/qa.sh fast` after every change (unit + integration against the fake `claude`; about 4 minutes with 4 workers; CI sets `ASH_QA_WORKERS=2`).
+- `Scripts/qa.sh full` before a release (adds the slow tests, `ASH_QA_SLOW=1`).
+- `ASH_QA_LIVE=1 Scripts/qa.sh live <profile dir> <profile dir>`: opt-in, spends real usage on the given profiles; runs the scripts in `Scripts/live/`.
+- Rule: every new switch bug gets a scenario ID and a test (wrapped in `knownBug` until it is fixed), and a row in section 7. The runner fails on a plan ID with no test (unless `deferred`) and on a test ID that is not in the plan.
+
+
 - Baseline: worktree `ash` at v1.27.0 (2487a3f). Evidence: field observations and a full read of the engine.
 - Purpose: the permanent regression suite for "a session moves to another account and keeps working". Every scenario has an ID. Every new switch bug gets a new ID and a red test before its fix.
 - Nothing in this plan was executed. "Today" lines for `XFAIL-C` come from field observation; for `XFAIL-S` they come from reading the code or the Claude Code docs and must be confirmed by the first run.
@@ -1363,3 +1371,175 @@ Decisions (11; each fails today against the recommended default, except where no
 - `switch <p> --all` when one request fails in the middle: the CLI stops at the first error after queueing some sessions (main.swift:271-273). Review item; make it report per session.
 - Background children that survive a SIGKILL of Claude Code after the grace time, then get restarted by the continue prompt (duplicates). Observe in LV-13 first.
 - Anything that needs the menu-bar app's UI. The app uses the same `Control` calls as the CLI; its cards and pop-ups have their own tests.
+
+## 7. Scenario → test map
+
+One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integration, fake `claude`), `slow` (needs `ASH_QA_SLOW=1`, i.e. `qa.sh full`), `live` (real `claude`, opt-in). Status: `PASS guard` = a regression guard that passes today; `XFAIL open bug` = the test encodes the expected behaviour inside `knownBug` and still fails (remove the wrapper when the bug is fixed); `fixed by Fn` = was a known bug, the fix flipped the test to a plain guard; `deferred` = no automated test, reason in the second column. `Scripts/qa.sh` fails when a plan ID has neither a test nor a `deferred` row, or a test ID is not listed here.
+
+| ID | Test | Tier | Status today |
+|---|---|---|---|
+| Q-01 | `SwitchQueueTests.test_Q01_confirmedSwitchOnAnIdleSessionMovesAtOnce` | it | PASS guard |
+| Q-02 | `SwitchQueueTests.test_Q02_everyQueuedMoveIsLoggedWhenItIsQueued` | it | fixed by F5 |
+| Q-03 | `SwitchQueueTests.test_Q03_aWaitingMoveSaysWhatItWaitsFor` | it | fixed by F5 |
+| Q-04 | `SwitchQueueTests.test_Q04_engineNeverReplacesAUsersQueuedTarget` | it | PASS guard |
+| Q-05 | `SwitchQueueTests.test_Q05_urgentEngineMoveHonoursTheUsersQueuedTarget` | it | XFAIL open bug |
+| Q-06 | `SwitchQueueTests.test_Q06_cancelBeforeTheTurnEndsMeansNoMove` | it | PASS guard |
+| Q-07 | `SwitchQAUnitTests.test_Q07_aCancelledOrDroppedMoveIsRetracted` | unit | XFAIL open bug |
+| Q-08 | `SwitchQAUnitTests.test_Q08_aNewMoveIsAnnouncedAgainAfterADrop` | unit | XFAIL open bug |
+| Q-09 | `SwitchQueueTests.test_Q09_switchWithNowhereToGoIsRefused` | it | XFAIL open bug (decision pending) |
+| Q-10 | `SwitchQueueTests.test_Q10_aQueuedTargetThatBecameUnusableIsDropped` | it | XFAIL open bug |
+| Q-11 | `SwitchQueueTests.test_Q11_aStaleEngineQueuedMoveIsWithdrawn` | it | XFAIL open bug |
+| Q-12 | `SwitchQueueTests.test_Q12_requestsThatMakeNoSenseAreRefused` | it | PASS guard |
+| Q-13 | `SwitchQATablesTests.test_Q13_anAmbiguousSessionPrefixMatchesNothing` | unit | XFAIL open bug |
+| Q-14 | `SwitchQueueTests.test_Q14_holdDropsAnEngineMoveAndKeepsAConfirmedOne` | it | PASS guard |
+| Q-15 | `SwitchQueueTests.test_Q15_aCorruptControlFileIsRemoved` | it | XFAIL open bug |
+| T-01 | `SwitchTurnEndTests.test_T01_noMoveWhileATurnHasJustStarted` | it | PASS guard |
+| T-02 | `SwitchTurnEndTests.test_T02_aTurnThatContinuesAfterStopIsNotCut` | it | XFAIL open bug |
+| T-03 | `SwitchQAUnitTests.test_T03_mainThreadToolActivityAfterStopMarksTheTurnBusy` | unit | XFAIL open bug |
+| T-04 | `SwitchTurnEndTests.test_T04_afterClearAMoveResumesTheNewConversation` | it | PASS guard |
+| T-05 | `SwitchTurnEndTests.test_T05_afterClearTheTurnEndCheckReadsTheNewTranscript` | it | XFAIL open bug |
+| T-06 | `SwitchTurnEndTests.test_T06_aNonLimitApiErrorEndsTheTurnAndTheMoveFires` | it | PASS guard |
+| T-07 | `SwitchQATablesTests.test_T07_turnFinishedTableAddedRows` | unit | PASS guard |
+| T-08 | `SwitchQATablesTests.test_T08_aLongTailOfUndecidingRecordsIsNotFinished` | unit | XFAIL open bug |
+| J-01 | `SwitchJobsTests.test_J01_jobThatNeverEndsCannotHoldAMoveForever` | it | fixed by F1 |
+| J-02 | `SwitchJobsTests.test_J02_finishedJobStopsBlockingWhenReported` | it | fixed by F1 |
+| J-03 | `SwitchQAUnitTests.test_J03_subagentStopRefreshesTheJobList` | unit | fixed by F1 |
+| J-04 | `SwitchJobsTests.test_J04_cutInListsWhatRanAtTheCut` | it | fixed by F1 |
+| J-05 | `SwitchJobsTests.test_J05_oldJobListIsNotPresentedAsStillRunning` | it | fixed by F1 |
+| J-06 | `SwitchJobsTests.test_J06_limitStopMoveIsNotBlockedByJobs` | it | fixed by F1 |
+| J-07 | `SwitchJobsTests.test_J07_aParkIsNotBlockedByTheJobListBeyondTheBound` | it | fixed by F1 |
+| J-08 | `SwitchJobsTests.test_J08_aLateHookFromThePreviousChildDoesNotBlockTheNewLaunch` | it | XFAIL open bug |
+| J-09 | `SwitchQAUnitTests.test_J09_onlyRunningAndPendingTasksCountAsJobs` | unit | PASS guard |
+| J-10 | `SwitchQAUnitTests.test_J10_jobLinesCarryADescriptionForEveryTaskType` | unit | XFAIL open bug |
+| J-11 | `SwitchJobsTests.test_J11_switchWarnsThatTeammatesStopWithTheMove` | it | XFAIL open bug (decision pending) |
+| E-01 | `SwitchTurnEndTests.test_E01_escLeavesNoStopAndALaterMoveStillFires` | it | fixed by F6 |
+| E-02 | `SwitchTurnEndTests.test_E02_escDuringATurnWithAQueuedMoveStillFires` | it | fixed by F6 |
+| E-03 | `SwitchTurnEndTests.test_E03_escThenSwitchNowDoesNotAskToRedoTheStoppedStep` | it | XFAIL open bug |
+| E-04 | `SwitchTurnEndTests.test_E04_escThenTheNextPromptCompletesFiresTheMoveAtThatStop` | it | PASS guard |
+| E-05 | `SwitchTurnEndTests.test_E05_aLostStopHookDoesNotBlockTheMove` | it | fixed by F6 |
+| E-05b | `SwitchTurnEndTests.test_E05b_busyNeverClearedWithoutRecordTime` | it | added with F6 (PASS guard) |
+| E-06 | `SwitchTurnEndTests.test_E06_anApiErrorWithoutStopFailureEndsTheTurn` | it | XFAIL open bug |
+| W-01 | `SwitchResumeTests.test_W01_noticeThenTurnEndSendsAContinuePrompt` | it | fixed by F2 |
+| W-02 | `SwitchResumeTests.test_W02_noNoticeDeliveredMeansASilentResume` | it | PASS guard |
+| W-03 | `SwitchQAUnitTests.test_W03_subagentToolHookKeepsTheNotice` | unit | fixed by F2 |
+| W-04 | `SwitchResumeTests.test_W04_subagentHooksDoNotConsumeTheNotice` | it | fixed by F2 |
+| W-05 | `SwitchQAUnitTests.test_W05_parkAndPauseNoticesGoToTheUserOnly` | unit | PASS guard |
+| W-06 | `SwitchResumeTests.test_W06_aParkNeedsNoContinuePrompt` | it | PASS guard |
+| W-07 | `SwitchQAUnitTests.test_W07_userLineNamesTheTargetOrTheNextProfile` | unit | PASS guard |
+| R-01 | `SwitchResumeTests.test_R01_cutInMidTurnSendsThePromptAndTheTurnStarts` | it | PASS guard |
+| R-02 | `SwitchResumeTests.test_R02_owedPromptSurvivesARelaunchThatStartedNoTurn` | it | fixed by F4 |
+| R-02b | `SwitchResumeTests.test_R02b_takenPromptIsNotResent` | it | added with F4 (PASS guard) |
+| R-03 | `SwitchResumeTests.test_R03_owedPromptSurvivesANoResponseRequestedRecord` | it | fixed by F4 |
+| R-04 | `SwitchResumeTests.test_R04_relaunchThatOwesAPromptAndStartsNoTurnIsStalled` | it | fixed by F4 |
+| R-05 | `SwitchResumeTests.test_R05_stalledRelaunchIsRetriedOnceThenSentBack` | it | XFAIL open bug (decision pending) |
+| R-06 | `SwitchResumeTests.test_R06_reasonTextMatchesTheCause` | it | XFAIL open bug |
+| R-07 | `SwitchQATablesTests.test_R07_promptComposition` | unit | PASS guard |
+| R-08 | `SwitchResumeTests.test_R08_moveBeforeTheTranscriptExistsResendsTheFirstPrompt` | it | XFAIL open bug |
+| R-09 | `SwitchResumeTests.test_R09_plainResumeOfACutOffConversationIsSilent` | it | PASS guard |
+| R-10 | `SwitchResumeTests.test_R10_supervisorEndedWhileAPromptWasOwedLeavesAMarker` | it | XFAIL open bug (decision pending) |
+| R-11 | `SwitchResumeTests.test_R11_secondMoveBeforeThePromptWasTakenStillCarriesIt` | it | PASS guard |
+| R-12 | `SwitchResumeTests.test_R12_relaunchEnvironmentIsTheNewProfiles` | it | PASS guard |
+| R-13 | `SwitchQATablesTests.test_R13_relaunchArgsTable` | unit | PASS guard |
+| R-14 | `SwitchResumeTests.test_R14_turnFilesOfTheOldLaunchAreGoneWhenTheNewOneStarts` | it | PASS guard |
+| R-15 | `SwitchResumeTests.test_R15_callersSettingsHooksStayMergedOnRelaunch` | it | PASS guard |
+| F-01 | `SwitchRelaunchFailureTests.test_F01_relaunchThatExitsAtOnceFallsBackToThePreviousProfile` | it | XFAIL open bug |
+| F-02 | `SwitchRelaunchFailureTests.test_F02_moveToALoggedOutProfileKeepsTheSession` | it | XFAIL open bug |
+| F-03 | `SwitchRelaunchFailureTests.test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs` | it | XFAIL open bug |
+| F-04 | `SwitchRelaunchFailureTests.test_F04_targetWithoutSharedProjectsIsRefusedBeforeTheChildIsEnded` | it | XFAIL open bug |
+| F-05 | `SwitchRelaunchFailureTests.test_F05_relaunchThatNeverReportsSessionStartIsStalled` | it | fixed by F4 |
+| F-06 | deferred: decision pending; the pre-flight function does not exist yet, so no red test can compile | it | deferred |
+| F-07 | `SwitchRelaunchFailureTests.test_F07_chainThroughADeadLoginStillResumesTheWork` | it | PASS guard |
+| F-08 | `SwitchRelaunchFailureTests.test_F08_slowAuthStatusIsNotReadAsLoggedOut` | slow | XFAIL open bug |
+| F-09 | `SwitchRelaunchFailureTests.test_F09_spawnFailureDuringAMoveSaysHowToResume` | it | XFAIL open bug |
+| F-10 | `SwitchRelaunchFailureTests.test_F10_gatewayTargetWithoutAKeyIsSkippedWithItsMessage` | it | PASS guard |
+| L-01 | `SwitchLimitTests.test_L01_noPingPongAfterALimitStopOnTheUrgentPath` | it | fixed by F3 |
+| L-02 | `SwitchLimitTests.test_L02_noPingPongOnTheTurnEndPath` | it | fixed by F3 |
+| L-03 | `SwitchLimitTests.test_L03_userNowTargetIsNotUndoneByTheUrgentRule` | it | fixed by F3 |
+| L-04 | `SwitchLimitTests.test_L04_confirmedTargetSurvivesALimitStopRetag` | it | XFAIL open bug |
+| L-05 | `SwitchLimitTests.test_L05_burstGuardStopsEngineMoves` | it | XFAIL open bug |
+| L-06 | `SwitchLimitTests.test_L06_limitStopHandlingEndsWithTheNextNormalTurn` | it | XFAIL open bug |
+| L-07 | `SwitchLimitTests.test_L07_limitStopResumesByItselfAfterTheReset` | it | XFAIL open bug (decision pending) |
+| L-08 | `SwitchQATablesTests.test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne` | unit | XFAIL open bug (decision pending) |
+| L-09 | `SwitchLimitTests.test_L09_aProfileAddedMidSessionIsUsedByTheNextDecision` | it | XFAIL open bug |
+| L-10 | `SwitchLimitTests.test_L10_gatewayManualNeverReceivesAnAutomaticMove` | it | PASS guard |
+| L-11 | `SwitchLimitTests.test_L11_userMovedGatewaySessionStaysWhilePlansHaveRoom` | it | PASS guard |
+| L-12 | `SwitchLimitTests.test_L12_heldSessionAsksOnALimitStopAndNeverMoves` | it | PASS guard |
+| L-13 | `SwitchLimitTests.test_L13_modelOnlyLimitDoesNotSpendExtraUsage` | it | PASS guard |
+| L-14 | `SwitchQATablesTests.test_L14_policyDoesNotLeaveThePickedProfileForAThird` | unit | PASS guard |
+| L-15 | `SwitchLimitTests.test_L15_limitStopWithNowhereToGoAsksOnce` | it | PASS guard |
+| L-16 | `SwitchLimitTests.test_L16_limitStopIsLoggedEvenWithAQueuedMove` | it | XFAIL open bug |
+| H-01 | `SwitchCutInTests.test_H01_nowOnAnIdleSessionResumesSilently` | it | PASS guard |
+| H-02 | `SwitchCutInTests.test_H02_nowWithNowhereToGoIsRefusedAndNothingIsKilled` | it | XFAIL open bug (decision pending) |
+| H-03 | `SwitchCutInTests.test_H03_aChildThatIgnoresTermIsKilledAfterTheGrace` | it | PASS guard |
+| H-04 | `SwitchCutInTests.test_H04_goingBackUpFromExtraUsageWaitsForTheTurnEnd` | it | XFAIL open bug (decision pending) |
+| H-05 | `SwitchCutInTests.test_H05_urgentParkThenResetRelaunchCarriesTheCutPrompt` | it | PASS guard |
+| H-06 | `SwitchCutInTests.test_H06_switchOntoAProfilePastItsParkThresholdIsRefused` | it | XFAIL open bug (decision pending) |
+| H-07 | `SwitchCutInTests.test_H07_holdAllStopsUrgentCutIns` | it | PASS guard |
+| H-08 | `SwitchCutInTests.test_H08_nowWinsOverAQueuedConfirmToAnotherTarget` | it | PASS guard |
+| O-01 | `SwitchHoldConfigTests.test_O01_heldIsASuggestionOnlyAndHoldOffQueuesTheAutoMove` | it | PASS guard |
+| O-02 | `SwitchHoldConfigTests.test_O02_heldPlusAConfirmMovesAndStaysHeld` | it | PASS guard |
+| O-03 | `SwitchHoldConfigTests.test_O03_pausingTheCurrentProfileMovesAtTheTurnEnd` | it | PASS guard |
+| O-04 | `SwitchHoldConfigTests.test_O04_pausedWithNoRoomParksAndResumesWhenThePauseEnds` | it | PASS guard |
+| O-05 | `SwitchHoldConfigTests.test_O05_onlyMeansNoAutoMoveButAnExplicitSwitchWorks` | it | PASS guard |
+| O-06 | `SwitchHoldConfigTests.test_O06_holdProfileIsWhereRelaunchesReturnUnlessTheUserNamesAnother` | it | PASS guard |
+| O-07 | `SwitchHoldConfigTests.test_O07_extraUsageSwitchedOffMidSessionTakesEffect` | it | XFAIL open bug |
+| O-08 | `SwitchHoldConfigTests.test_O08_aPriorityChangeMidSessionTakesEffect` | it | XFAIL open bug |
+| O-09 | `SwitchHoldConfigTests.test_O09_aBetterPriorityProfileFreesUpAndTheSessionMovesBackUpAtTurnEnd` | it | PASS guard |
+| O-10 | `SwitchQAUnitTests.test_O10_holdOnAlsoCancelsAnEngineQueuedLimitStop` | unit | XFAIL open bug |
+| O-11 | `SwitchHoldConfigTests.test_O11_paidUsageClaimedOnlyAtPlanLimit` | it | added with F7 (PASS guard) |
+| M-01 | `SwitchMultiSessionTests.test_M01_switchAllMovesIdleBusyAndWaitingSessionsAtTheirOwnMoment` | it | PASS guard |
+| M-02 | `SwitchMultiSessionTests.test_M02_switchAllWithOneSessionBlockedByATeammate` | it | fixed by F5 |
+| M-03 | `SwitchMultiSessionTests.test_M03_switchAllNowGivesEachRelaunchItsOwnPrompt` | it | PASS guard |
+| M-04 | `SwitchMultiSessionTests.test_M04_massLimitStopEverySessionLeavesOnceAndNoneReturns` | it | fixed by F3 |
+| M-05 | `SwitchMultiSessionTests.test_M05_oneSessionsHoldNeverTouchesAnother` | it | PASS guard |
+| M-06 | `SwitchMultiSessionTests.test_M06_switchAllWhenEverySessionIsOnTheTargetChangesNothing` | it | PASS guard |
+| M-07 | `SwitchMultiSessionTests.test_M07_tenSessionsMovingAtOnceLeaveACleanLog` | slow | PASS guard |
+| M-08 | `SwitchMultiSessionTests.test_M08_switchAllMovesHeldSessionsToo` | it | PASS guard |
+| C-01 | `SwitchCrashSignalTests.test_C01_aKilledSupervisorsSessionIsNotListedNorAddressable` | it | PASS guard |
+| C-02 | `SwitchCrashSignalTests.test_C02_aStaleRecordWithAReusedPidDoesNotBlockResume` | it | XFAIL open bug |
+| C-03 | `SwitchCrashSignalTests.test_C03_aLiveSessionCannotBeResumedASecondTime` | it | PASS guard |
+| C-04 | `SwitchCrashSignalTests.test_C04_aReusedPidInClaudeCodesOwnRegistryDoesNotBlockResume` | it | XFAIL open bug |
+| C-05 | `SwitchCrashSignalTests.test_C05_leftoverTurnFilesDoNotActOnAFreshResume` | it | PASS guard |
+| C-06 | `SwitchCrashSignalTests.test_C06_childKilledFromOutsideEndsTheSupervisorWith128PlusSignal` | it | PASS guard |
+| C-07 | `SwitchCrashSignalTests.test_C07_exitBeatsAQueuedMove` | it | PASS guard |
+| C-08 | `SwitchCrashSignalTests.test_C08_theRecordCarriesTheEngineVersionAndOldOnesAreFlagged` | it | XFAIL open bug (decision pending) |
+| C-09 | `SwitchCrashSignalTests.test_C09_aNormalExitRemovesEverySessionFile` | it | PASS guard |
+| X-01 | `SwitchRaceTests.test_X01_theLastOfTwoSwitchesWins` | it | PASS guard |
+| X-02 | `SwitchRaceTests.test_X02_aSwitchDuringAMoveIsNotDropped` | it | XFAIL open bug |
+| X-03 | `SwitchRaceTests.test_X03_cancelDuringAMoveDoesNotClaimSuccess` | it | XFAIL open bug |
+| X-04 | `SwitchRaceTests.test_X04_manyHooksAtOnceWithAQueuedMove` | it | PASS guard |
+| X-05 | `SwitchRaceTests.test_X05_cancelOfAnEngineMoveSaysItMayComeBack` | it | PASS guard |
+| X-06 | `SwitchRaceTests.test_X06_aLimitStopWhileAMoveWaitsLeavesWithTheLimitPrompt` | it | PASS guard |
+| S-01 | `SwitchCrashSignalTests.test_S01_sighupIsForwardedAndTheSupervisorExits` | it | PASS guard |
+| S-02 | `SwitchCrashSignalTests.test_S02_sigtermDuringAMoveEndsTheSupervisor` | it | XFAIL open bug |
+| S-03 | `SwitchCrashSignalTests.test_S03_sigintAndSigquitAreIgnoredWhileClaudeRuns` | it | PASS guard |
+| S-04 | `SwitchCrashSignalTests.test_S04_sigtermWhileWaitingForAResetExits143` | it | PASS guard |
+| S-05 | `SwitchCrashSignalTests.test_S05_sigtermWhileTheChildIsBeingEndedStartsNoRelaunch` | it | PASS guard |
+| K-01 | `SwitchQATablesTests.test_K01_aWindowStopsCountingExactlyAtResetsAt` | unit | PASS guard |
+| K-02 | `SwitchRaceTests.test_K02_theHookCommandStaysFast` | it | PASS guard |
+| K-03 | `SwitchCrashSignalTests.test_K03_theKillGraceIsHonouredFromBelow` | it | PASS guard |
+| G-01 | `SwitchHoldConfigTests.test_G01_aThresholdChangeAppliesAtTheNextEvaluation` | it | PASS guard |
+| G-02 | `SwitchHoldConfigTests.test_G02_autoMoveOnTurnsASuggestionIntoAQueuedMove` | it | PASS guard |
+| G-03 | `SwitchHoldConfigTests.test_G03_aChangedContinuePromptIsUsedByTheNextRelaunch` | it | PASS guard |
+| G-04 | `SwitchHoldConfigTests.test_G04_removingTheCurrentProfileDoesNotMoveTheSession` | it | PASS guard |
+| G-05 | `SwitchHoldConfigTests.test_G05_anUnreadableConfigAtRelaunchDoesNotEndTheSession` | it | XFAIL open bug |
+| G-06 | `SwitchHoldConfigTests.test_G06_moveNowOnMidTurnCutsInAtTheNextEvaluation` | it | PASS guard |
+| SC-01 | `SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups` | it | XFAIL open bug |
+| SC-02 | `SwitchJobsTests.test_SC02_cutInMoveListsTheScheduledTasks` | it | PASS guard |
+| SC-03 | `SwitchJobsTests.test_SC03_parkThenResetRestoresScheduledWakeups` | it | XFAIL open bug |
+| SC-04 | `SwitchQAUnitTests.test_SC04_subagentStopRefreshesTheScheduledTaskList` | unit | fixed by F1 |
+| LV-01 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
+| LV-02 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
+| LV-03 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
+| LV-04 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
+| LV-05 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
+| LV-06 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-07 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-08 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-09 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-10 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-11 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-12 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| LV-13 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
+| OP-01 | `PanelTests.test_OP01_nowOnAPanelSessionKeepsItsPromise` | it | XFAIL open bug |
+| OP-02 | `PanelTests.test_OP02_aQueuedMoveWaitsForTheMessageInFlight` | it | PASS guard |

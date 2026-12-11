@@ -31,6 +31,7 @@ case "$tier" in
             echo "live tier: set ASH_QA_LIVE=1 and pass at least 2 profile dirs after --" >&2; exit 2
         fi
         echo "live tier spends real Claude usage on the given profiles"
+        export ASH_LIVE=1   # switch-contract.py refuses to run without it
         swift build || exit 1
         rc=0
         for s in interactive-swaps.py run-swaps.sh switch-contract.py; do
@@ -68,19 +69,20 @@ awk -v tier="$tier" -v rc="$rc" -v secs="$secs" -v selftest="$selftest" '
 xpass=$(awk -v st="$selftest" '$2 == "XPASS" && !($1 ~ /^ZZ-/ && st != "1")' "$results" | wc -l)
 fail=$(awk -v st="$selftest" '$2 == "FAIL" && !($1 ~ /^ZZ-/ && st != "1")' "$results" | wc -l)
 
-# Coverage: plan IDs vs test IDs. Orphans are always an error; missing is info-only until B16.
+# Coverage (strict): plan IDs vs test IDs. A test ID missing from the plan (orphan) or a plan ID with no test
+# that is not marked "deferred" in the section 7 map (missing) is an error.
 cov_err=0
 plan=docs/qa/switch-test-plan.md
 if [ -f "$plan" ]; then
-    sed -nE 's/^#### ([A-Z]+-[0-9]+) \|.*/\1/p' "$plan" | sort -u > "$results.plan"
-    grep -rhoE 'func test_[A-Z]+[0-9]+_' Tests | sed -E 's/func test_([A-Z]+)([0-9]+)_/\1-\2/' | grep -v '^ZZ-' | sort -u > "$results.tests"
-    sed -nE 's/^\|[[:space:]]*([A-Z]+-[0-9]+)[[:space:]]*\|[[:space:]]*deferred.*/\1/p' "$plan" | sort -u > "$results.def"
+    { sed -nE 's/^#### ([A-Z]+-[0-9]+[a-z]?) \|.*/\1/p' "$plan"; sed -n '/^## 7\./,$p' "$plan" | sed -nE 's/^\|[[:space:]]*([A-Z]+-[0-9]+[a-z]?)[[:space:]]*\|.*/\1/p'; } | sort -u > "$results.plan"
+    grep -rhoE 'func test_[A-Z]+[0-9]+[a-z]?_' Tests | sed -E 's/func test_([A-Z]+)([0-9]+[a-z]?)_/\1-\2/' | grep -v '^ZZ-' | sort -u > "$results.tests"
+    sed -n '/^## 7\./,$p' "$plan" | sed -nE 's/^\|[[:space:]]*([A-Z]+-[0-9]+[a-z]?)[[:space:]]*\|[[:space:]]*deferred.*/\1/p' | sort -u > "$results.def"
     orphans=$(comm -13 "$results.plan" "$results.tests" | tr '\n' ' ')
     missing=$(comm -23 "$results.plan" "$results.tests" | comm -23 - "$results.def" | tr '\n' ' ')
     total=$(wc -l < "$results.plan" | tr -d ' ')
     have=$(comm -12 "$results.plan" "$results.tests" | wc -l | tr -d ' ')
-    echo "  coverage: $have/$total plan IDs have a test; missing (info until B16): $(echo "${missing:-none}" | cut -c1-80)...; orphans: ${orphans:-none}"
-    [ -n "$orphans" ] && cov_err=1
+    echo "  coverage: $have/$total plan IDs have a test; missing: ${missing:-none}; orphans: ${orphans:-none}"
+    [ -n "$orphans$missing" ] && cov_err=1
     rm -f "$results.plan" "$results.tests" "$results.def"
 fi
 
