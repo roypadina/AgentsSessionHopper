@@ -131,6 +131,31 @@ final class SwitchResumeTests: QACase {
         _ = h.wait(run)
     }
 
+    /// R-02b GUARD (F4 review): an owed prompt that launch 2 took (and whose turn finished) is not sent again at the next move.
+    func test_R02b_takenPromptIsNotResent() throws {
+        try h.addProfile("spare")
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(jobB1)]'; mark stopped; nap 8; exit 0;;
+            2) boot resume; submit_owed; tx reply; emit Stop; mark l2; nap 8; exit 0;;
+            3) boot resume; mark l3; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.turnWatchdog: "1"])
+        guard h.must(h.waitFor("launch 1 stopped") { h.read("stopped") != nil }, "launch 1 never ended its turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "first switch failed")
+        guard h.must(h.waitFor("launch 2 up") { h.read("l2") != nil }, "launch 2 never started") else { return }
+        guard h.must(h.prompt(2)?.contains("b1") ?? false, "launch 2 did not get the prompt listing b1") else { return }
+        h.must(try h.run(["switch", "spare", "--now", "--session", sid]).code == 0, "second switch failed")
+        guard h.waitFor("launch 3 up", { h.read("l3") != nil }) else { return }
+        XCTAssertNil(h.prompt(3), "launch 3 got the prompt launch 2 already took")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(h.events(QA.evStalled, session: sid).isEmpty, "a stalled event for a relaunch that owed nothing")
+        _ = h.wait(run)
+    }
+
     /// R-03 XFAIL-S: same, when Claude Code closed the dangling turn with "No response requested.".
     func test_R03_owedPromptSurvivesANoResponseRequestedRecord() throws {
         try h.addProfile("spare")
