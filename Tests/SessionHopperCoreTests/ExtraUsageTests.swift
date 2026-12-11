@@ -35,6 +35,17 @@ final class ExtraUsageTests: XCTestCase {
         XCTAssertEqual(policy(ps, [:]).useOrder(ps).map { "\($0.slot.name)\($0.slot.extra ? "+" : "")" }, ["a", "b", "c", "a+", "b+"])
     }
 
+    func testOnExtraOnlyWhenThePlanIsSpent() {
+        let ps = make()
+        XCTAssertFalse(policy(ps, ["a": limits(96)]).onExtra(ps[0]), "under hard")
+        for p in [97.0, 98, 99.9] {
+            XCTAssertTrue(policy(ps, ["a": limits(p)]).extraRoom(ps[0]), "\(p): extra usage takes the slot")
+            XCTAssertFalse(policy(ps, ["a": limits(p)]).onExtra(ps[0]), "\(p): still on the plan, nothing billed")
+        }
+        XCTAssertTrue(policy(ps, ["a": limits(100)]).onExtra(ps[0]))
+        XCTAssertFalse(policy(ps, ["c": limits(100)]).onExtra(ps[2]), "c allows no extra usage")
+    }
+
     func testExtraPriorityCanBeReordered() {
         let ps = make { $0[1].extraPriority = 2 }
         XCTAssertEqual(policy(ps, ["a": full, "b": full]).pick(ps)?.name, "c", "every plan (1) before any extra usage (2)")

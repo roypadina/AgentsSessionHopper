@@ -706,6 +706,10 @@ Covered already: hard cut-in with the cut prompt, held sessions not cut, park no
 - Expect: `pending` removed (a hold "cancels what the engine queued on its own").
 - Today: only `park`, `auto`, `paused` are dropped (Session.swift:127).
 
+#### O-11 | P1 | it | GUARD | "On paid extra usage" is claimed only when the plan is spent (100%)
+- Setup: `default` with extra usage on, hard 97. Usage 98, then 100.
+- Expect: at 98 no `extra` event and no `paid` alert (the session still runs on the plan); at 100 exactly one `extra` event.
+
 ### 2.11 M: several sessions, `--all`
 
 Needs the multi-session harness (section 3.3): one scenario file, a `ROLE` variable per session, `SN` = launch number of that session.

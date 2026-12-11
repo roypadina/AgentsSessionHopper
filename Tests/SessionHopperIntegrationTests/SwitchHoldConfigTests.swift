@@ -173,7 +173,7 @@ final class SwitchHoldConfigTests: QACase {
         try h.config { $0.waitForReset = false; if let i = $0.profiles.firstIndex(where: { $0.name == "default" }) { $0.profiles[i].extraUsage = true } }
         try h.scenario("""
             case "$SN" in
-            1) boot startup; emit UserPromptSubmit; tx user go; usage 99; mark u99
+            1) boot startup; emit UserPromptSubmit; tx user go; usage 100; mark u99
                \(goLoop())
                turn_ok; nap 3; exit 0;;
             *) exit 0;;
@@ -190,6 +190,32 @@ final class SwitchHoldConfigTests: QACase {
             XCTAssertEqual(r.code, 2, "the session was not parked: exit \(r.code)")
             XCTAssertFalse(h.events("park").isEmpty, "no park event")
         }
+    }
+
+    /// O-11: "on paid extra usage" is claimed only when the plan is spent (100%), not at the park threshold.
+    func test_O11_paidUsageClaimedOnlyAtPlanLimit() throws {
+        try h.config { $0.waitForReset = false; if let i = $0.profiles.firstIndex(where: { $0.name == "default" }) { $0.profiles[i].extraUsage = true } }
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; usage 98; mark u96
+               \(goLoop())
+               usage 100; mark u100
+               i=0; while [ ! -e "$T/go2" ] && [ $i -lt 300 ]; do nap 0.1; i=$((i+1)); done
+               turn_ok; nap 3; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start(["--only", "default"])
+        guard h.must(h.waitFor("usage 98") { h.read("u96") != nil }, "launch 1 never sent usage 98") else { return }
+        h.quiet(3)
+        XCTAssertTrue(h.events("extra").isEmpty, "extra event at 98%, the plan is not spent")
+        XCTAssertTrue(Alerts.read(h.env.paths).filter { $0.kind == "paid" }.isEmpty, "paid alert at 98%")
+        try h.write("", "go")
+        guard h.must(h.waitFor("the extra event at 100") { !h.events("extra").isEmpty }, "no extra event at 100%") else { return }
+        h.quiet(3)
+        XCTAssertEqual(h.events("extra").count, 1, "extra events at 100%")
+        try h.write("", "go2")
+        _ = h.wait(run)
     }
 
     /// O-08 XFAIL-S: a priority change mid-session takes effect at the next evaluation.

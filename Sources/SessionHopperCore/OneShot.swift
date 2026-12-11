@@ -283,7 +283,7 @@ public enum OneShot {
             case .limit, .credits, .login:
                 // An account-wide stop past the plan on extra usage the profile allows: that extra usage is used up.
                 if case .limit(let until, _) = failure, a.rejected.map({ ModelLimits.accountWide.contains($0.type) }) ?? true,
-                   Policy.load(config, env.paths, now: FileIO.now()).onExtra(p) {
+                   Policy.load(config, env.paths, now: FileIO.now()).extraRoom(p) {
                     ExtraStore.markSpent(p.name, until: until ?? FileIO.now() + 3600, env.paths)
                 }
                 markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now(), model: model)

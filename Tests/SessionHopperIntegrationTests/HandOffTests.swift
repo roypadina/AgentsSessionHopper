@@ -335,7 +335,7 @@ final class HandOffTests: XCTestCase {
         try h.config { $0.moveNowAtHard = true; $0.parkBeforePaid = false; $0.autoMove = false; $0.profiles[0].extraUsage = true }
         try h.scenario("""
             emit UserPromptSubmit
-            usage 99
+            usage 100
             sleep 2
             touch "$T/turn-finished"
             exit 0
