@@ -104,4 +104,127 @@ final class SwitchMultiSessionTests: QACase {
         XCTAssertEqual(sw.filter { $0.from == "default" && $0.to == "work" }.count, 3, "default to work moves")
         XCTAssertTrue(sw.filter { $0.from == "work" && $0.to == "default" }.isEmpty, "work to default moves: \(sw.filter { $0.from == "work" }.count)")
     }
+
+    /// M-03 GUARD: `--all --now`: each relaunch gets the prompt its own state needs.
+    func test_M03_switchAllNowGivesEachRelaunchItsOwnPrompt() throws {
+        try h.scenario("""
+            case "$ROLE" in
+            A) case "$SN" in
+               1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark busy-A; nap 20; exit 0;;
+               *) boot resume; submit_owed; mark l2-A; nap 2; exit 0;;
+               esac;;
+            B) case "$SN" in
+               1) boot startup; emit UserPromptSubmit; tx user go; turn_ok; mark idle-B; nap 20; exit 0;;
+               *) boot resume; mark l2-B; nap 2; exit 0;;
+               esac;;
+            esac
+            """)
+        let a = try h.start([], extraEnv: ["ROLE": "A"])
+        guard h.must(h.waitFor("A mid-tool") { h.read("busy-A") != nil }, "A never started its turn") else { return }
+        let b = try h.start([], extraEnv: ["ROLE": "B"])
+        guard h.must(h.waitFor("B idle") { h.read("idle-B") != nil }, "B never went idle"),
+              let sidA = h.sid(role: "A"), let sidB = h.sid(role: "B") else { return }
+        h.must(try h.run(["switch", "work", "--all", "--now"]).code == 0, "switch --all --now failed")
+        h.waitFor("A launch 2") { h.read("l2-A") != nil }
+        h.waitFor("B launch 2") { h.read("l2-B") != nil }
+        assertResumed(2, .cut, session: sidA)
+        assertSilent(2, session: sidB)
+        _ = h.wait(a); _ = h.wait(b)
+    }
+
+    /// M-05 GUARD: one session's hold never touches another's.
+    func test_M05_oneSessionsHoldNeverTouchesAnother() throws {
+        try h.config { $0.autoMove = true }
+        // Both start before any usage exists (a started-late session would pick work itself), then both see 90%.
+        try h.scenario("""
+            case "$ROLE" in
+            A) boot startup; emit UserPromptSubmit; tx user go; turn_ok; "$SESSIONHOPPER_BIN" hold on > /dev/null; mark ready-A
+               wait_file "$T/usage"; usage 90; mark u90-A; nap 6; exit 0;;
+            B) case "$SN" in
+               1) boot startup; emit UserPromptSubmit; tx user go; turn_ok; mark ready-B
+                  wait_file "$T/usage"; usage 90; mark u90-B; nap 15; exit 0;;
+               *) boot resume; mark l2-B; nap 2; exit 0;;
+               esac;;
+            esac
+            """)
+        let a = try h.start([], extraEnv: ["ROLE": "A"])
+        let b = try h.start([], extraEnv: ["ROLE": "B"])
+        guard h.must(h.waitFor("both ready") { h.read("ready-A") != nil && h.read("ready-B") != nil }, "a session never got ready"),
+              let sidA = h.sid(role: "A"), let sidB = h.sid(role: "B") else { return }
+        try h.write("", "usage")
+        guard h.must(h.waitFor("both at 90%") { h.read("u90-A") != nil && h.read("u90-B") != nil }, "a session never reported usage") else { return }
+        h.waitFor("B launch 2") { h.launchCount(session: sidB) >= 2 }
+        XCTAssertEqual(h.profileDir(2, session: sidB), h.workDir.path)
+        h.quiet()
+        XCTAssertEqual(h.launchCount(session: sidA), 1, "the held session moved")
+        XCTAssertFalse(h.sessionFiles(sidA).contains("pending"), "the held session has a pending move")
+        XCTAssertTrue(h.events(QA.evQueued, session: sidA).isEmpty, "a move was queued for the held session")
+        _ = h.wait(a); _ = h.wait(b)
+    }
+
+    /// M-06 GUARD: `--all` when every session is already on the target changes nothing.
+    func test_M06_switchAllWhenEverySessionIsOnTheTargetChangesNothing() throws {
+        try h.scenario("""
+            boot startup; mark up-$ROLE; nap 5; exit 0
+            """)
+        let runs = try ["A", "B"].map { try h.start(["-P", "work"], extraEnv: ["ROLE": $0]) }
+        guard h.must(h.waitFor("both up") { h.read("up-A") != nil && h.read("up-B") != nil }, "a session never started"),
+              let sidA = h.sid(role: "A"), let sidB = h.sid(role: "B") else { return }
+        let r = try h.run(["switch", "work", "--all"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stdout.contains("No session to move: every live session is on work already."), r.stdout)
+        h.quiet(1)
+        for sid in [sidA, sidB] {
+            XCTAssertFalse(h.sessionFiles(sid).contains("pending") || h.sessionFiles(sid).contains("ctl"), "a move file exists")
+            XCTAssertEqual(h.launchCount(session: sid), 1, "a session was relaunched")
+        }
+        for run in runs { _ = h.wait(run) }
+    }
+
+    /// M-07 GUARD (slow tier): ten sessions moving at once leave a clean log.
+    func test_M07_tenSessionsMovingAtOnceLeaveACleanLog() throws {
+        try slowOnly()
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; turn_ok; mark idle-$ROLE; nap 30; exit 0;;
+            2) boot resume; mark l2-$ROLE; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let roles = (0..<10).map { "R\($0)" }
+        let runs = try roles.map { try h.start([], extraEnv: ["ROLE": $0]) }
+        guard h.must(h.waitFor("ten idle sessions") { roles.allSatisfy { h.read("idle-\($0)") != nil } }, "a session never went idle") else { return }
+        let sids = roles.compactMap { h.sid(role: $0) }
+        guard h.must(Set(sids).count == 10, "ten distinct session ids") else { return }
+        h.must(try h.run(["switch", "work", "--all"]).code == 0, "switch --all failed")
+        h.waitFor("ten second launches", timeout: 10) { sids.allSatisfy { h.launchCount(session: $0) >= 2 } }
+        for sid in sids { XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path, "\(sid.prefix(8)) is not on work") }
+        let lines = ((try? String(contentsOf: h.env.paths.events, encoding: .utf8)) ?? "").split(separator: "\n")
+        let parsed = lines.compactMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+        XCTAssertEqual(parsed.count, lines.count, "a line of events.jsonl is not JSON")
+        XCTAssertEqual(parsed.filter { $0["type"] as? String == "switch" }.count, 10, "switch lines")
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: h.state.appendingPathComponent("sessions").path)) ?? []
+        XCTAssertTrue(files.allSatisfy { f in sids.contains { f.hasPrefix($0 + ".") } }, "a session file belongs to no session: \(files)")
+        for sid in sids { XCTAssertEqual(FileIO.decode(SessionRecord.self, from: h.env.paths.session(sid).record)?.session, sid, "record holds another id") }
+        for run in runs { _ = h.wait(run) }
+    }
+
+    /// M-08 GUARD: `--all` moves held sessions too.
+    func test_M08_switchAllMovesHeldSessionsToo() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; turn_ok; "$SESSIONHOPPER_BIN" hold on > /dev/null; mark held; nap 15; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("held") { h.read("held") != nil }, "launch 1 never held itself") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--all"]).code == 0, "switch --all failed")
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path, "launch 2 is not on work")
+        XCTAssertTrue(h.sessionFiles(sid).contains("hold"), "the hold was dropped")
+        _ = h.wait(run)
+    }
 }
