@@ -67,17 +67,20 @@ public enum IdleGuard {
         let n = idleMinutes >= 1 ? "\(Int(idleMinutes.rounded())) min" : "\(Int(idleMinutes * 60)) s"
         let head = "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it."
         // First, and a hard rule: an open question is never "work left" (an agent that asked "shall I deploy?" must not go on).
-        let ask = "If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn."
-        let done = "`\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"`"
+        let ask = "If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself."
+        let done = "When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn."
         switch check {
         case 1:
-            return "\(head) \(ask) Otherwise, if work is left, continue it; if nothing is left, run \(done). The session has been idle for \(n) and your last request is not marked finished. Then end your turn."
+            return "\(head) \(ask) Otherwise, if work is left, continue it. \(done) The session has been idle for \(n) and your last request is not marked finished."
         case 2:
-            return "\(head) \(ask) Still idle after the first check, and neither guard command was run. Otherwise say in one line what blocks you, then continue or run \(done)."
+            return "\(head) \(ask) Still idle after the first check, and neither guard command was run. Otherwise say in one line what blocks you, then continue. \(done)"
         default:
-            return "\(head) \(ask) This is the last check: after it the guard stops and tells the user the session may be stuck. Otherwise continue your work, or run \(done) so the user knows."
+            return "\(head) \(ask) This is the last check: after it the guard stops and tells the user the session may be stuck. Otherwise continue your work. \(done)"
         }
     }
+
+    /// The most the first check is delayed per session: a quarter of the idle time, at most 2 minutes.
+    public static func jitterMax(idle: Double) -> Double { min(120, idle / 4) }
 
     /// Per-session offset so sessions that went quiet together are not all checked together. Stable across runs.
     public static func jitter(session: String, max: Double) -> Double {

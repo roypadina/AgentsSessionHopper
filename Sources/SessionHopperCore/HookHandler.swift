@@ -173,7 +173,7 @@ public enum HookHandler {
             + "Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. "
             + "For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`."
         if env.vars[IdleGuard.scopeVar] == "1" {
-            text += " If you stop with no work left, run `$SESSIONHOPPER_BIN guard done \"<what>\"`; if you wait for the user, `guard wait \"<what>\"`; otherwise the guard may ask whether work is left."
+            text += " When all the work is finished, run `$SESSIONHOPPER_BIN guard done \"<what you finished>\"` before you end your turn. Run `guard wait \"<what you need>\"` only when the user must answer or act, never for a pause you chose yourself. Otherwise the guard may ask whether work is left."
         }
         if let rules = config.sessionRules?.trimmingCharacters(in: .whitespacesAndNewlines), !rules.isEmpty {
             text += "\n\nThe user's rules for sessions under AgentsSessionHopper:\n" + rules

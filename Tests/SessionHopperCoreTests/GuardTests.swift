@@ -88,6 +88,18 @@ final class GuardTests: QACase {
         XCTAssertEqual(d { $0.waiterAlive = false; $0.canRelaunch = false }, .wait, "no SessionStart / already relaunched")
     }
 
+    func testJitterIsAQuarterOfTheIdleTimeAtMostTwoMinutes() {
+        XCTAssertEqual(IdleGuard.jitterMax(idle: 120), 30, "guard-idle 2 waits 2.5 min at most, not 3.5")
+        XCTAssertEqual(IdleGuard.jitterMax(idle: 1200), 120)
+        XCTAssertEqual(IdleGuard.jitterMax(idle: 14400), 120)
+        for id in ["a", "b", "11111111-1111-1111-1111-111111111111"] {
+            let j = IdleGuard.jitter(session: id, max: IdleGuard.jitterMax(idle: 120))
+            XCTAssertTrue((0..<30).contains(j), "\(j)")
+            XCTAssertEqual(j, IdleGuard.jitter(session: id, max: 30), "deterministic per session")
+        }
+        XCTAssertEqual(IdleGuard.jitter(session: "a", max: 0), 0)
+    }
+
     func test_IG33_theThreeChecksDifferAndKeepTheirContract() {
         let t = (1...3).map { IdleGuard.text(check: $0, idleMinutes: 20) }
         XCTAssertEqual(Set(t).count, 3)
@@ -97,6 +109,12 @@ final class GuardTests: QACase {
             XCTAssertTrue(x.contains("not from the user") && x.contains("not an error") && x.contains("middle of a request, ignore it"))
         }
         XCTAssertTrue(t[0].contains("20 min"))
+        for x in t {   // finishing is said outright, and `guard wait` is only for what the user must do
+            XCTAssertTrue(x.contains("When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done"), x)
+            XCTAssertTrue(x.contains("only when the user must answer or act, never for a pause you chose yourself"), x)
+        }
+        XCTAssertTrue(HookHandler.sessionContext(env: genv())?.contains("only when the user must answer or act, never for a pause you chose yourself") ?? false)
+        XCTAssertTrue(HookHandler.sessionContext(env: genv())?.contains("When all the work is finished, run") ?? false)
         for x in t {   // an open question is never "work left": the wait rule comes first and is a hard rule
             let ask = try! XCTUnwrap(x.range(of: "asked the user a question or needs their approval"))
             XCTAssertTrue(x.contains("do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait"), x)

@@ -419,7 +419,8 @@ public final class Supervisor {
         let up = ProcessInfo.processInfo.systemUptime
         let idle = g.clock.idle(uptime: up, wall: now, changed: sig != g.sig)
         g.sig = sig
-        let threshold = guardThreshold(config) + IdleGuard.jitter(session: sessionID, max: knob("SESSIONHOPPER_GUARD_JITTER", 120))
+        let base = guardThreshold(config)
+        let threshold = base + IdleGuard.jitter(session: sessionID, max: knob("SESSIONHOPPER_GUARD_JITTER", IdleGuard.jitterMax(idle: base)))
 
         var st = GuardStore.read(f)
         // Which prompt is a new request? Only the transcript knows: cron and /loop fires look typed to the hook.

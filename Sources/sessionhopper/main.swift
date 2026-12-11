@@ -62,6 +62,7 @@ let usage = """
       sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
       sessionhopper guard done|wait "<note>"    the idle guard stops checking: work finished / waiting for the user
       sessionhopper guard on|off|status [--json]  switch this session's idle guard, or show its state (--session <id> from outside)
+                                              (`config guard-idle <min>`: the first check comes after that plus up to a quarter of it, max 2 min)
       sessionhopper status [--json]             profiles, last-known usage, live sessions
       sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                               (--stale: only profiles with no sample in 6 h; the app does this by itself)
@@ -853,7 +854,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
     out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")
-    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (applies from a session's next start or move)")
+    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once; applies from a session's next start or move)")
     return 0
 }
 
