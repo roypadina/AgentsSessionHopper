@@ -119,6 +119,7 @@ final class SwitchRelaunchFailureTests: QACase {
 
     /// F-03 XFAIL-S: every other profile is logged out; an automatic move leaves the session running where it is.
     func test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs() throws {
+        try skipXFailOnLinux()
         FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
         try h.config { $0.autoMove = true }
         try h.scenario("""
