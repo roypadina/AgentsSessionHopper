@@ -118,9 +118,9 @@ extension SettingsView {
 
 extension SettingsView.Tab {
     /// Chosen from each pane's rows; re-pick when rows change.
-    var height: CGFloat {
+    @MainActor var height: CGFloat {
         switch self {
-        case .general: 980
+        case .general: UsageData.endpoint().isEmpty ? 980 : 1090  // +Usage Data section
         case .handOff: 740
         case .extraUsage: 780
         case .warmup: 900
@@ -824,6 +824,7 @@ private struct GeneralSettings: View {
     @AppStorage(MenuBarLabel.showPercentKey) private var showPercent = true
     @AppStorage(MenuBarLabel.modeKey) private var modeRaw = ""
     @AppStorage(MenuBarLabel.chosenKey) private var chosen = ""
+    @State private var usageData = UsageData.enabled
 
     private var mode: Binding<MenuBarLabel.Mode> {
         Binding(get: { MenuBarLabel.Mode(rawValue: modeRaw) ?? (showPercent ? .fullest : .off) }, set: { modeRaw = $0.rawValue })
@@ -864,14 +865,25 @@ private struct GeneralSettings: View {
                         .help("A short tour of profiles, starting sessions, moves and full plans")
                 }
             }
+            if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
+                Section {
+                    Toggle("Share anonymous usage data", isOn: $usageData)
+                        .onChange(of: usageData) { _, on in UsageData.enabled = on }
+                } header: {
+                    Text("Usage Data")
+                } footer: {
+                    Text("Once a day: app version, macOS version, which features are on and counts such as moves and pop-ups shown, with a random ID that isn't tied to you or your Mac. Never profile names, folders, keys, prompts or ntfy topics. Turning this off deletes the ID.").formFooter()
+                }
+            }
             Section {
                 LabeledContent("Profiles, logins and shell") { Button("Run Setup Again…") { OnboardingWindow.show(model: model) } }
             } header: { Text("Setup") } footer: {
-                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.").formFooter()
+                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on, the update check you allow, and anonymous usage data you can switch off above, and the bug reports you send) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.").formFooter()
             }
             if let err = model.lastError { Text(err).foregroundStyle(.red) }
         }
         .formStyle(.grouped)
+        .onAppear { usageData = UsageData.enabled }
     }
 }
 

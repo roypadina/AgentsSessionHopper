@@ -8,9 +8,9 @@ Thanks for your interest! Bug reports, feature ideas, docs and code are all welc
   reviewed/merged by the maintainer ([@roypadina](https://github.com/roypadina)).
 - Be respectful — see the [Code of Conduct](CODE_OF_CONDUCT.md).
 - Keep changes focused. One logical change per PR, smallest diff that solves it.
-- **Terms-safe by design.** No code that reads, stores or sends Claude logins or tokens, no
-  network calls, no changes to the `claude` binary or its traffic. PRs that add any of these
-  will be closed. Usage data comes only from Claude Code's documented status-line input and
+- **Terms-safe by design.** No code that reads, stores or sends Claude logins or tokens, no new
+  network calls (besides the maintainer's feedback and usage relay), no changes to the `claude` binary or its traffic. PRs that add any of these
+  will be closed. Claude usage numbers come only from Claude Code's documented status-line input and
   `StopFailure` hook.
 
 ## Getting started

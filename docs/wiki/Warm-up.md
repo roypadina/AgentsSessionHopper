@@ -204,7 +204,7 @@ In the state folder, recorded only while warm-up is on:
 | `activity` | empty file; its modification time is the last prompt |
 
 No prompt text, folder or session id is stored. `sessionhopper warmup forget` deletes the learned starts. Nothing
-leaves your Mac except the ping itself.
+leaves your Mac except the ping itself (the daily usage report holds only warm-up on/off and a send count).
 
 ## Terms
 

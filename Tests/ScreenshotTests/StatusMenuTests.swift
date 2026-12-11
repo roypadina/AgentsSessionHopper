@@ -8,11 +8,12 @@ final class StatusMenuTests: XCTestCase {
     func testMenuLayout() {
         let m = StatusMenu.shared.menu()
         XCTAssertEqual(m.items.map { $0.isSeparatorItem ? "-" : $0.title }, [
-            "Open", "Show Hand-off Log", Updates.menuTitle, "-", "Settings…", "Request a feature", "Contribute",
+            "Open", "Show Hand-off Log", Updates.menuTitle, "-", "Settings…", "Report a Bug…", "Show Feedback Prompt Now", "Request a Feature…", "Contribute",
             "About AgentsSessionHopper", "AgentsSessionHopper Guide", "Show All What's New Pages"]
             + (GuideLauncher.hasNews ? ["What's New in AgentsSessionHopper"] : [])
             + ["Support on Ko-fi ☕", "Show Support Prompt Now", "-", "Quit AgentsSessionHopper"])
         XCTAssertTrue(m.items.first { $0.title == "Show Support Prompt Now" }?.isAlternate == true)
+        XCTAssertTrue(m.items.first { $0.title == "Show Feedback Prompt Now" }?.isAlternate == true)
         XCTAssertTrue(m.items.first { $0.title == "Show All What's New Pages" }?.isAlternate == true)
         XCTAssertEqual(m.items.last?.keyEquivalent, "q")
         XCTAssertTrue(m.items.filter { !$0.isSeparatorItem }.allSatisfy { $0.action != nil && $0.target != nil })

@@ -131,6 +131,7 @@ enum AlertPanel {
         if !item.key.hasPrefix(previewKey) {
             lastActivity = Date()
             SupportPrompt.shared.makeWay()  // an alert beats the Ko-fi card
+            UsageData.count("alertsShown")
         }
         entries.append(Entry(key: item.key, item: item, style: style, onAction: onAction))
         scheduleRender()

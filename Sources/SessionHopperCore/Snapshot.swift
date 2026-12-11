@@ -91,7 +91,7 @@ public struct SuggestionGroup: Identifiable, Equatable, Sendable {
 }
 
 public enum HopperInfo {
-    public static let version = "1.28.0"
+    public static let version = "1.29.0"
     public static let repo = URL(string: "https://github.com/roypadina/AgentsSessionHopper")!
     public static let koFi = URL(string: "https://ko-fi.com/roypadina")!
     public static let disclaimer = "AgentsSessionHopper is an independent open-source tool. It is not made by, affiliated with, or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC."

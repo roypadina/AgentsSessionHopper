@@ -418,7 +418,7 @@ next window starts before you do. A window's start is rounded down to 10 minutes
   experimental. Your account, your call.
 - **Privacy.** While warm-up is on, ASH keeps the time of each day's first prompt (after a 3-hour gap, 90 days),
   never the prompt text, folder or session id. `sessionhopper warmup forget` deletes them. Nothing leaves your Mac
-  except the ping itself. Full reference: [wiki: Warm-up](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up).
+  except the ping itself (the daily usage report holds only warm-up on/off and a send count). Full reference: [wiki: Warm-up](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up).
 
 <div align="center">
 <img src="docs/screenshots/settings-warmup.png" alt="Settings, Warm-up tab: the switch, when to send (smart or fixed, lead, scheduled job), per-account Default/On/Off with status, and safety limits" width="520">
@@ -496,7 +496,7 @@ Scheduled runs use your subscription usage like any session.
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
-- **It makes no network requests of its own** to Anthropic or anyone else: no telemetry. The exceptions are
+- **It makes no network requests of its own** to Anthropic or anyone else. The exceptions: the bug reports and feature requests you send from the app, and one anonymous usage report a day in release builds (you can turn it off; see [Privacy](#privacy)). The rest is
   opt-in. The update check, only with your permission: the app asks once (on its second launch)
   whether to check automatically, and with your yes downloads the release feed from GitHub once a day,
   sending nothing about you. (The optional skill install runs Claude Code's own `claude plugin install`,
@@ -515,11 +515,28 @@ change at any time. If you run it for a bot or service, check Anthropic's terms 
 
 ## Privacy
 
-No analytics, and no network access of its own besides the opt-in update check, the ntfy alerts you set up and the API-key spend you turn on (a usage refresh and the opt-in warm-up run `claude`, see above). State lives in `~/Library/Application Support/AgentsSessionHopper/`
+The app's own network access is the opt-in update check, the ntfy alerts you set up, the API-key spend you turn on, a bug report or feature request when you send one, and one anonymous usage report a day (see below; a usage refresh and the opt-in warm-up run `claude`, see above). The CLI and the Linux build send nothing. State lives in `~/Library/Application Support/AgentsSessionHopper/`
 (Linux: `~/.local/state/agents-session-hopper/`)
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when
 you run it, keeps a backup, and `uninstall-hooks` restores it.
+
+### Usage data and bug reports
+
+Release builds of the Mac app only; the CLI and the Linux build never send anything.
+
+**Usage data (on by default).** Once a day the app sends one anonymous report, so I can see which versions and features are used and what to fix next. The report never holds profile names or labels, folders, keys, prompts, commands, ntfy servers or topics, or anything that identifies you. It holds:
+
+- a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
+- how long ago the app was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which features are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as how many subscription and API-key profiles you have, auto-move, park before paid usage, wait for reset, the pay-per-use rule, default thresholds, move now at the hard limit, extra usage, custom priorities, whether a profile is paused, phone alerts on/off, warm-up on/off, pop-up styles default or custom, whether a continue prompt, session rules, a hand-off or wake command or a shared MCP store is set (just yes or no, never the text), the menu-bar mode, a keyboard shortcut set, and open at login ([the full list](Sources/AgentsSessionHopper/UsageSettings.swift), `UsageSettings.snapshot`);
+- counts since the last report: moves that kept a conversation going, warm-up sends, Move All and pauses, pop-ups shown, and which button you chose on the feedback and Ko-fi cards.
+
+The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentsSessionHopper/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
+
+**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.agents-session-hopper usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+
+**Bug reports and feature requests** you send from the app go through the same relay (which stores them too) and become public GitHub issues. They hold what you type, how many seconds the form was open (an anti-spam check) and, ticked by default (untick to leave them out), the app and Mac details shown under the checkbox: app and macOS version, Apple Silicon or Intel, how many subscription and pay-per-use profiles you have, and whether auto-move, phone alerts and warm-up are on. The event log is never attached. Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 
 ## Updating
 
@@ -576,7 +593,9 @@ Codex accounts from the menu bar. The two apps are independent.
 
 ## Feature requests and contributions
 
-Have an idea for AgentsSessionHopper? [Request a feature](https://github.com/roypadina/AgentsSessionHopper/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/AgentsSessionHopper/issues/new?template=bug_report.yml).
+The quickest way is from the app: **Report a Bug…** or **Request a Feature…** in the AgentsSessionHopper menu. No GitHub account needed; your report becomes a public GitHub issue, so leave out anything private.
+
+Or on GitHub: have an idea for AgentsSessionHopper? [Request a feature](https://github.com/roypadina/AgentsSessionHopper/issues/new?template=feature_request.yml) and say what you're trying to do; that matters more than the exact feature. Found a bug? [Report it](https://github.com/roypadina/AgentsSessionHopper/issues/new?template=bug_report.yml).
 
 Code is welcome too: small, focused pull requests, and an issue first for anything bigger. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
