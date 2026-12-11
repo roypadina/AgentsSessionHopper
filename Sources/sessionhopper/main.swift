@@ -155,6 +155,7 @@ let usage = """
 
 func hookCommand(_ a: [String]) -> Int32 {
     var a = a
+    if has("--guard-wait", in: &a) { return HookHandler.guardWait(input: readStdin(), env: env) }
     let profile = take("--profile", from: &a)
     if let text = HookHandler.handle(input: readStdin(), env: env, installedProfile: profile) { out(text) }
     return 0

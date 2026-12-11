@@ -45,6 +45,9 @@ public enum GuardStore {
 public enum IdleGuard {
     /// Checks per arming prompt. Test knob `SESSIONHOPPER_GUARD_NUDGES`, not a setting.
     public static let maxNudges = 3
+    /// Set to 1 in the child's environment of an interactive session started with the guard on. The hook's guard
+    /// writes, the teaching sentence and the waiter all require it, so `run`, `delegate` and `-p` are out by construction.
+    public static let scopeVar = "SESSIONHOPPER_GUARD"
 
     /// The wake text for check 1...3. Never the same text twice: repeats make the model call it a hook loop.
     public static func text(check: Int, idleMinutes: Double) -> String {
