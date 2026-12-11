@@ -1378,7 +1378,7 @@ Decisions (11; each fails today against the recommended default, except where no
 
 ## 7. Scenario → test map
 
-One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integration, fake `claude`), `slow` (needs `ASH_QA_SLOW=1`, i.e. `qa.sh full`), `live` (real `claude`, opt-in). Status: `PASS guard` = a regression guard that passes today; `XFAIL open bug` = the test encodes the expected behaviour inside `knownBug` and still fails (remove the wrapper when the bug is fixed); `fixed by Fn` = was a known bug, the fix flipped the test to a plain guard; `deferred` = no automated test, reason in the second column. `Scripts/qa.sh` fails when a plan ID has neither a test nor a `deferred` row, or a test ID is not listed here.
+One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integration, fake `claude`), `slow` (needs `ASH_QA_SLOW=1`, i.e. `qa.sh full`), `live` (real `claude`, opt-in). Status: `PASS guard` = a regression guard that passes today; `XFAIL open bug` = the test encodes the expected behaviour inside `knownBug` and still fails (remove the wrapper when the bug is fixed); `fixed by Fn` or `fixed by Gn` (F1-F7b, G1-G8, G10: see the fix log) = was a known bug, the fix flipped the test to a plain guard; `deferred` = no automated test, reason in the second column. `Scripts/qa.sh` fails when a plan ID has neither a test nor a `deferred` row, or a test ID is not listed here.
 
 | ID | Test | Tier | Status today |
 |---|---|---|---|
@@ -1409,16 +1409,16 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | J-02 | `SwitchJobsTests.test_J02_finishedJobStopsBlockingWhenReported` | it | fixed by F1 |
 | J-03 | `SwitchQAUnitTests.test_J03_subagentStopRefreshesTheJobList` | unit | fixed by F1 |
 | J-04 | `SwitchJobsTests.test_J04_cutInListsWhatRanAtTheCut` | it | fixed by F1 |
-| J-05 | `SwitchJobsTests.test_J05_oldJobListIsNotPresentedAsStillRunning` | it | fixed by F1 |
+| J-05 | `SwitchJobsTests.test_J05_oldJobListIsNotPresentedAsStillRunning` | it | fixed by F1 (+ G5 guard `test_J05_escThenSwitchNowKeepsTheOldJobListStale`) |
 | J-06 | `SwitchJobsTests.test_J06_limitStopMoveIsNotBlockedByJobs` | it | fixed by F1 |
 | J-07 | `SwitchJobsTests.test_J07_aParkIsNotBlockedByTheJobListBeyondTheBound` | it | fixed by F1 |
-| J-08 | `SwitchJobsTests.test_J08_aLateHookFromThePreviousChildDoesNotBlockTheNewLaunch` | it | XFAIL open bug |
+| J-08 | `SwitchJobsTests.test_J08_aLateHookFromThePreviousChildDoesNotBlockTheNewLaunch` | it | fixed by G1 |
 | J-09 | `SwitchQAUnitTests.test_J09_onlyRunningAndPendingTasksCountAsJobs` | unit | PASS guard |
 | J-10 | `SwitchQAUnitTests.test_J10_jobLinesCarryADescriptionForEveryTaskType` | unit | XFAIL open bug |
 | J-11 | `SwitchJobsTests.test_J11_switchWarnsThatTeammatesStopWithTheMove` | it | XFAIL open bug (decision pending) |
 | E-01 | `SwitchTurnEndTests.test_E01_escLeavesNoStopAndALaterMoveStillFires` | it | fixed by F6 |
 | E-02 | `SwitchTurnEndTests.test_E02_escDuringATurnWithAQueuedMoveStillFires` | it | fixed by F6 |
-| E-03 | `SwitchTurnEndTests.test_E03_escThenSwitchNowDoesNotAskToRedoTheStoppedStep` | it | XFAIL open bug |
+| E-03 | `SwitchTurnEndTests.test_E03_escThenSwitchNowDoesNotAskToRedoTheStoppedStep` | it | fixed by G5 |
 | E-04 | `SwitchTurnEndTests.test_E04_escThenTheNextPromptCompletesFiresTheMoveAtThatStop` | it | PASS guard |
 | E-05 | `SwitchTurnEndTests.test_E05_aLostStopHookDoesNotBlockTheMove` | it | fixed by F6 |
 | E-05b | `SwitchTurnEndTests.test_E05b_busyNeverClearedWithoutRecordTime` | it | added with F6 (PASS guard) |
@@ -1447,14 +1447,14 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | R-13 | `SwitchQATablesTests.test_R13_relaunchArgsTable` | unit | PASS guard |
 | R-14 | `SwitchResumeTests.test_R14_turnFilesOfTheOldLaunchAreGoneWhenTheNewOneStarts` | it | PASS guard |
 | R-15 | `SwitchResumeTests.test_R15_callersSettingsHooksStayMergedOnRelaunch` | it | PASS guard |
-| F-01 | `SwitchRelaunchFailureTests.test_F01_relaunchThatExitsAtOnceFallsBackToThePreviousProfile` | it | XFAIL open bug |
-| F-02 | `SwitchRelaunchFailureTests.test_F02_moveToALoggedOutProfileKeepsTheSession` | it | XFAIL open bug |
+| F-01 | `SwitchRelaunchFailureTests.test_F01_relaunchThatExitsAtOnceFallsBackToThePreviousProfile` | it | fixed by G2 |
+| F-02 | `SwitchRelaunchFailureTests.test_F02_moveToALoggedOutProfileKeepsTheSession` | it | fixed by G6 |
 | F-03 | `SwitchRelaunchFailureTests.test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs` | it | XFAIL open bug |
 | F-04 | `SwitchRelaunchFailureTests.test_F04_targetWithoutSharedProjectsIsRefusedBeforeTheChildIsEnded` | it | XFAIL open bug |
 | F-05 | `SwitchRelaunchFailureTests.test_F05_relaunchThatNeverReportsSessionStartIsStalled` | it | fixed by F4 |
 | F-06 | deferred: decision pending; the pre-flight function does not exist yet, so no red test can compile | it | deferred |
-| F-07 | `SwitchRelaunchFailureTests.test_F07_chainThroughADeadLoginStillResumesTheWork` | it | PASS guard |
-| F-08 | `SwitchRelaunchFailureTests.test_F08_slowAuthStatusIsNotReadAsLoggedOut` | slow | XFAIL open bug |
+| F-07 | `SwitchRelaunchFailureTests.test_F07_chainThroughADeadLoginStillResumesTheWork` | it | PASS guard (+ G10 guard `test_F07_loginCheckIgnoresTheCallersSecureStorageDir`) |
+| F-08 | `SwitchRelaunchFailureTests.test_F08_slowAuthStatusIsNotReadAsLoggedOut` | slow | fixed by G6 |
 | F-09 | `SwitchRelaunchFailureTests.test_F09_spawnFailureDuringAMoveSaysHowToResume` | it | XFAIL open bug |
 | F-10 | `SwitchRelaunchFailureTests.test_F10_gatewayTargetWithoutAKeyIsSkippedWithItsMessage` | it | PASS guard |
 | L-01 | `SwitchLimitTests.test_L01_noPingPongAfterALimitStopOnTheUrgentPath` | it | fixed by F3 |
@@ -1510,13 +1510,13 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | C-08 | `SwitchCrashSignalTests.test_C08_theRecordCarriesTheEngineVersionAndOldOnesAreFlagged` | it | XFAIL open bug (decision pending) |
 | C-09 | `SwitchCrashSignalTests.test_C09_aNormalExitRemovesEverySessionFile` | it | PASS guard |
 | X-01 | `SwitchRaceTests.test_X01_theLastOfTwoSwitchesWins` | it | PASS guard |
-| X-02 | `SwitchRaceTests.test_X02_aSwitchDuringAMoveIsNotDropped` | it | XFAIL open bug |
-| X-03 | `SwitchRaceTests.test_X03_cancelDuringAMoveDoesNotClaimSuccess` | it | XFAIL open bug |
+| X-02 | `SwitchRaceTests.test_X02_aSwitchDuringAMoveIsNotDropped` | it | fixed by G3 |
+| X-03 | `SwitchRaceTests.test_X03_cancelDuringAMoveDoesNotClaimSuccess` | it | fixed by G3 |
 | X-04 | `SwitchRaceTests.test_X04_manyHooksAtOnceWithAQueuedMove` | it | PASS guard |
 | X-05 | `SwitchRaceTests.test_X05_cancelOfAnEngineMoveSaysItMayComeBack` | it | PASS guard |
 | X-06 | `SwitchRaceTests.test_X06_aLimitStopWhileAMoveWaitsLeavesWithTheLimitPrompt` | it | PASS guard |
 | S-01 | `SwitchCrashSignalTests.test_S01_sighupIsForwardedAndTheSupervisorExits` | it | PASS guard |
-| S-02 | `SwitchCrashSignalTests.test_S02_sigtermDuringAMoveEndsTheSupervisor` | it | XFAIL open bug |
+| S-02 | `SwitchCrashSignalTests.test_S02_sigtermDuringAMoveEndsTheSupervisor` | it | fixed by G4 |
 | S-03 | `SwitchCrashSignalTests.test_S03_sigintAndSigquitAreIgnoredWhileClaudeRuns` | it | PASS guard |
 | S-04 | `SwitchCrashSignalTests.test_S04_sigtermWhileWaitingForAResetExits143` | it | PASS guard |
 | S-05 | `SwitchCrashSignalTests.test_S05_sigtermWhileTheChildIsBeingEndedStartsNoRelaunch` | it | PASS guard |
@@ -1531,7 +1531,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | G-06 | `SwitchHoldConfigTests.test_G06_moveNowOnMidTurnCutsInAtTheNextEvaluation` | it | PASS guard |
 | SC-01 | `SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups` | it | XFAIL open bug |
 | SC-02 | `SwitchJobsTests.test_SC02_cutInMoveListsTheScheduledTasks` | it | PASS guard |
-| SC-03 | `SwitchJobsTests.test_SC03_parkThenResetRestoresScheduledWakeups` | it | XFAIL open bug |
+| SC-03 | `SwitchJobsTests.test_SC03_parkThenResetRestoresScheduledWakeups` | it | fixed by G7 |
 | SC-04 | `SwitchQAUnitTests.test_SC04_subagentStopRefreshesTheScheduledTaskList` | unit | fixed by F1 |
 | LV-01 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
 | LV-02 | deferred: `Scripts/live/switch-contract.py` (opt-in live tier, real usage) | live | deferred (live) |
