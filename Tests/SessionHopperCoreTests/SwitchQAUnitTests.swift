@@ -199,3 +199,179 @@ final class SwitchQAUnitTests: QACase {
         }
     }
 }
+
+/// Switch QA suite, unit tier U2: tables and pure policy (T-07 T-08 R-07 R-13 Q-13 L-08 L-14 K-01).
+final class SwitchQATablesTests: QACase {
+    let sb = Sandbox()
+
+    // Transcript lines as in ResumePromptTests.
+    let prompt = #"{"type":"user","message":{"content":"fix the tests"}}"#
+    let toolUse = #"{"type":"assistant","message":{"stop_reason":"tool_use","content":[{"type":"tool_use","name":"Bash"}]}}"#
+    let toolResult = #"{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}"#
+    let reply = #"{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}"#
+    let noise = #"{"type":"attachment","attachment":{"type":"hook_success"}}"#
+
+    func finished(_ lines: [String], trailingNewline: Bool = true) -> Bool {
+        sb.write(lines.joined(separator: "\n") + (trailingNewline ? "\n" : ""), "t.jsonl")
+        return Transcripts.turnFinished(sb.root.appendingPathComponent("t.jsonl"))
+    }
+
+    // MARK: T-07, T-08
+
+    func test_T07_turnFinishedTableAddedRows() {
+        let interrupt = #"{"type":"user","message":{"content":"[Request interrupted by user]"}}"#
+        let interruptTool = #"{"type":"user","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}"#
+        XCTAssertTrue(finished([prompt, toolUse, toolResult, interrupt]), "interrupt marker after a tool call")
+        XCTAssertTrue(finished([prompt, toolUse, interruptTool]), "interrupt for tool use after a tool call")
+        XCTAssertTrue(finished([prompt, reply, #"{"type":"user","message":{"content":"{\"type\":\"us"#], trailingNewline: false), "a reply then a truncated last line")
+        XCTAssertTrue(finished([]), "an empty file")
+        XCTAssertTrue(finished([prompt, reply, #"{"type":"user","message":{"content":"<system-reminder>x</system-reminder>"}}"#]), "a reply then a user text starting with <")
+        XCTAssertTrue(finished([prompt, reply, #"{"type":"user","message":{"content":"/clear"}}"#]), "a reply then a user text starting with /")
+        // Mirror rows: the same tails with the turn really cut stay unfinished.
+        XCTAssertFalse(finished([prompt, toolUse, toolResult]), "mirror: tool result is cut")
+        XCTAssertFalse(finished([prompt, toolUse, toolResult, #"{"type":"user","message":{"content":"<x>y</x>"}}"#]), "mirror: a < prompt does not decide, the cut shows")
+    }
+
+    func test_T08_aLongTailOfUndecidingRecordsIsNotFinished() throws {
+        try skipXFailOnLinux()
+        XCTAssertFalse(finished([prompt, toolUse, toolResult]), "HARNESS: setup: the short transcript is cut off")
+        let tail = Array(repeating: noise, count: 600_000 / (noise.utf8.count + 1) + 1)
+        let long = finished([prompt, toolUse, toolResult] + tail)
+        knownBug("T-08", "Transcripts.swift:124-146") {
+            XCTAssertFalse(long, "nothing recognisable in the last 512 KB reads as finished")
+        }
+    }
+
+    // MARK: R-07, R-13
+
+    func test_R07_promptComposition() {
+        let jobs = ["shell b1 - tail -f build.log"], crons = ["*/5 * * * * (recurring) - ping"]
+        let login = "login expired", limit = "stopped on a usage limit", cut = "restarted Claude Code in the middle"
+        for loginFailed in [false, true] { for limitStop in [false, true] { for j in [[], jobs] { for c in [[], crons] {
+            let p = LaunchPlan.continuePrompt(jobs: j, crons: c, limitStop: limitStop, loginFailed: loginFailed)
+            let tag = "login=\(loginFailed) limit=\(limitStop) jobs=\(j.count) crons=\(c.count)"
+            XCTAssertTrue(p.hasPrefix("[sessionhopper] "), tag)
+            let want = loginFailed ? login : limitStop ? limit : cut
+            for (k, needle) in [("login", login), ("limit", limit), ("cut", cut)] {
+                XCTAssertEqual(p.contains(needle), needle == want, "\(tag): reason text \(k)")
+            }
+            XCTAssertEqual(p.contains("Background jobs that were still running:\n- \(jobs[0])"), !j.isEmpty, tag)
+            XCTAssertEqual(p.contains("Scheduled tasks before the move"), !c.isEmpty, tag)
+            if !j.isEmpty, !c.isEmpty { XCTAssertLessThan(p.range(of: "Background jobs")!.lowerBound, p.range(of: "Scheduled tasks")!.lowerBound, "jobs block before crons: \(tag)") }
+            XCTAssertFalse(p.contains("{"), "an unreplaced placeholder: \(tag)")
+        } } } }
+        let own = LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: true, from: "a", to: "b", template: "R={reason}|J={jobs}|C={crons}|{from}>{to}")
+        XCTAssertTrue(own.hasPrefix("[sessionhopper] R="), own)
+        for token in ["{reason}", "{jobs}", "{crons}", "{from}", "{to}"] { XCTAssertFalse(own.contains(token), "own template keeps \(token)") }
+        XCTAssertTrue(own.contains("|a>b"), own)
+        XCTAssertTrue(own.contains(jobs[0]) && own.contains(crons[0]) && own.contains(limit), own)
+        // Blank own template = the default.
+        XCTAssertTrue(LaunchPlan.continuePrompt(jobs: [], limitStop: false, template: "  \n").contains("Re-read the end of the conversation"))
+        // describe caps the description at 160 characters.
+        let line = HookHandler.describe(["type": "shell", "id": "b9", "command": String(repeating: "x ", count: 300)])
+        let desc = line.dropFirst("shell b9 - ".count).dropLast()
+        XCTAssertTrue(line.hasPrefix("shell b9 - "), line)
+        XCTAssertLessThanOrEqual(desc.count, 160, "job description cap")
+        XCTAssertGreaterThan(desc.count, 100, "the cap trims, it does not empty")
+    }
+
+    func test_R13_relaunchArgsTable() {
+        XCTAssertEqual(LaunchPlan.relaunchArgs(["fix the tests"]), [], "case 1: prompt dropped")
+        XCTAssertEqual(LaunchPlan.relaunchArgs(["--model", "opus"]), ["--model", "opus"], "case 2: flag value kept")
+        XCTAssertEqual(LaunchPlan.relaunchArgs(["--model", "opus", "fix"]), ["--model", "opus"], "case 3: prompt dropped, flag kept")
+        // Known limit (LaunchPlan.swift:55-56, "shortcut"): a boolean flag followed by a word keeps the word.
+        XCTAssertEqual(LaunchPlan.relaunchArgs(["--verbose", "word"]), ["--verbose", "word"], "case 4: documented shortcut")
+    }
+
+    // MARK: Q-13
+
+    func test_Q13_anAmbiguousSessionPrefixMatchesNothing() throws {
+        try skipXFailOnLinux()
+        let env = sb.env()
+        let ids = ["aaaa1111-0000-0000-0000-000000000000", "aaaa2222-0000-0000-0000-000000000000"]
+        for (i, id) in ids.enumerated() {
+            try FileIO.encode(SessionRecord(session: id, resume: id, pid: getpid(), child: getpid(), profile: "work", cwd: "/", started: "t\(i)"), to: env.paths.session(id).record)
+        }
+        XCTAssertEqual(Sessions.find(ids[0], env.paths)?.record.session, ids[0], "HARNESS: setup: full id finds the first")
+        XCTAssertEqual(Sessions.find(ids[1], env.paths)?.record.session, ids[1], "HARNESS: setup: full id finds the second")
+        let ambiguous = Sessions.find("aaaa", env.paths)
+        let empty = Sessions.find("", env.paths)
+        knownBug("Q-13", "Session.swift:76-78") {
+            XCTAssertNil(ambiguous, "a prefix of two sessions matched \(ambiguous?.record.session ?? "")")
+            XCTAssertNil(empty, "the empty string matched \(empty?.record.session ?? "")")
+        }
+    }
+
+    // MARK: L-08
+
+    func test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne() throws {
+        try skipXFailOnLinux()
+        let env = sb.env(["SESSIONHOPPER_PROFILE": "work"])
+        let r = FileIO.now() + 3600
+        func sample(_ pct: Int, _ resets: Double) {
+            let input = #"{"session_id":"s","rate_limits":{"five_hour":{"used_percentage":\#(pct),"resets_at":\#(resets)}}}"#
+            _ = StatusLineBridge.run(input: Data(input.utf8), env: env, installedProfile: nil)
+        }
+        sample(96, r)
+        XCTAssertEqual(LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage, 96, "HARNESS: setup: 96 recorded")
+        sample(10, r)
+        let same = LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage
+        sample(10, r + 18_000)
+        let later = LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage
+        knownBug("L-08", "StatusLineBridge.swift:14-15 (PD-8)") {
+            XCTAssertEqual(same, 96, "last writer wins: a lower sample of the same window overwrote it")
+            XCTAssertEqual(later, 10, "a sample with a later resets_at replaces it")
+        }
+    }
+
+    // MARK: L-14
+
+    func test_L14_policyDoesNotLeaveThePickedProfileForAThird() {
+        let names = ["a", "b", "c"]
+        var counter: [String] = [], cases = 0
+        let usages: [Double?] = [nil, 50, 90, 98]
+        for ua in usages { for ub in usages { for uc in usages {
+            for extra in [false, true] { for prio in 0..<8 {
+                var order = names.map { profile($0) }
+                for i in 0..<3 { order[i].priority = (prio >> i) & 1 == 0 ? 1 : 2; order[i].extraUsage = extra }
+                var cfg = HopperConfig()
+                cfg.profiles = order
+                cfg.autoMove = true
+                let us = [ua, ub, uc]
+                var lim: [String: ProfileLimits] = [:]
+                for (i, u) in us.enumerated() { if let u { lim[names[i]] = limits(u) } }
+                let pol = Policy(config: cfg, limits: lim, now: 1000)
+                for cur in names {
+                    guard let t = pol.pick(order, excluding: cur) else { continue }
+                    cases += 1
+                    let d = pol.evaluate(current: t, order: order, held: false)
+                    let to: String? = { switch d { case .suggest(let to, _), .autoMove(let to, _): return to; default: return nil } }()
+                    if let to, to != cur {
+                        counter.append("usage \(us) extra=\(extra) prio=\(prio) cur=\(cur): pick -> \(t.name), then evaluate -> \(to)")
+                    }
+                }
+            } }
+        } } }
+        XCTAssertGreaterThan(cases, 1000, "HARNESS: the grid ran")
+        XCTAssertTrue(counter.isEmpty, "\(counter.count) counter-examples of \(cases); first: \(counter.prefix(3))")
+    }
+
+    // MARK: K-01
+
+    func test_K01_aWindowStopsCountingExactlyAtResetsAt() {
+        let r: Double = 5000
+        let l = ProfileLimits(fiveHour: LimitWindow(usedPercentage: 98, resetsAt: r), sevenDay: nil, sampledAt: 0)
+        XCTAssertEqual(l.percent(now: r - 1), 98)
+        XCTAssertNil(l.percent(now: r), "at resets_at the window no longer counts")
+        let order = [profile("a")]
+        func policy(_ now: Double) -> Policy {
+            var cfg = HopperConfig(); cfg.profiles = order
+            return Policy(config: cfg, limits: ["a": l], now: now)
+        }
+        XCTAssertNil(policy(r - 1).pick(order), "pick skips the full profile just before R")
+        XCTAssertEqual(policy(r).pick(order)?.name, "a", "pick takes it at R")
+        let next = policy(r - 1).nextRoom(order)
+        XCTAssertEqual(next?.profile.name, "a")
+        XCTAssertEqual(next?.at, r, "nextRoom is R")
+    }
+}
