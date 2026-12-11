@@ -34,7 +34,7 @@ final class ScreenshotRenderTests: XCTestCase {
     }
 
     /// Sample state: three profiles, two live sessions (one with a suggestion), a few hand-offs.
-    private func sampleModel() throws -> (AppModel, URL) {
+    func sampleModel() throws -> (AppModel, URL) {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("hopper-shots-\(UUID().uuidString.prefix(6))")
         let home = root.appendingPathComponent("home")
         let env = HopperEnvironment(home: home, stateDir: root, selfPath: "/Applications/AgentsSessionHopper.app/Contents/Helpers/sessionhopper")
