@@ -111,6 +111,9 @@ public final class Supervisor {
         defer { files.all.forEach(FileIO.remove) }
         FileIO.remove(files.hold)
         FileIO.remove(files.current)
+        // A dead supervisor's leftovers (C-05); later launches keep what was queued while a move was in flight.
+        FileIO.remove(files.pending)
+        FileIO.remove(files.ctl)
         if let h = opts.hold {
             guard config.profile(named: h) != nil else {
                 say("no profile named \(h) (sessionhopper profiles)")
@@ -210,7 +213,8 @@ public final class Supervisor {
             // New token before the wipe: from here on a late hook of the killed launch is ignored (HookHandler).
             let token = UUID().uuidString
             if (try? FileIO.write(token, to: files.launch)) == nil { FileIO.remove(files.launch) }   // no file = check skipped
-            files.turnFiles.forEach(FileIO.remove)
+            // pending/ctl were taken when the move fired: any here was queued while it was in flight, the next launch runs it.
+            files.turnFiles.filter { $0 != files.pending && $0 != files.ctl }.forEach(FileIO.remove)
             if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
@@ -304,7 +308,7 @@ public final class Supervisor {
                 }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
                     FileIO.remove(files.ctl)
-                    if now.to != profile.name { end(pid, files: files); return .handoff(now) }
+                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files); return .handoff(now) }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
                 if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
@@ -318,7 +322,11 @@ public final class Supervisor {
                         FileIO.remove(files.pending)
                         FileIO.remove(files.warned)
                         logQueue("cancelled", p, from: profile.name, sessionID, detail: "stale")
-                    } else if !settling, !jobs || waitedEnough {
+                    } else if !settling, !jobs || waitedEnough, !relaunch || FileIO.exists(files.started) || Date().timeIntervalSince(launchedAt) >= startDog {
+                        // (a kept move waits for the new launch's SessionStart: ending it before it ran loses it)
+                        // A cancel or new switch can land since the read: only take the move that was decided on.
+                        guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { continue }
+                        FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
                         end(pid, files: files)
                         return .handoff(p)
                     }
@@ -547,9 +555,6 @@ public final class Supervisor {
             try? FileIO.encode(SessionRecord(session: files.id, resume: sessionID, pid: getpid(), child: 0, profile: from?.name ?? next.profile.name,
                                              cwd: FileManager.default.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
             try? FileIO.write(String(next.at), to: files.waiting)
-            // The park request came from one of these; from here on they hold only a move the user confirms.
-            FileIO.remove(files.ctl)
-            FileIO.remove(files.pending)
             signal(SIGINT, SIG_DFL) // no Claude Code runs to own Ctrl-C
             defer {
                 signal(SIGINT, SIG_IGN)

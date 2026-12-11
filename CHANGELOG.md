@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A switch or cancel while a move is under way now acts on the right move.** A `switch` sent while the old Claude Code was still shutting down was dropped, and a `switch --cancel` in that window said "Cancelled" while the move still happened. The move is now taken off disk when it starts, and a switch queued meanwhile runs on the new launch
 - **A move whose new Claude Code exits before it starts no longer ends the session.** The session now falls back to the next account with room (the one it came from, if it has room) instead of closing; the failed account is skipped for an hour.
 - **A late hook of the old Claude Code no longer blocks the next move.** After a move, a hook that the killed Claude Code still sent (a finished turn, a new prompt, a start) could mark the new launch busy or running a job, so the next queued move waited for nothing. Each launch now carries its own token and hooks from an earlier launch are ignored.
 - **Reset times now read "reset at 14:20 (5M)".** Alerts, `sessionhopper status` and the menu-bar rows say "reset at" before the time, followed by how long is left: minutes under 100 (`90M`), else hours (`~3H`).

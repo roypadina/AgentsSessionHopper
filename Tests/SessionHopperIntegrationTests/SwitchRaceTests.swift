@@ -50,28 +50,22 @@ final class SwitchRaceTests: QACase {
 
     /// X-02 XFAIL-S: a switch requested while a move is in flight is executed afterwards or refused, never dropped.
     func test_X02_aSwitchDuringAMoveIsNotDropped() throws {
-        try skipXFailOnLinux()
         guard let (run, sid) = try inFlight() else { return }
         let r = try h.run(["switch", "spare", "--session", sid])
-        knownBug("X-02", "exit 0, then the relaunch wipes the pending move (Supervisor.swift:187)") {
-            if r.code == 0 {
-                h.waitFor("launch 3 on spare", timeout: 5) { h.launchCount(session: sid) >= 3 }
-                XCTAssertEqual(h.profileDir(3, session: sid), spareDir, "exit 0 but the move to spare never happened: \(r.stdout)")
-            }
+        if r.code == 0 {
+            h.waitFor("launch 3 on spare", timeout: 5) { h.launchCount(session: sid) >= 3 }
+            XCTAssertEqual(h.profileDir(3, session: sid), spareDir, "exit 0 but the move to spare never happened: \(r.stdout)")
         }
         _ = h.wait(run)
     }
 
     /// X-03 XFAIL-S: `switch --cancel` during an in-flight move does not claim success while the move still happens.
     func test_X03_cancelDuringAMoveDoesNotClaimSuccess() throws {
-        try skipXFailOnLinux()
         guard let (run, sid) = try inFlight() else { return }
         let r = try h.run(["switch", "--cancel", "--session", sid])
         h.quiet(3)
         let moved = h.launchCount(session: sid) >= 2 && h.profileDir(2, session: sid) == h.workDir.path
-        knownBug("X-03", "pending stays on disk while end() waits for the child, so cancel prints Cancelled (Supervisor.swift:238-244; Session.swift:103-111)") {
-            XCTAssertFalse(r.stdout.contains("Cancelled") && moved, "said Cancelled, yet launch 2 runs on work: \(r.stdout)")
-        }
+        XCTAssertFalse(r.stdout.contains("Cancelled") && moved, "said Cancelled, yet launch 2 runs on work: \(r.stdout)")
         _ = h.wait(run)
     }
 
