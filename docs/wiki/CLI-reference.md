@@ -111,7 +111,7 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
 
 ## Notes
 
-- `config guard on|off` switches the idle guard for sessions started from now on (default on); `config guard-idle <min>` sets the idle time before a check (default 20, at least 2). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
+- `config guard on|off` switches the idle guard (default on; it applies from a session's next start or move); `config guard-idle <min>` sets the idle time before a check (default 20, 2 to 240). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
 
 - `switch` without a profile picks the next one in order with room. `--now` moves mid-turn; the
   resumed session is told what was interrupted.

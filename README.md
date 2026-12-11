@@ -126,13 +126,13 @@ brew install --cask roypadina/tap/agents-session-hopper
 
 ## Idle guard
 
-A session that goes quiet with its request unfinished (the agent stopped to ask nothing, or got stuck) is woken once it has been idle for 20 minutes. The guard sends the agent a short automatic message; the agent either carries on, or runs `sessionhopper guard done "<what>"` (all work finished) or `sessionhopper guard wait "<what you need>"` (waiting for you), which silences the guard until your next request. At most three checks per request, then a "Session may be stuck" alert and silence.
+A session that goes quiet with its request unfinished (the agent stopped to ask nothing, or got stuck) is woken once it has been idle for 20 minutes. The guard sends the agent a short automatic message; the agent either carries on (never past a question it asked you), or runs `sessionhopper guard done "<what>"` (all work finished) or `sessionhopper guard wait "<what you need>"` (waiting for you), which silences the guard until your next request. At most three checks per request, then a "Session may be stuck" alert and silence.
 
 ```
 sessionhopper guard done|wait "<note>"     the agent says it is finished / waiting for you
 sessionhopper guard on|off|status [--json] switch it for this session, or show its state (--session <id> from outside)
 sessionhopper config guard on|off          for sessions started from now on (default on)
-sessionhopper config guard-idle <min>      idle time before a check (default 20, at least 2)
+sessionhopper config guard-idle <min>      idle time before a check (default 20, 2 to 240)
 ```
 
 The same two settings are in Settings → General → Idle Guard. On Claude Code 2.1.345 or newer a check is a background `asyncRewake` hook: it starts one turn and leaves your unsent text and any `/loop` alone. On older versions it restarts Claude Code on the same account (an unsent draft is lost). Each check costs one turn; it never runs during a turn, background job or scheduled task, with a move queued, on a held or paused profile, over the suggest threshold, on extra usage or an API-key profile, or after you pressed Esc. Only interactive sessions are guarded, not `run`, `delegate` or `-p`.
