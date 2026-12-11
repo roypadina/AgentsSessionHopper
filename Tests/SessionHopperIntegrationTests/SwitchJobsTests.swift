@@ -122,7 +122,8 @@ final class SwitchJobsTests: QACase {
             esac
             """)
         let run = try h.start([])
-        guard h.must(h.waitFor("launch 1 limit stop") { h.read("failed1") != nil }, "launch 1 never hit the limit") else { return }
+        // the move may kill launch 1 before it touches failed1, so launch 2 up counts as "limit hit" too
+        guard h.must(h.waitFor("launch 1 limit stop") { h.read("failed1") != nil || h.read("l2") != nil }, "launch 1 never hit the limit") else { return }
         let sid = h.sid
         h.waitFor("launch 2 within 3 s", timeout: 3) { h.read("l2") != nil }
         XCTAssertEqual(h.profileDir(2), h.workDir.path)

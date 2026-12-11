@@ -172,7 +172,7 @@ final class SwitchRelaunchFailureTests: QACase {
             [ "$SN" -ge 5 ] && exit 0
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; nap 15; exit 0;;
-            2) boot resume; submit_owed; turn_fail authentication_failed; mark l2; nap 15; exit 0;;
+            2) boot resume; submit_owed; mark l2; turn_fail authentication_failed; nap 15; exit 0;;  # mark first: the engine may kill this launch as soon as the hook returns
             3) boot resume; submit_owed; mark l3; nap 2; exit 0;;
             *) exit 0;;
             esac
