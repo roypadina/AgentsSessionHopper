@@ -229,7 +229,8 @@ extension Harness {
 
     /// Polls every 50 ms. The timeout message has no `HARNESS:` prefix on purpose: a missing move is often the bug.
     @discardableResult
-    func waitFor(_ what: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line, _ cond: () -> Bool) -> Bool {
+    /// Default 30 s: a pass returns at once; only a hang pays it. 10 s was too tight for a scenario with ~5 hook spawns under CPU load (J-06).
+    func waitFor(_ what: String, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line, _ cond: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if cond() { return true }
