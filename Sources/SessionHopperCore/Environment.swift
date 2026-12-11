@@ -118,6 +118,8 @@ public struct StatePaths: Sendable {
     public var warmupStarts: URL { root.appendingPathComponent("warmup-starts.jsonl") }
     /// Warm-up: empty file, its modification time is the last prompt.
     public var warmupActivity: URL { root.appendingPathComponent("activity") }
+    /// Idle guard: its mtime is the last nudge of any session (global spacing).
+    public var guardLast: URL { root.appendingPathComponent("guard-last") }
 
     public func limits(_ profile: String) -> URL { profilesDir.appendingPathComponent("\(profile).limits.json") }
     /// The user's own status line, kept when `install-hooks` put ours in its place.
@@ -170,7 +172,15 @@ public struct SessionFiles: Sendable {
     /// "<epoch> <detail>": the last relaunch did not come up or did not take its prompt.
     public var stalled: URL { f("stalled") }
 
+    /// Idle guard state (`GuardState`). Survives a relaunch, so a session armed before a move stays armed.
+    public var `guard`: URL { f("guard") }
+    /// Idle guard: the supervisor asks the waiter to wake Claude (the text is the file); the waiter renames it to `woke` when it takes it.
+    public var wake: URL { f("wake") }
+    public var woke: URL { f("woke") }
+    /// Idle guard: "<pid> <launch token>" of the newest live waiter hook.
+    public var waiter: URL { f("waiter") }
+
     /// Turn state cleared on every (re)launch.
-    public var turnFiles: [URL] { [busy, jobs, pending, ctl, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled] }
-    public var all: [URL] { turnFiles + [record, hold, current, owed, launch] }
+    public var turnFiles: [URL] { [busy, jobs, pending, ctl, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled, wake, woke, waiter] }
+    public var all: [URL] { turnFiles + [record, hold, current, owed, launch, `guard`] }
 }
