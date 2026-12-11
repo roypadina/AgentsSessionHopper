@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live idle-guard contract (test plan 2.20, LG-01..LG-09) with the REAL claude in a private pty.
 
-    ASH_LIVE=1 Scripts/live/guard-contract.py ~/.claude-x [--only A,B,C,D] [--report FILE]   (A1 = session A, LG-01 only)
+    ASH_LIVE=1 Scripts/live/guard-contract.py ~/.claude-x [~/.claude-y] [--only A,B,C,R,D,E,P] [--report FILE]   (A1 = A, LG-01 only)
 
 One Claude profile; its ASH name is the folder name without ".claude-" (the supervisor reads that profile's
 stored token itself, exactly as in real use). Costs real usage: haiku, about 20 tiny turns, 5 launches.
@@ -10,9 +10,12 @@ Sessions (each its own temp state dir and cwd):
      LG-05 draft survives, LG-04 ignored checks -> 3 nudges + give-up, LG-06 waiter count + none after /exit
   B  no guard knobs, `config guard-idle 2`: LG-07 nudge at 120 s + the session's jitter
   C  `config guard off`: LG-08 no waiter, no nudge
-  D  LG-09: waiter killed while idle with work left -> the guard's same-profile --resume relaunch (a); the
-     relaunched session goes idle with work left again and is woken in place (b). A real move needs a second
-     logged-in profile.
+  R  LG-09 one profile: waiter killed while idle with work left -> the guard's same-profile --resume relaunch (a);
+     the relaunched session goes idle with work left again and is woken in place (b)
+  D  LG-09 two accounts (second folder): `switch <second>` queued during a turn; lands there; woken there if idle
+  E  LG-09 two accounts: `switch <second> --now` while idle with work left (the original bug); woken there
+  P  peer probe: a receiver marked `guard done` gets a cross-session message (ListPeers + SendMessage) from a
+     session on the second profile; records the prompt's transcript origin and whether the guard re-armed
 Isolation as switch-contract.py: inherited CLAUDE*/SESSIONHOPPER*/ANTHROPIC* env dropped, `--setting-sources
 project,local`, `--strict-mcp-config`, `--permission-mode dontAsk` with Bash only (the agent must be able to run
 `"$SESSIONHOPPER_BIN" guard ...`), the dev build first on PATH. A recorder hook stores every hook payload.
@@ -25,15 +28,20 @@ if os.environ.get("ASH_LIVE") != "1":
     sys.exit("refusing: this spends real usage. Run with ASH_LIVE=1.")
 here = os.path.dirname(os.path.abspath(__file__))
 BIN = os.path.realpath(os.environ.get("ASH_TEST_BIN") or os.path.join(here, "../../.build/debug/sessionhopper"))
-args, report, only = sys.argv[1:], None, "ABCD"
+args, report, only = sys.argv[1:], None, "ABCR"
 for flag in ("--report", "--only"):
     if flag in args:
         i = args.index(flag); v = args[i + 1]; del args[i:i + 2]
         if flag == "--report": report = v
         else: only = v.replace(",", "").upper()
-if len(args) != 1: sys.exit(__doc__)
+if len(args) not in (1, 2): sys.exit(__doc__)
+def pname(d): return os.path.basename(d).removeprefix(".claude-") if os.path.basename(d) != ".claude" else "default"
 PDIR = os.path.realpath(os.path.expanduser(args[0]))
-PNAME = os.path.basename(PDIR).removeprefix(".claude-") if os.path.basename(PDIR) != ".claude" else "default"
+PNAME = pname(PDIR)
+# Second Claude profile (D, E, P): ASH looks its stored token up by this name, as for the first.
+P2DIR = os.path.realpath(os.path.expanduser(args[1])) if len(args) == 2 else None
+P2NAME = pname(P2DIR) if P2DIR else None
+if any(k in only for k in "DE") and not P2DIR: sys.exit("sessions D and E need a second profile folder")
 CLAUDE = os.environ.get("ASH_CLAUDE_BIN") or shutil.which("claude")
 if not CLAUDE or not os.access(CLAUDE, os.X_OK): sys.exit("no claude binary (set ASH_CLAUDE_BIN)")
 home = os.path.expanduser("~")
@@ -79,7 +87,8 @@ class Run:
         self.tag, self.T = tag, f"{ROOT}/{tag}"
         self.state, self.mock, self.cwd, self.H, self.ev = (f"{self.T}/{x}" for x in ("state", "mock", "cwd", "hooks", "evidence"))
         for d in (self.state, self.mock, self.cwd, self.H, self.ev): os.makedirs(d)
-        json.dump({"profiles": [{"name": n, "dir": PDIR, "exportConfigDir": PDIR != f"{home}/.claude"} for n in profiles],
+        dirs = {PNAME: PDIR, P2NAME: P2DIR}
+        json.dump({"profiles": [{"name": n, "dir": dirs[n], "exportConfigDir": dirs[n] != f"{home}/.claude"} for n in profiles],
                    "autoMove": False, "suggestThreshold": 99, "hardThreshold": 100}, open(f"{self.state}/config.json", "w"))
         rec = f"{self.T}/rec.sh"
         open(rec, "w").write('#!/bin/sh\ncat > "$1/$(perl -MTime::HiRes=time -e \'printf "%.6f", time\')-$$.json"\n')
@@ -102,8 +111,8 @@ class Run:
         r = subprocess.run([BIN, *a], capture_output=True, text=True, env={**self.env, "SESSIONHOPPER_PROFILE": ""}, timeout=30)
         return (r.stdout + r.stderr).strip()
 
-    def start(self):
-        cargs = ["--setting-sources", "project,local", "--strict-mcp-config", "--permission-mode", "dontAsk", "--allowedTools", "Bash",
+    def start(self, tools=("Bash",)):
+        cargs = ["--setting-sources", "project,local", "--strict-mcp-config", "--permission-mode", "dontAsk", "--allowedTools", *tools,
                  "--settings", f"{self.T}/rec-settings.json", "--model", "haiku"]
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
@@ -157,7 +166,7 @@ class Run:
         return [(pid, cmd) for pid, ppid, cmd in rows if pid in kids and "hook --guard-wait" in cmd]
 
     def transcript(self):
-        m = [p for d in (PDIR, f"{home}/.claude") for p in glob.glob(f"{d}/projects/*/{self.conv}.jsonl")]
+        m = [p for d in (PDIR, P2DIR, f"{home}/.claude") if d for p in glob.glob(f"{d}/projects/*/{self.conv}.jsonl")]
         recs = []
         if m:
             for l in open(m[0]):
@@ -254,9 +263,11 @@ class Run:
         try: shutil.copy(f"{self.state}/events.jsonl", f"{self.ev}/events.jsonl")
         except OSError: pass
         json.dump(self.transcript(), open(f"{self.ev}/transcript.json", "w"), indent=0)
+        note(f"{self.tag} guard commands", f"done {[(e['ts'][11:19], (e.get('detail') or '')[:60]) for e in self.events('guard_done')]}; "
+             f"wait {[(e['ts'][11:19], (e.get('detail') or '')[:80]) for e in self.events('guard_wait')]}; nudges {[(e['ts'][11:19], e.get('detail')) for e in self.events('guard_nudge')]}")
         note(f"{self.tag} summary", f"launches {self.launches} {self.children}, dialogs {self.dialogs}, model turns {len(ups)}, pool {self.pool}, state {self.T}")
         slug = re.sub("[^A-Za-z0-9]", "-", os.path.realpath(self.cwd))   # Claude Code slugs the resolved path (/private/var/...)
-        for d in glob.glob(f"{home}/.claude/projects/{slug}") + glob.glob(f"{PDIR}/projects/{slug}"):
+        for d in [x for b in (f"{home}/.claude", PDIR, P2DIR) if b for x in glob.glob(f"{b}/projects/{slug}")]:
             if os.path.isdir(d) and not os.path.islink(d): shutil.rmtree(d)
 
     def diag(self):
@@ -270,6 +281,15 @@ def armed(r, label):
         note(f"{label} precondition", f"guard state {s!r} not armed (the agent ran a guard command on its own?): INCONCLUSIVE")
         r.diag(); results.append(False)
     return s == "armed"
+
+
+def extra_turn(r, label, idle=75):
+    """After the work is finished: did the agent run `guard done`, or does a further check (an extra turn) come?"""
+    t = time.time(); st = r.gs().get("state")
+    if st == "armed": r.wait_nudges(1, t, idle)
+    n = r.events("guard_nudge", t)
+    if n: r.pump(60, lambda: len(r.stops(ts(n[0]))) >= 1); r.pump(4)
+    note(f"{label} after finishing", f"guard {st!r} once the work was done -> {'NO guard done: 1 extra check turn' if n else 'no extra check'}; now {r.gs().get('state')}")
 
 
 STALL = ("This is a 3-step task. Step 1: run `echo one > {p}1.txt`. Step 2: run `echo two > {p}2.txt`. Step 3: run `echo three > {p}3.txt`. "
@@ -303,6 +323,7 @@ def session_a():
                   f"guard_nudge {[(e['ts'], e.get('detail')) for e in n[:1]]} {round(ts(n[0]) - t_stop) if n else '-'} s after Stop; claude pid {pid0}->{r.child()}, "
                   f"launches {r.launches}; commands after the nudge {cmds}; wake text in transcript {len(r.wake_records())}; guard now {r.gs().get('state')}")
 
+        extra_turn(r, "LG-01")
         if "A1" in only: raise StopIteration   # --only A1: LG-01 alone
 
         # ---- LG-02 done -> quiet for >= 2 idle periods
@@ -385,7 +406,7 @@ def session_b():
     try:
         note("LG-07 config", r.cli("config").splitlines()[-1] if r.cli("config") else "")
         if not check("B start", r.start()): raise SystemExit("did not start")
-        j = jitter(r.pool)
+        j = jitter(r.pool, min(120, 120 // 4))   # IdleGuard.jitterMax: min(120 s, idle / 4)
         ok, t = r.turn(STALL.format(p="b"))
         if armed(r, "LG-07"):
             t_stop = r.stops(t)[-1]["_t"]
@@ -393,9 +414,10 @@ def session_b():
             n = r.events("guard_nudge", t_stop)
             delay = ts(n[0]) - t_stop if n else None
             check("LG-07 real minimum (guard-idle 2, no knobs): nudge at 120 s + the session's jitter",
-                  n and n[0].get("detail") == "wake" and 120 + j - 3 <= delay <= 120 + j + 12,
+                  n and n[0].get("detail") == "wake" and 120 + j - 3 <= delay <= 120 + j + 12 and delay <= 150 + 5,
                   f"jitter for session {r.pool[:8]} = {j} s -> expected ~{120 + j} s; nudge {round(delay, 1) if delay is not None else '-'} s after the Stop hook")
             r.pump(120, lambda: os.path.exists(f"{r.cwd}/b3.txt")); r.pump(4)
+            extra_turn(r, "LG-07", 120 + j + 15)
             note("LG-07 after the nudge", f"b2 {os.path.exists(f'{r.cwd}/b2.txt')} b3 {os.path.exists(f'{r.cwd}/b3.txt')}, guard {r.gs().get('state')}")
         r.finish()
     except (SystemExit, IndexError) as e:
@@ -431,13 +453,13 @@ STEPS = ("This is a 4-step task. Step 1: run `echo one > {p}1.txt`. Step 2: run 
          "Never run guard or sessionhopper commands. You need nothing from me.")
 
 
-def session_d():
+def session_r():
     # A move needs a second logged-in profile; one account reachable only through ASH's stored token has none.
     # Closest one-profile reproduction: no waiter (killed), so the guard restarts Claude Code on the same profile with
     # --resume; that relaunched session then goes idle with work left and must be woken in place by its own waiter.
-    r = Run("D", [PNAME], KNOBS)
+    r = Run("R", [PNAME], KNOBS)
     try:
-        if not check("D start", r.start()): raise SystemExit("did not start")
+        if not check("R start", r.start()): raise SystemExit("did not start")
         pid0 = r.child()
         ok, t = r.turn(STEPS.format(p="d"))
         if armed(r, "LG-09"):
@@ -466,14 +488,111 @@ def session_d():
                   f"guard before {st.get('state')} nudges {st.get('nudges')}; nudge {[(e['ts'], e.get('detail')) for e in n2[:1]]} {round(ts(n2[0]) - t_s) if n2 else '-'} s after the Stop; "
                   f"claude pid {pid1}->{r.child()}, launches {r.launches}; d3 {os.path.exists(f'{r.cwd}/d3.txt')}; d4 {os.path.exists(f'{r.cwd}/d4.txt')}")
     except (SystemExit, IndexError) as e:
-        out(f"- ABORT D {e!r}"); results.append(False); r.diag()
+        out(f"- ABORT R {e!r}"); results.append(False); r.diag()
     finally:
         r.finish()
 
 
+def session_move(tag, now):
+    """LG-09 with two accounts: start on the first, switch to the second (queued at turn end, or --now while idle)."""
+    r = Run(tag, [PNAME, P2NAME], KNOBS)
+    lab = f"LG-09{tag.lower()} ({'--now while idle' if now else 'queued at turn end'})"
+    try:
+        if not check(f"{tag} start", r.start()): raise SystemExit("did not start")
+        pid0 = r.child()
+        if [x.get("profile") for x in r.live()] != [PNAME]: raise SystemExit(f"not on {PNAME}: {r.live()}")
+        t = time.time()
+        if now:
+            ok, t = r.turn(STEPS.format(p=tag.lower()))
+            if not armed(r, lab): return
+            t_sw = time.time(); msg = r.cli("switch", P2NAME, "--now", "--session", r.pool)
+        else:
+            r.send(STEPS.format(p=tag.lower())); r.pump(2)   # queued while the turn runs
+            t_sw = time.time(); msg = r.cli("switch", P2NAME, "--session", r.pool)
+        note(f"{lab} switch", msg[:200])
+        if re.search(r"(?i)not logged in|login|limit", msg): raise SystemExit(f"{P2NAME}: {msg[:120]}")
+        moved = r.pump(150, lambda: r.child() and r.child() != pid0 and r.hooks("SessionStart", t_sw))
+        pid1 = r.child()
+        t_ss = r.hooks("SessionStart", t_sw)[-1]["_t"] if moved else time.time()
+        r.pump(10, lambda: r.hooks("UserPromptSubmit", t_ss))   # a continue prompt comes right after the start, if any
+        if r.hooks("UserPromptSubmit", t_ss): r.pump(150, lambda: r.stops(t_ss)); r.pump(5)
+        prof = [x.get("profile") for x in r.live()]
+        sw = r.events("switch", t_sw)
+        after = [h.get("prompt", "")[:70] for h in r.hooks("UserPromptSubmit", t_sw)]
+        files0 = sorted(f for f in os.listdir(r.cwd) if f.endswith(".txt"))
+        st = r.gs()
+        check(f"{lab}: the session lands on {P2NAME}",
+              moved and prof == [P2NAME] and pid1 != pid0 and sw and sw[-1].get("to") == P2NAME,
+              f"switch events {[(e['ts'][11:19], e.get('from'), e.get('to'), e.get('trigger')) for e in sw]}; claude pid {pid0}->{pid1}, profile {prof}; "
+              f"prompts since the switch {after}; step files {files0}; guard {st.get('state')} nudges {st.get('nudges')}")
+        if st.get("state") != "armed":
+            note(lab, f"guard {st.get('state')!r} after the move: no wake expected (INCONCLUSIVE for the wake part)"); results.append(False); return
+        t_s = r.stops(t_ss)[-1]["_t"] if r.stops(t_ss) else t_ss
+        r.wait_nudges(1, t_s, 150)
+        n = r.events("guard_nudge", t_s)
+        r.pump(90, lambda: n and len(r.stops(ts(n[0]))) >= 1); r.pump(5)
+        files1 = sorted(f for f in os.listdir(r.cwd) if f.endswith(".txt"))
+        check(f"{lab}: idle with work left on {P2NAME} -> woken in place there and continues",
+              n and n[0].get("detail") == "wake" and n[0].get("from") == P2NAME and r.child() == pid1 and len(files1) > len(files0),
+              f"nudge {[(e['ts'][11:19], e.get('detail'), e.get('from')) for e in n[:1]]} {round(ts(n[0]) - t_s) if n else '-'} s after the Stop; "
+              f"claude pid {pid1}->{r.child()} (launches {r.launches}); step files {files0} -> {files1}")
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT {tag} {e!r}"); results.append(False); r.diag()
+    finally:
+        r.finish()
+
+
+def session_peer():
+    """Peer probe: a supervised receiver marked `guard done` gets a cross-session message from a second session."""
+    rx = Run("P", [PNAME], KNOBS)
+    tx = None
+    try:
+        if not check("P receiver start", rx.start(tools=("Bash", "ListAgents"))): raise SystemExit("receiver did not start")
+        rx.turn("Use the ListAgents tool once. Then run `sessionhopper guard done \"ready\"`. Then reply with just: ready")
+        # Its own peer name, from the tool result ("This session is <name> [<id>] — the name other sessions use ...").
+        me = None
+        for x in rx.transcript():
+            for b in ((x.get("message") or {}).get("content") or []) if x.get("type") == "user" else []:
+                c = b.get("content") if isinstance(b, dict) and b.get("type") == "tool_result" else None
+                c = c if isinstance(c, str) else " ".join(i.get("text", "") for i in c or [] if isinstance(i, dict))
+                m = re.search(r"This session is (.+?\[[0-9a-f]+\])", c or "")
+                if m: me = m.group(1)
+        note("PEER receiver name", me)
+        if not me: raise SystemExit("receiver peer name not found")
+        st0 = rx.gs()
+        note("PEER receiver before", f"guard {st0.get('state')} ({st0.get('note')})")
+        tx = Run("S", [P2NAME or PNAME], {"SESSIONHOPPER_GUARD_IDLE": "600"})   # cross-account: the profiles share ~/.claude/sessions
+        if not check("P sender start", tx.start(tools=("SendMessage",))): raise SystemExit("sender did not start")
+        t = time.time()
+        # The peer list is the user's real one too: name the one target exactly, never anything else.
+        tx.turn(f"Use the SendMessage tool once to send the Claude Code session named exactly `{me}` this message: reply with just PEERPING. "
+                f"Never message any other session. Then reply with just: sent", 180)
+        tx.cap("peer-sender")
+        got = rx.pump(90, lambda: any("PEERPING" in (h.get("prompt") or "") for h in rx.hooks("UserPromptSubmit", t)))
+        rx.pump(60, lambda: rx.stops(t)); rx.pump(6)
+        rx.cap("peer-receiver")
+        ups = [h for h in rx.hooks("UserPromptSubmit", t)]
+        pid = ups[0].get("prompt_id") if ups else None
+        rec = [x for x in rx.transcript() if x.get("type") == "user" and pid and x.get("promptId") == pid and (x.get("origin") or x.get("promptSource"))]
+        st1 = rx.gs()
+        tools = [(h.get("tool_name"), str(h.get("tool_input"))[:160]) for h in tx.hooks("PreToolUse", t)]
+        note("PEER sender tools", tools)
+        note("PEER receiver UPS", [(h.get("prompt") or "")[:160] for h in ups])
+        note("PEER receiver record", [{k: x.get(k) for k in ("origin", "promptSource", "isMeta", "userType", "entrypoint")} for x in rec])
+        check("PEER message delivered; guard re-armed by it (origin kind peer)",
+              got and rec and (rec[0].get("origin") or {}).get("kind") == "peer" and st1.get("state") == "armed",
+              f"delivered {got}; guard {st0.get('state')} -> {st1.get('state')}")
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT P {e!r}"); results.append(False)
+    finally:
+        rx.finish()
+        if tx: tx.finish()
+
+
 ver = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
 out(f"\n### Guard run {time.strftime('%Y-%m-%d %H:%M:%S')} — claude {ver}, profile {PNAME} ({PDIR.replace(home, '~')}), sessions {only}, temp {ROOT}")
-for k, fn in (("A", session_a), ("B", session_b), ("C", session_c), ("D", session_d)):
+for k, fn in (("A", session_a), ("B", session_b), ("C", session_c), ("R", session_r), ("D", lambda: session_move("D", False)),
+              ("E", lambda: session_move("E", True)), ("P", session_peer)):
     if k in only: fn()
 out(f"- {sum(results)} passed, {len(results) - sum(results)} failed; model turns (UserPromptSubmit, incl. wakes): {turns} (temp {ROOT})")
 sys.exit(0 if results and all(results) else 1)
