@@ -176,13 +176,17 @@ public final class Supervisor {
                 // The last turn died on an API error (a limit stop) and the user moved on: pick the work back up.
                 let died = FileIO.exists(files.interrupted) || ["limit_stop", "login_stop"].contains(request?.trigger ?? "")
                 // The transcript shows a turn that never got its reply, even if the hooks' turn state missed it.
-                let unfinished = !Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
-                if launches > 0, cutOff != nil || died || unfinished {
+                let last = Transcripts.lastTurn(Transcripts.find(resumeID, projects: projects))
+                let unfinished = !last.finished
+                // The agent was told to wind down for this move (not a park), and the user did not stop that turn himself.
+                let woundDown = FileIO.readString(files.warned) == "agent" && !last.interrupted
+                if launches > 0, cutOff != nil || died || unfinished || woundDown {
                     let jobs = (cutOff ?? "").split(separator: "\n").dropFirst().map(String.init)
                     let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
                     args.append(LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
                                                           to: profile.name, template: config.continuePrompt,
-                                                          jobsStale: cutOff?.hasPrefix("interrupted stale") == true))
+                                                          jobsStale: cutOff?.hasPrefix("interrupted stale") == true,
+                                                          windDown: woundDown && cutOff == nil && !died && !unfinished))
                 }
             }
             files.turnFiles.forEach(FileIO.remove)

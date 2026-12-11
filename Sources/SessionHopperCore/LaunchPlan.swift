@@ -95,10 +95,11 @@ public enum LaunchPlan {
         Reply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.
         """
 
-    /// Sent only when a move cut work off (or the last turn died on an error). An idle session resumes
-    /// with no prompt, so no turn runs. An empty `template` means the default.
+    /// Sent when a move cut work off, the last turn died on an error, or the agent was told to wind down for
+    /// the move. A plain idle session resumes with no prompt, so no turn runs. An empty `template` means the default.
     public static func continuePrompt(jobs: [String], crons: [String] = [], limitStop: Bool, loginFailed: Bool = false,
-                                      from: String = "", to: String = "", template: String? = nil, jobsStale: Bool = false) -> String {
+                                      from: String = "", to: String = "", template: String? = nil, jobsStale: Bool = false,
+                                      windDown: Bool = false) -> String {
         let reason = loginFailed
             ? "The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on."
             : limitStop
@@ -110,6 +111,13 @@ public enum LaunchPlan {
         let jobText = jobs.isEmpty ? "" : jobsHeader + jobs.map { "- \($0)" }.joined(separator: "\n")
         let cronText = crons.isEmpty ? "" : "\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n"
             + crons.map { "- \($0)" }.joined(separator: "\n")
+        if windDown && !loginFailed && !limitStop {
+            // shortcut: wind-down text is built in, not templated; add a second template key if a user asks.
+            return "[sessionhopper] The user moved this conversation to another of their Claude accounts; the move is done. "
+                + "Before it you were asked to wind down and end your turn early. Carry on from where you stopped: re-read the end "
+                + "of the conversation, then continue the original work. If it was already complete, reply with one short line "
+                + "saying so and stop. Only the account changed; do not ask whether to continue." + jobText + cronText
+        }
         let own = template?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         var s = own.isEmpty ? defaultContinuePrompt : own
         for (key, value) in [("{reason}", reason), ("{jobs}", jobText), ("{crons}", cronText), ("{from}", from), ("{to}", to)] {

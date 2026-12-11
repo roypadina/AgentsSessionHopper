@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **A finished background agent no longer holds a queued account move, and a stuck one holds it for at most 10 minutes.** A move that waited on background jobs could wait for ever. It now ends when Claude Code reports the agent finished, or after 10 minutes, and the continue prompt lists the jobs as of the cut, marked as possibly out of date when they are. A usage-limit or login stop never waits on jobs.
+- **After a queued account move, the session now carries on by itself.** The agent is told to wind down and end its turn early, and it used to sit idle after the move; it now gets a short prompt to continue. Subagents no longer use up that notice, so the main agent always hears it.
 
 ## [1.27.0] - 2026-12-10
 

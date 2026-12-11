@@ -118,8 +118,11 @@ public enum Transcripts {
     /// marker = finished; a tool result, an unanswered prompt or a pending tool call = cut off. Slash commands,
     /// `<…>` system-injected prompts and meta entries don't decide. No transcript, or nothing recognisable
     /// = finished: the format is not a documented interface, so unknown means "today's behavior".
-    public static func turnFinished(_ url: URL?) -> Bool {
-        guard let url, let h = try? FileHandle(forReadingFrom: url) else { return true }
+    public static func turnFinished(_ url: URL?) -> Bool { lastTurn(url).finished }
+
+    /// `turnFinished`, plus whether the turn ended on a user interrupt.
+    public static func lastTurn(_ url: URL?) -> (finished: Bool, interrupted: Bool) {
+        guard let url, let h = try? FileHandle(forReadingFrom: url) else { return (true, false) }
         defer { try? h.close() }
         let size = (try? h.seekToEnd()) ?? 0
         try? h.seek(toOffset: size > 524_288 ? size - 524_288 : 0)
@@ -128,22 +131,23 @@ public enum Transcripts {
             guard let rec = FileIO.jsonObject(Data(line)), rec["isSidechain"] as? Bool != true else { continue }
             switch rec["type"] as? String {
             case "system":
-                if ["turn_duration", "stop_hook_summary"].contains(rec["subtype"] as? String ?? "") { return true }
+                if ["turn_duration", "stop_hook_summary"].contains(rec["subtype"] as? String ?? "") { return (true, false) }
             case "assistant":
-                if rec["isApiErrorMessage"] as? Bool == true { return false }
+                if rec["isApiErrorMessage"] as? Bool == true { return (false, false) }
                 // "No response requested." is what Claude Code writes on resume after a cut-off: that one was handled.
-                return (rec["message"] as? [String: Any])?["stop_reason"] as? String == "end_turn"
-                    || text(of: rec).trimmingCharacters(in: .whitespacesAndNewlines) == "No response requested."
+                return ((rec["message"] as? [String: Any])?["stop_reason"] as? String == "end_turn"
+                    || text(of: rec).trimmingCharacters(in: .whitespacesAndNewlines) == "No response requested.", false)
             case "user":
                 if ["isMeta", "isCompactSummary", "isVisibleInTranscriptOnly"].contains(where: { rec[$0] as? Bool == true }) { continue }
                 let t = text(of: rec).trimmingCharacters(in: .whitespacesAndNewlines)
                 if t.hasPrefix("<") || t.hasPrefix("/") { continue }
-                return t.hasPrefix("[Request interrupted by user")
+                let interrupt = t.hasPrefix("[Request interrupted by user")
+                return (interrupt, interrupt)
             default:
                 continue
             }
         }
-        return true
+        return (true, false)
     }
 
     static func text(of rec: [String: Any]) -> String {

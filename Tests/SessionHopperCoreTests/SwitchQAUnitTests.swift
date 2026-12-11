@@ -31,16 +31,13 @@ final class SwitchQAUnitTests: QACase {
     // MARK: W-03, W-05, W-07
 
     func test_W03_subagentToolHookKeepsTheNotice() throws {
-        try skipXFailOnLinux()
         try pend("personal", "confirm", "cli")
         let first = hook(ev("PostToolUse", sub))
         let afterSub = FileIO.exists(f.warned)
         let main = hook(ev("PostToolUse"))
-        knownBug("W-03", "HookHandler.swift:64-65, :120-123") {
-            XCTAssertNil(first, "a subagent hook got output: \(first ?? "")")
-            XCTAssertFalse(afterSub, "a subagent hook consumed the notice (warned set)")
-            XCTAssertEqual(self.context(main), HookHandler.agentNotice, "the main agent never got the notice")
-        }
+        XCTAssertNil(first, "a subagent hook got output: \(first ?? "")")
+        XCTAssertFalse(afterSub, "a subagent hook consumed the notice (warned set)")
+        XCTAssertEqual(self.context(main), HookHandler.agentNotice, "the main agent never got the notice")
     }
 
     func test_W05_parkAndPauseNoticesGoToTheUserOnly() throws {

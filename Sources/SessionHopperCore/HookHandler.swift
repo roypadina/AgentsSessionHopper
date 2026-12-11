@@ -55,14 +55,16 @@ public enum HookHandler {
         // A different conversation (e.g. a nested `claude` that inherited our environment) is not ours.
         if let sid, sid != conversation { return nil }
 
+        // Subagent (and teammate) hooks carry `agent_id`: they neither get nor use up the wind-down notice.
+        let sub = ev["agent_id"] is String
         switch event {
         case "UserPromptSubmit":
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
             Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
-            return notice(f, event: event)
+            return sub ? nil : notice(f, event: event)
         case "PostToolUse":
-            return notice(f, event: event)
+            return sub ? nil : notice(f, event: event)
         case "Stop":
             let running = (ev["background_tasks"] as? [[String: Any]] ?? [])
                 .filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") }
@@ -132,7 +134,8 @@ public enum HookHandler {
     static func notice(_ f: SessionFiles, event: String) -> String? {
         var out: [String: Any] = [:]
         if let p = FileIO.decode(PendingMove.self, from: f.pending), !FileIO.exists(f.warned) {
-            FileIO.touch(f.warned)
+            // Who was told: a wind-down notice (agent) owes a continue prompt after the move; a park notice (user) does not.
+            try? FileIO.write(p.to == PendingMove.park ? "user" : "agent", to: f.warned)
             if p.to == PendingMove.park {
                 out["systemMessage"] = p.trigger == "paused"
                     ? "[sessionhopper] This account is paused and no other has room: the session ends when this turn ends. Resume it later or on another profile."
