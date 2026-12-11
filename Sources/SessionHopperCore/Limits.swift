@@ -31,8 +31,8 @@ public struct LimitWindow: Codable, Equatable, Sendable {
 public struct ProfileLimits: Codable, Equatable, Sendable {
     public var fiveHour: LimitWindow?
     public var sevenDay: LimitWindow?
-    /// Behind a Claude apps gateway: how much of the user's spend limit is used. Past it is paid usage,
-    /// so it counts like an account window.
+    /// Behind a Claude apps gateway: how much of the user's spend limit is used. The gateway's spend cap: past it
+    /// the gateway refuses requests (429), so it counts like an account window (not paid usage).
     public var spendLimit: LimitWindow?
     public var sampledAt: Double
     public var session: String?

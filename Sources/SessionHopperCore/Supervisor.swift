@@ -400,9 +400,9 @@ public final class Supervisor {
         // A model's own limit (Claude Code names the model) says nothing about the account's extra usage.
         let modelOnly = ["opus", "sonnet", "haiku", "fable"].contains { (detail ?? "").lowercased().contains($0) }
         if !login, !modelOnly, policy.extraRoom(profile) {
-            let until = Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now) ?? policy.now + Alerts.cooldown
+            let (until, untilText) = Alerts.quietUntil(Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now), now: policy.now)
             ExtraStore.markSpent(profile.name, until: until, env.paths)
-            say("\(profile.name): extra usage is spent or off, not using it again before \(ProfileLimits.resetAt(until))")
+            say("\(profile.name): extra usage is spent or off, not using it again \(untilText)")
             policy = Policy.load(config, env.paths, now: policy.now)
         }
         let samples = EventLog.samples(config, env.paths, now: policy.now)
