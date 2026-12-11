@@ -35,6 +35,19 @@ public final class Supervisor {
     /// The profile the user explicitly moved this session to: no threshold suggestion or auto-move away from it
     /// (only the hard threshold still acts), so a deliberate choice is not undone a second later.
     private var userTarget: String?
+    private var userTargetAt = Date.distantPast
+    /// The user's own move is kept from engine moves (suggest, auto, go back up, hard) for this long, unless a limit/login stop or a pause there ends it.
+    private func userProtected(_ p: Profile, _ policy: Policy) -> Bool {
+        userTarget == p.name && !policy.paused(p.name)
+            && Date().timeIntervalSince(userTargetAt) < knob("SESSIONHOPPER_USER_TARGET_GRACE", 600)
+    }
+    /// Profiles that refused this session with a limit or login stop the usage sample may not show, until when.
+    private var blocked: [String: Double] = [:]
+    /// `order` without the profiles blocked for this session; `current` is never dropped.
+    private func open(_ order: [Profile], current: String?) -> [Profile] {
+        let now = FileIO.now()
+        return order.filter { $0.name == current || (blocked[$0.name] ?? 0) <= now }
+    }
     /// The profile this launch already logged as running on extra usage.
     private var extraNoted: String?
     /// Status-line samples are re-read this often.
@@ -133,7 +146,7 @@ public final class Supervisor {
                 if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
             // Paid usage the user accepts is an extra-usage slot in `pick` (`Policy.allowsExtra`), so nothing falls back here.
-            target = target ?? policy.pick(order, excluding: current?.name)
+            target = target ?? policy.pick(open(order, current: nil), excluding: current?.name)
             guard let profile = target else {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
                 continue
@@ -203,6 +216,8 @@ public final class Supervisor {
             child.set(pid)
             loggedOut = []
             userTarget = request.flatMap { ["now", "confirm"].contains($0.trigger) && $0.to == profile.name ? profile.name : nil }
+            userTargetAt = Date()
+            if let t = userTarget { blocked[t] = nil }
             firstRun = false
             launches += 1
             current = profile
@@ -285,7 +300,9 @@ public final class Supervisor {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         let pendingExists = FileIO.exists(f.pending)
-        let decision = policy.evaluate(current: profile, order: order, held: held(f))
+        let decision = policy.evaluate(current: profile, order: open(order, current: profile.name), held: held(f))
+        // A turn that completed here shows the profile works again.
+        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnFinished(sessionID) { blocked[profile.name] = nil }
         // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
         if policy.onExtra(profile), extraNoted != profile.name {
             extraNoted = profile.name
@@ -293,7 +310,9 @@ public final class Supervisor {
                                     from: profile.name, to: profile.name, trigger: "extra", source: "engine",
                                     profiles: EventLog.samples(config, env.paths, now: policy.now)))
         }
-        if policy.isUrgent(decision, current: profile), !FileIO.exists(f.ctl) {
+        var isAutoMove = false
+        if case .autoMove = decision { isAutoMove = true }
+        if policy.isUrgent(decision, current: profile), !FileIO.exists(f.ctl), !(userProtected(profile, policy) && isAutoMove) {
             switch decision {
             case .autoMove(let to, _):
                 try? FileIO.encode(PendingMove(to: to, trigger: "hard", source: "engine"), to: f.ctl)
@@ -310,13 +329,13 @@ public final class Supervisor {
         case .suggest(let to, let pct):
             // A pause outranks the user's earlier move onto this profile.
             let paused = policy.paused(profile.name)
-            guard !pendingExists, !FileIO.exists(f.suggest), userTarget != profile.name || paused else { return }
+            guard !pendingExists, !FileIO.exists(f.suggest), !userProtected(profile, policy) else { return }
             try? FileIO.encode(Suggestion(from: profile.name, to: to, percent: pct, reason: paused ? "paused" : "threshold"), to: f.suggest)
             EventLog.append(HopperEvent(type: "suggest", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                         from: profile.name, to: to, trigger: "threshold", source: "engine",
                                         profiles: EventLog.samples(config, env.paths, now: policy.now)), env.paths)
         case .autoMove(let to, _):
-            guard !pendingExists, userTarget != profile.name || policy.paused(profile.name) else { return }
+            guard !pendingExists, !userProtected(profile, policy) else { return }
             try? FileIO.encode(PendingMove(to: to, trigger: policy.paused(profile.name) ? "paused" : "auto", source: "engine"), to: f.pending)
             FileIO.remove(f.suggest)
         case .park:
@@ -349,12 +368,17 @@ public final class Supervisor {
         let cwd = FileManager.default.currentDirectoryPath
         EventLog.append(HopperEvent(type: kind, session: sessionID, cwd: cwd, from: profile.name, trigger: kind,
                                     source: "hook", detail: detail, profiles: samples), env.paths)
+        // Blocked until the profile's next known reset, at most LIMIT_COOLDOWN: the sample may not show this limit.
+        let resets = [policy.limits[profile.name]?.fiveHour, policy.limits[profile.name]?.sevenDay]
+            .compactMap { $0 }.filter { $0.isLive(now: policy.now) }.compactMap(\.resetsAt)
+        blocked[profile.name] = min(resets.min() ?? .infinity, policy.now + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600))
+        if userTarget == profile.name { userTarget = nil }
         if var p = FileIO.decode(PendingMove.self, from: f.pending), p.to != PendingMove.park {
             p.trigger = stop
             try? FileIO.encode(p, to: f.pending)
             return
         }
-        let to = policy.pick(order, excluding: profile.name)
+        let to = policy.pick(open(order, current: nil), excluding: profile.name)
         if config.autoMove, !held(f), let to {
             try? FileIO.encode(PendingMove(to: to.name, trigger: stop, source: "engine"), to: f.pending)
         } else {
@@ -401,7 +425,7 @@ public final class Supervisor {
         let next = config.waitForReset ? policy.nextRoom(candidates).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
         // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
         // ask, one card per profile. A confirmed move ends the wait below.
-        if let from, !config.autoMove, let to = policy.pick(order, excluding: from.name) {
+        if let from, !config.autoMove, let to = policy.pick(open(order, current: nil), excluding: from.name) {
             try? FileIO.encode(Suggestion(from: from.name, to: to.name, percent: policy.percent(from.name), reason: "threshold"), to: files.suggest)
         }
         logAlerting(HopperEvent(type: "park", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
@@ -476,7 +500,7 @@ public final class Supervisor {
                 }
                 let c = HopperConfig.load(env.paths)
                 let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
-                if let room = p.pick(candidates) {
+                if let room = p.pick(open(candidates, current: from?.name)) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return nil

@@ -95,7 +95,6 @@ final class SwitchMultiSessionTests: QACase {
 
     /// M-04 XFAIL-C: mass limit stop: every session leaves once and none returns.
     func test_M04_massLimitStopEverySessionLeavesOnceAndNoneReturns() throws {
-        try skipXFailOnLinux()
         try QAPingPong.config(h, moveNow: true)
         try h.scenario(QAPingPong.scenario(workTurn: "true"))
         let runs = try ["A", "B", "C"].map { try h.start([], extraEnv: ["ROLE": $0]) }
@@ -104,10 +103,8 @@ final class SwitchMultiSessionTests: QACase {
         let sids = ["A", "B", "C"].compactMap { h.sid(role: $0) }
         guard h.must(sids.count == 3, "a session wrote no id"),
               h.must(h.events("switch").filter { $0.from == "default" && $0.to == "work" }.count >= 3, "not every session left default") else { return }
-        knownBug("M-04", "Policy.swift:133, :159-166; Supervisor.swift:281-285, :327-345 (the same ping-pong, three sessions at once)") {
-            let sw = h.events("switch")
-            XCTAssertEqual(sw.filter { $0.from == "default" && $0.to == "work" }.count, 3, "default to work moves")
-            XCTAssertTrue(sw.filter { $0.from == "work" && $0.to == "default" }.isEmpty, "work to default moves: \(sw.filter { $0.from == "work" }.count)")
-        }
+        let sw = h.events("switch")
+        XCTAssertEqual(sw.filter { $0.from == "default" && $0.to == "work" }.count, 3, "default to work moves")
+        XCTAssertTrue(sw.filter { $0.from == "work" && $0.to == "default" }.isEmpty, "work to default moves: \(sw.filter { $0.from == "work" }.count)")
     }
 }
