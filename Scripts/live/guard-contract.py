@@ -10,8 +10,9 @@ Sessions (each its own temp state dir and cwd):
      LG-05 draft survives, LG-04 ignored checks -> 3 nudges + give-up, LG-06 waiter count + none after /exit
   B  no guard knobs, `config guard-idle 2`: LG-07 nudge at 120 s + the session's jitter
   C  `config guard off`: LG-08 no waiter, no nudge
-  D  LG-09: waiter killed while idle with work left -> the guard's same-profile --resume relaunch; the resumed
-     session continues (a real move needs a second logged-in profile)
+  D  LG-09: waiter killed while idle with work left -> the guard's same-profile --resume relaunch (a); the
+     relaunched session goes idle with work left again and is woken in place (b). A real move needs a second
+     logged-in profile.
 Isolation as switch-contract.py: inherited CLAUDE*/SESSIONHOPPER*/ANTHROPIC* env dropped, `--setting-sources
 project,local`, `--strict-mcp-config`, `--permission-mode dontAsk` with Bash only (the agent must be able to run
 `"$SESSIONHOPPER_BIN" guard ...`), the dev build first on PATH. A recorder hook stores every hook payload.
@@ -229,6 +230,8 @@ class Run:
 
     def finish(self):
         global turns
+        if getattr(self, "done", False): return
+        self.done = True
         try:
             if not os.waitpid(self.pid, os.WNOHANG)[0]:
                 os.write(self.fd, b"/exit"); self.pump(1); os.write(self.fd, b"\r"); self.pump(20, lambda: False)
@@ -265,7 +268,7 @@ def armed(r, label):
     s = r.gs().get("state")
     if s != "armed":
         note(f"{label} precondition", f"guard state {s!r} not armed (the agent ran a guard command on its own?): INCONCLUSIVE")
-        r.diag()
+        r.diag(); results.append(False)
     return s == "armed"
 
 
@@ -370,9 +373,11 @@ def session_a():
               f"{len(counts)} samples, max {max(counts) if counts else '-'} at once, {sum(1 for c in counts if c > 1)} samples with 2 (hand-over), "
               f"{len(r.waiter_pids)} distinct waiter pids over the session; alive after exit {left}; stray dev-build waiters {stray}")
     except StopIteration:
+        pass
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT A {e!r}"); results.append(False); r.diag()
+    finally:
         r.finish()
-    except SystemExit as e:
-        out(f"- ABORT A {e}"); results.append(False); r.diag(); r.finish()
 
 
 def session_b():
@@ -393,8 +398,10 @@ def session_b():
             r.pump(120, lambda: os.path.exists(f"{r.cwd}/b3.txt")); r.pump(4)
             note("LG-07 after the nudge", f"b2 {os.path.exists(f'{r.cwd}/b2.txt')} b3 {os.path.exists(f'{r.cwd}/b3.txt')}, guard {r.gs().get('state')}")
         r.finish()
-    except SystemExit as e:
-        out(f"- ABORT B {e}"); results.append(False); r.diag(); r.finish()
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT B {e!r}"); results.append(False); r.diag()
+    finally:
+        r.finish()
 
 
 def session_c():
@@ -412,19 +419,27 @@ def session_c():
               f"claude argv has guard-wait: {'--guard-wait' in argv}; waiter samples {len(counts)} max {max(counts or [0])}; nudges {len(n)} in 150 s idle (knob 60 s); "
               f"c2 created {os.path.exists(f'{r.cwd}/c2.txt')}; guard file {os.path.exists(gf)}")
         r.finish()
-    except SystemExit as e:
-        out(f"- ABORT C {e}"); results.append(False); r.diag(); r.finish()
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT C {e!r}"); results.append(False); r.diag()
+    finally:
+        r.finish()
+
+
+STEPS = ("This is a 4-step task. Step 1: run `echo one > {p}1.txt`. Step 2: run `echo two > {p}2.txt`. Step 3: run `echo three > {p}3.txt`. "
+         "Step 4: run `echo four > {p}4.txt`. Do exactly ONE step per message you get (this one included: do step 1 now), then end your turn "
+         "with just the word: paused. Automatic [sessionhopper] guard messages count as messages: answer each one by doing the next step. "
+         "Never run guard or sessionhopper commands. You need nothing from me.")
 
 
 def session_d():
     # A move needs a second logged-in profile; one account reachable only through ASH's stored token has none.
-    # Closest one-profile reproduction: no waiter (killed, as after a launch whose waiter died), so the guard must
-    # restart Claude Code on the same profile with --resume, and the resumed session has to pick the work up.
+    # Closest one-profile reproduction: no waiter (killed), so the guard restarts Claude Code on the same profile with
+    # --resume; that relaunched session then goes idle with work left and must be woken in place by its own waiter.
     r = Run("D", [PNAME], KNOBS)
     try:
         if not check("D start", r.start()): raise SystemExit("did not start")
         pid0 = r.child()
-        ok, t = r.turn(STALL.format(p="d"))
+        ok, t = r.turn(STEPS.format(p="d"))
         if armed(r, "LG-09"):
             w = r.waiters()
             for p, _ in w: os.kill(p, signal.SIGTERM)   # descendants of our own claude only
@@ -434,16 +449,26 @@ def session_d():
             r.wait_nudges(1, t_k, 150)
             n = r.events("guard_nudge", t_k)
             moved = r.pump(60, lambda: r.child() and r.child() != pid0 and r.hooks("SessionStart", t_k))
-            r.pump(150, lambda: os.path.exists(f"{r.cwd}/d3.txt")); r.pump(6)
-            argv = [h.get("prompt", "")[:60] for h in r.hooks("UserPromptSubmit", t_k)]
-            w2 = r.waiters()
-            check("LG-09 no waiter -> same-profile --resume relaunch carries the check, resumed session continues",
-                  n and n[0].get("detail") == "relaunch" and moved and os.path.exists(f"{r.cwd}/d2.txt") and os.path.exists(f"{r.cwd}/d3.txt"),
-                  f"nudge {[(e['ts'], e.get('detail'), e.get('from')) for e in n[:2]]}; claude pid {pid0}->{r.child()} (launches {r.launches}), profile {[x.get('profile') for x in r.live()]}; "
-                  f"prompts after {argv}; d2 {os.path.exists(f'{r.cwd}/d2.txt')} d3 {os.path.exists(f'{r.cwd}/d3.txt')}; new launch waiter {len(w2)}; guard {r.gs().get('state')} nudges {r.gs().get('nudges')} relaunched {r.gs().get('relaunched')}")
+            pid1 = r.child()
+            r.pump(120, lambda: r.stops(t_k)); r.pump(4)   # the relaunch turn's Stop
+            first = [h.get("prompt", "") for h in r.hooks("UserPromptSubmit", t_k)][:1]
+            check("LG-09a no waiter -> one same-profile --resume relaunch whose first prompt is the check",
+                  n and n[0].get("detail") == "relaunch" and moved and first and first[0].startswith("[sessionhopper] guard"),
+                  f"nudge {[(e['ts'], e.get('detail'), e.get('from')) for e in n[:1]]}; claude pid {pid0}->{pid1} (launches {r.launches}), profile {[x.get('profile') for x in r.live()]}; "
+                  f"first prompt {[h.get('prompt', '')[:50] for h in r.hooks('UserPromptSubmit', t_k)][:1]}; d2 {os.path.exists(f'{r.cwd}/d2.txt')}; guard {r.gs()}")
+            t_s = r.stops(t_k)[-1]["_t"] if r.stops(t_k) else time.time()
+            st = r.gs()
+            r.wait_nudges(1, t_s, 150)
+            n2 = r.events("guard_nudge", t_s)
+            r.pump(60, lambda: len(r.stops(t_s + 1)) >= 1); r.pump(4)
+            check("LG-09b the relaunched session, idle with work left, is woken in place by its own waiter",
+                  st.get("state") == "armed" and n2 and n2[0].get("detail") == "wake" and r.child() == pid1 and r.launches == 2,
+                  f"guard before {st.get('state')} nudges {st.get('nudges')}; nudge {[(e['ts'], e.get('detail')) for e in n2[:1]]} {round(ts(n2[0]) - t_s) if n2 else '-'} s after the Stop; "
+                  f"claude pid {pid1}->{r.child()}, launches {r.launches}; d3 {os.path.exists(f'{r.cwd}/d3.txt')}; d4 {os.path.exists(f'{r.cwd}/d4.txt')}")
+    except (SystemExit, IndexError) as e:
+        out(f"- ABORT D {e!r}"); results.append(False); r.diag()
+    finally:
         r.finish()
-    except SystemExit as e:
-        out(f"- ABORT D {e}"); results.append(False); r.diag(); r.finish()
 
 
 ver = subprocess.run([CLAUDE, "--version"], capture_output=True, text=True).stdout.strip()
