@@ -126,6 +126,7 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     /// Minutes of silence before the guard checks on a session. Floor `minGuardIdleMinutes`.
     public var guardIdleMinutes: Double = 20
     public static let minGuardIdleMinutes: Double = 2
+    public static let maxGuardIdleMinutes: Double = 240   // what Settings offers
 
     public init() {}
 
@@ -169,8 +170,8 @@ public struct HopperConfig: Codable, Equatable, Sendable {
             guard s > 0, s < h, h <= 100 else { throw HopperError("\(p.name): thresholds must satisfy 0 < suggest (\(Int(s))) < park (\(Int(h))) <= 100") }
         }
         guard Self.gatewayUses.contains(gatewayUse) else { throw HopperError("gateway use is one of: \(Self.gatewayUses.joined(separator: ", "))") }
-        guard guardIdleMinutes.isFinite, guardIdleMinutes >= Self.minGuardIdleMinutes else {
-            throw HopperError("guard idle minutes must be at least \(Int(Self.minGuardIdleMinutes))")
+        guard guardIdleMinutes.isFinite, guardIdleMinutes >= Self.minGuardIdleMinutes, guardIdleMinutes <= Self.maxGuardIdleMinutes else {
+            throw HopperError("guard idle minutes must be at least \(Int(Self.minGuardIdleMinutes)) and at most \(Int(Self.maxGuardIdleMinutes))")
         }
         try warmup.validate("warm-up")
         for p in profiles { try p.warmup?.validate(p.name) }

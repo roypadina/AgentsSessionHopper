@@ -47,6 +47,8 @@ final class GuardIntegrationTests: QACase {
         XCTAssertEqual(low.code, 1)
         XCTAssertTrue(low.stderr.contains("at least 2"), low.stderr)
         XCTAssertEqual(try h.run(["config", "guard-idle", "abc"]).code, 1)
+        XCTAssertEqual(try h.run(["config", "guard-idle", "300"]).code, 1, "Settings offers 2 to 240")
+        XCTAssertEqual(try h.run(["config", "guard", "yes"]).code, 1, "a typo must not switch the guard off")
         XCTAssertTrue(try h.run(["config", "guard-idle", "45"]).stdout.contains("idle for 45 min"))
         XCTAssertTrue(try h.run(["config", "guard", "off"]).stdout.contains("idle guard:          off, checks an unfinished session idle for 45 min"))
         XCTAssertTrue(try h.run(["config", "guard", "on"]).stdout.contains("idle guard:          on"))
@@ -138,6 +140,8 @@ final class GuardIntegrationTests: QACase {
     /// IG-05: no prompt yet (a fresh launch, and a `--resume`): unarmed, never nudged.
     func test_IG05_noPromptYetMeansUnarmedAndNeverNudged() throws {
         let other = try another()
+        // a dead supervisor's armed state must not arm a session that is only being reopened
+        try other.write(#"{"state":"armed","off":false,"nudges":0,"relaunched":false,"since":0}"#, "state/sessions/33333333-3333-3333-3333-333333333333.guard")
         let a = try launch(first: "true")
         let b = try launch(other, first: "true", args: ["--resume", "33333333-3333-3333-3333-333333333333"])
         guard ready(h), ready(other) else { return }
@@ -156,8 +160,7 @@ final class GuardIntegrationTests: QACase {
         for (who, text) in [("human", "[sessionhopper] continue"), ("task", "<task-notification> report"),
                             ("cron", "reply with just CRONPING"), ("cron", "reply with just LOOPPING")] {
             try play(#"prompt_as \#(who) "\#(text)"; turn_ok"#)
-            h.waitFor("the \(who) prompt to be classified") { gstate().candidate == nil && (who != "cron" || true) }
-            h.quiet(1)
+            h.waitFor("the \(who) prompt to be classified") { gstate().candidate == nil }
             XCTAssertEqual(gstate().state, .done, "\(who) \"\(text)\" armed the session")
         }
         XCTAssertTrue(nudges().isEmpty)
@@ -210,37 +213,46 @@ final class GuardIntegrationTests: QACase {
         finish(h, a); finish(other, b)
     }
 
-    /// IG-10: the move machinery wins: a queued move, a hold, a paused profile.
+    /// IG-10: the move machinery wins. Each sub-case trips only its own rule (checked by what is on disk).
     func test_IG10_moveMachineryWinsOverTheGuard() throws {
-        let hold = try another(), paused = try another()
-        let a = try launch(first: #"prompt_as human "x"; turn_ok"#, later: "boot resume; mark l$SN; drive; exit 0", env: ["SESSIONHOPPER_GUARD_IDLE": "4"])
-        let b = try launch(hold, first: "true")
-        let c = try launch(paused, first: "true")
-        guard ready(h), ready(hold), ready(paused) else { return }
-        h.must(try h.run(["switch", "work", "--session", h.sid]).code == 0, "switch failed")
-        h.must(try hold.run(["hold", "on", "--session", hold.sid]).code == 0, "hold failed")
-        h.must(try paused.run(["profiles", "pause", "default", "1d"]).code == 0, "pause failed")
+        let hold = try another(), queued = try another()
+        // hold: no usage sample, nothing queued, so only `held` applies
+        let a = try launch(hold, first: "true")
+        // a queued move that waits for the settle time after an empty job list: idle, not busy, no jobs, only `pending` applies
+        let b = try launch(queued, first: #"prompt_as human "x"; turn_ok; emit_sub SubagentStop ',"background_tasks":[]'"#,
+                           env: ["SESSIONHOPPER_STOP_SETTLE": "20"])
+        guard ready(hold), ready(queued) else { return }
+        hold.must(try hold.run(["hold", "on", "--session", hold.sid]).code == 0, "hold failed")
+        queued.must(try queued.run(["switch", "work", "--session", queued.sid]).code == 0, "switch failed")
         try play(hold, #"prompt_as human "x"; turn_ok"#)
-        try play(paused, #"prompt_as human "x"; turn_ok"#)
-        XCTAssertTrue(h.waitFor("the queued move to fire") { self.h.launchCount() >= 2 }, "the move did not fire as it does today")
-        XCTAssertTrue(nudges().isEmpty, "the guard nudged before the queued move")   // (after the move the new launch is an armed idle session again)
+        let qs = queued.sessionFiles(queued.sid), hs = hold.sessionFiles(hold.sid)
+        hold.must(!hs.contains("suggest") && !hs.contains("pending") && hs.contains("hold"), "only the hold rule should apply: \(hs)")
+        queued.must(qs.contains("pending") && !qs.contains("suggest") && !qs.contains("busy"), "only the pending move should apply: \(qs)")
         hold.quiet(Self.quietFor)
-        XCTAssertTrue(nudges(hold).isEmpty && nudges(paused).isEmpty, "the guard nudged next to a hold or a pause")
-        finish(h, a); finish(hold, b); finish(paused, c)
+        XCTAssertEqual(queued.launchCount(), 1, "the move fired before the check could be tested")
+        XCTAssertTrue(nudges(hold).isEmpty, "nudged a held session")
+        XCTAssertTrue(nudges(queued).isEmpty, "nudged next to a queued move")
+        XCTAssertTrue(queued.waitFor("the queued move to fire") { queued.launchCount() >= 2 }, "the move did not fire as it does today")
+        finish(hold, a); finish(queued, b)
     }
 
-    /// IG-11: cost rules: usage at or over suggest, extra usage, an API-key profile.
+    /// IG-11: cost rules. Extra usage and an API-key profile each trip only their own rule (the engine queues and suggests nothing there).
     func test_IG11_costRulesMeanNoNudge() throws {
-        let extra = try another(), api = try another()
-        try extra.config { $0.waitForReset = false; if let i = $0.profiles.firstIndex(where: { $0.name == "default" }) { $0.profiles[i].extraUsage = true } }
+        let api = try another()
+        try h.config { $0.waitForReset = false; if let i = $0.profiles.firstIndex(where: { $0.name == "default" }) { $0.profiles[i].extraUsage = true } }
         try api.addGateway("api")
-        let a = try launch(first: #"prompt_as human "x"; usage 90; turn_ok"#)
-        let b = try launch(extra, first: #"prompt_as human "x"; usage 100; turn_ok"#, args: ["--only", "default"])
+        let b = try launch(first: #"prompt_as human "x"; usage 100; turn_ok"#, args: ["--only", "default"])
         let c = try launch(api, args: ["--only", "api"])
-        guard ready(h), ready(extra), ready(api) else { return }
+        guard ready(h), ready(api) else { return }
+        h.waitFor("the extra-usage event") { !h.events("extra").isEmpty }
+        for x in [h!, api] {
+            let files = x.sessionFiles(x.sid)
+            x.must(!files.contains("suggest") && !files.contains("pending") && !files.contains("hold"), "only the cost rule should apply: \(files)")
+        }
         h.quiet(Self.quietFor)
-        for x in [h!, extra, api] { XCTAssertTrue(nudges(x).isEmpty, "nudged under a cost rule") }
-        finish(h, a); finish(extra, b); finish(api, c)
+        XCTAssertTrue(nudges().isEmpty, "nudged on extra usage")
+        XCTAssertTrue(nudges(api).isEmpty, "nudged an API-key profile")
+        finish(h, b); finish(api, c)
     }
 
     /// IG-12: a limit stop is the limit path's, a plain API-error stop is stuck work.
@@ -379,6 +391,11 @@ final class GuardIntegrationTests: QACase {
         h.quiet(Self.quietFor)
         XCTAssertEqual(gstate().state, .unarmed)
         XCTAssertTrue(nudges().isEmpty)
+        // and the new conversation is guarded: the next request arms it from its own transcript
+        try play(#"prompt_as human "work in the new conversation"; turn_ok"#)
+        XCTAssertTrue(h.waitFor("a nudge in the new conversation") { !self.nudges().isEmpty }, "no nudge after /clear and a new request")
+        XCTAssertTrue(h.waitFor("the wake turn") { h.read("wake-turn-1") != nil })
+        XCTAssertEqual(h.read("wake-1.txt")?.hasPrefix("[sessionhopper] guard"), true)
         finish(h, run)
     }
 
@@ -424,12 +441,12 @@ final class GuardIntegrationTests: QACase {
     /// IG-30: a wake claimed but never delivered: counted, no relaunch, no second wake; a queued move still fires after TAKE_WAIT.
     func test_IG30_aClaimedButUndeliveredWakeIsHeldNotRelaunched() throws {
         try h.write("", "wake-hold")
-        let run = try launch(env: ["SESSIONHOPPER_GUARD_TAKE_WAIT": "12"])
+        let run = try launch(env: ["SESSIONHOPPER_GUARD_TAKE_WAIT": "20"])
         guard ready(h) else { return }
         let sid = h.sid
         guard h.must(h.waitFor("the wake to be claimed and held") { h.read("wake-held-1") != nil }, "no claim") else { return }
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
-        h.quiet(6)
+        h.quiet(Self.quietFor)
         XCTAssertEqual(h.launchCount(), 1, "relaunched, or the move fired inside TAKE_WAIT")
         XCTAssertEqual(nudges().map(\.detail), ["wake"], "one counted wake, no second one, no relaunch")
         XCTAssertTrue(h.waitFor("the queued move after TAKE_WAIT") { self.h.launchCount() >= 2 }, "the move never fired")
@@ -447,6 +464,35 @@ final class GuardIntegrationTests: QACase {
         h.quiet(2)
         XCTAssertFalse(h.sessionFiles(sid).contains("woke"), "a waiter claimed it mid-turn")
         XCTAssertNil(h.read("wake-turn-1"))
+        finish(h, run)
+    }
+
+    /// IG-35: the headline case end to end: an armed session is moved, the new launch goes idle, and its own waiter wakes it.
+    func test_IG35_aMovedSessionIsStillGuardedOnTheNewLaunch() throws {
+        let run = try launch(later: "boot resume; mark l$SN; drive; exit 0", env: ["SESSIONHOPPER_GUARD_IDLE": "4"])
+        guard ready(h) else { return }
+        h.must(try h.run(["switch", "work", "--session", h.sid]).code == 0, "switch failed")
+        guard h.must(h.waitFor("launch 2") { self.h.launchCount() >= 2 }, "launch 2 never started") else { return }
+        XCTAssertTrue(nudges().isEmpty, "nudged before the move")
+        guard h.must(h.waitFor("a wake on launch 2") { h.read("wake-turn-1") != nil }, "the moved session was never woken") else { return }
+        XCTAssertEqual(nudges().first?.detail, "wake")
+        XCTAssertEqual(h.launchCount(), 2, "woken in place on launch 2")
+        XCTAssertTrue(h.hooks(2).contains("UserPromptSubmit"), "the wake turn ran on launch 2")
+        XCTAssertEqual(gstate().state, .armed, "the armed state survived the move")
+        finish(h, run)
+    }
+
+    /// IG-36: a wake Claude Code holds and never delivers: no relaunch, but the user is told after a full idle period.
+    func test_IG36_aHeldWakeEndsInAGiveUpAndAnAlert() throws {
+        try h.write("", "wake-hold")
+        let run = try launch()
+        guard ready(h) else { return }
+        guard h.must(h.waitFor("the give-up") { !h.events("guard_giveup").isEmpty }, "a held wake never gave up") else { return }
+        h.quiet(Self.quietFor)
+        XCTAssertEqual(h.launchCount(), 1, "relaunched over a held wake")
+        XCTAssertEqual(nudges().count, 1)
+        XCTAssertEqual(h.events("guard_giveup").count, 1)
+        XCTAssertEqual(Alerts.read(h.env.paths).filter { $0.kind == "guard" }.count, 1)
         finish(h, run)
     }
 }

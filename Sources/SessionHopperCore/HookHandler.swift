@@ -71,7 +71,10 @@ public enum HookHandler {
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
             FileIO.remove(f.owed)   // any prompt of this conversation counts: nothing else runs before the main turn
-            Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
+            // A guard check is not the user working (it would keep warm-up thinking they are active).
+            if !((ev["prompt"] as? String) ?? "").hasPrefix("<task-notification>\n<summary>Stop hook feedback") {
+                Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
+            }
             if guarded, !sub { guardPrompt(f, ev, env) }
             return sub ? nil : notice(f, event: event)
         case "PostToolUse":
@@ -137,6 +140,8 @@ public enum HookHandler {
         let me = "\(getpid()) \(token)"
         let parent = getppid()
         try? FileIO.write(me, to: f.waiter)
+        // The supervisor's cleanup may have run between the check above and the write: leave nothing behind.
+        guard FileIO.exists(f.record) else { FileIO.remove(f.waiter); return 0 }
         let poll = env.vars["SESSIONHOPPER_GUARD_POLL"].flatMap(TimeInterval.init) ?? 1
         while true {
             // Newest wins; a moved or ended launch, a dead supervisor or Claude Code gone (re-parented) ends it.

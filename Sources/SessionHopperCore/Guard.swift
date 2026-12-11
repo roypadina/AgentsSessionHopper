@@ -56,24 +56,26 @@ public enum IdleGuard {
     public static let maxNudges = 3
     /// First Claude Code that has `asyncRewake` (probed live; older ones would run the waiter as a plain 24 h Stop hook).
     public static let minClaude = "2.1.345"
-    /// Set to 1 in the child's environment of an interactive session started with the guard on. The hook's guard
-    /// writes, the teaching sentence and the waiter all require it, so `run`, `delegate` and `-p` are out by construction.
     /// Seconds Claude Code lets the waiter live (probed: 86400 is accepted, 25 min verified).
     public static let waiterTimeout = 86400
+    /// Set to 1 in the child's environment of an interactive session started with the guard on. The hook's guard
+    /// writes, the teaching sentence and the waiter all require it, so `run`, `delegate` and `-p` are out by construction.
     public static let scopeVar = "SESSIONHOPPER_GUARD"
 
     /// The wake text for check 1...3. Never the same text twice: repeats make the model call it a hook loop.
     public static func text(check: Int, idleMinutes: Double) -> String {
         let n = idleMinutes >= 1 ? "\(Int(idleMinutes.rounded())) min" : "\(Int(idleMinutes * 60)) s"
         let head = "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it."
-        let cmds = "`\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` if nothing is left, or `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` if you wait for the user"
+        // First, and a hard rule: an open question is never "work left" (an agent that asked "shall I deploy?" must not go on).
+        let ask = "If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn."
+        let done = "`\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"`"
         switch check {
         case 1:
-            return "\(head) The session has been idle for \(n) and your last request is not marked finished. If work is left, continue it. Otherwise run \(cmds). Then end your turn."
+            return "\(head) \(ask) Otherwise, if work is left, continue it; if nothing is left, run \(done). The session has been idle for \(n) and your last request is not marked finished. Then end your turn."
         case 2:
-            return "\(head) Still idle after the first check, and neither guard command was run. Say in one line what blocks you, then continue, or run \(cmds)."
+            return "\(head) \(ask) Still idle after the first check, and neither guard command was run. Otherwise say in one line what blocks you, then continue or run \(done)."
         default:
-            return "\(head) This is the last check: after it the guard stops and tells the user the session may be stuck. Continue your work, or run \(cmds) so the user knows which."
+            return "\(head) \(ask) This is the last check: after it the guard stops and tells the user the session may be stuck. Otherwise continue your work, or run \(done) so the user knows."
         }
     }
 
@@ -82,7 +84,8 @@ public enum IdleGuard {
         max > 0 ? Double(session.utf8.reduce(5381) { ($0 &* 33 &+ Int($1)) & 0xFFFF }) .truncatingRemainder(dividingBy: max) : 0
     }
 
-    public enum Decision: Equatable, Sendable { case wait, wake, relaunch, giveUp }
+    /// `dropWake`: an unclaimed wake that cannot be followed by a relaunch: remove it, start a new idle period.
+    public enum Decision: Equatable, Sendable { case wait, wake, relaunch, giveUp, dropWake }
 
     /// Everything `decide` looks at: one flag per rule, so each rule is one test case.
     public struct Facts: Sendable {
@@ -99,7 +102,8 @@ public enum IdleGuard {
         public var nudges = 0
         public var maxNudges = IdleGuard.maxNudges
         public var woke = false                // a waiter claimed the wake and no UserPromptSubmit came yet
-        public var wakeAge: Double?            // age of an unclaimed wake file
+        public var wakeAge: Double?            // age of an unclaimed wake file, on the uptime clock
+        public var wokeAge: Double?            // age of a claimed one, same clock
         public var takeWait: Double = 30
         public var waiterAlive = false
         public var canRelaunch = false         // transcript exists, SessionStart seen, no earlier guard relaunch
@@ -110,15 +114,31 @@ public enum IdleGuard {
     public static func decide(_ f: Facts) -> Decision {
         guard f.enabled, f.phase == .armed else { return .wait }
         if f.busy || f.jobsOrCrons || f.moveMachinery || f.held || f.userStopped || f.costBlocked { return .wait }
-        if f.woke { return .wait }   // claimed, Claude Code holds it (typing, dialog): never relaunch over a draft
+        // Claimed, Claude Code holds it (typing, dialog): never relaunch over a draft, but tell the user after a full idle period.
+        if f.woke { return (f.wokeAge ?? 0) >= f.threshold ? .giveUp : .wait }
         // Written, not claimed in time: no waiter took it.
-        if let age = f.wakeAge { return age >= f.takeWait && f.canRelaunch && f.spacingOK ? .relaunch : .wait }
+        if let age = f.wakeAge {
+            guard age >= f.takeWait else { return .wait }
+            if f.canRelaunch { return f.spacingOK ? .relaunch : .wait }
+            return f.nudges >= f.maxNudges ? .giveUp : .dropWake
+        }
         guard f.idle >= f.threshold else { return .wait }
         // A 4th check is due: stop and tell the user.
         if f.nudges >= f.maxNudges { return .giveUp }
         guard f.spacingOK else { return .wait }
         if f.waiterAlive { return .wake }
         return f.canRelaunch ? .relaunch : .wait
+    }
+
+    /// How long a file has been there, on the uptime clock (a closed lid does not age it). nil = not there.
+    public struct Stamp: Sendable {
+        var since: Double?
+        public init() {}
+        public mutating func age(present: Bool, uptime: Double) -> Double? {
+            guard present else { since = nil; return nil }
+            if since == nil { since = uptime }
+            return uptime - (since ?? uptime)
+        }
     }
 
     /// Idle seconds on a clock that stops during sleep, so a closed lid is not idleness.

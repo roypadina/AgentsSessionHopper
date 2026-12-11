@@ -829,7 +829,9 @@ func configCommand(_ a: [String]) -> Int32 {
         case "gateway": c.gatewayUse = v
         case "on-switch": c.onSwitch = v == "off" ? nil : v
         case "on-wake": c.onWake = v == "off" ? nil : v
-        case "guard": c.idleGuard = v == "on"
+        case "guard":
+            guard ["on", "off"].contains(v) else { die("usage: sessionhopper config guard on|off") }
+            c.idleGuard = v == "on"
         case "guard-idle":
             guard let m = Double(v) else { die("guard-idle takes minutes, at least \(Int(HopperConfig.minGuardIdleMinutes))") }
             c.guardIdleMinutes = m
@@ -851,7 +853,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
     out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")
-    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (sessions started while it is on)")
+    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (applies from a session's next start or move)")
     return 0
 }
 

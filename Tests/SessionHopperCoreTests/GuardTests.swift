@@ -47,6 +47,13 @@ final class GuardTests: QACase {
         XCTAssertEqual(c.idle(uptime: 160, wall: 8260, changed: false), 0, "the lid was shut for 2 h: uptime stood still, idle restarts")
         XCTAssertEqual(c.idle(uptime: 200, wall: 8300, changed: false), 40)
         XCTAssertEqual(c.idle(uptime: 210, wall: 8310, changed: true), 0, "activity resets")
+        // a wake's age is on the uptime clock too: a closed lid must not make a fresh wake look untaken
+        var s = IdleGuard.Stamp()
+        XCTAssertNil(s.age(present: false, uptime: 100))
+        XCTAssertEqual(s.age(present: true, uptime: 100), 0)
+        XCTAssertEqual(s.age(present: true, uptime: 104), 4)
+        XCTAssertNil(s.age(present: false, uptime: 105), "a removed file forgets its age")
+        XCTAssertEqual(s.age(present: true, uptime: 105), 0)
     }
 
     func test_IG27_decideRuleTable() {
@@ -72,7 +79,11 @@ final class GuardTests: QACase {
         XCTAssertEqual(d { $0.wakeAge = 5 }, .wait, "wake written, waiter has not taken it yet")
         XCTAssertEqual(d { $0.wakeAge = 31 }, .relaunch, "nobody claimed it")
         XCTAssertEqual(d { $0.wakeAge = 31; $0.idle = 0 }, .relaunch, "the untaken wake is judged by its own age, not the idle clock")
-        XCTAssertEqual(d { $0.wakeAge = 31; $0.canRelaunch = false }, .wait)
+        XCTAssertEqual(d { $0.wakeAge = 31; $0.canRelaunch = false }, .dropWake, "no relaunch possible: drop it, no hot loop")
+        XCTAssertEqual(d { $0.wakeAge = 31; $0.canRelaunch = false; $0.nudges = 3 }, .giveUp)
+        XCTAssertEqual(d { $0.wakeAge = 31; $0.spacingOK = false }, .wait)
+        XCTAssertEqual(d { $0.woke = true; $0.wokeAge = 100 }, .wait, "a held wake is still fresh")
+        XCTAssertEqual(d { $0.woke = true; $0.wokeAge = 2000 }, .giveUp, "held for a full idle period: tell the user, never relaunch")
         XCTAssertEqual(d { $0.waiterAlive = false }, .relaunch, "no waiter")
         XCTAssertEqual(d { $0.waiterAlive = false; $0.canRelaunch = false }, .wait, "no SessionStart / already relaunched")
     }
@@ -86,6 +97,11 @@ final class GuardTests: QACase {
             XCTAssertTrue(x.contains("not from the user") && x.contains("not an error") && x.contains("middle of a request, ignore it"))
         }
         XCTAssertTrue(t[0].contains("20 min"))
+        for x in t {   // an open question is never "work left": the wait rule comes first and is a hard rule
+            let ask = try! XCTUnwrap(x.range(of: "asked the user a question or needs their approval"))
+            XCTAssertTrue(x.contains("do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait"), x)
+            XCTAssertLessThan(ask.lowerBound, try! XCTUnwrap(x.range(of: "continue")).lowerBound, "the question rule must come before any 'continue'")
+        }
         XCTAssertTrue(t[2].contains("last check"))
     }
 

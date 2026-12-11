@@ -114,6 +114,7 @@ public final class Supervisor {
         // A dead supervisor's leftovers (C-05); later launches keep what was queued while a move was in flight.
         FileIO.remove(files.pending)
         FileIO.remove(files.ctl)
+        FileIO.remove(files.guard)   // a dead supervisor's state must not arm a session that is only being reopened
         if let h = opts.hold {
             guard config.profile(named: h) != nil else {
                 say("no profile named \(h) (sessionhopper profiles)")
@@ -378,6 +379,10 @@ public final class Supervisor {
         var clock = IdleGuard.Clock()
         var sig: [Double?] = []
         var transcript: URL?
+        /// The conversation `transcript` belongs to: `/clear` and a fork start a new one in the same process.
+        var conv: String?
+        var wake = IdleGuard.Stamp()
+        var woke = IdleGuard.Stamp()
         /// The candidate prompt was last looked up at this transcript mtime; parse again only when either changes.
         var parsedAt: Double?
         var parsedCand: GuardState.Candidate?
@@ -403,10 +408,16 @@ public final class Supervisor {
         // An untaken wake goes when a turn or a move is about to start, or the guard went off (a claimed one is Claude Code's now).
         if FileIO.exists(f.wake), !active || FileIO.exists(f.busy) || FileIO.exists(f.pending) || FileIO.exists(f.ctl) { FileIO.remove(f.wake) }
         guard active else { return nil }
-        if g.transcript == nil { g.transcript = Transcripts.find(sessionID, projects: projects) }
+        let conv = FileIO.readString(f.current) ?? sessionID
+        if g.transcript == nil || g.conv != conv {
+            g.conv = conv
+            g.transcript = Transcripts.find(conv, projects: projects)
+            g.parsedAt = nil
+        }
         let mt = g.transcript.flatMap(FileIO.modified)
         let sig = [mt] + [f.busy, f.jobs, f.crons, f.guard, f.owed, f.pending].map(FileIO.modified)
-        let idle = g.clock.idle(uptime: ProcessInfo.processInfo.systemUptime, wall: now, changed: sig != g.sig)
+        let up = ProcessInfo.processInfo.systemUptime
+        let idle = g.clock.idle(uptime: up, wall: now, changed: sig != g.sig)
         g.sig = sig
         let threshold = guardThreshold(config) + IdleGuard.jitter(session: sessionID, max: knob("SESSIONHOPPER_GUARD_JITTER", 120))
 
@@ -429,10 +440,17 @@ public final class Supervisor {
                 }
             }
         }
-        guard st.state == .armed, !st.off, !FileIO.exists(f.woke),
+        if st.off { FileIO.remove(f.wake) }
+        guard st.state == .armed, !st.off,
               !FileIO.exists(f.busy), !FileIO.hasContent(f.jobs), !FileIO.hasContent(f.crons) else { return nil }
-        let wakeAge = FileIO.modified(f.wake).map { now - $0 }
-        guard wakeAge != nil || idle >= threshold else { return nil }   // cheap checks first: Policy and the transcript only when a check may be due
+        // Ages on the uptime clock: a closed lid must not make a fresh wake look untaken.
+        let takeWait = knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30)
+        let wakeAge = g.wake.age(present: FileIO.exists(f.wake), uptime: up)
+        let wokeAge = g.woke.age(present: FileIO.exists(f.woke), uptime: up)
+        // Cheap checks first: Policy and the transcript only when something is due (a wake still waiting for its waiter is not).
+        if let a = wakeAge, a < takeWait { return nil }
+        if let a = wokeAge, a < threshold { return nil }
+        guard wakeAge != nil || wokeAge != nil || idle >= threshold else { return nil }
 
         let policy = Policy.load(config, env.paths, now: now)
         let last = Transcripts.lastTurn(g.transcript)
@@ -449,8 +467,10 @@ public final class Supervisor {
         fx.threshold = threshold
         fx.nudges = st.nudges
         fx.maxNudges = Int(knob("SESSIONHOPPER_GUARD_NUDGES", Double(IdleGuard.maxNudges)))
+        fx.woke = wokeAge != nil
+        fx.wokeAge = wokeAge
         fx.wakeAge = wakeAge
-        fx.takeWait = knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30)
+        fx.takeWait = takeWait
         fx.waiterAlive = waiterAlive(f)
         fx.canRelaunch = g.transcript != nil && FileIO.exists(f.started) && !st.relaunched
         fx.spacingOK = FileIO.modified(env.paths.guardLast).map { now - $0 >= spacing } ?? true
@@ -464,13 +484,17 @@ public final class Supervisor {
             return nil
         case .giveUp:
             GuardStore.update(f, env.paths) { $0.state = .gaveup; $0.since = now }
-            log("guard_giveup", "\(st.nudges) checks, no answer")
+            log("guard_giveup", wokeAge != nil ? "a check was held by Claude Code and never delivered" : "\(st.nudges) checks, no answer")
+            return nil
+        case .dropWake:
+            FileIO.remove(f.wake)
+            g.clock.reset(uptime: up)
             return nil
         case .wake:
             guard GuardStore.claimSpacing(env.paths, spacing: spacing, now: now) else { return nil }
             try? FileIO.write(IdleGuard.text(check: st.nudges + 1, idleMinutes: threshold / 60), to: f.wake)
             GuardStore.update(f, env.paths) { $0.nudges += 1 }
-            g.clock.reset(uptime: ProcessInfo.processInfo.systemUptime)
+            g.clock.reset(uptime: up)
             log("guard_nudge", "wake")
             return nil
         case .relaunch:

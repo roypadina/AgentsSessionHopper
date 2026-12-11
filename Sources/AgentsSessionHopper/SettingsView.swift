@@ -846,12 +846,12 @@ private struct GeneralSettings: View {
             Section {
                 Toggle("Idle guard", isOn: Binding(get: { model.config.idleGuard }, set: { v in model.update { $0.idleGuard = v } }))
                 Stepper(value: Binding(get: { model.config.guardIdleMinutes }, set: { v in model.update { $0.guardIdleMinutes = v } }),
-                        in: HopperConfig.minGuardIdleMinutes...240, step: 1) {
+                        in: HopperConfig.minGuardIdleMinutes...HopperConfig.maxGuardIdleMinutes, step: 1) {
                     Text("Check an idle session after \(Int(model.config.guardIdleMinutes)) min")
                 }
                 .disabled(!model.config.idleGuard)
             } header: { Text("Idle Guard") } footer: {
-                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Applies to sessions started while it is on; each check is one turn.").formFooter()
+                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Applies from a session's next start or move; each check is one turn.").formFooter()
             }
             Section {
                 Picker("Usage next to the icon", selection: mode) {
