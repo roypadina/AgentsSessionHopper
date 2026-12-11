@@ -248,7 +248,7 @@ public final class Supervisor {
                 // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
                 if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
                    request?.trigger != "fallback", let back = previous, back.name != profile.name {
-                    say("\(profile.name): Claude Code exited at once (exit \(code)); trying another account (\(back.name) first)")
+                    say("\(profile.name): Claude Code exited at once (exit \(code)); trying another account")
                     EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
                                                 to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
                     blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600)   // no engine pick of it meanwhile
