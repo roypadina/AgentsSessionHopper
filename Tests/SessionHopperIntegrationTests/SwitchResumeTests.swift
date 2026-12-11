@@ -109,7 +109,6 @@ final class SwitchResumeTests: QACase {
 
     /// R-02 XFAIL-S: an owed prompt survives a relaunch that never started a turn.
     func test_R02_owedPromptSurvivesARelaunchThatStartedNoTurn() throws {
-        try skipXFailOnLinux()
         try h.addProfile("spare")
         try h.scenario("""
             case "$SN" in
@@ -127,16 +126,13 @@ final class SwitchResumeTests: QACase {
         guard h.must(h.prompt(2)?.contains("b1") ?? false, "launch 2 did not get the prompt listing b1") else { return }
         h.must(try h.run(["switch", "spare", "--now", "--session", sid]).code == 0, "second switch failed")
         guard h.waitFor("launch 3 up", { h.read("l3") != nil }) else { return }
-        knownBug("R-02", "Supervisor.swift:175-187 (killed is wiped at launch 2; the transcript looks finished)") {
-            XCTAssertNotNil(h.prompt(3), "launch 3 is silent: the owed prompt was lost")
-            XCTAssertTrue(h.prompt(3)?.contains("b1") ?? false, "launch 3 does not list b1")
-        }
+        XCTAssertNotNil(h.prompt(3), "launch 3 is silent: the owed prompt was lost")
+        XCTAssertTrue(h.prompt(3)?.contains("b1") ?? false, "launch 3 does not list b1")
         _ = h.wait(run)
     }
 
     /// R-03 XFAIL-S: same, when Claude Code closed the dangling turn with "No response requested.".
     func test_R03_owedPromptSurvivesANoResponseRequestedRecord() throws {
-        try skipXFailOnLinux()
         try h.addProfile("spare")
         try h.scenario("""
             case "$SN" in
@@ -154,15 +150,12 @@ final class SwitchResumeTests: QACase {
         guard h.must(h.prompt(2)?.contains(QA.cutMarker) ?? false, "launch 2 got no cut prompt") else { return }
         h.must(try h.run(["switch", "spare", "--now", "--session", sid]).code == 0, "second switch failed")
         guard h.waitFor("launch 3 up", { h.read("l3") != nil }) else { return }
-        knownBug("R-03", "Transcripts.swift:134-136 (No response requested counts as handled)") {
-            XCTAssertNotNil(h.prompt(3), "launch 3 is silent: the owed prompt was lost")
-        }
+        XCTAssertNotNil(h.prompt(3), "launch 3 is silent: the owed prompt was lost")
         _ = h.wait(run)
     }
 
     /// R-04 XFAIL-C: a relaunch that owes a prompt and starts no turn is reported as stalled.
     func test_R04_relaunchThatOwesAPromptAndStartsNoTurnIsStalled() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; nap 8; exit 0;;
@@ -175,14 +168,12 @@ final class SwitchResumeTests: QACase {
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch failed")
         guard h.must(h.waitFor("launch 2 up") { h.read("l2") != nil }, "launch 2 never started") else { return }
-        knownBug("R-04", "no UserPromptSubmit watchdog (SESSIONHOPPER_TURN_WATCHDOG unread)") {
-            h.waitFor("stalled event within 3 s", timeout: 3) { !h.events(QA.evStalled, session: sid).isEmpty }
-            let e = h.events(QA.evStalled, session: sid).last
-            XCTAssertEqual(e?.detail, "no_turn")
-            XCTAssertTrue([e?.from, e?.to].contains("work"), "event names no profile: \(String(describing: e))")
-            XCTAssertNotNil((try? h.sessionStatus(sid))??[QA.stalledSince], "status --json has no stalledSince")
-            XCTAssertTrue(((try? h.run(["status"]))?.stdout ?? "").contains("stalled"), "plain status does not say stalled")
-        }
+        h.waitFor("stalled event within 3 s", timeout: 3) { !h.events(QA.evStalled, session: sid).isEmpty }
+        let e = h.events(QA.evStalled, session: sid).last
+        XCTAssertEqual(e?.detail, "no_turn")
+        XCTAssertTrue([e?.from, e?.to].contains("work"), "event names no profile: \(String(describing: e))")
+        XCTAssertNotNil((try? h.sessionStatus(sid))??[QA.stalledSince], "status --json has no stalledSince")
+        XCTAssertTrue(((try? h.run(["status"]))?.stdout ?? "").contains("stalled"), "plain status does not say stalled")
         _ = h.wait(run)
     }
 }

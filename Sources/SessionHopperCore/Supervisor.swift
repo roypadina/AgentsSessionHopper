@@ -176,6 +176,7 @@ public final class Supervisor {
             // again under the same id (`--resume` would fail with "No conversation found").
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
             var args: [String]
+            var prompt: String?
             let settings = LaunchPlan.settingsJSON(
                 selfPath: env.selfPath,
                 userStatusLine: StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths),
@@ -196,13 +197,17 @@ public final class Supervisor {
                 if launches > 0, cutOff != nil || died || unfinished || woundDown {
                     let jobs = (cutOff ?? "").split(separator: "\n").dropFirst().map(String.init)
                     let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
-                    args.append(LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
+                    prompt = LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
                                                           to: profile.name, template: config.continuePrompt,
                                                           jobsStale: cutOff?.hasPrefix("interrupted stale") == true,
-                                                          windDown: woundDown && cutOff == nil && !died && !unfinished))
+                                                          windDown: woundDown && cutOff == nil && !died && !unfinished)
                 }
+                // The previous relaunch owed a prompt and no turn took it: it is still owed.
+                if launches > 0, let owed = FileIO.readString(files.owed), !owed.isEmpty { prompt = owed }
             }
+            if let prompt { args.append(prompt) }
             files.turnFiles.forEach(FileIO.remove)
+            if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
             let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
@@ -225,7 +230,7 @@ public final class Supervisor {
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
                                              cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
 
-            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID) {
+            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1) {
             case .exited(let code):
                 child.set(0)
                 if !child.terminating {
@@ -244,7 +249,10 @@ public final class Supervisor {
 
     // MARK: - Watching one launch
 
-    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String) -> Outcome {
+    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool) -> Outcome {
+        let launchedAt = Date()
+        var reported: Set<String> = []
+        let startDog = knob("SESSIONHOPPER_START_WATCHDOG", 45), turnDog = knob("SESSIONHOPPER_TURN_WATCHDOG", 90)
         var lastEval = Date.distantPast
         var limitHit = false
         var jobsSince: Date?   // first tick the pending move was held by jobs alone
@@ -252,6 +260,18 @@ public final class Supervisor {
         while true {
             if let code = Spawn.reap(pid, block: false) { return .exited(code) }
             if !child.terminating {
+                // Report only (no retry): the child owns the terminal, so nothing is printed here.
+                if relaunch {
+                    let age = Date().timeIntervalSince(launchedAt)
+                    let why = !FileIO.exists(files.started) && age >= startDog ? "no_session_start"
+                        : FileIO.exists(files.owed) && age >= turnDog ? "no_turn" : nil
+                    if let why, !reported.contains(why) {
+                        reported.insert(why)
+                        try? FileIO.write("\(Int(FileIO.now())) \(why)", to: files.stalled)
+                        EventLog.append(HopperEvent(type: "stalled", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
+                                                    from: profile.name, to: profile.name, trigger: why, source: "engine", detail: why), env.paths)
+                    } else if why == nil, FileIO.exists(files.stalled) { FileIO.remove(files.stalled) }   // came up after all
+                }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
                     FileIO.remove(files.ctl)
                     if now.to != profile.name { end(pid, files: files); return .handoff(now) }

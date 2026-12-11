@@ -59,7 +59,6 @@ final class SwitchRelaunchFailureTests: QACase {
 
     /// F-05 XFAIL-C: a relaunch that never reports SessionStart is reported as stalled.
     func test_F05_relaunchThatNeverReportsSessionStartIsStalled() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) \(idleLaunch1); nap 8; exit 0;;
@@ -72,11 +71,9 @@ final class SwitchRelaunchFailureTests: QACase {
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
         guard h.must(h.waitFor("launch 2 up") { h.read("l2") != nil }, "launch 2 never started") else { return }
-        knownBug("F-05", "no SessionStart watchdog (SESSIONHOPPER_START_WATCHDOG unread)") {
-            h.waitFor("stalled event within 3 s", timeout: 3) { !h.events(QA.evStalled, session: sid).isEmpty }
-            XCTAssertEqual(h.events(QA.evStalled, session: sid).last?.detail, "no_session_start")
-            XCTAssertNotNil((try? h.sessionStatus(sid))??[QA.stalledSince], "status --json has no stalledSince")
-        }
+        h.waitFor("stalled event within 3 s", timeout: 3) { !h.events(QA.evStalled, session: sid).isEmpty }
+        XCTAssertEqual(h.events(QA.evStalled, session: sid).last?.detail, "no_session_start")
+        XCTAssertNotNil((try? h.sessionStatus(sid))??[QA.stalledSince], "status --json has no stalledSince")
         _ = h.wait(run)
     }
 }

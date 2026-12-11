@@ -50,6 +50,7 @@ public enum HookHandler {
         let sid = ev["session_id"] as? String
         if event == "SessionStart" {
             if ["clear", "fork"].contains(ev["source"] as? String), let sid { try? FileIO.write(sid, to: f.current) }
+            FileIO.touch(f.started)
             return sessionContext(env: env)
         }
         // A different conversation (e.g. a nested `claude` that inherited our environment) is not ours.
@@ -61,6 +62,7 @@ public enum HookHandler {
         case "UserPromptSubmit":
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
+            FileIO.remove(f.owed)   // any prompt of this conversation counts: nothing else runs before the main turn
             Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
             return sub ? nil : notice(f, event: event)
         case "PostToolUse":

@@ -52,6 +52,8 @@ public struct LiveSession: Codable, Equatable, Sendable, Identifiable {
     public var suggestion: Suggestion?
     /// Every profile is full: the supervisor waits until this time (epoch seconds) for a window reset.
     public var waitingUntil: Double?
+    /// The last relaunch did not come up or did not take its prompt: when it was noticed (epoch seconds).
+    public var stalledSince: Double? = nil
     public var id: String { record.session }
 }
 
@@ -69,7 +71,8 @@ public enum Sessions {
                 return LiveSession(record: r, busy: FileIO.exists(f.busy), held: holdAll || FileIO.exists(f.hold),
                                    pending: FileIO.decode(PendingMove.self, from: f.pending),
                                    suggestion: FileIO.decode(Suggestion.self, from: f.suggest),
-                                   waitingUntil: FileIO.readString(f.waiting).flatMap(Double.init))
+                                   waitingUntil: FileIO.readString(f.waiting).flatMap(Double.init),
+                                   stalledSince: FileIO.readString(f.stalled)?.split(separator: " ").first.flatMap { Double($0) })
             }
     }
 
