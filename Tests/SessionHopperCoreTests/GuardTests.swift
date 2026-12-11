@@ -71,6 +71,7 @@ final class GuardTests: QACase {
         XCTAssertEqual(d { $0.woke = true; $0.canRelaunch = true; $0.waiterAlive = false }, .wait)
         XCTAssertEqual(d { $0.wakeAge = 5 }, .wait, "wake written, waiter has not taken it yet")
         XCTAssertEqual(d { $0.wakeAge = 31 }, .relaunch, "nobody claimed it")
+        XCTAssertEqual(d { $0.wakeAge = 31; $0.idle = 0 }, .relaunch, "the untaken wake is judged by its own age, not the idle clock")
         XCTAssertEqual(d { $0.wakeAge = 31; $0.canRelaunch = false }, .wait)
         XCTAssertEqual(d { $0.waiterAlive = false }, .relaunch, "no waiter")
         XCTAssertEqual(d { $0.waiterAlive = false; $0.canRelaunch = false }, .wait, "no SessionStart / already relaunched")

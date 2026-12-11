@@ -123,6 +123,9 @@ public final class Supervisor {
             say("held on \(h): no park, no automatic move. Past 100% Claude Code bills extra usage if the account allows it (sessionhopper hold off to undo)")
         }
 
+        // Idle guard: interactive sessions only. The waiter needs a Claude Code that knows `asyncRewake`; without it the guard relaunches.
+        let interactive = !claudeArgs.contains { $0 == "-p" || $0 == "--print" }
+        var waiterOK: Bool?
         var request: PendingMove?
         var current: Profile?
         var previous: Profile?   // where the session ran before the current launch
@@ -181,10 +184,16 @@ public final class Supervisor {
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
             var args: [String]
             var prompt: String?
+            let guarded = interactive && config.idleGuard
+            if guarded, waiterOK == nil {
+                // Once per run. The probe variable keeps a test double from counting this as a launch.
+                let v = Shell.run(Claude.locate(env) ?? env.claudeBin, ["--version"], timeout: 5, env: env.vars.merging(["SESSIONHOPPER_PROBE": "version"]) { $1 }).stdout
+                waiterOK = Doctor.atLeast(v.trimmingCharacters(in: .whitespacesAndNewlines), IdleGuard.minClaude) == true
+            }
             let settings = LaunchPlan.settingsJSON(
                 selfPath: env.selfPath,
                 userStatusLine: StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths),
-                caller: callerSettings)
+                caller: callerSettings, guardWaiter: guarded && waiterOK == true)
             if firstRun {
                 args = ["--session-id", resumeID, "--settings", settings] + (launches == 0 ? claudeArgs : LaunchPlan.relaunchArgs(claudeArgs))
             } else {
@@ -212,6 +221,10 @@ public final class Supervisor {
                 // The previous relaunch owed a prompt and no turn took it: it is still owed.
                 if launches > 0, let owed = FileIO.readString(files.owed), !owed.isEmpty { prompt = owed }
             }
+            // The guard's own relaunch asks the question the wake would have asked, unless another prompt is due.
+            if request?.trigger == "guard", prompt == nil {
+                prompt = IdleGuard.text(check: max(1, GuardStore.read(files).nudges), idleMinutes: guardThreshold(config) / 60)
+            }
             if let prompt { args.append(prompt) }
             // New token before the wipe: from here on a late hook of the killed launch is ignored (HookHandler).
             let token = UUID().uuidString
@@ -223,6 +236,7 @@ public final class Supervisor {
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
             var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
             childEnv["SESSIONHOPPER_LAUNCH"] = token
+            if guarded { childEnv[IdleGuard.scopeVar] = "1" }
             if child.terminating { return 128 + SIGTERM }   // SIGTERM/SIGHUP came while no child ran (a move's pre-check)
             let pid: pid_t
             do {
@@ -233,8 +247,11 @@ public final class Supervisor {
             }
             child.set(pid)
             loggedOut = []
-            userTarget = request.flatMap { ["now", "confirm"].contains($0.trigger) && $0.to == profile.name ? profile.name : nil }
-            userTargetAt = Date()
+            // A guard relaunch is not a move: the user's own earlier choice stays protected.
+            if request?.trigger != "guard" {
+                userTarget = request.flatMap { ["now", "confirm"].contains($0.trigger) && $0.to == profile.name ? profile.name : nil }
+                userTargetAt = Date()
+            }
             if let t = userTarget { blocked[t] = nil }
             firstRun = false
             launches += 1
@@ -244,18 +261,20 @@ public final class Supervisor {
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
                                              cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
 
-            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1) {
+            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1, guarded: guarded) {
             case .exited(let code):
                 child.set(0)
                 // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
                 // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
                 if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
-                   request?.trigger != "fallback", let back = previous, back.name != profile.name {
-                    say("\(profile.name): Claude Code exited at once (exit \(code)); trying another account")
+                   request?.trigger != "fallback", let back = previous, back.name != profile.name || request?.trigger == "guard" {
+                    // The guard's same-profile relaunch gets one plain retry on the same profile; the profile did nothing wrong.
+                    let sameProfile = request?.trigger == "guard"
+                    say("\(profile.name): Claude Code exited at once (exit \(code)); " + (sameProfile ? "trying once more" : "trying another account"))
                     EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
                                                 to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
-                    blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600)   // no engine pick of it meanwhile
-                    request = PendingMove(to: PendingMove.anywhere, trigger: "fallback", source: "engine")
+                    if !sameProfile { blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600) }   // no engine pick of it meanwhile
+                    request = PendingMove(to: sameProfile ? profile.name : PendingMove.anywhere, trigger: "fallback", source: "engine")
                     continue
                 }
                 if !child.terminating {
@@ -274,8 +293,9 @@ public final class Supervisor {
 
     // MARK: - Watching one launch
 
-    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool) -> Outcome {
+    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool, guarded: Bool) -> Outcome {
         let launchedAt = Date()
+        var guardRun = GuardRun()
         var reported: Set<String> = []
         let startDog = knob("SESSIONHOPPER_START_WATCHDOG", 45), turnDog = knob("SESSIONHOPPER_TURN_WATCHDOG", 90)
         var lastEval = Date.distantPast
@@ -315,7 +335,9 @@ public final class Supervisor {
                     if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .handoff(now) }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
-                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                // A wake the waiter just took is a turn about to start (its UserPromptSubmit follows in a few seconds): not a moment to move.
+                let wokeFresh = FileIO.modified(files.woke).map { FileIO.now() - $0 < knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30) } ?? false
+                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), !wokeFresh, FileIO.exists(files.interrupted) || turnFinished(sessionID) {
                     let jobs = FileIO.hasContent(files.jobs)
                     // An empty list just written by SubagentStop: the main agent's turn on the result may be about to start.
                     let settling = !jobs && (FileIO.modified(files.jobs).map { FileIO.now() - $0 < settle } ?? false)
@@ -343,9 +365,123 @@ public final class Supervisor {
                 if Date().timeIntervalSince(lastEval) >= evalInterval {
                     lastEval = Date()
                     evaluate(profile: profile, order: order, files: files, sessionID: sessionID, limitHit: limitHit)
+                    if let out = guardTick(&guardRun, pid: pid, profile: profile, files: files, sessionID: sessionID, projects: projects, limitHit: limitHit, guarded: guarded) { return out }
                 }
             }
             Thread.sleep(forTimeInterval: env.pollInterval)
+        }
+    }
+
+    // MARK: - Idle guard (rules in Guard.swift)
+
+    private struct GuardRun {
+        var clock = IdleGuard.Clock()
+        var sig: [Double?] = []
+        var transcript: URL?
+        /// The candidate prompt was last looked up at this transcript mtime; parse again only when either changes.
+        var parsedAt: Double?
+        var parsedCand: GuardState.Candidate?
+        var origin: Transcripts.PromptOrigin?
+    }
+
+    /// Seconds of silence before a check, without the per-session jitter. `SESSIONHOPPER_GUARD_IDLE` (seconds) is a test knob.
+    private func guardThreshold(_ config: HopperConfig) -> Double {
+        env.vars["SESSIONHOPPER_GUARD_IDLE"].flatMap(Double.init) ?? max(HopperConfig.minGuardIdleMinutes, config.guardIdleMinutes) * 60
+    }
+
+    private func waiterAlive(_ f: SessionFiles) -> Bool {
+        guard let parts = FileIO.readString(f.waiter)?.split(separator: " "), parts.count == 2, let pid = Int32(parts[0]) else { return false }
+        return FileIO.isAlive(pid) && String(parts[1]) == FileIO.readString(f.launch)
+    }
+
+    /// One look at the idle guard per evaluation. Returns a hand-off when the fallback relaunch is due.
+    private func guardTick(_ g: inout GuardRun, pid: pid_t, profile: Profile, files f: SessionFiles, sessionID: String, projects: URL,
+                           limitHit: Bool, guarded: Bool) -> Outcome? {
+        let now = FileIO.now()
+        let config = HopperConfig.load(env.paths)
+        let active = guarded && config.idleGuard
+        // An untaken wake goes when a turn or a move is about to start, or the guard went off (a claimed one is Claude Code's now).
+        if FileIO.exists(f.wake), !active || FileIO.exists(f.busy) || FileIO.exists(f.pending) || FileIO.exists(f.ctl) { FileIO.remove(f.wake) }
+        guard active else { return nil }
+        if g.transcript == nil { g.transcript = Transcripts.find(sessionID, projects: projects) }
+        let mt = g.transcript.flatMap(FileIO.modified)
+        let sig = [mt] + [f.busy, f.jobs, f.crons, f.guard, f.owed, f.pending].map(FileIO.modified)
+        let idle = g.clock.idle(uptime: ProcessInfo.processInfo.systemUptime, wall: now, changed: sig != g.sig)
+        g.sig = sig
+        let threshold = guardThreshold(config) + IdleGuard.jitter(session: sessionID, max: knob("SESSIONHOPPER_GUARD_JITTER", 120))
+
+        var st = GuardStore.read(f)
+        // Which prompt is a new request? Only the transcript knows: cron and /loop fires look typed to the hook.
+        // No prompt id = a Claude Code too old to say, treated as a request. A record not found is not a request (dropped after a while).
+        if let c = st.candidate {
+            if mt != g.parsedAt || c != g.parsedCand {
+                g.parsedAt = mt
+                g.parsedCand = c
+                g.origin = c.promptId.flatMap { Transcripts.promptOrigin(g.transcript, promptId: $0) }
+            }
+            let arm = c.promptId == nil || g.origin == .human || g.origin == .peer
+            if arm || g.origin != nil || now - c.time >= threshold {
+                st = GuardStore.update(f, env.paths) {
+                    guard $0.candidate == c else { return }
+                    $0.candidate = nil
+                    // A `guard done|wait` after the prompt wins over it.
+                    if arm, c.time > $0.since { $0.state = .armed; $0.nudges = 0; $0.relaunched = false; $0.note = nil; $0.since = now }
+                }
+            }
+        }
+        guard st.state == .armed, !st.off, !FileIO.exists(f.woke),
+              !FileIO.exists(f.busy), !FileIO.hasContent(f.jobs), !FileIO.hasContent(f.crons) else { return nil }
+        let wakeAge = FileIO.modified(f.wake).map { now - $0 }
+        guard wakeAge != nil || idle >= threshold else { return nil }   // cheap checks first: Policy and the transcript only when a check may be due
+
+        let policy = Policy.load(config, env.paths, now: now)
+        let last = Transcripts.lastTurn(g.transcript)
+        let spacing = knob("SESSIONHOPPER_GUARD_SPACING", 30)
+        var fx = IdleGuard.Facts()
+        // A turn that died on an API error (StopFailure) is over even though its transcript has no reply: stuck work, worth a check.
+        fx.busy = !last.finished && !FileIO.exists(f.interrupted)
+        fx.userStopped = last.interrupted
+        fx.moveMachinery = limitHit || [f.pending, f.ctl, f.waiting, f.limited, f.loginFailed].contains(where: FileIO.exists)
+            || (FileIO.decode(Suggestion.self, from: f.suggest).map { !$0.dismissed } ?? false)
+        fx.held = held(f) || policy.paused(profile.name)
+        fx.costBlocked = profile.isGateway || policy.onExtra(profile) || (policy.percent(profile.name) ?? 0) >= config.suggest(profile.name)
+        fx.idle = idle
+        fx.threshold = threshold
+        fx.nudges = st.nudges
+        fx.maxNudges = Int(knob("SESSIONHOPPER_GUARD_NUDGES", Double(IdleGuard.maxNudges)))
+        fx.wakeAge = wakeAge
+        fx.takeWait = knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30)
+        fx.waiterAlive = waiterAlive(f)
+        fx.canRelaunch = g.transcript != nil && FileIO.exists(f.started) && !st.relaunched
+        fx.spacingOK = FileIO.modified(env.paths.guardLast).map { now - $0 >= spacing } ?? true
+
+        func log(_ type: String, _ detail: String?) {
+            let e = HopperEvent(type: type, session: sessionID, cwd: FileManager.default.currentDirectoryPath, from: profile.name, trigger: "guard", source: "engine", detail: detail)
+            if type == "guard_giveup" { logAlerting(e) } else { EventLog.append(e, env.paths) }
+        }
+        switch IdleGuard.decide(fx) {
+        case .wait:
+            return nil
+        case .giveUp:
+            GuardStore.update(f, env.paths) { $0.state = .gaveup; $0.since = now }
+            log("guard_giveup", "\(st.nudges) checks, no answer")
+            return nil
+        case .wake:
+            guard GuardStore.claimSpacing(env.paths, spacing: spacing, now: now) else { return nil }
+            try? FileIO.write(IdleGuard.text(check: st.nudges + 1, idleMinutes: threshold / 60), to: f.wake)
+            GuardStore.update(f, env.paths) { $0.nudges += 1 }
+            g.clock.reset(uptime: ProcessInfo.processInfo.systemUptime)
+            log("guard_nudge", "wake")
+            return nil
+        case .relaunch:
+            guard GuardStore.claimSpacing(env.paths, spacing: spacing, now: now) else { return nil }
+            // A wake nobody took was already counted as this check.
+            let counted = wakeAge != nil
+            FileIO.remove(f.wake)
+            GuardStore.update(f, env.paths) { if !counted { $0.nudges += 1 }; $0.relaunched = true }
+            log("guard_nudge", "relaunch")
+            end(pid, files: f, sessionID: sessionID)
+            return .handoff(PendingMove(to: profile.name, trigger: "guard", source: "engine"))
         }
     }
 

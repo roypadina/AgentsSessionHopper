@@ -28,6 +28,15 @@ public struct GuardState: Codable, Equatable, Sendable {
 }
 
 public enum GuardStore {
+    /// At most one nudge per `spacing` seconds across all sessions: check and touch `guard-last` under the lock.
+    public static func claimSpacing(_ paths: StatePaths, spacing: Double, now: Double) -> Bool {
+        Alerts.locked(paths, lock: ".guard.lock") {
+            if let last = FileIO.modified(paths.guardLast), now - last < spacing { return false }
+            FileIO.touch(paths.guardLast)
+            return true
+        }
+    }
+
     public static func read(_ files: SessionFiles) -> GuardState { FileIO.decode(GuardState.self, from: files.guard) ?? GuardState() }
 
     /// Hook, CLI and supervisor all change this file: read, change and write under one lock.
@@ -45,6 +54,8 @@ public enum GuardStore {
 public enum IdleGuard {
     /// Checks per arming prompt. Test knob `SESSIONHOPPER_GUARD_NUDGES`, not a setting.
     public static let maxNudges = 3
+    /// First Claude Code that has `asyncRewake` (probed live; older ones would run the waiter as a plain 24 h Stop hook).
+    public static let minClaude = "2.1.345"
     /// Set to 1 in the child's environment of an interactive session started with the guard on. The hook's guard
     /// writes, the teaching sentence and the waiter all require it, so `run`, `delegate` and `-p` are out by construction.
     /// Seconds Claude Code lets the waiter live (probed: 86400 is accepted, 25 min verified).
@@ -64,6 +75,11 @@ public enum IdleGuard {
         default:
             return "\(head) This is the last check: after it the guard stops and tells the user the session may be stuck. Continue your work, or run \(cmds) so the user knows which."
         }
+    }
+
+    /// Per-session offset so sessions that went quiet together are not all checked together. Stable across runs.
+    public static func jitter(session: String, max: Double) -> Double {
+        max > 0 ? Double(session.utf8.reduce(5381) { ($0 &* 33 &+ Int($1)) & 0xFFFF }) .truncatingRemainder(dividingBy: max) : 0
     }
 
     public enum Decision: Equatable, Sendable { case wait, wake, relaunch, giveUp }
@@ -94,11 +110,12 @@ public enum IdleGuard {
     public static func decide(_ f: Facts) -> Decision {
         guard f.enabled, f.phase == .armed else { return .wait }
         if f.busy || f.jobsOrCrons || f.moveMachinery || f.held || f.userStopped || f.costBlocked { return .wait }
+        if f.woke { return .wait }   // claimed, Claude Code holds it (typing, dialog): never relaunch over a draft
+        // Written, not claimed in time: no waiter took it.
+        if let age = f.wakeAge { return age >= f.takeWait && f.canRelaunch && f.spacingOK ? .relaunch : .wait }
         guard f.idle >= f.threshold else { return .wait }
         // A 4th check is due: stop and tell the user.
         if f.nudges >= f.maxNudges { return .giveUp }
-        if f.woke { return .wait }   // claimed, Claude Code holds it (typing, dialog): never relaunch over a draft
-        if let age = f.wakeAge { return age >= f.takeWait && f.canRelaunch && f.spacingOK ? .relaunch : .wait }
         guard f.spacingOK else { return .wait }
         if f.waiterAlive { return .wake }
         return f.canRelaunch ? .relaunch : .wait

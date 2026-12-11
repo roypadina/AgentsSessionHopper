@@ -50,6 +50,8 @@ final class Harness {
               [ -f "$T/auth-delay" ] && sleep "$(cat "$T/auth-delay")"
               [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logged-out" ] && exit 1; exit 0
             fi
+            # the supervisor's version probe (idle guard) is not a launch
+            [ "$SESSIONHOPPER_PROBE" = version ] && { cat "$T/claude-version" 2>/dev/null || echo "9.9.9 (stub)"; exit 0; }
             echo $$ >> "$T/pids"
             { printf '%s %s' "${CLAUDE_CONFIG_DIR:-<unset>}" "$*" | tr '\\n' ' '; echo; } >> "$T/launches"
             pwd >> "$T/cwds"
