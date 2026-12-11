@@ -479,8 +479,8 @@ Scheduled runs use your subscription usage like any session.
   A refresh reads the `rate_limit_event` that `claude -p --output-format stream-json` prints.
 - **A move** waits until the turn and any background jobs finish (the hooks and the conversation
   transcript must both agree), then restarts `claude --resume <id>` under the next profile. An idle
-  session comes back silently; one that was cut off, or that was told to wind down for the move, gets a short continue prompt, which you can replace
-  with your own (`sessionhopper config prompt`). Moving needs every profile to share one `projects/` folder, where Claude Code
+  session comes back silently; one that was cut off, or that was told to wind down for the move, gets a short continue prompt (the cut-off one can be replaced
+  with your own: `sessionhopper config prompt`). Moving needs every profile to share one `projects/` folder, where Claude Code
   keeps conversations. Profiles added by the app do; `doctor` checks.
 - **It never reads, copies or sends** your Claude login or Claude Code's Keychain items. Login always
   happens in Claude Code's own flow. The one exception is opt-in [shared MCP logins](#shared-mcp-logins-opt-in):
