@@ -61,7 +61,7 @@ struct SupportPromptState: Codable, Equatable {
 }
 
 /// Hops whose conversation kept going, from the events log as the app sees it: a `switch` whose session still runs
-/// on the target profile 30 s later (its `claude` alive, not parked, nothing else logged for it meanwhile), or a `run`
+/// on the target profile 100 s later (its `claude` alive, not parked or stalled, nothing else logged for it meanwhile), or a `run`
 /// turn another profile served after a retry. Only events logged while the app runs count.
 struct HopCounter {
     private var seen: Set<String>?  // event ids already looked at; everything in the log at launch is not news
@@ -70,7 +70,7 @@ struct HopCounter {
     private var onExtra: Set<String> = []
 
     /// Hops confirmed by this snapshot, how many of them may arm the card (not onto a pay-per-use profile or by a
-    /// session on extra usage: no tip ask next to a fresh bill), whether something went wrong (a park, a limit stop,
+    /// session on extra usage: no tip ask next to a fresh bill), whether something went wrong (a park, a limit stop, a stalled or failed relaunch,
     /// a failed `run`), whether a session went on with paid extra usage, and the warm-up sends that started a 5-hour
     /// window (never arm). Kept apart from `trouble`: a retried `run` clears that.
     mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool, paidExtra: Bool, warmups: Int) {
@@ -87,7 +87,7 @@ struct HopCounter {
             case "run" where e.from != nil:  // the limit stop before a retry that worked
                 hops += 1; trouble = false
                 if !paid(e) { arms += 1 }
-            case "park", "limit": trouble = true
+            case "park", "limit", "stalled", "relaunch_failed": trouble = true
             case "warmup" where e.detail?.hasPrefix("started the window") == true: warmups += 1  // Warmup.verify's verified start only
             case "extra":
                 paidExtra = true
@@ -98,11 +98,11 @@ struct HopCounter {
         let iso = ISO8601DateFormatter()
         pending.removeAll { e in
             guard let t = iso.date(from: e.ts)?.timeIntervalSince1970 else { return true }
-            guard s.now - t >= 30 else { return false }
+            guard s.now - t >= 100 else { return false }  // past the 45 s / 90 s stall watchdogs
             if s.sessions.contains(where: { ($0.record.resume == e.session || $0.record.session == e.session)
-                && $0.record.profile == e.to && $0.waitingUntil == nil && $0.record.child > 0 && kill($0.record.child, 0) == 0 }) {
+                && $0.record.profile == e.to && $0.waitingUntil == nil && $0.stalledSince == nil && $0.record.child > 0 && kill($0.record.child, 0) == 0 }) {
                 hops += 1
-                if !paid(e) { arms += 1 }
+                if !paid(e) && e.trigger != "fallback" { arms += 1 }  // a fallback follows a crashed relaunch: no ask
             }
             return true
         }
@@ -115,7 +115,7 @@ extension HopperSnapshot {
     /// threshold and not on pace to reach it within the hour, at least one profile with room, and no session on a
     /// pay-per-use profile. The Ko-fi card never shows next to a limit or a running bill.
     var isCalm: Bool {
-        sessions.allSatisfy { $0.pending == nil && $0.waitingUntil == nil && ($0.suggestion?.dismissed ?? true) }
+        sessions.allSatisfy { $0.pending == nil && $0.waitingUntil == nil && $0.stalledSince == nil && ($0.suggestion?.dismissed ?? true) }
             && sessions.allSatisfy { config.profile(named: $0.record.profile)?.isGateway != true }
             && (worstLivePercent ?? 0) < config.suggestThreshold
             && sessions.allSatisfy { s in limits[s.record.profile]?.reaches(config.suggestThreshold, now: now).map { $0 > now + 3600 } ?? true }
