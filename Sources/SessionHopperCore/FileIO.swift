@@ -26,6 +26,11 @@ enum FileIO {
         ((try? fm.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0 > 0
     }
 
+    /// Modification time (epoch seconds), nil when the file is missing.
+    static func modified(_ url: URL) -> Double? {
+        ((try? fm.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date)?.timeIntervalSince1970
+    }
+
     static func jsonObject(_ data: Data?) -> [String: Any]? {
         guard let data, !data.isEmpty else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]

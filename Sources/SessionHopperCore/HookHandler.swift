@@ -71,6 +71,18 @@ public enum HookHandler {
             if crons.isEmpty { FileIO.remove(f.crons) } else { try? FileIO.write(crons.joined(), to: f.crons) }
             FileIO.remove(f.busy)
             FileIO.remove(f.interrupted)
+        case "SubagentStop":
+            // Same lists as Stop, scoped to the parent session. Only when Claude Code sent them: an older one must not wipe a list that is still true.
+            if let tasks = ev["background_tasks"] as? [[String: Any]] {
+                let me = ev["agent_id"] as? String
+                let running = tasks.filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") && ($0["id"] as? String) != me }
+                // Empty file, not removed: the supervisor waits a moment for the main agent's turn on the result (STOP_SETTLE).
+                if running.isEmpty { FileIO.touch(f.jobs) } else { try? FileIO.write(running.map(describe).joined(), to: f.jobs) }
+            }
+            if let list = ev["session_crons"] as? [[String: Any]] {
+                let crons = list.map(describeCron)
+                if crons.isEmpty { FileIO.remove(f.crons) } else { try? FileIO.write(crons.joined(), to: f.crons) }
+            }
         case "StopFailure":
             // The turn is over either way; a limit stop also tells the supervisor to ask (or move).
             FileIO.remove(f.busy)

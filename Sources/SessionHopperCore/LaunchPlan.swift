@@ -3,7 +3,7 @@ import Foundation
 /// How the unmodified `claude` is started for a supervised session. Pure functions, unit-tested.
 public enum LaunchPlan {
     /// Hook events the engine listens to (https://code.claude.com/docs/en/hooks).
-    public static let hookEvents = ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "StopFailure"]
+    public static let hookEvents = ["SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "SubagentStop", "StopFailure"]
 
     /// Passed with `--settings`, which ranks above user, project and local settings for this session only
     /// and writes no file; hook arrays merge with the user's own hooks instead of replacing them
@@ -98,13 +98,16 @@ public enum LaunchPlan {
     /// Sent only when a move cut work off (or the last turn died on an error). An idle session resumes
     /// with no prompt, so no turn runs. An empty `template` means the default.
     public static func continuePrompt(jobs: [String], crons: [String] = [], limitStop: Bool, loginFailed: Bool = false,
-                                      from: String = "", to: String = "", template: String? = nil) -> String {
+                                      from: String = "", to: String = "", template: String? = nil, jobsStale: Bool = false) -> String {
         let reason = loginFailed
             ? "The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on."
             : limitStop
             ? "The last turn stopped on a usage limit. The user moved this conversation to another of their Claude accounts so the work can go on."
             : "This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it."
-        let jobText = jobs.isEmpty ? "" : "\n\nBackground jobs that were still running:\n" + jobs.map { "- \($0)" }.joined(separator: "\n")
+        let jobsHeader = jobsStale
+            ? "\n\nBackground jobs at the last turn end (some may have finished since, and jobs started after it are not listed; check the conversation before restarting any):\n"
+            : "\n\nBackground jobs that were still running:\n"
+        let jobText = jobs.isEmpty ? "" : jobsHeader + jobs.map { "- \($0)" }.joined(separator: "\n")
         let cronText = crons.isEmpty ? "" : "\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n"
             + crons.map { "- \($0)" }.joined(separator: "\n")
         let own = template?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""

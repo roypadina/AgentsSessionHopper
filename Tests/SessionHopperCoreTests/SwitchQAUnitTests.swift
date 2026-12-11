@@ -144,21 +144,19 @@ final class SwitchQAUnitTests: QACase {
     }
 
     func test_J03_subagentStopRefreshesTheJobList() throws {
-        try skipXFailOnLinux()
         hook(ev("Stop", #","background_tasks":[{"id":"old","type":"shell","status":"running","command":"sleep 99"}]"#))
         XCTAssertEqual(FileIO.readString(f.jobs), "shell old - sleep 99\n", "HARNESS: setup: jobs from the earlier Stop")
         hook(ev("UserPromptSubmit"))
         XCTAssertTrue(FileIO.exists(f.busy), "HARNESS: setup: a turn is running")
         hook(ev("SubagentStop", sub + #","background_tasks":[]"#))
-        let emptied = !FileIO.exists(f.jobs)
+        // The empty file is the settle marker (the engine waits a moment for the main turn on the result).
+        let emptied = !FileIO.hasContent(f.jobs)
         hook(ev("SubagentStop", sub + #","background_tasks":[{"id":"n1","type":"shell","status":"running","command":"npm test"}]"#))
         let rewritten = FileIO.readString(f.jobs)
         XCTAssertTrue(FileIO.exists(f.busy), "SubagentStop leaves busy alone")
-        knownBug("J-03", "HookHandler.swift:58-85; LaunchPlan.swift:6") {
-            XCTAssertTrue(emptied, "jobs not removed by SubagentStop with no tasks")
-            XCTAssertEqual(rewritten, "shell n1 - npm test\n", "jobs not rewritten by SubagentStop")
-            XCTAssertTrue(LaunchPlan.hookEvents.contains("SubagentStop"), "the engine does not listen to SubagentStop")
-        }
+        XCTAssertTrue(emptied, "jobs not removed by SubagentStop with no tasks")
+        XCTAssertEqual(rewritten, "shell n1 - npm test\n", "jobs not rewritten by SubagentStop")
+        XCTAssertTrue(LaunchPlan.hookEvents.contains("SubagentStop"), "the engine does not listen to SubagentStop")
     }
 
     func test_J09_onlyRunningAndPendingTasksCountAsJobs() {
@@ -186,17 +184,14 @@ final class SwitchQAUnitTests: QACase {
     }
 
     func test_SC04_subagentStopRefreshesTheScheduledTaskList() throws {
-        try skipXFailOnLinux()
         hook(ev("Stop", #","session_crons":[{"id":"c0","schedule":"0 * * * *","recurring":true,"prompt":"old"}]"#))
         XCTAssertNotNil(FileIO.readString(f.crons), "HARNESS: setup: crons from the earlier Stop")
         hook(ev("SubagentStop", sub + #","session_crons":[]"#))
         let emptied = !FileIO.exists(f.crons)
         hook(ev("SubagentStop", sub + #","session_crons":[{"id":"c1","schedule":"*/5 * * * *","recurring":true,"prompt":"ping"}]"#))
         let rewritten = FileIO.readString(f.crons)
-        knownBug("SC-04", "HookHandler.swift:58-85") {
-            XCTAssertTrue(emptied, "crons not removed by SubagentStop with no entries")
-            XCTAssertEqual(rewritten, "*/5 * * * * (recurring) - ping\n", "crons not rewritten by SubagentStop")
-        }
+        XCTAssertTrue(emptied, "crons not removed by SubagentStop with no entries")
+        XCTAssertEqual(rewritten, "*/5 * * * * (recurring) - ping\n", "crons not rewritten by SubagentStop")
     }
 }
 

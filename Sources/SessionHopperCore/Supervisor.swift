@@ -181,7 +181,8 @@ public final class Supervisor {
                     let jobs = (cutOff ?? "").split(separator: "\n").dropFirst().map(String.init)
                     let crons = (FileIO.readString(files.crons) ?? "").split(separator: "\n").map(String.init)
                     args.append(LaunchPlan.continuePrompt(jobs: jobs, crons: crons, limitStop: died, loginFailed: request?.trigger == "login_stop", from: current?.name ?? "",
-                                                          to: profile.name, template: config.continuePrompt))
+                                                          to: profile.name, template: config.continuePrompt,
+                                                          jobsStale: cutOff?.hasPrefix("interrupted stale") == true))
                 }
             }
             files.turnFiles.forEach(FileIO.remove)
@@ -227,6 +228,8 @@ public final class Supervisor {
     private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String) -> Outcome {
         var lastEval = Date.distantPast
         var limitHit = false
+        var jobsSince: Date?   // first tick the pending move was held by jobs alone
+        let jobWait = knob("SESSIONHOPPER_JOB_WAIT", 600), settle = knob("SESSIONHOPPER_STOP_SETTLE", 3)
         while true {
             if let code = Spawn.reap(pid, block: false) { return .exited(code) }
             if !child.terminating {
@@ -235,14 +238,20 @@ public final class Supervisor {
                     if now.to != profile.name { end(pid, files: files); return .handoff(now) }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
-                if let p = FileIO.decode(PendingMove.self, from: files.pending), idle(files), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                    let jobs = FileIO.hasContent(files.jobs)
+                    // An empty list just written by SubagentStop: the main agent's turn on the result may be about to start.
+                    let settling = !jobs && (FileIO.modified(files.jobs).map { FileIO.now() - $0 < settle } ?? false)
+                    if jobs { jobsSince = jobsSince ?? Date() } else { jobsSince = nil }
+                    // A limit or login stop can never end its turn normally again, so it does not wait for jobs; others wait at most jobWait.
+                    let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { Date().timeIntervalSince($0) >= jobWait } ?? false)
                     if p.to == profile.name {
                         FileIO.remove(files.pending)
-                    } else {
+                    } else if !settling, !jobs || waitedEnough {
                         end(pid, files: files)
                         return .handoff(p)
                     }
-                }
+                } else if !FileIO.exists(files.pending) { jobsSince = nil }
                 if FileIO.exists(files.limited) || FileIO.exists(files.loginFailed) {
                     limitHit = true
                     onLimit(profile: profile, order: order, files: files, sessionID: sessionID)
@@ -256,6 +265,8 @@ public final class Supervisor {
             Thread.sleep(forTimeInterval: env.pollInterval)
         }
     }
+
+    private func knob(_ name: String, _ def: TimeInterval) -> TimeInterval { env.vars[name].flatMap(TimeInterval.init) ?? def }
 
     private func idle(_ f: SessionFiles) -> Bool { !FileIO.exists(f.busy) && !FileIO.hasContent(f.jobs) }
 
@@ -356,7 +367,9 @@ public final class Supervisor {
     /// End the child at a clean point (or now). Records what was cut off for the relaunch prompt.
     private func end(_ pid: pid_t, files f: SessionFiles) {
         if !idle(f) {
-            try? FileIO.write("interrupted\n" + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
+            // A list from the last turn end while a newer turn runs may be out of date (no newer Stop/SubagentStop).
+            let old = (FileIO.modified(f.jobs) ?? 0) < (FileIO.modified(f.busy) ?? 0)
+            try? FileIO.write((old ? "interrupted stale\n" : "interrupted\n") + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
         }
         kill(pid, SIGTERM)
         let deadline = Date().addingTimeInterval(env.killGrace)
