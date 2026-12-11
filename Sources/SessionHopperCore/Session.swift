@@ -146,6 +146,7 @@ public enum Control {
             // A hold cancels what the engine queued on its own; a move the user confirmed stays.
             if on, let p = s.pending, ["park", "auto", "paused"].contains(p.trigger) {
                 FileIO.remove(env.paths.session(s.record.session).pending)
+                FileIO.remove(env.paths.session(s.record.session).warned)
                 logQueue("cancelled", s, p, source: "cli", detail: "hold", env)
             }
         } else {

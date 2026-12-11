@@ -299,6 +299,7 @@ public final class Supervisor {
                     let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { Date().timeIntervalSince($0) >= jobWait } ?? false)
                     if p.to == profile.name {
                         FileIO.remove(files.pending)
+                        FileIO.remove(files.warned)
                         logQueue("cancelled", p, from: profile.name, sessionID, detail: "stale")
                     } else if !settling, !jobs || waitedEnough {
                         end(pid, files: files)
@@ -333,6 +334,12 @@ public final class Supervisor {
         Transcripts.turnFinished(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
     }
 
+    /// A finished turn that was not an Esc: only that shows the profile works again.
+    private func turnServed(_ id: String) -> Bool {
+        let last = Transcripts.lastTurn(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+        return last.finished && !last.interrupted
+    }
+
     private func held(_ f: SessionFiles) -> Bool { FileIO.exists(env.paths.holdAll) || FileIO.exists(f.hold) }
 
     private func evaluate(profile: Profile, order: [Profile], files f: SessionFiles, sessionID: String, limitHit: Bool) {
@@ -341,7 +348,7 @@ public final class Supervisor {
         let pendingExists = FileIO.exists(f.pending)
         let decision = policy.evaluate(current: profile, order: open(order, current: profile.name), held: held(f))
         // A turn that completed here shows the profile works again.
-        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnFinished(sessionID) { blocked[profile.name] = nil }
+        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnServed(sessionID) { blocked[profile.name] = nil }
         // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
         if policy.onExtra(profile), extraNoted != profile.name {
             extraNoted = profile.name

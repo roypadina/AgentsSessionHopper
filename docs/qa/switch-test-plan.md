@@ -430,6 +430,10 @@ Stub vocabulary (`emit`, `emit_sub`, `usage`, `usage_at`, `tx`, `turn_ok`, `subm
 - Setup: `pending` to `personal`, one hook; then `pending` to "-" (next with room), one hook.
 - Expect: `systemMessage` contains "moves to personal when this turn ends", then "moves to the next profile with room when this turn ends" (HookHandler.swift:130).
 
+#### W-08 | P1 | it | GUARD | A cancelled move forgets the wind-down notice
+- Setup: auto move queued (or a pending to the session's own profile, dropped as stale); the notice is delivered (`warned`); (a) `hold on` / (b) the turn ends and the engine drops the stale move; later `hold off` and an idle `switch work --now`.
+- Expect: `warned` is gone after the cancel; the relaunch is silent (`assertSilent(2)`, no "Carry on" prompt). Final review must-fix; mirrors `cancelMove`.
+
 ### 2.6 R: resume prompt, continuing after the move
 
 #### R-01 | P0 | it | GUARD | Cut-in mid-turn: prompt with the cut reason, and the turn starts
@@ -1426,6 +1430,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | W-05 | `SwitchQAUnitTests.test_W05_parkAndPauseNoticesGoToTheUserOnly` | unit | PASS guard |
 | W-06 | `SwitchResumeTests.test_W06_aParkNeedsNoContinuePrompt` | it | PASS guard |
 | W-07 | `SwitchQAUnitTests.test_W07_userLineNamesTheTargetOrTheNextProfile` | unit | PASS guard |
+| W-08 | `SwitchResumeTests.test_W08_cancelledMoveClearsWindDownMarker` | it | fixed by final review |
 | R-01 | `SwitchResumeTests.test_R01_cutInMidTurnSendsThePromptAndTheTurnStarts` | it | PASS guard |
 | R-02 | `SwitchResumeTests.test_R02_owedPromptSurvivesARelaunchThatStartedNoTurn` | it | fixed by F4 |
 | R-02b | `SwitchResumeTests.test_R02b_takenPromptIsNotResent` | it | added with F4 (PASS guard) |

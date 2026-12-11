@@ -202,11 +202,7 @@ func statusCommand(_ a: [String]) -> Int32 {
                     let jf = env.paths.session(x.record.session).jobs
                     let first = (try? String(contentsOf: jf, encoding: .utf8))?.split(separator: "\n").first.map(String.init) ?? "background jobs"
                     state += ", waiting for background work: \(first)"
-                    // The jobs file is written at turn end, which is when the wait bound starts (SESSIONHOPPER_JOB_WAIT, 10 min).
-                    let wait = env.vars["SESSIONHOPPER_JOB_WAIT"].flatMap(Double.init) ?? 600
-                    if let m = (try? FileManager.default.attributesOfItem(atPath: jf.path)[.modificationDate] as? Date)?.timeIntervalSince1970 {
-                        state += "; moves anyway in \(max(1, Int((m + wait - s.now) / 60)))m, or now with `sessionhopper switch --now`"
-                    }
+                    state += "; waits at most 10 min (SESSIONHOPPER_JOB_WAIT), or move now with `sessionhopper switch --now`"
                 }
             } else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
             out("  \(x.record.session.prefix(8))  \(pad(x.record.profile, 10)) \(s.names[x.id].map { "\($0)  " } ?? "")\(env.tilde(x.record.cwd))  \(state)")

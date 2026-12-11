@@ -105,6 +105,51 @@ final class SwitchResumeTests: QACase {
         _ = h.wait(run)
     }
 
+    /// W-08 GUARD: a cancelled move forgets the wind-down notice, so a later idle move resumes silently.
+    /// (a) `hold on` drops an engine-queued move; (b) a queued move to the session's own profile is dropped as stale.
+    func test_W08_cancelledMoveClearsWindDownMarker() throws {
+        for variant in ["hold", "stale"] {
+            let h = try Harness()
+            defer { h.cleanup() }
+            if variant == "hold" { try h.config { $0.autoMove = true } }
+            try h.scenario("""
+                case "$SN" in
+                1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; \(variant == "hold" ? "usage_at 90 4102444800;" : "") mark mid
+                   wait_file "$T/go"; emit PostToolUse; mark notified
+                   wait_file "$T/finish"; turn_ok; mark ended; nap 12; exit 0;;
+                2) boot resume; mark l2; nap 2; exit 0;;
+                *) exit 0;;
+                esac
+                """)
+            let run = try h.start([])
+            guard h.must(h.waitFor("launch 1 mid-turn (\(variant))") { h.read("mid") != nil }, "launch 1 never got mid-turn (\(variant))") else { return }
+            let sid = h.sid
+            if variant == "stale" {
+                try FileIO.encode(PendingMove(to: "default", trigger: "auto", source: "engine"), to: h.state.appendingPathComponent("sessions/\(sid).pending"))
+            }
+            guard h.must(h.waitFor("a queued move (\(variant))") { h.sessionFiles(sid).contains("pending") }, "no queued move (\(variant))") else { return }
+            try h.write("", "go")
+            guard h.must(h.waitFor("notice delivered (\(variant))") { h.read("notified") != nil }, "the notice hook never ran (\(variant))"),
+                  h.must(h.sessionFiles(sid).contains("warned"), "no warned file after the notice (\(variant))") else { return }
+            if variant == "hold" {
+                XCTAssertEqual(try h.run(["hold", "on", "--session", sid]).code, 0)
+                XCTAssertFalse(h.sessionFiles(sid).contains("warned"), "hold left the wind-down marker")
+            }
+            try h.write("", "finish")
+            guard h.must(h.waitFor("turn ended (\(variant))") { h.read("ended") != nil }, "launch 1 never ended its turn (\(variant))") else { return }
+            h.quiet()
+            XCTAssertFalse(h.sessionFiles(sid).contains("warned"), "\(variant): the wind-down marker survived the cancelled move")
+            XCTAssertEqual(h.launchCount(session: sid), 1, "\(variant): moved")
+            if variant == "hold" { XCTAssertEqual(try h.run(["hold", "off", "--session", sid]).code, 0) }
+            _ = try h.run(["switch", "work", "--now", "--session", sid])
+            guard h.waitFor("launch 2 up (\(variant))", { h.read("l2") != nil }) else { return }
+            // Local harness, so not assertSilent (it reads the class's own `h`).
+            XCTAssertFalse(h.argv(2, session: sid)?.contains { $0.hasPrefix("[sessionhopper]") } ?? true, "\(variant): launch 2 carries a prompt: \(h.prompt(2, session: sid) ?? "nil")")
+            XCTAssertNil(h.read("submitted-\(sid.prefix(8))-2"), "\(variant): launch 2 started a turn")
+            _ = h.wait(run)
+        }
+    }
+
     private let jobB1 = #"{"id":"b1","type":"subagent","status":"running","description":"beta-task"}"#
 
     /// R-02 XFAIL-S: an owed prompt survives a relaunch that never started a turn.
