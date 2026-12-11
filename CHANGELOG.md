@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.29.0] - 2026-12-11
+## [1.29.0] - 2026-12-12
 
 ### Added
 - **Report a Bug…** and **Request a Feature…** in the menu (right-click the icon, or the ⋯ menu): write it in the app and it becomes a GitHub issue, no GitHub account needed. You choose whether to include the app and Mac details (versions, how many profiles, auto-move, phone alerts and warm-up on/off).

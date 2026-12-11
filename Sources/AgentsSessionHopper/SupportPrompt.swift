@@ -296,7 +296,10 @@ final class SupportPrompt {
     func recordBugSent() { feedbackState.recordBugSent(now: Date(), appVersion: HopperInfo.version) }
 
     private func answerFeedback(_ answer: FeedbackPromptState.Answer, record: Bool) {
-        if case .report(let kind) = answer { FeedbackWindow.show(kind) }
+        if case .report(let kind) = answer {
+            feedbackShowing = false  // our form taking focus must not close this card a second time as "not now" (makeWay)
+            FeedbackWindow.show(kind)
+        }
         guard record else { return }
         let name = switch answer { case .report: "feedbackCard_report"; case .notNow: "feedbackCard_notNow"; case .never: "feedbackCard_never" }
         UsageData.count(name)
