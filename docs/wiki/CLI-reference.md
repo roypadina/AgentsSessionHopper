@@ -14,7 +14,9 @@ sessionhopper switch [profile] [--now]    move this session at turn end (--sessi
 sessionhopper switch --cancel             drop this session's pending move (--session <id> from outside)
 sessionhopper switch <profile> --all [--now]  move every live session there (at turn end unless --now)
 sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
-sessionhopper status [--json]             profiles (with login email), last-known usage, live sessions
+sessionhopper status [--json]             profiles (with login email), last-known usage, live sessions; a queued move shows how long it
+                                          waited and what on (turn or background work; `--json`: `pendingSince`, `waitingOn`);
+                                          a relaunch that did not start shows as stalled
 sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                         (--stale: only profiles with no sample in 6 h; the app does this by itself)
 sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
@@ -89,7 +91,8 @@ sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]
                                           the answer
 sessionhopper config prompt [--file F | --reset]  the prompt a cut-off session resumes with
 sessionhopper version | --version | -v    this tool's version (does not start claude)
-sessionhopper log [-n 20] [--json]        the switch log
+sessionhopper log [-n 20] [--json]        the switch log (types: switch, run, park, limit, suggest, queued, cancelled, stalled,
+                                          relaunch_failed, extra, warmup)
 sessionhopper doctor                      check claude (2.1.145+), logins, shared history, thresholds,
                                           sessions running without sessionhopper
 sessionhopper install-hooks --profile X   report usage from sessions started without sessionhopper
@@ -121,6 +124,7 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
   Past 100% Claude Code bills extra usage if the account allows it. A hold lasts until the session ends.
 - `--hold <profile>` starts (or resumes) a session on that profile even when it is full or paused, and holds it
   there. A parked session prints the matching command. `hold off` lets the rules act again.
+- `switch` refuses a profile that is not logged in; the session keeps running. Once a move has started, `switch --cancel` says there is no pending move and a `switch` sent meanwhile runs after the move.
 - `switch --cancel` drops a pending move, also one you confirmed, and counts as "Not now" for its suggestion.
   A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that.
   The app has the same as **Cancel Move** in the session's menu.

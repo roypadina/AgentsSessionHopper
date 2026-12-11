@@ -43,8 +43,9 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
 
 1. You confirm (menu, pop-up, `sessionhopper switch`, or the agent runs it).
 2. When the turn is over and no background job is left, the engine ends `claude` (SIGTERM, then SIGKILL
-   after 10 s). "Over" means the hooks say so **and** the transcript ends with Claude's reply, so a
-   reply still being written is never cut off.
+   after 10 s). A background job holds the move for 10 minutes at most; a job that Claude Code reports finished does not hold it. "Over" means the hooks say so **and** the transcript ends with Claude's reply, so a
+   reply still being written is never cut off. A turn you stop with Esc sends no hook: once the transcript
+   shows a finished record after it and has been quiet for 20 s, the turn counts as over.
 3. It starts `claude --resume <id>` with the next profile's folder.
 
 ## What a move looks like
@@ -55,10 +56,13 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
   transcript that ends without Claude's reply): it comes back with one `[sessionhopper]` message telling
   the agent to redo the interrupted step, restart unfinished subagents and background jobs, and carry on.
   The message lists the background jobs and scheduled tasks that were running.
+- **A queued move** ends with a short continue prompt, so the session carries on by itself.
 - **A profile you chose** (`switch <profile>`) is not moved away from by a threshold suggestion or
-  "move without asking"; only the park threshold still acts.
+  "move without asking" for 10 minutes; only the park threshold still acts.
 - **A profile whose login expired**: the turn fails, and the session moves on (or you are asked) with a
   "login expired" continue prompt. Log that profile in with `sessionhopper login <profile>`.
+  After a limit or login stop the session skips that profile until its next known reset (an hour at most), or until you move there yourself.
+- **A relaunch that exits early** falls back to the next profile with room (the one it came from, if it has room) and skips the failed one for an hour.
 - **Scheduled tasks**: Claude Code restores `CronCreate` tasks on resume; a self-paced `/loop` and
   wakeups are not restored. The continue message asks the agent to check with `CronList` and re-create
   only what is missing.

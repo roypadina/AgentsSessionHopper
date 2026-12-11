@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.26.1"
+    static let reviewedFor = "1.28.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -303,7 +303,7 @@ private struct MockRow: View {
     let name: String, symbol: String, color: Color, pct: Double, window: String, next: String, sessions: Int
 
     static let three = [
-        MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until the reset at 18:00", sessions: 1),
+        MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until reset at 18:00 (~3H)", sessions: 1),
         MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 88, window: "5h", next: "At this pace: full ≈ 16:40", sessions: 2),
         MockRow(name: "Team", symbol: "checkmark.circle.fill", color: .green, pct: 12, window: "7d", next: "Ready", sessions: 0)
     ]

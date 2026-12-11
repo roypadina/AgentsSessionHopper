@@ -244,6 +244,7 @@ sessionhopper doctor
 - **A session moving onto a pay-per-use profile** gives a `paid` alert (Mac pop-up by default, instead of
   a `switch` alert), also when you moved it yourself. A session that starts there gives none.
   `sessionhopper alerts set <api-key profile> paid ntfy on` sends it to ntfy too.
+  A session that runs on a Claude account's allowed extra usage also gives it (and the `extra` event), but only once the plan is at 100%.
 - A revoked or wrong key makes `claude` retry for minutes before it fails. `CLAUDE_CODE_MAX_RETRIES=2` in
   the caller's environment shortens that.
 
@@ -478,7 +479,7 @@ Scheduled runs use your subscription usage like any session.
   from the documented [`StopFailure` hook](https://code.claude.com/docs/en/hooks) (`error: "rate_limit"`).
   A refresh reads the `rate_limit_event` that `claude -p --output-format stream-json` prints.
 - **A move** waits until the turn and any background jobs finish (the hooks and the conversation
-  transcript must both agree), then restarts `claude --resume <id>` under the next profile. An idle
+  transcript must both agree), background jobs at most 10 minutes; then it restarts `claude --resume <id>` under the next profile. An idle
   session comes back silently; one that was cut off, or that was told to wind down for the move, gets a short continue prompt (the cut-off one can be replaced
   with your own: `sessionhopper config prompt`). Moving needs every profile to share one `projects/` folder, where Claude Code
   keeps conversations. Profiles added by the app do; `doctor` checks.

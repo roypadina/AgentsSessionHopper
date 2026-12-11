@@ -16,6 +16,8 @@ sessionhopper doctor
 | Usage shows "–" | The profile has had no session since launch, or the plan has no usage windows (only Pro and Max report them). |
 | No suggestion appears | Another profile must be under the threshold; a held session is never moved; check `sessionhopper status`. |
 | "No conversation found with session ID" after a move | The profiles do not share `projects/`; see above. |
+| A queued move never happens | Run `sessionhopper status`: it shows what the move waits on. A turn that is still running holds it; so do background jobs, for 10 minutes at most. `sessionhopper switch --now` moves at once. |
+| `status` says a session is stalled | After a move, Claude Code did not start (45 s) or did not take the continue prompt (90 s). The event log has a `stalled` event; exit it and run `sessionhopper --resume <id>`. |
 | My status line disappeared | Run `sessionhopper doctor`; if you used `install-hooks`, `uninstall-hooks --profile X` restores it. |
 | Hooks do nothing | Managed settings with `disableAllHooks` or `allowManagedHooksOnly` turn them off; the app cannot work there. |
 | A moved session shows "This session belongs to another account" and does nothing | Recent Claude Code versions (seen from 2.1.339) ask before a conversation continues on another `/login` account. AgentsSessionHopper 1.25.2+ turns that question off for every `claude` it starts; a session started before the update keeps asking on every move until you exit it and run `sessionhopper --resume <id>`. On screen now: pick **Exit Claude Code** and resume it with `sessionhopper --resume <id>`, rather than `Copy to <account> and continue`, which makes a copy with a new id. |
