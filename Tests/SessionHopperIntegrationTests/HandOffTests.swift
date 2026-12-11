@@ -167,7 +167,7 @@ final class HandOffTests: XCTestCase {
               emit UserPromptSubmit
               usage 100
               emit StopFailure ',"error":"rate_limit","error_details":"429 Too Many Requests"'
-              sleep 1
+              for _ in $(seq 100); do [ -f "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" ] && break; sleep 0.1; done
               [ -f "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" ] && cp "$SESSIONHOPPER_STATE_DIR/sessions/$SID.suggest" "$T/asked"
               "$SESSIONHOPPER_BIN" switch work > /dev/null
               sleep 5
@@ -175,7 +175,7 @@ final class HandOffTests: XCTestCase {
             """)
         try h.run([])
         XCTAssertNotNil(h.read("asked"), "a limit stop asks; it does not park or move by itself")
-        XCTAssertEqual(h.launches.count, 2)
+        guard h.launches.count == 2 else { XCTFail("expected 2 launches, got \(h.launches.count)"); return }
         XCTAssertTrue(h.launches[1].contains("stopped on a usage limit"), "resumes with a prompt to pick the work back up")
         XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["limit", "suggest", "switch"])
         XCTAssertEqual(h.events().first?.detail, "429 Too Many Requests")
