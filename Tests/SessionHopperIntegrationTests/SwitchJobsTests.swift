@@ -102,9 +102,10 @@ final class SwitchJobsTests: QACase {
         guard h.must(h.waitFor("launch 1 interrupted") { h.read("mid") != nil }, "launch 1 never got interrupted") else { return }
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed")
-        h.waitFor("launch 2 up") { h.read("l2") != nil }
+        guard h.must(h.waitFor("launch 2 up") { h.read("l2") != nil }, "launch 2 never came up") else { return }
         let p = h.prompt(2) ?? ""
         XCTAssertFalse(p.contains(QA.jobsHeader + "\n- subagent a1 - alpha-task"), "stale list under the plain header: \(p.suffix(200))")
+        XCTAssertTrue(p.contains("Background jobs at the last turn end"), "no stale header: \(p.suffix(300))")
         _ = h.wait(run)
     }
 
