@@ -28,9 +28,8 @@ final class SwitchTurnEndTests: QACase {
         XCTAssertEqual(h.wait(run).code, 0)
     }
 
-    /// E-01 XFAIL-S: Esc leaves no `Stop`; a move queued afterwards still fires, silently (the user stopped that turn).
+    /// E-01: Esc leaves no `Stop`; a move queued afterwards still fires, silently (the user stopped that turn).
     func test_E01_escLeavesNoStopAndALaterMoveStillFires() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; tx interrupt; mark interrupted; nap 6; exit 0;;
@@ -44,17 +43,14 @@ final class SwitchTurnEndTests: QACase {
         h.quiet(1)
         let busy = try h.sessionStatus(sid)?["busy"] as? Bool
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
-        knownBug("E-01", "HookHandler.swift:59-63; Supervisor.swift:238, :260 (busy never clears without a Stop)") {
-            XCTAssertEqual(busy, false, "busy stays after Esc")
-            h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
-            assertSilent(2)
-        }
+        XCTAssertEqual(busy, false, "busy stays after Esc")
+        h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
+        assertSilent(2)
         _ = h.wait(run)
     }
 
-    /// E-02 XFAIL-S: Esc during a turn that already has a queued move (notice delivered): the move fires.
+    /// E-02: Esc during a turn that already has a queued move (notice delivered): the move fires.
     func test_E02_escDuringATurnWithAQueuedMoveStillFires() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; wait_file "$T/queued"
@@ -71,10 +67,8 @@ final class SwitchTurnEndTests: QACase {
         try h.write("", "queued")
         guard h.must(h.waitFor("launch 1 interrupted") { h.read("interrupted") != nil }, "launch 1 never got interrupted") else { return }
         h.must(h.hookOutputs(1, "PostToolUse").contains { $0.contains(HookHandler.agentNotice.prefix(40)) }, "the PostToolUse output lacks the notice")
-        knownBug("E-02", "HookHandler.swift:59-63; Supervisor.swift:238, :260") {
-            h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
-            assertSilent(2)
-        }
+        h.waitFor("launch 2 within 3 s", timeout: 3) { h.launchCount(session: sid) >= 2 }
+        assertSilent(2)
         _ = h.wait(run)
     }
 }

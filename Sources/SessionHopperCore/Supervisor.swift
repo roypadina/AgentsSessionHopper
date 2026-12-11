@@ -257,6 +257,10 @@ public final class Supervisor {
         var limitHit = false
         var jobsSince: Date?   // first tick the pending move was held by jobs alone
         let jobWait = knob("SESSIONHOPPER_JOB_WAIT", 600), settle = knob("SESSIONHOPPER_STOP_SETTLE", 3)
+        let busyStale = knob("SESSIONHOPPER_BUSY_STALE", 20)
+        let projects = Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)
+        var transcript: URL?
+        var staleChecked: Double?
         while true {
             if let code = Spawn.reap(pid, block: false) { return .exited(code) }
             if !child.terminating {
@@ -271,6 +275,15 @@ public final class Supervisor {
                         EventLog.append(HopperEvent(type: "stalled", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                                     from: profile.name, to: profile.name, trigger: why, source: "engine", detail: why), env.paths)
                     } else if why == nil, FileIO.exists(files.stalled) { FileIO.remove(files.stalled) }   // came up after all
+                }
+                // Esc fires no Stop, so busy can outlive its turn: a deciding record newer than the flag means that turn is over.
+                if let b = FileIO.modified(files.busy) {
+                    transcript = transcript ?? Transcripts.find(sessionID, projects: projects)
+                    if let url = transcript, let m = FileIO.modified(url), m != staleChecked, m > b, FileIO.now() - m >= busyStale {
+                        staleChecked = m
+                        let last = Transcripts.lastTurn(url)
+                        if last.finished, (last.at ?? m) > b, FileIO.modified(files.busy) == b { FileIO.remove(files.busy) }
+                    }
                 }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
                     FileIO.remove(files.ctl)
