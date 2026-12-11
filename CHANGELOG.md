@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **A move whose new Claude Code exits before it starts no longer ends the session.** The session now falls back to the next account with room (the one it came from, if it has room) instead of closing; the failed account is skipped for an hour.
 - **A late hook of the old Claude Code no longer blocks the next move.** After a move, a hook that the killed Claude Code still sent (a finished turn, a new prompt, a start) could mark the new launch busy or running a job, so the next queued move waited for nothing. Each launch now carries its own token and hooks from an earlier launch are ignored.
 - **Reset times now read "reset at 14:20 (5M)".** Alerts, `sessionhopper status` and the menu-bar rows say "reset at" before the time, followed by how long is left: minutes under 100 (`90M`), else hours (`~3H`).
 - **"On paid extra usage" is now said only when your plan is really spent.** The `extra` event and the paid-usage alert fired as soon as an account passed its hard threshold (97% by default), while the session still ran on the plan and nothing was billed. They now fire at 100%; moving off the account near the limit is unchanged.

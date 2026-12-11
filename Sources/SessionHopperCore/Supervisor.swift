@@ -122,6 +122,7 @@ public final class Supervisor {
 
         var request: PendingMove?
         var current: Profile?
+        var previous: Profile?   // where the session ran before the current launch
         var launches = 0
         /// Profiles whose login failed the pre-check of this move; probed again on the next move.
         var loggedOut: Set<String> = []
@@ -229,6 +230,7 @@ public final class Supervisor {
             if let t = userTarget { blocked[t] = nil }
             firstRun = false
             launches += 1
+            previous = current
             current = profile
             extraNoted = nil
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
@@ -237,6 +239,17 @@ public final class Supervisor {
             switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1) {
             case .exited(let code):
                 child.set(0)
+                // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
+                // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
+                if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
+                   request?.trigger != "fallback", let back = previous, back.name != profile.name {
+                    say("\(profile.name): Claude Code exited at once (exit \(code)); trying another account (\(back.name) first)")
+                    EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
+                                                to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
+                    blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600)   // no engine pick of it meanwhile
+                    request = PendingMove(to: PendingMove.anywhere, trigger: "fallback", source: "engine")
+                    continue
+                }
                 if !child.terminating {
                     let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
                     printSummary(resumeID, status: (finished ? "ended, last turn finished" : "ended mid-turn, the last reply was cut off")

@@ -5,7 +5,7 @@ import Foundation
 public struct HopperEvent: Codable, Equatable, Sendable, Identifiable {
     public var v: Int = 1
     public var ts: String
-    /// switch | park | limit | suggest | queued | cancelled | stalled
+    /// switch | park | limit | suggest | queued | cancelled | stalled | relaunch_failed
     public var type: String
     public var session: String?
     public var cwd: String?
