@@ -44,6 +44,25 @@ public struct Suggestion: Codable, Equatable, Sendable {
     public var detail: String?
 }
 
+extension Suggestion {
+    /// Reason of a "go back up" suggestion; `detail` then says what the current slot is ("pay per use", "extra usage", "fallback").
+    public static let better = "better"
+
+    public enum Plan: Equatable, Sendable { case keep, write(Suggestion), remove }
+
+    /// What the engine does with the open suggestion `old` when the policy now says `new` (nil = nothing to suggest).
+    /// A limit or login suggestion belongs to the stop that wrote it and is never touched. The same question stays as it is,
+    /// so a "Not now" holds; a changed target or reason replaces it; one the policy no longer makes is withdrawn.
+    public static func plan(old: Suggestion?, new: Suggestion?) -> Plan {
+        guard let old else { return new.map(Plan.write) ?? .keep }
+        if old.reason == "limit" || old.reason == "login" { return .keep }
+        guard let new else { return .remove }
+        // A dismissed one without a target (a cancelled "next with room" move) covers every target.
+        if old.dismissed, old.to == nil { return .keep }
+        return old.to == new.to && old.reason == new.reason ? .keep : .write(new)
+    }
+}
+
 public struct LiveSession: Codable, Equatable, Sendable, Identifiable {
     public var record: SessionRecord
     public var busy: Bool

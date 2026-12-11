@@ -43,6 +43,17 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(full.detail, "No other profile has room right now.")
     }
 
+    /// P-04: going back up says so: no "near its usage limit", no usage badge, both names and what the current slot is.
+    func test_P04_betterQuestionSaysRoomAgainAndShowsNoUsage() {
+        let g = Popups.sampleGroup(from: "work", to: "personal", percent: 0, reason: Suggestion.better, detail: "pay per use", folders: ["~/a"])
+        let item = Popups.item(g, config: config, tilde: { $0 })
+        XCTAssertEqual(item.title, "Personal has room again")
+        XCTAssertEqual(item.detail, "Continue this conversation on Personal instead of Work (pay per use)?")
+        XCTAssertNil(item.badge)
+        XCTAssertEqual(item.word, "ROOM AGAIN")
+        XCTAssertEqual(SuggestionCard.headline(g.suggestion, count: 1, config: config), "Personal has room again. Continue this conversation on Personal instead of Work (pay per use)?")
+    }
+
     func test_recordItem() {
         let usage = Popups.item(AlertRecord(kind: "usage-warning", profile: "work", title: "t", body: "b"), percent: 87.6)
         XCTAssertEqual(usage.actions.map(\.id), [PopupRole.ok.rawValue])

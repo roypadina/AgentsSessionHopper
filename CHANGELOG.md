@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A "Session may be stuck" alert** (kind `guard`, Mac pop-up on by default) when the guard gave up after three checks.
 
 ### Fixed
+- **A move question that is no longer true is taken back.** A suggestion to move (near the limit, paused, or back up to a better profile) used to stay on screen after the numbers changed, for example after the profile it points to filled up. The engine now withdraws it as soon as it no longer applies, and replaces it when another profile fits better. A "Not now" still holds while the same question applies. Questions about a limit or login stop are left alone.
+- **Going back up no longer reads like a usage warning.** When a session runs on pay-per-use, extra usage or a fallback account and a better profile has room again, the question now says "<profile> has room again. Continue this conversation on <profile> instead of <current> (pay per use)?" instead of "<current> is near its usage limit (0%)". It is only asked while that profile has room under its suggest threshold.
 - **An idle session moved to another account now gets its scheduled tasks back.** Before, a move of a session that was not busy dropped a self-paced `/loop` and wakeups, and the session never woke again. If it had scheduled tasks, it now gets one short prompt to re-create the missing ones, on every move (not only after a park).
 
 ## [1.28.0] - 2026-12-11

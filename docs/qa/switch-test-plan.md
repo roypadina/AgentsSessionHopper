@@ -1052,6 +1052,19 @@ The guard wakes a session whose request is not marked finished and that went qui
 #### IG-34 | P0 | it | GUARD | An idle move with crons carries the schedules-only prompt (same test as SC-01, fixed)
 
 Live, opt-in (not automated here): rerun LV-IG1, IG2 and IG8 of `live-ig-report` on each Claude Code update; still open: peer prompt shape, trust dialog on `--resume` (LV-IG7), SIGKILL of claude, typing during a wake.
+
+### 2.21 P: the engine's move questions (suggestions)
+
+#### P-01 | P1 | unit | GUARD | What the engine does with the open question
+- Expect: the same question stays (so a Not now holds); a changed target or reason replaces it; one the policy no longer makes (`threshold`, `paused`, `better`) is withdrawn, dismissed or not; a `limit` or `login` question is never touched.
+#### P-02 | P1 | unit | GUARD | Going back up is `better`, and only while the target has room
+- Expect: a pay-per-use session with a subscription under its suggest threshold gets a suggestion with reason `better`; the same subscription over the threshold gets none; a same-priority peer near its limit is a plain `threshold` question.
+#### P-03 | P1 | unit | GUARD | The words of a `better` question carry no usage figure
+- Expect: "<to> has room again. This session runs on <from> (pay per use | extra usage | fallback)." in the hook text and `status`; ordinary questions keep their wording.
+#### P-04 | P1 | unit | GUARD | The pop-up and the menu-bar card say "room again" for `better`
+- Expect: title "<to> has room again", detail "Continue … on <to> instead of <from> (pay per use)?", no usage badge, state word ROOM AGAIN.
+#### P-05 | P0 | it | GUARD | A go-back-up question follows the target's usage
+- Setup: a session moved to an API-key profile with `switch --now`; both subscriptions over the suggest threshold. Expect: no question; usage drops: a `better` question (detail `pay per use`); usage rises again: withdrawn; drops again and the question is dismissed: it stays dismissed until withdrawn.
 ---
 
 ## 3. "Resumed the work": the assertion, and the harness it needs
@@ -1634,3 +1647,8 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | IG-34 | deferred: the same test as SC-01 (`SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups`) | it | deferred (see SC-01) |
 | IG-35 | `GuardIntegrationTests.test_IG35_aMovedSessionIsStillGuardedOnTheNewLaunch` | it | PASS guard |
 | IG-36 | `GuardIntegrationTests.test_IG36_aHeldWakeEndsInAGiveUpAndAnAlert` | it | PASS guard |
+| P-01 | `SuggestionTests.test_P01_planKeepsReplacesWithdrawsAndNeverTouchesLimitStops` | unit | PASS guard |
+| P-02 | `SuggestionTests.test_P02_goingBackUpIsBetterAndOnlyWhileTheTargetHasRoom` | unit | PASS guard |
+| P-03 | `SuggestionTests.test_P03_betterWordsNameBothProfilesAndNoUsageFigure` | unit | PASS guard |
+| P-04 | `PopupTests.test_P04_betterQuestionSaysRoomAgainAndShowsNoUsage` | unit | PASS guard |
+| P-05 | `SuggestionIntegrationTests.test_P05_goBackUpSuggestionIsWithdrawnWhenTheTargetFillsUpAndNotNowHolds` | it | PASS guard |

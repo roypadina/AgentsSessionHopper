@@ -213,6 +213,8 @@ public enum HookHandler {
 
     public static func suggestionText(_ s: Suggestion) -> String {
         let pct = s.percent.map { " (\(Int($0.rounded()))%)" } ?? ""
+        // Never a usage figure here: the current slot is not near any limit, a better one has room again.
+        if s.reason == Suggestion.better, let to = s.to { return "[sessionhopper] \(to) has room again. This session runs on \(s.from) (\(s.detail ?? "fallback"))." }
         let head = s.reason == "login" ? "\(s.from) can't run: its Claude login expired (sessionhopper login \(s.from))."
             : s.reason == "limit" ? "\(s.from) hit its usage limit\(s.detail.map { " (\($0))" } ?? "")."
             : s.reason == "paused" ? "\(s.from) is paused." : "\(s.from) is near its usage limit\(pct)."

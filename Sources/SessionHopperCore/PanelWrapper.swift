@@ -236,7 +236,9 @@ final class PanelSession: @unchecked Sendable {
             let old = FileIO.decode(Suggestion.self, from: f.suggest)
             // A dismissed suggestion without a target (a cancelled "next with room" move) covers every target.
             if old?.dismissed != true || (old?.to != nil && old?.to != to) {
-                try? FileIO.encode(Suggestion(from: cur.name, to: to, percent: pct, reason: policy.paused(cur.name) ? "paused" : "threshold"), to: f.suggest)
+                let better = !policy.paused(cur.name) && policy.isBetter(to, than: cur, order: order)
+                try? FileIO.encode(Suggestion(from: cur.name, to: to, percent: pct, reason: policy.paused(cur.name) ? "paused" : better ? Suggestion.better : "threshold",
+                                              detail: better ? policy.slotKind(cur) : nil), to: f.suggest)
             }
         case .park, .none: break
         }

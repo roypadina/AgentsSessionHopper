@@ -560,12 +560,21 @@ public final class Supervisor {
         }
         switch decision {
         case .none:
-            break
+            // What was asked no longer holds (the target filled up, usage dropped): take the question back.
+            if !pendingExists, case .remove = Suggestion.plan(old: FileIO.decode(Suggestion.self, from: f.suggest), new: nil) {
+                FileIO.remove(f.suggest)
+                FileIO.remove(f.suggestShown)
+            }
         case .suggest(let to, let pct):
             // A pause outranks the user's earlier move onto this profile.
             let paused = policy.paused(profile.name)
-            guard !pendingExists, !FileIO.exists(f.suggest), !userProtected(profile, policy) else { return }
-            try? FileIO.encode(Suggestion(from: profile.name, to: to, percent: pct, reason: paused ? "paused" : "threshold"), to: f.suggest)
+            guard !pendingExists, !userProtected(profile, policy) else { return }
+            let better = !paused && policy.isBetter(to, than: profile, order: order)
+            let new = Suggestion(from: profile.name, to: to, percent: pct, reason: paused ? "paused" : better ? Suggestion.better : "threshold",
+                                 detail: better ? policy.slotKind(profile) : nil)
+            guard case .write = Suggestion.plan(old: FileIO.decode(Suggestion.self, from: f.suggest), new: new) else { return }
+            FileIO.remove(f.suggestShown)
+            try? FileIO.encode(new, to: f.suggest)
             EventLog.append(HopperEvent(type: "suggest", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                         from: profile.name, to: to, trigger: "threshold", source: "engine",
                                         profiles: EventLog.samples(config, env.paths, now: policy.now)), env.paths)
