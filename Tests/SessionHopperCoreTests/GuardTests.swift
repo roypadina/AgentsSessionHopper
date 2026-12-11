@@ -99,12 +99,19 @@ final class GuardTests: QACase {
             rec("cron", #""promptSource":"system","isMeta":true,"#),
             rec("bare", ""),
             rec("weird", #""origin":{"kind":"future"},"#),
+            // a turn's tool results share the prompt's id and carry neither origin nor promptSource (probed live)
+            #"{"type":"user","promptId":"cron","message":{"content":[{"type":"tool_result","content":"ok"}]}}"#,
+            #"{"type":"user","promptId":"onlytool","message":{"content":[{"type":"tool_result","content":"ok"}]}}"#,
+            #"{"type":"user","promptId":"loopcmd","origin":{"kind":"human"},"message":{"content":"/loop 1m x"}}"#,
+            #"{"type":"user","promptId":"loopcmd","isMeta":true,"message":{"content":[{"type":"text","text":"x"}]}}"#,
             #"{"type":"assistant","promptId":"typed","message":{}}"#, "not json",
         ]
         try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
         let want: [String: Transcripts.PromptOrigin] = ["typed": .human, "queued": .human, "peer": .peer, "task": .taskNotification,
                                                         "cron": .system, "bare": .human, "weird": .other]
         for (id, o) in want { XCTAssertEqual(Transcripts.promptOrigin(url, promptId: id), o, id) }
+        XCTAssertEqual(Transcripts.promptOrigin(url, promptId: "loopcmd"), .human)
+        XCTAssertNil(Transcripts.promptOrigin(url, promptId: "onlytool"), "tool results alone say nothing about who prompted")
         XCTAssertNil(Transcripts.promptOrigin(url, promptId: "missing"))
         XCTAssertNil(Transcripts.promptOrigin(nil, promptId: "typed"))
     }

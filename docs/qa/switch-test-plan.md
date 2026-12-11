@@ -1549,3 +1549,9 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | LV-13 | deferred: manual protocol with the real `claude` (dialogs, key presses or several visible sessions) | live | deferred (manual) |
 | OP-01 | `PanelTests.test_OP01_nowOnAPanelSessionKeepsItsPromise` | it | XFAIL open bug |
 | OP-02 | `PanelTests.test_OP02_aQueuedMoveWaitsForTheMessageInFlight` | it | PASS guard |
+| IG-02 | `GuardIntegrationTests.test_IG02_guardDoneAndWaitSetStateNoteAndEvent` | it | PASS guard (CLI part; status part with step 14) |
+| IG-18 | `GuardTests.test_IG18_sleepIsNotIdleAndResetsTheBase` | unit | PASS guard |
+| IG-26 | `GuardTests.test_IG26_settingsJSONAddsTheWaiterOnlyWhenAsked` | unit | PASS guard |
+| IG-27 | `GuardTests.test_IG27_decideRuleTable`, `test_IG27_promptOriginTable` | unit | PASS guard |
+| IG-32 | `GuardIntegrationTests.test_IG32_configGuardIdleFloorDefaultAndRoundTrip` | it | PASS guard |
+| IG-33 | `GuardTests.test_IG33_theThreeChecksDifferAndKeepTheirContract` | unit | PASS guard |
