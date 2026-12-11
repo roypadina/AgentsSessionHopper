@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Reset times now read "reset at 14:20 (5M)".** Alerts, `sessionhopper status` and the menu-bar rows say "reset at" before the time, followed by how long is left: minutes under 100 (`90M`), else hours (`~3H`).
 - **"On paid extra usage" is now said only when your plan is really spent.** The `extra` event and the paid-usage alert fired as soon as an account passed its hard threshold (for example 93-97%), while the session still ran on the plan and nothing was billed. They now fire at 100%; moving off the account near the limit is unchanged.
 - **A queued account move is now logged and shows what it waits for.** Queuing or cancelling a move writes a `queued` or `cancelled` event, and `sessionhopper status` (and `status --json`, new keys `pendingSince` and `waitingOn`) shows how long the move has waited and whether it waits on the turn or on background work.
 - **No more ping-pong after a limit or login stop.** A session that hit a limit the usage sample did not show could bounce straight back to that account, each lap on paid extra usage. That account is now skipped for the session until its next known reset, at most an hour, or until you move there yourself. A session you move to an account by hand now stays there for 10 minutes (before, only below the hard limit, but for the whole launch), unless it hits a limit there or you pause that account.

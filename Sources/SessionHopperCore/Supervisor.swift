@@ -402,7 +402,7 @@ public final class Supervisor {
         if !login, !modelOnly, policy.extraRoom(profile) {
             let until = Alerts.blockedUntil(policy.limits[profile.name], threshold: config.hard(profile.name), now: policy.now) ?? policy.now + Alerts.cooldown
             ExtraStore.markSpent(profile.name, until: until, env.paths)
-            say("\(profile.name): extra usage is spent or off, not using it again before \(ProfileLimits.clock(until))")
+            say("\(profile.name): extra usage is spent or off, not using it again before \(ProfileLimits.resetAt(until))")
             policy = Policy.load(config, env.paths, now: policy.now)
         }
         let samples = EventLog.samples(config, env.paths, now: policy.now)
@@ -475,7 +475,7 @@ public final class Supervisor {
         }
         logAlerting(HopperEvent(type: "park", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                     from: from?.name, to: next?.profile.name, trigger: request?.trigger ?? "launch", source: request?.source ?? "engine",
-                                    detail: next.map { "waiting for a reset, continues on \($0.profile.name) at \(ProfileLimits.clock($0.at))" },
+                                    detail: next.map { "waiting for a reset, continues on \($0.profile.name) after \(ProfileLimits.resetAt($0.at))" },
                                     profiles: EventLog.samples(config, env.paths, now: policy.now)))
         if let from, request?.trigger == "paused" {
             say("parked: \(from.name) is paused and no other profile has room")
@@ -495,7 +495,7 @@ public final class Supervisor {
         if menu {
             LaunchMenu.lines(names.map { n in (n, config.profile(named: n)?.isGateway == true ? "pay per use"
                                                  : ProfileLimits.label(policy.limits[n], now: policy.now) + "; may bill extra usage") },
-                             waitLine: next.map { "wait for a reset: continues on \($0.profile.name) at \(ProfileLimits.clock($0.at)), nothing billed meanwhile" })
+                             waitLine: next.map { "wait for a reset: continues on \($0.profile.name) after \(ProfileLimits.resetAt($0.at)), nothing billed meanwhile" })
                 .forEach(say)
         }
         /// The menu's answer as the next request; nil = keep waiting. `quit` = stop.
@@ -517,7 +517,7 @@ public final class Supervisor {
             if menu {
                 say("waiting for the reset; type another choice any time")
             } else {
-            say("waiting for a reset: continues on \(next.profile.name) at \(ProfileLimits.clock(next.at)). Nothing runs meanwhile, so nothing is billed.")
+            say("waiting for a reset: continues on \(next.profile.name) after \(ProfileLimits.resetAt(next.at)). Nothing runs meanwhile, so nothing is billed.")
             say("Ctrl-C stops waiting (continue later: sessionhopper --resume \(sessionID)). To move it now instead: sessionhopper switch <profile> --session \(files.id)")
             }
             try? FileIO.encode(SessionRecord(session: files.id, resume: sessionID, pid: getpid(), child: 0, profile: from?.name ?? next.profile.name,

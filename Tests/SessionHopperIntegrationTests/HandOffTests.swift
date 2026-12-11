@@ -506,7 +506,7 @@ final class HandOffTests: XCTestCase {
         try h.scenario("exit 0")
         let r = try h.run([])
         XCTAssertTrue(r.stderr.contains("starting on work"), r.stderr)
-        XCTAssertTrue(r.stderr.contains("skipped default 5h 98% · resets "), r.stderr)
+        XCTAssertTrue(r.stderr.contains("skipped default 5h 98% · reset at "), r.stderr)
     }
 
     func testSigtermIsForwardedToClaude() throws {

@@ -68,12 +68,20 @@ final class PolicyTests: XCTestCase {
         XCTAssertNil(policy(["a": l!, "b": limits(99), "c": limits(99)]).pick(order), "past the spend limit is paid usage")
     }
 
+    func testRelativeResetTime() {
+        let table: [(min: Double, rel: String?)] = [(5, "5M"), (99, "99M"), (100, "~2H"), (119, "~2H"), (150, "~3H"), (204, "~3H"), (0, nil), (-3, nil)]
+        for (m, rel) in table { XCTAssertEqual(ProfileLimits.relative(1000 + m * 60, now: 1000), rel, "\(m) min") }
+        let t = ProfileLimits.clock(1000 + 90 * 60, now: 1000)
+        XCTAssertEqual(ProfileLimits.resetAt(1000 + 90 * 60, now: 1000), "reset at \(t) (90M)")
+        XCTAssertEqual(ProfileLimits.resetAt(900, now: 1000), "reset at \(ProfileLimits.clock(900, now: 1000))", "past: no relative part")
+    }
+
     func testLabelShowsResetAndStaleAge() {
         let l = ProfileLimits(fiveHour: LimitWindow(usedPercentage: 86, resetsAt: 100_000), sevenDay: nil, sampledAt: 1000)
-        let reset = ProfileLimits.clock(100_000)
-        XCTAssertEqual(ProfileLimits.label(l, now: 1100), "5h 86% · resets \(reset)", "fresh: no age")
-        XCTAssertEqual(ProfileLimits.label(l, now: 1000 + 45 * 60), "5h 86% · resets \(reset) · sampled 45 min ago")
-        XCTAssertEqual(ProfileLimits.label(l, now: 1000 + 3 * 3600), "5h 86% · resets \(reset) · sampled 3 h ago")
+        let reset = { (now: Double) in ProfileLimits.resetAt(100_000, now: now) }
+        XCTAssertEqual(ProfileLimits.label(l, now: 1100), "5h 86% · \(reset(1100))", "fresh: no age")
+        XCTAssertEqual(ProfileLimits.label(l, now: 1000 + 45 * 60), "5h 86% · \(reset(1000 + 45 * 60)) · sampled 45 min ago")
+        XCTAssertEqual(ProfileLimits.label(l, now: 1000 + 3 * 3600), "5h 86% · \(reset(1000 + 3 * 3600)) · sampled 3 h ago")
         XCTAssertEqual(ProfileLimits.label(l, now: 100_500), "reset since last seen · sampled 27 h ago")
         XCTAssertEqual(ProfileLimits.label(nil, now: 0), "unknown")
     }

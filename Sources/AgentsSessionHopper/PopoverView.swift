@@ -151,9 +151,9 @@ struct ProfileRow: View {
         let c = model.config
         var text = "Ready"
         if let pct = l.percent(now: now) {
-            let resets = l.blocking(now: now)?.window.resetsAt.map { ProfileLimits.clock($0) }
+            let resets = l.blocking(now: now)?.window.resetsAt.map { ProfileLimits.resetAt($0, now: now) }
             if pct >= c.hard(profile.name) {
-                text = l.freeAt(under: c.hard(profile.name), now: now).map { "Full · free again \(ProfileLimits.clock($0))" } ?? "Full"
+                text = l.freeAt(under: c.hard(profile.name), now: now).map { "Full · \(ProfileLimits.resetAt($0, now: now))" } ?? "Full"
             } else if active,
                       // Past the suggest threshold the session already stayed (held, asked, or no room), so the next event is full.
                       case let to = pct < c.suggest(profile.name) ? Policy(config: c, limits: model.snapshot.limits, now: now).pickSlot(c.profiles, excluding: profile.name).flatMap { $0.extra ? nil : $0.profile } : nil,  // extra usage elsewhere is no plan to switch to
@@ -162,9 +162,9 @@ struct ProfileRow: View {
                 text = "At this pace: " + (to.map { "switch to \($0.displayName)" } ?? "full")
                     + (at <= now ? " soon" : " ≈ \(ProfileLimits.clock(at))")
             } else if active {
-                text = resets.map { "Lasts until the reset at \($0)" } ?? "Has room"
+                text = resets.map { "Lasts until \($0)" } ?? "Has room"
             } else if pct >= c.suggest(profile.name) {
-                text = "Near its limit" + (resets.map { " · resets \($0)" } ?? "")
+                text = "Near its limit" + (resets.map { " · \($0)" } ?? "")
             }
         }
         if now - l.sampledAt >= ProfileLimits.staleAfter { text += " · seen \(ProfileLimits.age(now - l.sampledAt)) ago" }
