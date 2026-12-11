@@ -21,7 +21,7 @@ public struct GuardState: Codable, Equatable, Sendable {
     public var relaunched: Bool = false
     /// A prompt the supervisor has not yet classified from the transcript.
     public var candidate: Candidate?
-    /// Epoch time of the last change by `guard done|wait|on|off` or an arming. A candidate older than this is dropped.
+    /// Epoch time of the last change by `guard done|wait`, an arming or `/clear`. A candidate older than this is dropped.
     public var since: Double = 0
 
     public init() {}

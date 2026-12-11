@@ -142,8 +142,9 @@ public enum HookHandler {
             // Newest wins; a moved or ended launch, a dead supervisor or Claude Code gone (re-parented) ends it.
             guard FileIO.readString(f.waiter) == me, current(), FileIO.isAlive(record.pid), getppid() == parent else { return 0 }
             // Not while a turn runs (a wake would cut into it); the supervisor drops the wake when busy appears.
-            if FileIO.exists(f.wake), !FileIO.exists(f.busy), rename(f.wake.path, f.woke.path) == 0 {
-                FileHandle.standardError.write(Data((FileIO.readString(f.woke) ?? "").utf8))
+            // The text is read before the claim: a racing UserPromptSubmit deletes `woke`.
+            if !FileIO.exists(f.busy), let text = FileIO.readString(f.wake), rename(f.wake.path, f.woke.path) == 0 {
+                FileHandle.standardError.write(Data(text.utf8))
                 return 2
             }
             Thread.sleep(forTimeInterval: poll)
