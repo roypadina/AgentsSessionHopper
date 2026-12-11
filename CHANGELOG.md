@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **A status line or hook command that exits without reading its input no longer kills `sessionhopper`.** Writing the input to a command that had already exited raised SIGPIPE and ended the whole process (the status line vanished for that tick). The write now just fails quietly.
+- **A status line command that exits without reading its input no longer kills `sessionhopper statusline`.** Writing the input to a command that had already exited raised SIGPIPE and ended the whole process (the status line vanished for that tick). The write now just fails quietly.
 - **A session that was stopped for a while now gets its self-paced loops and wakeups back when it continues.** After a park (waiting for a usage reset or a pause) Claude Code did not restore a self-paced `/loop` or wakeups, and the session came back idle. If the session had scheduled tasks, it now gets one short prompt to re-create the missing ones.
 - **`switch` to a logged-out account is refused up front.** The move used to end the running Claude Code first and only then find the new account not logged in. Now `sessionhopper switch <profile>` says "not logged in" at once and the session keeps running. A login check that takes over 15 seconds is no longer read as logged out.
 - **`switch --now` right after Esc no longer tells the agent to redo the step you stopped.** The session still counted the stopped turn as running, so the move cut it and the new Claude Code was asked to redo it. A turn you ended with Esc is now treated as finished.
