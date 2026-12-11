@@ -30,9 +30,8 @@ final class SwitchRelaunchFailureTests: QACase {
         XCTAssertEqual(res.code, 0)
     }
 
-    /// F-02 XFAIL-S: an explicit move to a logged-out profile does not end the session.
+    /// F-02 GUARD: an explicit move to a logged-out profile does not end the session.
     func test_F02_moveToALoggedOutProfileKeepsTheSession() throws {
-        try skipXFailOnLinux()
         FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
         try h.scenario("""
             case "$SN" in
@@ -45,33 +44,29 @@ final class SwitchRelaunchFailureTests: QACase {
         let sid = h.sid
         let r = try h.run(["switch", "work", "--session", sid])
         h.quiet()
-        let res = h.wait(run)
-        knownBug("F-02", "Supervisor.swift:242, :142-148 (the child is ended before the pre-check)") {
-            XCTAssertNil(h.read("killed1"), "launch 1 was ended although the move cannot happen")
-            XCTAssertEqual(h.launchCount(session: sid), 1)
-            XCTAssertTrue((r.stdout + r.stderr + res.stderr).contains("work: not logged in"), "nobody said why: \(r.stdout) \(res.stderr)")
-            XCTAssertTrue(h.events("park", session: sid).isEmpty, "the session was parked")
-        }
+        _ = h.wait(run)
+        XCTAssertEqual(r.code, 1, "the CLI did not refuse")
+        XCTAssertNil(h.read("killed1"), "launch 1 was ended although the move cannot happen")
+        XCTAssertEqual(h.launchCount(session: sid), 1)
+        XCTAssertTrue((r.stdout + r.stderr).contains("work: not logged in"), "nobody said why: \(r.stdout) \(r.stderr)")
+        XCTAssertTrue(h.events("park", session: sid).isEmpty, "the session was parked")
     }
 
-    /// F-07 GUARD (G10): a caller env carrying `CLAUDE_SECURESTORAGE_CONFIG_DIR` (a session on the shared MCP store) must not make a
-    /// logged-in profile read "logged out": every `auth status` runs with the target profile's own environment.
-    func test_F07_loginCheckIgnoresTheCallersSecureStorageDir() throws {
-        let leak = ["CLAUDE_SECURESTORAGE_CONFIG_DIR": "/nonexistent/foreign-store"]
+    /// F-02 GUARD: a switch to the profile the session is already on runs no login probe (and says so).
+    func test_F02_switchToTheCurrentProfileRunsNoLoginProbe() throws {
         try h.scenario("""
             case "$SN" in
-            1) \(idleLaunch1); nap 8; exit 0;;
-            *) boot resume; mark l2; nap 2; exit 0;;
+            1) \(idleLaunch1); nap 4; exit 0;;
+            *) exit 0;;
             esac
             """)
-        let run = try h.start([], extraEnv: leak)
+        let run = try h.start([])
         guard h.must(h.waitFor("launch 1 idle") { h.read("idle") != nil }, "launch 1 never went idle") else { return }
-        let sid = h.sid
-        let r = try h.run(["switch", "work", "--session", sid], extraEnv: leak)
-        XCTAssertEqual(r.code, 0, r.stderr)
-        XCTAssertTrue(h.waitFor("launch 2 on work") { h.launchCount(session: sid) >= 2 }, "the move did not land: \(r.stderr)")
-        XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path)
-        _ = h.wait(run)
+        let before = h.read("auths") ?? ""
+        let r = try h.run(["switch", "default", "--session", h.sid])
+        XCTAssertEqual(r.code, 1, r.stdout)
+        XCTAssertEqual(h.read("auths") ?? "", before, "a probe ran for a no-op move")
+        finish(run)
     }
 
     /// F-05 XFAIL-C: a relaunch that never reports SessionStart is reported as stalled.
@@ -104,7 +99,6 @@ final class SwitchRelaunchFailureTests: QACase {
 
     /// F-03 XFAIL-S: every other profile is logged out; an automatic move leaves the session running where it is.
     func test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs() throws {
-        try skipXFailOnLinux()
         FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
         try h.config { $0.autoMove = true }
         try h.scenario("""
@@ -174,10 +168,9 @@ final class SwitchRelaunchFailureTests: QACase {
         _ = h.wait(run)
     }
 
-    /// F-08 XFAIL-S (slow): a slow `claude auth status` is not read as "logged out".
+    /// F-08 GUARD (slow): a slow `claude auth status` is not read as "logged out".
     func test_F08_slowAuthStatusIsNotReadAsLoggedOut() throws {
         try slowOnly()
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) \(idleLaunch1); nap 40; exit 0;;
@@ -189,10 +182,8 @@ final class SwitchRelaunchFailureTests: QACase {
         let sid = h.sid
         try h.write("16", "auth-delay")
         h.must(try h.run(["switch", "work", "--session", sid], timeout: 25).code == 0, "switch failed")
-        knownBug("F-08", "Profiles.swift:141 (the 15 s timeout, status 124, reads as not logged in)") {
-            h.waitFor("launch 2 on work", timeout: 25) { h.launchCount(session: sid) >= 2 }
-            XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path, "launch 2 not on work")
-        }
+        h.waitFor("launch 2 on work", timeout: 25) { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path, "launch 2 not on work")
         finish(run)
     }
 

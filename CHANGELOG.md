@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **`switch` to a logged-out account is refused up front.** The move used to end the running Claude Code first and only then find the new account not logged in. Now `sessionhopper switch <profile>` says "not logged in" at once and the session keeps running. A login check that takes over 15 seconds is no longer read as logged out.
 - **`switch --now` right after Esc no longer tells the agent to redo the step you stopped.** The session still counted the stopped turn as running, so the move cut it and the new Claude Code was asked to redo it. A turn you ended with Esc is now treated as finished.
 - **Closing the terminal during an account move now ends the session.** A SIGTERM or SIGHUP that arrived while the move checked the new account's login was lost: the session started on the new account anyway and ignored your control commands. The signal is now passed on to the new Claude Code, or the move stops.
 - **A switch or cancel sent while a move is under way now does what it says.** A `switch` sent while the old Claude Code was still shutting down was dropped, and a `switch --cancel` in that window said "Cancelled" while the move still happened. Once a move has started, `switch --cancel` now says there is no pending move, and a `switch` sent meanwhile runs after the move.

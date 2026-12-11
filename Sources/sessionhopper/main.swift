@@ -272,12 +272,20 @@ func sessionArg(_ a: inout [String]) -> String {
     die("not inside a sessionhopper session; pass --session <id> (see: sessionhopper status)")
 }
 
+/// A move onto a dead login would end this Claude Code for nothing: refuse it before anything is ended.
+/// Unknown (slow or no `claude`) is not refused; the supervisor checks again.
+func refuseLoggedOut(_ to: String?) {
+    guard let to, let p = HopperConfig.load(env.paths).profile(named: to), Claude.isLoggedIn(p, env: env) == false else { return }
+    die(p.isGateway ? "\(to): no API key (\(Gateway.keySource(p, env: env)))" : "\(to): not logged in (sessionhopper login \(to))")
+}
+
 func switchCommand(_ a: [String]) -> Int32 {
     var a = a
     if has("--all", in: &a) {
         guard let to = a.first, HopperConfig.load(env.paths).profile(named: to) != nil else { die("usage: sessionhopper switch <profile> --all") }
         let now = has("--now", in: &a)
         let moving = Sessions.live(env.paths).filter { $0.record.profile != to }
+        if !moving.isEmpty { refuseLoggedOut(to) }
         do {
             for s in moving { _ = try Control.requestMove(session: s.record.session, to: to, now: now, source: "cli", env: env) }
         } catch { die("\(error)") }
@@ -297,6 +305,7 @@ func switchCommand(_ a: [String]) -> Int32 {
         } catch { die("\(error)") }
     }
     let now = has("--now", in: &a)
+    if let s = Sessions.find(id, env.paths), s.record.profile != a.first { refuseLoggedOut(a.first) }
     do {
         let s = try Control.requestMove(session: id, to: a.first, now: now, source: "cli", env: env)
         let dest = a.first ?? "the next profile with room"

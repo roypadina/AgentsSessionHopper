@@ -236,7 +236,7 @@ final class SwitchCrashSignalTests: QACase {
         try h.write("2", "auth-delay")
         let before = (h.read("auths") ?? "").split(separator: "\n").count
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
-        guard h.must(h.waitFor("the pre-check") { (h.read("auths") ?? "").split(separator: "\n").count > before }, "no auth pre-check") else { return }
+        guard h.must(h.waitFor("the pre-check") { (h.read("auths") ?? "").split(separator: "\n").count > before + 1 }, "no auth pre-check") else { return }  // +1: the CLI's own probe comes first
         kill(run.process.processIdentifier, SIGTERM)
         h.waitFor("the supervisor to exit", timeout: 4) { !run.process.isRunning }
         stubPids().forEach { XCTAssertNotEqual(kill($0, 0), 0, "stub \($0) still alive") }
