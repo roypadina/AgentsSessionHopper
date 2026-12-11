@@ -59,7 +59,7 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(h.sessionID(fromLaunch: a), h.sessionID(fromLaunch: b), "same conversation")
         XCTAssertFalse(b.contains("first prompt"), "the first prompt is not replayed")
         XCTAssertTrue(b.contains("--model opus"))
-        XCTAssertFalse(b.contains("[sessionhopper]"), "an idle move resumes silently")
+        // silent idle move: W-02; prompt after the wind-down notice: W-01
         let ev = h.events()
         XCTAssertEqual(ev.map(\.type), ["suggest", "switch"])
         XCTAssertEqual(ev.last?.from, "default")
