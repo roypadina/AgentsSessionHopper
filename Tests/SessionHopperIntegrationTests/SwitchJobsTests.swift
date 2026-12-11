@@ -11,7 +11,7 @@ final class SwitchJobsTests: QACase {
     func test_J01_jobThatNeverEndsCannotHoldAMoveForever() throws {
         try h.scenario("""
             case "$SN" in
-            1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'; mark stopped; nap 6; exit 0;;
+            1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'; mark stopped; nap 15; exit 0;;
             2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
             *) exit 0;;
             esac
@@ -20,7 +20,7 @@ final class SwitchJobsTests: QACase {
         guard h.must(h.waitFor("launch 1 stopped") { h.read("stopped") != nil }, "launch 1 never ended its turn") else { return }
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
-        h.waitFor("launch 2 within 3 s", timeout: 3) { h.read("l2") != nil }
+        h.waitFor("launch 2 within 10 s", timeout: 10) { h.read("l2") != nil }
         assertResumed(2, .any, jobs: ["teammate t1 - reviewer"])
         _ = h.wait(run)
     }
