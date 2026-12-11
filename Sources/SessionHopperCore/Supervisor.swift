@@ -372,7 +372,7 @@ public final class Supervisor {
     private func end(_ pid: pid_t, files f: SessionFiles) {
         if !idle(f) {
             // A list from the last turn end while a newer turn runs may be out of date (no newer Stop/SubagentStop).
-            let old = (FileIO.modified(f.jobs) ?? 0) < (FileIO.modified(f.busy) ?? 0)
+            let old = (FileIO.modified(f.jobs) ?? 0) < max(FileIO.modified(f.busy) ?? 0, FileIO.modified(f.interrupted) ?? 0)
             try? FileIO.write((old ? "interrupted stale\n" : "interrupted\n") + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
         }
         kill(pid, SIGTERM)
