@@ -94,4 +94,106 @@ final class SwitchTurnEndTests: QACase {
         XCTAssertEqual(try h.sessionStatus(sid)?["busy"] as? Bool, true, "busy was cleared")
         _ = h.wait(run)
     }
+
+    /// T-02 XFAIL-S: a turn that goes on after `Stop` (a blocking Stop hook) is not cut by a queued move.
+    func test_T02_aTurnThatContinuesAfterStopIsNotCut() throws {
+        try skipXFailOnLinux()
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx reply; mark mid; wait_file "$T/queued"
+               emit Stop
+               sleep 0.2; tx tool_use; emit PostToolUse
+               sleep 1; mark alive-in-continuation
+               tx reply; emit Stop ',"stop_hook_active":true'; mark stop2; nap 6; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.stopSettle: "0.5"])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        try h.write("", "queued")
+        knownBug("T-02", "the first Stop clears busy and a finished transcript lets the move fire (HookHandler.swift:66-73; Supervisor.swift:238)") {
+            h.waitFor("the turn to continue after the first Stop", timeout: 5) { h.read("alive-in-continuation") != nil }
+            h.waitFor("launch 2", timeout: 10) { h.launchCount(session: sid) >= 2 }
+            XCTAssertEqual(h.hooks(1).filter { $0 == "Stop" }.count, 2, "launch 2 came before the second Stop")
+        }
+        _ = h.wait(run)
+    }
+
+    /// The scenario of T-04 and T-05: launch 1 plays a finished turn, `/clear` starts a new conversation (`NEW`).
+    private func clearScenario(newTurn: String) -> String {
+        """
+        case "$SN" in
+        1) boot startup; emit UserPromptSubmit; tx user go; turn_ok
+           NEW=$(uuidgen | tr A-Z a-z); echo "$NEW" > "$T/new-id"
+           SID=$NEW; emit SessionStart ',"source":"clear"'
+           \(newTurn)
+           mark cleared; wait_file "$T/finish"; \(newTurn.contains("tool_result") ? "tx reply;" : "") nap 8; exit 0;;
+        2) boot resume; mark l2; nap 2; exit 0;;
+        *) exit 0;;
+        esac
+        """
+    }
+
+    /// The conversation id of launch 1 after `/clear`, and the launch-2 argv (the stub files are keyed on the supervised session).
+    private func newID() -> String { (h.read("new-id") ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// T-04 GUARD: after `/clear` a move resumes the new conversation.
+    func test_T04_afterClearAMoveResumesTheNewConversation() throws {
+        try h.scenario(clearScenario(newTurn: "emit UserPromptSubmit; tx user again; turn_ok"))
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 cleared") { h.read("cleared") != nil }, "launch 1 never cleared") else { return }
+        let sid = h.sid, new = newID()
+        h.must(!new.isEmpty && new != sid, "no new conversation id")
+        h.must(h.waitFor("the hook recorded /clear") { h.sessionFiles(sid).contains("current") }, "no current file after /clear")
+        let r = try h.run(["switch", "work", "--session", sid])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        let a = h.argv(2, session: sid)
+        if let i = a?.firstIndex(of: "--resume") { XCTAssertEqual(a?[i + 1], new) } else { XCTFail("launch 2 has no --resume: \(a ?? [])") }
+        XCTAssertEqual(h.profileDir(2, session: sid), h.workDir.path)
+        h.waitFor("launch 2 record") { ((try? self.h.sessionStatus(sid))??["record"] as? [String: Any])?["resume"] as? String == new }
+        _ = h.wait(run)
+    }
+
+    /// T-05 XFAIL-S: after `/clear` the turn-end check reads the new conversation's transcript.
+    func test_T05_afterClearTheTurnEndCheckReadsTheNewTranscript() throws {
+        try skipXFailOnLinux()
+        try h.scenario(clearScenario(newTurn: "tx user again; tx tool_use; tx tool_result"))
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 cleared") { h.read("cleared") != nil }, "launch 1 never cleared") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.quiet()
+        knownBug("T-05", "watch reads the launch-time (old, finished) transcript (Supervisor.swift:120, :208, :238, :263-265)") {
+            XCTAssertEqual(h.launchCount(session: sid), 1, "moved while the new conversation's turn was unfinished")
+        }
+        try h.write("", "finish")
+        h.waitFor("launch 2 after the reply") { h.launchCount(session: sid) >= 2 }
+        _ = h.wait(run)
+    }
+
+    /// T-06 GUARD: a turn that died on a non-limit API error is over: the queued move fires and the relaunch carries a prompt.
+    func test_T06_aNonLimitApiErrorEndsTheTurnAndTheMoveFires() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; wait_file "$T/queued"
+               turn_fail overloaded; nap 6; exit 0;;
+            2) boot resume; submit_owed; turn_ok; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        try h.write("", "queued")
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        h.waitFor("launch 2 submitted its prompt") { h.read("l2") != nil }
+        assertResumed(2)
+        XCTAssertEqual(h.profileDir(2), h.workDir.path)
+        _ = h.wait(run)
+    }
 }
