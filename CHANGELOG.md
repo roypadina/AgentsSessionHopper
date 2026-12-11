@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Idle guard: a session that goes quiet with its request unfinished is woken.** When an interactive session sits idle for 20 minutes (Settings → General → Idle Guard, or `sessionhopper config guard-idle <min>`, 2 minutes or more) and the agent has not said it is finished or waiting for you, the guard sends it a short automatic message asking whether work is left. It checks at most three times per request, with different wording each time, then stops and shows a "session may be stuck" alert. Each check costs one turn. On Claude Code 2.1.345 or newer the check goes through a background hook, so your unsent text and any `/loop` stay untouched; on older versions it restarts Claude Code on the same account instead (an unsent draft is lost). It never runs while a turn, a background job or a scheduled task is going, while a move is queued, on a held or paused profile, at or over your suggest threshold, on extra usage or on an API-key profile, after a limit stop, or after you stopped a turn with Esc. It only starts counting on a new request from you or another agent, not on scheduled-task fires or background reports.
+- **`sessionhopper guard done|wait|on|off|status`.** The agent runs `guard done "<what>"` when all work is finished and `guard wait "<what you need>"` when it waits for you; either silences the guard until your next request. `guard off` / `guard on` switch it for one session, `guard status [--json]` shows it, and `status` now shows `guard: done (…)` per session (`status --json`: `guardState`). `config guard on|off` switches it for new sessions (on by default); sessions started while it is off stay unguarded.
+- **A "Session may be stuck" alert** (kind `guard`, Mac pop-up on by default) when the guard gave up after three checks.
+
+### Fixed
+- **An idle session moved to another account now gets its scheduled tasks back.** Before, a move of a session that was not busy dropped a self-paced `/loop` and wakeups, and the session never woke again. If it had scheduled tasks, it now gets one short prompt to re-create the missing ones, on every move (not only after a park).
+
 ## [1.28.0] - 2026-12-11
 
 ### Fixed

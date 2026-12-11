@@ -38,7 +38,12 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
 | `SubagentStop` | a background agent finished; refreshes the job list |
 | `StopFailure` with `error: "rate_limit"` | the account hit its limit |
 | `StopFailure` with `authentication_failed`, `oauth_org_not_allowed` or `account_on_hold` | this profile cannot run (for example its login expired): handled like a limit stop |
+| `Stop` and `SessionStart` (`asyncRewake`, `hook --guard-wait`) | the idle guard's waiter: waits for the supervisor, then exits 2 so Claude Code starts a turn with the guard text (Claude Code 2.1.345+) |
 | `SessionStart` | tells the agent (a few dozen tokens) that the session runs under AgentsSessionHopper and on which profile; with `source: "clear"`, `/clear` started a new conversation in the same process |
+
+## The idle guard
+
+The supervisor watches each interactive session. A new request from you or another agent arms the guard (the hook only stores the prompt id; the supervisor reads who sent it from the transcript, so scheduled-task fires and background reports never arm it). When an armed session has been idle for the configured time (`config guard-idle`, 20 minutes by default; the clock does not run while the Mac sleeps) and none of the rules that keep the engine out of the way apply (a turn or background work, a queued move, hold, pause, usage at the suggest threshold, extra usage, an API-key profile, a limit stop, Esc), it writes a wake file. The waiter hook picks it up and exits 2, which starts one turn with a short text asking the agent to continue, or to run `guard done` / `guard wait`. Three checks, each with different wording, then a "Session may be stuck" alert. Without a waiter (older Claude Code, or none alive) the check is one same-profile relaunch with the same text. State lives in `sessions/<id>.guard`, survives moves and is removed when the session ends.
 
 ## A move
 

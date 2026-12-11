@@ -14,6 +14,8 @@ sessionhopper switch [profile] [--now]    move this session at turn end (--sessi
 sessionhopper switch --cancel             drop this session's pending move (--session <id> from outside)
 sessionhopper switch <profile> --all [--now]  move every live session there (at turn end unless --now)
 sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
+sessionhopper guard done|wait "<note>"    idle guard: the agent says work is finished / it waits for you
+sessionhopper guard on|off|status [--json]  switch this session's guard, or show it (--session <id> from outside)
 sessionhopper status [--json]             profiles (with login email), last-known usage, live sessions; a queued move shows how long it
                                           waited and what on (turn or background work; `--json`: `pendingSince`, `waitingOn`, `stalledSince`);
                                           a relaunch that did not start shows as stalled
@@ -82,7 +84,7 @@ sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh] [--forc
 sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains
 sessionhopper plugin [install|status] [--profile X]  the agents-session-hopper skill in every profile
 sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off
-                      |gateway last|order|manual|on-switch "<command>"|off|on-wake "<command>"|off]  when API-key profiles are used
+                      |gateway last|order|manual|on-switch "<command>"|off|on-wake "<command>"|off|guard on|off|guard-idle <min>]  when API-key profiles are used
                       (default: last); a command run on every move, limit stop and park; one the menu-bar
                       app runs 10 s after the Mac wakes
 sessionhopper config rules [--file F | --reset]   your own instructions, given to every session at its start
@@ -108,6 +110,8 @@ When a session ends, a session summary (name, about, recent prompts, status, dat
 command) follows Claude Code's own resume hint: see [How it works](How-it-works#when-a-session-ends).
 
 ## Notes
+
+- `config guard on|off` switches the idle guard for sessions started from now on (default on); `config guard-idle <min>` sets the idle time before a check (default 20, at least 2). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
 
 - `switch` without a profile picks the next one in order with room. `--now` moves mid-turn; the
   resumed session is told what was interrupted.

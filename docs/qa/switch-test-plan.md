@@ -1000,6 +1000,55 @@ These record the Claude Code facts the stub imitates. Each run stores what it sa
 - Setup: a panel session; `switch work` queued; a new user message arrives before the current turn ends.
 - Expect: no move while that message is handled; the move is done at the next turn end; the `switch` event has trigger `confirm`. Extends `PanelTests.testAConfirmedSwitchMovesAtTheTurnEnd`.
 
+
+### 2.20 IG: idle guard
+
+The guard wakes a session whose request is not marked finished and that went quiet: an `asyncRewake` hook (the waiter) exits 2 on the supervisor's say-so; without a waiter (Claude Code older than 2.1.345) the nudge is a same-profile relaunch. Stub knobs: `SESSIONHOPPER_GUARD_IDLE` (seconds), `_GUARD_JITTER`, `_GUARD_SPACING`, `_GUARD_TAKE_WAIT`, `_GUARD_POLL`, `_GUARD_NUDGES`. "Must not nudge" = a sync point, `h.quiet(10)` with idle 2 s, then the assert; "a nudge happens" = `h.waitFor(..., timeout: 30)`. The stub plays the live contract (`live-ig-report` IG1/IG2): see `Harness.stubLib`, `waiter`, `wake_turn`, `prompt_as`.
+
+#### IG-01 | P0 | it | GUARD | An armed idle session is woken in place, not relaunched
+- Setup: a typed prompt, a finished turn.
+- Expect: the waiter exits 2; the wake text starts `[sessionhopper] guard` and names `guard done` and `guard wait`; event `guard_nudge` with detail `wake`; one launch.
+#### IG-02 | P0 | it | GUARD | `guard done` / `guard wait` silence the session; `status` shows it
+- Expect: state and note in `guard status --json`, `status --json` (`sessions[].guardState`) and the status line `, guard: done (tests fixed)`; events `guard_done` / `guard_wait`; `guard off` then `guard on` return to the earlier state.
+#### IG-03 | P0 | it | GUARD | A new typed prompt re-arms a done session
+- Setup: `guard done` right after the first turn. Expect: no nudge for 10 s; a later typed prompt arms it (note cleared) and a nudge follows.
+#### IG-05 | P0 | it | GUARD | No prompt yet: a fresh or resumed session is never nudged
+- Expect: state `unarmed`, no nudge after 10 s, for a new launch and for `--resume`.
+#### IG-06 | P0 | it | GUARD | Arming by prompt source
+- Setup: a done session. Expect: `[sessionhopper] ...`, a task report, a cron fire and a `/loop` fire leave it `done`; a peer message and a typed prompt arm it. Decided from the transcript record of the hook's `prompt_id`, not from the text.
+#### IG-07 | P0 | it | GUARD | Three checks, then one give-up and one alert, then silence
+- Expect: three `guard_nudge` with three different texts, one `guard_giveup` and one `guard` alert, nothing for 10 s after; a typed prompt starts over.
+#### IG-08 | P0 | it | GUARD | Never during a turn
+- Setup: a prompt, no Stop. Expect: no nudge after 10 s.
+#### IG-09 | P0 | it | GUARD | Background jobs or session crons at the last Stop: no nudge
+#### IG-10 | P0 | it | GUARD | The move machinery wins
+- Expect: a queued move fires as today with no nudge before it; a hold or a paused profile means no nudge.
+#### IG-11 | P0 | it | GUARD | Cost rules
+- Expect: no nudge at usage over the suggest threshold, on extra usage, or on an API-key profile.
+#### IG-12 | P1 | it | GUARD | A limit stop gets no nudge; a plain API-error stop does
+#### IG-14 | P0 | it | GUARD | No live waiter: one same-profile relaunch with the guard prompt
+- Expect: `guard_nudge` detail `relaunch`, launch 2 on the same profile, a `[sessionhopper] guard` prompt, at most one per request, no `switch` event.
+#### IG-16 | P1 | it | GUARD | The last launch had no SessionStart: no guard relaunch
+#### IG-17 | P1 | it | GUARD | Transcript activity resets the idle clock
+#### IG-18 | P1 | unit | GUARD | Sleep does not count as idle, and a detected sleep resets the idle base
+#### IG-19 | P1 | it | GUARD | Three idle sessions: nudges at least `GUARD_SPACING` apart (lock on `guard-last`)
+#### IG-20 | P0 | it | GUARD | Guard off: `config guard off` injects nothing; `guard off` in the session stops nudges, `guard on` restores them
+#### IG-21 | P0 | it | GUARD | Out of scope: `-p` sessions get no waiter entry, no scope flag, no guard file (`run`, `delegate` and the panel never call `settingsJSON`)
+#### IG-22 | P0 | it | GUARD | Waiter hygiene: a newer waiter replaces the older (exit 0); each wake is taken by exactly one waiter; no session files left after exit
+#### IG-23 | P0 | it | GUARD | A move queued between the claim and the wake's UserPromptSubmit waits for the wake turn's Stop
+#### IG-24 | P1 | it | GUARD | `/clear` starts unarmed
+#### IG-25 | P0 | it | GUARD | Esc ended the turn: no nudge until the next prompt
+#### IG-26 | P1 | unit | GUARD | `settingsJSON` adds the waiter only when asked; off is byte-identical
+#### IG-27 | P1 | unit | GUARD | `IdleGuard.decide` rule table and the `promptOrigin` table (including tool results that share the prompt id)
+#### IG-28 | P0 | it | GUARD | A guard relaunch that exits at once: one same-profile retry, no profile block, the session lives
+#### IG-29 | P0 | it | GUARD | Claude Code older than 2.1.345 or of unknown version: no waiter in argv; the nudge is a relaunch
+#### IG-30 | P0 | it | GUARD | A wake claimed but never delivered: counted, no relaunch, no second wake; a queued move fires after `GUARD_TAKE_WAIT`
+#### IG-31 | P0 | it | GUARD | A wake written while a turn runs is dropped and never claimed
+#### IG-32 | P1 | it | GUARD | `config guard-idle`: floor 2, default 20, round-trips through `config`
+#### IG-33 | P1 | unit | GUARD | The three check texts differ, each starts `[sessionhopper] guard`, names both commands and says to ignore it mid-request
+#### IG-34 | P0 | it | GUARD | An idle move with crons carries the schedules-only prompt (same test as SC-01, fixed)
+
+Live, opt-in (not automated here): rerun LV-IG1, IG2 and IG8 of `live-ig-report` on each Claude Code update; still open: peer prompt shape, trust dialog on `--resume` (LV-IG7), SIGKILL of claude, typing during a wake.
 ---
 
 ## 3. "Resumed the work": the assertion, and the harness it needs
@@ -1234,7 +1283,7 @@ Live fixtures (hook payloads, transcript tails of the test's own tiny prompts) l
 
 ### 6.1 Counts
 
-162 scenarios.
+162 scenarios (before the idle guard; the 31 IG scenarios of §2.20 are all GUARD and are listed in §7).
 
 | Layer | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
@@ -1579,3 +1628,4 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | IG-29 | `GuardIntegrationTests.test_IG29_oldOrUnknownVersionGetsNoWaiter` | it | PASS guard |
 | IG-30 | `GuardIntegrationTests.test_IG30_aClaimedButUndeliveredWakeIsHeldNotRelaunched` | it | PASS guard |
 | IG-31 | `GuardIntegrationTests.test_IG31_aWakeIsNotClaimedWhileATurnRuns` | it | PASS guard |
+| IG-34 | deferred: the same test as SC-01 (`SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups`) | it | deferred (see SC-01) |
