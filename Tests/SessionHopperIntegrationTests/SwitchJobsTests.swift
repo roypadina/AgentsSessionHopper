@@ -154,8 +154,7 @@ final class SwitchJobsTests: QACase {
     }
 
     /// J-08: a hook from the previous child that lands after the relaunch must not block the new launch's move. `late` is the late hook.
-    /// `bug` = the variant is still red; the PostToolUse one (a notice flag, not a blocker) passes today and is a plain guard.
-    private func lateHook(_ name: String, _ late: String, pendingBefore: Bool, bug: Bool) throws {
+    private func lateHook(_ name: String, _ late: String, pendingBefore: Bool) throws {
         let h = try Harness()
         defer { h.cleanup() }
         if pendingBefore { try h.write("", "keepbusy") }   // launch 2 stays mid-turn, so the queued move waits
@@ -186,20 +185,16 @@ final class SwitchJobsTests: QACase {
         }
         if !pendingBefore { h.must(try h.run(["switch", "default", "--session", sid]).code == 0, "switch default failed (\(name))") }
         try h.write("", "finish2")
-        let check = {
-            h.waitFor("launch 3 soon (\(name))", timeout: 4) { h.launchCount(session: sid) >= 3 }
-            XCTAssertGreaterThanOrEqual(h.launchCount(session: sid), 3, "\(name): launch 3 never started")
-        }
-        if bug { knownBug("J-08", "a dead child's late hook leaves jobs/busy that block the new launch (Supervisor.swift:187, HookHandler.swift:48-73) (\(name))", check) } else { check() }
+        h.waitFor("launch 3 soon (\(name))", timeout: 4) { h.launchCount(session: sid) >= 3 }
+        XCTAssertGreaterThanOrEqual(h.launchCount(session: sid), 3, "\(name): launch 3 never started")
         _ = h.wait(run)
     }
 
     func test_J08_aLateHookFromThePreviousChildDoesNotBlockTheNewLaunch() throws {
-        try skipXFailOnLinux()
         let job = #"{"id":"z","type":"shell","status":"running"}"#
-        try lateHook("late Stop with a job", #"emit Stop ',"background_tasks":[\#(job)]'"#, pendingBefore: false, bug: true)
-        try lateHook("late UserPromptSubmit", "emit UserPromptSubmit ''", pendingBefore: false, bug: true)
-        try lateHook("late PostToolUse", "emit PostToolUse ''", pendingBefore: true, bug: false)
+        try lateHook("late Stop with a job", #"emit Stop ',"background_tasks":[\#(job)]'"#, pendingBefore: false)
+        try lateHook("late UserPromptSubmit", "emit UserPromptSubmit ''", pendingBefore: false)
+        try lateHook("late PostToolUse", "emit PostToolUse ''", pendingBefore: true)
     }
 
     /// J-11 DECISION: asking to move a session that leads teammates warns that they stop with the move (PD-2).

@@ -163,6 +163,8 @@ public struct SessionFiles: Sendable {
     public var waiting: URL { f("waiting") }
     /// A continue prompt was passed at a relaunch and no turn has taken it yet (survives the next relaunch).
     public var owed: URL { f("owed") }
+    /// Token of the running launch (`SESSIONHOPPER_LAUNCH` in its environment): a hook of an earlier, killed launch carries another one.
+    public var launch: URL { f("launch") }
     /// Claude Code reported `SessionStart` since the last relaunch.
     public var started: URL { f("started") }
     /// "<epoch> <detail>": the last relaunch did not come up or did not take its prompt.
@@ -170,5 +172,5 @@ public struct SessionFiles: Sendable {
 
     /// Turn state cleared on every (re)launch.
     public var turnFiles: [URL] { [busy, jobs, pending, ctl, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled] }
-    public var all: [URL] { turnFiles + [record, hold, current, owed] }
+    public var all: [URL] { turnFiles + [record, hold, current, owed, launch] }
 }

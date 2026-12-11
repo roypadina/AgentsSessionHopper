@@ -46,6 +46,8 @@ public enum HookHandler {
         if installedProfile != nil { return nil }
 
         let f = env.paths.session(poolID)
+        // A hook of an earlier launch that the move already killed: this launch's state is not its to change.
+        if let mine = env.vars["SESSIONHOPPER_LAUNCH"], let live = FileIO.readString(f.launch), mine != live { return nil }
         let conversation = FileIO.readString(f.current) ?? poolID
         let sid = ev["session_id"] as? String
         if event == "SessionStart" {

@@ -206,11 +206,15 @@ public final class Supervisor {
                 if launches > 0, let owed = FileIO.readString(files.owed), !owed.isEmpty { prompt = owed }
             }
             if let prompt { args.append(prompt) }
+            // New token before the wipe: from here on a late hook of the killed launch is ignored (HookHandler).
+            let token = UUID().uuidString
+            if (try? FileIO.write(token, to: files.launch)) == nil { FileIO.remove(files.launch) }   // no file = check skipped
             files.turnFiles.forEach(FileIO.remove)
             if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
-            let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
+            var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
+            childEnv["SESSIONHOPPER_LAUNCH"] = token
             let pid: pid_t
             do {
                 pid = try Spawn.run(env.claudeBin, args: args, env: childEnv)
