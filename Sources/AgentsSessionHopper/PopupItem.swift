@@ -55,6 +55,7 @@ enum Popups {
         case .usageWarning: (.warn, "exclamationmark.triangle.fill", "NEAR LIMIT")
         case .usageCritical: (.critical, "xmark.octagon.fill", "AT LIMIT")
         case .noRoom: (.critical, "tray.full.fill", "NO ROOM")
+        case .guardStuck: (.warn, "hourglass", "STUCK?")
         case nil: (.info, "bell.fill", kind == "test" ? "TEST" : "ALERT")
         }
     }
@@ -152,6 +153,7 @@ enum Popups {
         case .usageWarning: ("Work: 88% of its 5-hour limit", "Work passed 85% of its 5-hour usage, resets 17:40.")
         case .usageCritical: ("Work: 97% of its 5-hour limit", "Work passed 97% of its 5-hour usage, resets 17:40.")
         case .noRoom: ("No profile has room", "A session stopped: every profile is full. More of these stay quiet until 17:40.")
+        case .guardStuck: ("app may be stuck", "The idle guard checked this session 3 times and got no answer. It stops checking until you send a new request.")
         }
         return AlertRecord(kind: kind.rawValue, profile: "Work", title: title, body: body, to: kind == .switched ? "Personal" : nil)
     }

@@ -1555,3 +1555,27 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | IG-27 | `GuardTests.test_IG27_decideRuleTable`, `test_IG27_promptOriginTable` | unit | PASS guard |
 | IG-32 | `GuardIntegrationTests.test_IG32_configGuardIdleFloorDefaultAndRoundTrip` | it | PASS guard |
 | IG-33 | `GuardTests.test_IG33_theThreeChecksDifferAndKeepTheirContract` | unit | PASS guard |
+| IG-01 | `GuardIntegrationTests.test_IG01_anArmedIdleSessionIsWokenInPlace` | it | PASS guard |
+| IG-03 | `GuardIntegrationTests.test_IG03_aNewTypedPromptReArmsADoneSession` | it | PASS guard |
+| IG-05 | `GuardIntegrationTests.test_IG05_noPromptYetMeansUnarmedAndNeverNudged` | it | PASS guard |
+| IG-06 | `GuardIntegrationTests.test_IG06_armingByPromptSource` | it | PASS guard |
+| IG-07 | `GuardIntegrationTests.test_IG07_threeChecksThenGiveUpThenSilence` | it | PASS guard |
+| IG-08 | `GuardIntegrationTests.test_IG08_neverDuringATurn` | it | PASS guard |
+| IG-09 | `GuardIntegrationTests.test_IG09_backgroundJobsOrCronsMeanNoNudge` | it | PASS guard |
+| IG-10 | `GuardIntegrationTests.test_IG10_moveMachineryWinsOverTheGuard` | it | PASS guard |
+| IG-11 | `GuardIntegrationTests.test_IG11_costRulesMeanNoNudge` | it | PASS guard |
+| IG-12 | `GuardIntegrationTests.test_IG12_limitStopNoNudgeButAnApiErrorStopGetsOne` | it | PASS guard |
+| IG-14 | `GuardIntegrationTests.test_IG14_noWaiterMeansOneSameProfileRelaunch` | it | PASS guard |
+| IG-16 | `GuardIntegrationTests.test_IG16_noSessionStartMeansNoGuardRelaunch` | it | PASS guard |
+| IG-17 | `GuardIntegrationTests.test_IG17_transcriptActivityResetsTheIdleClock` | it | PASS guard |
+| IG-19 | `GuardIntegrationTests.test_IG19_nudgesAreSpacedAcrossSessions` | it | PASS guard |
+| IG-20 | `GuardIntegrationTests.test_IG20_guardOffInTheConfigAndInTheSession` | it | PASS guard |
+| IG-21 | `GuardIntegrationTests.test_IG21_printModeIsOutOfScope` | it | PASS guard |
+| IG-22 | `GuardIntegrationTests.test_IG22_waiterHygiene` | it | PASS guard |
+| IG-23 | `GuardIntegrationTests.test_IG23_aMoveQueuedBetweenClaimAndWakeTurnWaits` | it | PASS guard |
+| IG-24 | `GuardIntegrationTests.test_IG24_clearStartsUnarmed` | it | PASS guard |
+| IG-25 | `GuardIntegrationTests.test_IG25_escMeansNoNudge` | it | PASS guard |
+| IG-28 | `GuardIntegrationTests.test_IG28_aFailedGuardRelaunchRetriesOnTheSameProfile` | it | PASS guard |
+| IG-29 | `GuardIntegrationTests.test_IG29_oldOrUnknownVersionGetsNoWaiter` | it | PASS guard |
+| IG-30 | `GuardIntegrationTests.test_IG30_aClaimedButUndeliveredWakeIsHeldNotRelaunched` | it | PASS guard |
+| IG-31 | `GuardIntegrationTests.test_IG31_aWakeIsNotClaimedWhileATurnRuns` | it | PASS guard |

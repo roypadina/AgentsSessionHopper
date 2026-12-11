@@ -23,6 +23,10 @@ final class GuardIntegrationTests: QACase {
         XCTAssertEqual(j?["state"] as? String, "done")
         XCTAssertEqual(j?["note"] as? String, "tests fixed")
         XCTAssertTrue(h.sessionFiles(sid).contains("guard"), "the guard file survives for the supervisor")
+        let gs = try h.sessionStatus(sid)?["guardState"] as? [String: Any]
+        XCTAssertEqual(gs?["state"] as? String, "done", "status --json has the guard state")
+        XCTAssertEqual(gs?["note"] as? String, "tests fixed")
+        XCTAssertTrue(try h.run(["status"]).stdout.contains(", guard: done (tests fixed)"), "the status line shows the guard")
 
         XCTAssertTrue(try h.run(["guard", "off", "--session", sid]).stdout.hasPrefix("guard: off (tests fixed)"))
         XCTAssertTrue(try h.run(["guard", "on", "--session", sid]).stdout.hasPrefix("guard: done (tests fixed)"), "on returns to the earlier state")
@@ -174,6 +178,9 @@ final class GuardIntegrationTests: QACase {
         h.quiet(Self.quietFor)
         XCTAssertEqual(nudges().count, 3)
         XCTAssertEqual(h.events("guard_giveup").count, 1)
+        let alerts = Alerts.read(h.env.paths).filter { $0.kind == "guard" }
+        XCTAssertEqual(alerts.count, 1, "one alert for the give-up")
+        XCTAssertTrue(alerts.first?.mac ?? false, "the Mac alert is on by default")
         XCTAssertEqual(gstate().state, .gaveup)
         XCTAssertEqual(Set((1...3).map { h.read("wake-\($0).txt") ?? "" }).count, 3, "the three checks must differ")
         try play(#"prompt_as human "still there?"; turn_ok"#)

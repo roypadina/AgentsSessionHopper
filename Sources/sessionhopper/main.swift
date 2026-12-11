@@ -195,6 +195,7 @@ func statusCommand(_ a: [String]) -> Int32 {
         for x in s.sessions {
             var state = x.busy ? "busy" : "idle"
             if x.held { state += ", held" }
+            if let g = x.guardState, g.off || g.state != .unarmed { state += ", guard: \(g.off ? "off" : g.state.rawValue)\(g.note.map { " (\($0))" } ?? "")" }
             if let t = x.waitingUntil { state += ", parked, waits for a reset: \(ProfileLimits.resetAt(t))" }
             if let t = x.stalledSince { state += ", stalled since \(ProfileLimits.clock(t)): Claude Code did not start or did not take the continue prompt" }
             if let p = x.pending {

@@ -57,6 +57,8 @@ public struct LiveSession: Codable, Equatable, Sendable, Identifiable {
     /// When the pending move was queued (epoch seconds), and what holds it: "turn" (busy) or "jobs" (background work).
     public var pendingSince: Double? = nil
     public var waitingOn: String? = nil
+    /// The idle guard's state for this session (nil = no guard file: never armed, or not in scope).
+    public var guardState: GuardState? = nil
     public var id: String { record.session }
 }
 
@@ -78,7 +80,8 @@ public enum Sessions {
                                    waitingUntil: FileIO.readString(f.waiting).flatMap(Double.init),
                                    stalledSince: FileIO.readString(f.stalled)?.split(separator: " ").first.flatMap { Double($0) },
                                    pendingSince: pending == nil ? nil : FileIO.modified(f.pending),
-                                   waitingOn: pending == nil ? nil : FileIO.exists(f.busy) ? "turn" : FileIO.hasContent(f.jobs) ? "jobs" : nil)
+                                   waitingOn: pending == nil ? nil : FileIO.exists(f.busy) ? "turn" : FileIO.hasContent(f.jobs) ? "jobs" : nil,
+                                   guardState: FileIO.exists(f.guard) ? GuardStore.read(f) : nil)
             }
     }
 

@@ -12,7 +12,7 @@ extension AlertKind {
         switch self {
         case .switched, .usageWarning, .usageCritical, .noRoom: return .handoff
         case .warmup: return .island
-        case .paid: return .capsule
+        case .paid, .guardStuck: return .capsule
         }
     }
 
