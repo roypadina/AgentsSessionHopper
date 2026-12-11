@@ -473,13 +473,14 @@ public final class Supervisor {
     /// End the child at a clean point (or now). Records what was cut off for the relaunch prompt.
     private func end(_ pid: pid_t, files f: SessionFiles, sessionID: String) {
         // Esc writes no Stop: an interrupt record newer than the busy flag means no turn runs, so nothing is cut.
-        if let b = FileIO.modified(f.busy) {
+        let busyAt = FileIO.modified(f.busy)  // read before the clear: `old` below needs the pre-clear time
+        if let b = busyAt {
             let last = Transcripts.lastTurn(Transcripts.find(sessionID, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
             if last.interrupted, let at = last.at, at > b { FileIO.remove(f.busy) }
         }
         if !idle(f) {
             // A list from the last turn end while a newer turn runs may be out of date (no newer Stop/SubagentStop).
-            let old = (FileIO.modified(f.jobs) ?? 0) < max(FileIO.modified(f.busy) ?? 0, FileIO.modified(f.interrupted) ?? 0)
+            let old = (FileIO.modified(f.jobs) ?? 0) < max(busyAt ?? 0, FileIO.modified(f.interrupted) ?? 0)
             try? FileIO.write((old ? "interrupted stale\n" : "interrupted\n") + (FileIO.readString(f.jobs) ?? ""), to: f.killed)
         }
         kill(pid, SIGTERM)

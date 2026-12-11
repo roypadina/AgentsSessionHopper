@@ -87,6 +87,27 @@ final class SwitchJobsTests: QACase {
         XCTAssertFalse(p.contains(QA.jobsHeader + "\n- subagent a1 - alpha-task"), "stale list under the plain header: \(p.suffix(200))")
     }
 
+    /// J-05 GUARD (G3-G5 review): Esc after a job list from an earlier turn, then `switch --now`: the list stays labelled stale.
+    func test_J05_escThenSwitchNowKeepsTheOldJobListStale() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(alpha)]'
+               emit UserPromptSubmit; tx user again; tx tool_use; tx interrupt
+               mark mid; nap 8; exit 0;;
+            2) boot resume; submit_owed; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("launch 1 interrupted") { h.read("mid") != nil }, "launch 1 never got interrupted") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed")
+        h.waitFor("launch 2 up") { h.read("l2") != nil }
+        let p = h.prompt(2) ?? ""
+        XCTAssertFalse(p.contains(QA.jobsHeader + "\n- subagent a1 - alpha-task"), "stale list under the plain header: \(p.suffix(200))")
+        _ = h.wait(run)
+    }
+
     /// J-06 XFAIL-S: a limit-stop move is not blocked by the job list.
     func test_J06_limitStopMoveIsNotBlockedByJobs() throws {
         try h.config { $0.autoMove = true }
