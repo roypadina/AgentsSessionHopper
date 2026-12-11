@@ -520,7 +520,7 @@ public final class Supervisor {
                 }
                 let c = HopperConfig.load(env.paths)
                 let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
-                if let room = p.pick(open(candidates, current: from?.name)) {
+                if let room = p.pick(open(candidates, current: nil)) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return nil
