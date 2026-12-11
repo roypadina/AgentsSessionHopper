@@ -534,6 +534,7 @@ Requires Xcode or the Xcode command line tools (Swift 6).
 git clone https://github.com/roypadina/AgentsSessionHopper.git
 cd AgentsSessionHopper
 swift test                        # unit + integration tests (fake `claude`, no real sessions)
+Scripts/qa.sh fast                # switch QA suite: unit + integration, summary by scenario ID (docs/qa/switch-test-plan.md)
 Scripts/package_app.sh            # dist/AgentsSessionHopper.app, CLI in Contents/Helpers/
 Scripts/package_linux.sh          # dist/sessionhopper-linux-x86_64.tar.gz, built in Docker (swift:6.4-jammy)
 ```
