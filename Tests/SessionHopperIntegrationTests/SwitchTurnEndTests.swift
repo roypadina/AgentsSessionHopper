@@ -71,4 +71,27 @@ final class SwitchTurnEndTests: QACase {
         assertSilent(2)
         _ = h.wait(run)
     }
+
+    /// E-05b GUARD: a deciding record without a timestamp, and a last line over 512 KB, never clear `busy`: a queued move must not cut the live turn.
+    func test_E05b_busyNeverClearedWithoutRecordTime() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go
+               f="$T/home/.claude/projects/-w/$SID.jsonl"
+               echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[]}}' >> "$f"
+               { printf '{"type":"user","message":{"content":[{"type":"tool_result","content":"'; head -c 600000 /dev/zero | tr '\\0' x; echo '"}]}}'; } >> "$f"
+               mark mid; nap 6; exit 0;;
+            2) boot resume; mark l2; nap 2; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.busyStale: "0.5"])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.quiet(2.5)
+        XCTAssertLessThan(h.launchCount(session: sid), 2, "the move fired mid-turn")
+        XCTAssertEqual(try h.sessionStatus(sid)?["busy"] as? Bool, true, "busy was cleared")
+        _ = h.wait(run)
+    }
 }

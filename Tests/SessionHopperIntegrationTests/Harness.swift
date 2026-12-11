@@ -327,7 +327,9 @@ extension Harness {
     emit_sub() { _hook "sub:$1" "$1" ",\"agent_id\":\"sub1\",\"agent_type\":\"general-purpose\"$2"; }
     boot() { _hook SessionStart SessionStart ",\"source\":\"${1:-startup}\"" quiet; }
     # transcript lines, same shapes as ResumePromptTests. Text args must not contain " or \.
-    tx_for() { local f="$T/home/.claude/projects/-w/$1.jsonl"; mkdir -p "${f%/*}"; case "$2" in
+    # every record gets a ms ISO 8601 timestamp like Claude Code writes (BSD date has no ms; perl is on macOS and the swift image)
+    tx_for() { local f="$T/home/.claude/projects/-w/$1.jsonl" ts; mkdir -p "${f%/*}"
+      ts=$(perl -MTime::HiRes=time -MPOSIX=strftime -e '$t=time; printf "%s.%03dZ", strftime("%Y-%m-%dT%H:%M:%S", gmtime($t)), ($t-int($t))*1000'); case "$2" in
       user) printf '{"type":"user","message":{"content":"%s"}}\n' "${3:-go}";;
       reply) echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}';;
       tool_use) echo '{"type":"assistant","message":{"stop_reason":"tool_use","content":[]}}';;
@@ -336,7 +338,7 @@ extension Harness {
       api_error) echo '{"type":"assistant","isApiErrorMessage":true,"message":{"content":[{"type":"text","text":"API Error"}]}}';;
       no_response) echo '{"type":"assistant","message":{"stop_reason":"stop_sequence","content":[{"type":"text","text":"No response requested."}]}}';;
       stop_summary) echo '{"type":"system","subtype":"stop_hook_summary"}';;
-      esac >> "$f"; }
+      esac | sed "s/^{/{\"timestamp\":\"$ts\",/" >> "$f"; }
     tx() { tx_for "$SID" "$@"; }
     turn_ok() { tx reply; emit Stop ',"background_tasks":[]'; }
     turn_fail() { tx api_error; emit StopFailure ",\"error\":\"${1:-rate_limit}\"$2"; }

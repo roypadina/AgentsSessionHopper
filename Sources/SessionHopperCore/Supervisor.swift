@@ -282,7 +282,7 @@ public final class Supervisor {
                     if let url = transcript, let m = FileIO.modified(url), m != staleChecked, m > b, FileIO.now() - m >= busyStale {
                         staleChecked = m
                         let last = Transcripts.lastTurn(url)
-                        if last.finished, (last.at ?? m) > b, FileIO.modified(files.busy) == b { FileIO.remove(files.busy) }
+                        if last.finished, let at = last.at, at > b, FileIO.modified(files.busy) == b { FileIO.remove(files.busy) }
                     }
                 }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
