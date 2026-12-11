@@ -914,7 +914,8 @@ Related: L-09 (profile added), O-07 (extra usage off), O-08 (priority), Q-10 (ta
 #### SC-01 | P0 | it | XFAIL-S | Idle move with scheduled wakeups: the relaunch restores them and a turn starts
 - Setup: one full turn whose `Stop` carries `"session_crons":[{"id":"c1","schedule":"*/10 * * * *","recurring":true,"prompt":"check the build"}]`. `switch work`.
 - Expect: `h.prompt(2)` holds "check the build" and the CronList instruction; it is the schedules-only variant (no "Redo the interrupted step"); `assertResumed(2)`.
-- Today: an idle move sends no prompt, so a self-paced `/loop` or a wakeup dies with the old process and the session never wakes again (code reading; Supervisor.swift:180-185). A session that sleeps between loop iterations is idle most of the time, so it is the most likely one to be moved this way. Protects INV-3.
+- Fixed (idle guard release): the schedules-only prompt now goes with every relaunch that has crons, not only after a park (`schedulesOnly = !crons.isEmpty`, Supervisor.swift). IG-34 in the guard list; the guard skips sessions with crons and relies on this.
+- Was: an idle move sends no prompt, so a self-paced `/loop` or a wakeup dies with the old process and the session never wakes again (code reading; Supervisor.swift:180-185). A session that sleeps between loop iterations is idle most of the time, so it is the most likely one to be moved this way. Protects INV-3.
 
 #### SC-02 | P1 | it | GUARD | A cut-in move lists the scheduled tasks in its prompt
 - Setup: SC-01's `Stop`, then a new busy turn and `switch work --now`.
@@ -1026,7 +1027,7 @@ These record the Claude Code facts the stub imitates. Each run stores what it sa
 |---|---|---|---|---|
 | 1 | Idle hand-off, no notice delivered, no schedules | no | | no |
 | 2 | Idle hand-off after the wind-down notice | **yes** | wind-down ("carry on from where you stopped") | **no** (W-01) |
-| 3 | Idle hand-off, scheduled wakeups existed at the last `Stop` | **yes** | schedules-only (restore, then nothing else) | **no** (SC-01) |
+| 3 | Idle hand-off, scheduled wakeups existed at the last `Stop` | **yes** | schedules-only (restore, then nothing else) | yes (SC-01, fixed) |
 | 4 | Cut mid-turn by `now` or `hard` | yes | cut ("in the middle of your work") | yes |
 | 5 | Turn over, jobs still running, move by `now`/`hard` or after `JOB_WAIT` | yes | cut, with the job list | yes for now/hard; never moves otherwise (J-01) |
 | 6 | Turn died on a rate limit | yes | limit | yes |
@@ -1286,7 +1287,7 @@ Suspected from the code or the Claude Code docs (48):
 | R-03 | P0 | the same after "No response requested." |
 | F-01 | P0 | the relaunched child exits at once and the session ends |
 | F-02 | P0 | an explicit move to a logged-out profile kills the session first |
-| SC-01 | P0 | an idle move drops scheduled wakeups and loops |
+| SC-01 | P0 | (fixed) an idle move dropped scheduled wakeups and loops |
 | Q-05 | P1 | the urgent rule ignores the user's queued target |
 | Q-07 | P1 | a cancelled move is not retracted for the agent |
 | Q-08 | P1 | a re-queued move is not announced (`warned` left behind) |
@@ -1529,7 +1530,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | G-04 | `SwitchHoldConfigTests.test_G04_removingTheCurrentProfileDoesNotMoveTheSession` | it | PASS guard |
 | G-05 | `SwitchHoldConfigTests.test_G05_anUnreadableConfigAtRelaunchDoesNotEndTheSession` | it | XFAIL open bug |
 | G-06 | `SwitchHoldConfigTests.test_G06_moveNowOnMidTurnCutsInAtTheNextEvaluation` | it | PASS guard |
-| SC-01 | `SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups` | it | XFAIL open bug |
+| SC-01 | `SwitchJobsTests.test_SC01_idleMoveRestoresScheduledWakeups` | it | fixed by F2b |
 | SC-02 | `SwitchJobsTests.test_SC02_cutInMoveListsTheScheduledTasks` | it | PASS guard |
 | SC-03 | `SwitchJobsTests.test_SC03_parkThenResetRestoresScheduledWakeups` | it | fixed by G7 |
 | SC-04 | `SwitchQAUnitTests.test_SC04_subagentStopRefreshesTheScheduledTaskList` | unit | fixed by F1 |
