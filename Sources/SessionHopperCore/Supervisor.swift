@@ -309,7 +309,7 @@ public final class Supervisor {
                 }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
                     FileIO.remove(files.ctl)
-                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files); return .handoff(now) }
+                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .handoff(now) }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
                 if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
@@ -328,7 +328,7 @@ public final class Supervisor {
                         // A cancel or new switch can land since the read: only take the move that was decided on.
                         guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { continue }
                         FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
-                        end(pid, files: files)
+                        end(pid, files: files, sessionID: sessionID)
                         return .handoff(p)
                     }
                 } else if !FileIO.exists(files.pending) { jobsSince = nil }
@@ -471,7 +471,12 @@ public final class Supervisor {
     }
 
     /// End the child at a clean point (or now). Records what was cut off for the relaunch prompt.
-    private func end(_ pid: pid_t, files f: SessionFiles) {
+    private func end(_ pid: pid_t, files f: SessionFiles, sessionID: String) {
+        // Esc writes no Stop: an interrupt record newer than the busy flag means no turn runs, so nothing is cut.
+        if let b = FileIO.modified(f.busy) {
+            let last = Transcripts.lastTurn(Transcripts.find(sessionID, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+            if last.interrupted, let at = last.at, at > b { FileIO.remove(f.busy) }
+        }
         if !idle(f) {
             // A list from the last turn end while a newer turn runs may be out of date (no newer Stop/SubagentStop).
             let old = (FileIO.modified(f.jobs) ?? 0) < max(FileIO.modified(f.busy) ?? 0, FileIO.modified(f.interrupted) ?? 0)

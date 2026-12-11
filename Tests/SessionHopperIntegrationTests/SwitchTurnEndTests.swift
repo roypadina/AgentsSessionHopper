@@ -199,7 +199,6 @@ final class SwitchTurnEndTests: QACase {
 
     /// E-03 XFAIL-S: Esc, then `switch --now` while `busy` is still stale: no "redo the interrupted step".
     func test_E03_escThenSwitchNowDoesNotAskToRedoTheStoppedStep() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; tx interrupt; mark interrupted; nap 6; exit 0;;
@@ -212,9 +211,7 @@ final class SwitchTurnEndTests: QACase {
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch --now failed")
         guard h.must(h.waitFor("launch 2 up") { h.launchCount(session: sid) >= 2 }, "launch 2 never started") else { return }
-        knownBug("E-03", "end() sees the stale busy and writes killed (Supervisor.swift end(), :180)") {
-            assertSilent(2)
-        }
+        assertSilent(2)
         _ = h.wait(run)
     }
 
