@@ -181,6 +181,7 @@ final class AppModel: ObservableObject {
     /// Every live session not already on `to` moves there at its turn end (like Move on each one). Held sessions too:
     /// the user asked for it by name.
     func moveAll(to: String) {
+        UsageData.count("moveAll")
         act {
             for s in snapshot.sessions where s.record.profile != to {
                 _ = try Control.requestMove(session: s.record.session, to: to, now: false, source: "menu", env: env)
@@ -190,6 +191,7 @@ final class AppModel: ObservableObject {
 
     /// Every live session on `from` moves to `to` at its turn end.
     func moveAll(from: String, to: String) {
+        UsageData.count("moveAll")
         act {
             for s in snapshot.sessions(on: from) {
                 _ = try Control.requestMove(session: s.record.session, to: to, now: false, source: "menu", env: env)
@@ -201,6 +203,7 @@ final class AppModel: ObservableObject {
     func pause(_ name: String, _ spec: String?) {
         let until = spec.flatMap { Profile.pauseEnd($0, limits: snapshot.limits[name], now: Date().timeIntervalSince1970) }
         if spec != nil, until == nil { lastError = "\(config.display(name)): no reset time known yet; refresh its usage first"; return }
+        if spec != nil { UsageData.count("pause") }
         update { c in if let i = c.profiles.firstIndex(where: { $0.name == name }) { c.profiles[i].pausedUntil = until } }
     }
 

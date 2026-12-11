@@ -37,6 +37,19 @@ struct AgentsSessionHopperApp: App {
             DispatchQueue.main.asyncAfter(deadline: .now() + 15) { model.tickWarmup() }
         }
         model.notifier = Notifier(model: model)
+        FeedbackWindow.app = FeedbackApp(
+            name: "AgentsSessionHopper", slug: "agentssessionhopper", repo: "roypadina/AgentsSessionHopper",
+            diagnostics: {
+                let c = model.config
+                return ["Profiles: \(c.profiles.filter { !$0.isGateway }.count) plan, \(c.profiles.filter(\.isGateway).count) pay-per-use",
+                        "Auto-move: \(c.autoMove ? "on" : "off")", "Phone alerts: \(c.alerts.ntfyOn ? "on" : "off")",
+                        "Warm-up: \(c.warmupOn ? "on" : "off")"]
+            },
+            present: { AccessoryWindows.shared.show($0) },
+            supporterNote: "Tipped on Ko-fi? Add your Ko-fi name and your request goes to the front of my queue.",
+            onBugSent: { SupportPrompt.shared.recordBugSent() })
+        UsageData.slug = "agentssessionhopper"
+        UsageData.endpoint = { FeedbackWindow.app.endpoint }
         SupportPrompt.shared.start(model: model)
         DispatchQueue.main.async {
             WelcomeWindow.showIfNeeded(model: model)

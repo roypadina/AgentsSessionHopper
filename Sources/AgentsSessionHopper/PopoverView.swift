@@ -57,7 +57,8 @@ struct MoreMenu: View {
             }
             Button("Show Hand-off Log") { StatusMenu.shared.switchLog() }
             Divider()
-            Button("Request a feature") { NSWorkspace.shared.open(StatusMenu.requestFeature) }
+            Button("Report a Bug…") { FeedbackWindow.show(.bug) }
+            Button("Request a Feature…") { FeedbackWindow.show(.feature) }
             Button("Contribute") { NSWorkspace.shared.open(StatusMenu.contribute) }
             Button("About AgentsSessionHopper") { AboutWindow.show() }
             Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }

@@ -135,6 +135,7 @@ extension HopperSnapshot {
 final class SupportPrompt {
     static let shared = SupportPrompt()
     private(set) var showing = false  // mirrored in the status menu: the card never takes keyboard focus
+    private(set) var feedbackShowing = false  // same, for the "tell me what's missing" card (FeedbackCard.swift)
     weak var popover: NSWindow?  // set by PopoverWindowReader: MenuBarExtra gives no handle to its window
     private weak var model: AppModel?
     private var counter = HopCounter()
@@ -148,6 +149,7 @@ final class SupportPrompt {
     private static let hopsKey = "supportHops"
     private static let warmupsKey = "supportWarmups"
     private static let stateKey = "supportPrompt"
+    private static let feedbackKey = "feedbackPrompt"
 
     private var state: SupportPromptState {
         get {
@@ -156,6 +158,16 @@ final class SupportPrompt {
         }
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.stateKey) }
     }
+
+    private var feedbackState: FeedbackPromptState {
+        get {
+            UserDefaults.standard.data(forKey: Self.feedbackKey)
+                .flatMap { try? JSONDecoder().decode(FeedbackPromptState.self, from: $0) } ?? FeedbackPromptState()
+        }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.feedbackKey) }
+    }
+
+    var installDate: Date? { UserDefaults.standard.object(forKey: Self.installDateKey) as? Date }
 
     var hops: Int { UserDefaults.standard.integer(forKey: Self.hopsKey) }
     var warmups: Int { UserDefaults.standard.integer(forKey: Self.warmupsKey) }
@@ -198,8 +210,9 @@ final class SupportPrompt {
     /// Every snapshot: count confirmed hops; a park, limit stop, stalled or failed relaunch, or failed run disarms and closes an open card.
     private func update(_ s: HopperSnapshot) {
         let (n, arms, trouble, paidExtra, w) = counter.update(s)
-        if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey) }
-        if w > 0 { UserDefaults.standard.set(warmups + w, forKey: Self.warmupsKey) }
+        if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey); UsageData.count("hops", by: n) }
+        if w > 0 { UserDefaults.standard.set(warmups + w, forKey: Self.warmupsKey); UsageData.count("warmups", by: w) }
+        if let model { UsageData.sendIfDue(installDate: installDate, settings: model.usageSettings()) }
         if arms > 0 { armedAt = Date(); armedSpend = model?.spendUSD ?? [:] }
         if n > arms { armedAt = nil }  // a move onto a pay-per-use profile: no tip ask next to a fresh bill
         if trouble || paidExtra {  // paid extra usage: no tip ask next to a fresh bill
@@ -210,6 +223,7 @@ final class SupportPrompt {
 
     func makeWay() {
         pending?.cancel()
+        if feedbackShowing { FeedbackCardPanel.answer(.notNow) }
         guard showing else { return }
         SupportPanel.respond(.snooze)
         SupportPanel.close()
@@ -242,7 +256,7 @@ final class SupportPrompt {
         // the first 2 min after a wake when an on-wake command is set (it may be restarting the user's agents), the guide
         // up or for a day after it opened by itself, an alert pop-up open or one opened or closed in the last 2 min.
         // Skipped, not queued: the next calm look tries again.
-        guard Self.armed(armedAt), !showing, popover?.isVisible != true, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
+        guard Self.armed(armedAt), !showing, !feedbackShowing, popover?.isVisible != true, !GuideWindow.isShowing, !GuideLauncher.quietForSupport(now: now),
               !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }),
               calm, (model?.snapshot.quietFor ?? 0) > 120,
               Self.alertsQuiet(open: AlertPanel.openKeys, lastActivity: AlertPanel.lastActivity, now: now),
@@ -253,11 +267,43 @@ final class SupportPrompt {
               !Self.spendRose(from: armedSpend, to: model?.spendUSD ?? [:])
         else { return }
         armedAt = nil  // one try per hop
-        guard let installDate = UserDefaults.standard.object(forKey: Self.installDateKey) as? Date,
-              state.mayAsk(now: now, installDate: installDate, hops: hops, appVersion: HopperInfo.version)
-        else { return }
+        guard let installDate else { return }
+        // Feedback card first (it asks for words, not money); the two cards stay ≥ 14 days apart.
+        if feedbackState.mayAsk(now: now, installDate: installDate, uses: hops, otherCardShownAt: state.shownAt.max()) {
+            feedbackState.recordShown(now)
+            return presentFeedback()
+        }
+        if let feedbackShown = feedbackState.shownAt.max(), now < feedbackShown.addingTimeInterval(14 * 86400) { return }
+        if feedbackState.holdsSupportAsk(now: now, appVersion: HopperInfo.version) { return }
+        guard state.mayAsk(now: now, installDate: installDate, hops: hops, appVersion: HopperInfo.version) else { return }
         state.recordShown(now)
         present()
+    }
+
+    /// `record: false` = the ⌥ menu preview: the real card, but the ask bookkeeping stays untouched.
+    func presentFeedback(record: Bool = true) {
+        guard !feedbackShowing, !showing else { return }
+        feedbackShowing = true
+        FeedbackCardPanel.show(appName: "AgentsSessionHopper", accent: Self.feedbackColors.accent, onAccent: Self.feedbackColors.onAccent,
+                               hasRelay: !FeedbackWindow.app.endpoint.isEmpty,
+                               giveUp: { Self.idleSeconds() > 120 || Self.micInUse() },
+                               onAnswer: { [weak self] answer in self?.answerFeedback(answer, record: record) },
+                               onClosed: { [weak self] in self?.feedbackShowing = false })
+    }
+
+    static var feedbackColors: (accent: Color, onAccent: Color) { (Theme.calm, Theme.onSignal) }
+
+    func recordBugSent() { feedbackState.recordBugSent(now: Date(), appVersion: HopperInfo.version) }
+
+    private func answerFeedback(_ answer: FeedbackPromptState.Answer, record: Bool) {
+        if case .report(let kind) = answer {
+            feedbackShowing = false  // our form taking focus must not close this card a second time as "not now" (makeWay)
+            FeedbackWindow.show(kind)
+        }
+        guard record else { return }
+        let name = switch answer { case .report: "feedbackCard_report"; case .notNow: "feedbackCard_notNow"; case .never: "feedbackCard_never" }
+        UsageData.count(name)
+        feedbackState.record(answer, now: Date())
     }
 
     /// "10 Jan", or "10 Jan 2026" when the date is in an earlier year (else a year-old count reads as weeks).
@@ -281,7 +327,7 @@ final class SupportPrompt {
 
     /// `record: false` = the ⌥ menu preview: shows the real card but never touches the ask bookkeeping.
     func present(record: Bool = true) {
-        guard !showing else { return }
+        guard !showing, !feedbackShowing else { return }
         showing = true
         SupportPanel.show(hops: hops, warmups: warmups, profiles: model?.config.profiles.filter { !$0.isGateway }.count ?? 0,
                           since: UserDefaults.standard.object(forKey: Self.installDateKey) as? Date ?? Date(),
@@ -298,6 +344,8 @@ final class SupportPrompt {
     private func answer(_ answer: SupportPromptState.Answer, record: Bool) {
         if answer == .support { NSWorkspace.shared.open(HopperInfo.koFi) }
         guard record else { return }
+        let name = switch answer { case .support: "supportCard_tip"; case .snooze: "supportCard_snooze"; case .never: "supportCard_never" }
+        UsageData.count(name)
         state.record(answer, now: Date(), appVersion: HopperInfo.version)
     }
 
@@ -381,6 +429,11 @@ private enum Theme {
                           dark: NSColor(red: 1.00, green: 0.37, blue: 0.36, alpha: 1),    // #FF5E5B
                           hcLight: NSColor(red: 0.64, green: 0.14, blue: 0.13, alpha: 1), // #A32320
                           hcDark: NSColor(red: 1.00, green: 0.53, blue: 0.51, alpha: 1))  // #FF8783
+    /// Feedback card's accent (calm blue); `onSignal` is the text on it.
+    static let calm = dyn(light: NSColor(red: 0.12, green: 0.37, blue: 0.75, alpha: 1),   // #1F5FBF
+                          dark: NSColor(red: 0.50, green: 0.69, blue: 1.00, alpha: 1),    // #80B0FF
+                          hcLight: NSColor(red: 0.08, green: 0.27, blue: 0.58, alpha: 1),
+                          hcDark: NSColor(red: 0.66, green: 0.79, blue: 1.00, alpha: 1))
     /// Ink text on the bright dark-mode fill, white on the deep light-mode fill.
     static let onSignal = dyn(light: .white, dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1))
 }

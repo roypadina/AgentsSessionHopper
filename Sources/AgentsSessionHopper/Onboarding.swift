@@ -37,7 +37,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Starts the official, unmodified `claude`, one config folder per account.", systemImage: "checkmark")
                     Label("Never reads your Claude login or Claude Code's Keychain items (unless you turn on shared MCP logins); it keeps only secrets you give it.", systemImage: "checkmark")
-                    Label("Makes no network requests of its own (besides ntfy alerts and API-key spend, if you turn them on). Usage comes from Claude Code's status line, or a tiny `claude -p` refresh (one small request on that account; opt-in warm-up sends the same).", systemImage: "checkmark")
+                    Label("Makes no network requests of its own (besides ntfy alerts and API-key spend, if you turn them on, the bug reports you send, and anonymous usage data you can switch off in Settings). Usage comes from Claude Code's status line, or a tiny `claude -p` refresh (one small request on that account; opt-in warm-up sends the same).", systemImage: "checkmark")
                     Label("Use it only with accounts that are yours, never shared with anyone.", systemImage: "person.fill.checkmark")
                 }
                 .font(.callout)

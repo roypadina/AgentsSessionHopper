@@ -5,7 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_NAME="AgentsSessionHopper"
 BUNDLE_ID="com.padina.agents-session-hopper"
 VERSION="$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' "$ROOT_DIR/Sources/SessionHopperCore/Snapshot.swift")"  # one source: HopperInfo.version
-BUILD_NUMBER="40"
+BUILD_NUMBER="41"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
 CONTENTS_DIR="$APP_DIR/Contents"
@@ -59,7 +59,7 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
     <key>LSUIElement</key>
     <true/>
     <!-- Sparkle updates: the feed is the appcast.xml asset of the latest GitHub release. No
-         SUEnableAutomaticChecks on purpose: Sparkle asks once, since the app makes no network requests unasked. -->
+         SUEnableAutomaticChecks on purpose: Sparkle asks once, since the app checks for updates only if you allow it. -->
     <key>SUFeedURL</key>
     <string>https://github.com/roypadina/AgentsSessionHopper/releases/latest/download/appcast.xml</string>
     <key>SUPublicEDKey</key>
@@ -69,6 +69,13 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+# Relay for Report a Bug + usage data: release builds only, never committed, so forks and source builds post nowhere.
+if [[ -n "${FEEDBACK_ENDPOINT:-}" ]]; then
+    case "$FEEDBACK_ENDPOINT" in https://*) ;; *) echo "FEEDBACK_ENDPOINT must start with https://" >&2; exit 1;; esac
+    /usr/libexec/PlistBuddy -c "Add :FeedbackEndpoint string '$FEEDBACK_ENDPOINT'" "$CONTENTS_DIR/Info.plist"
+fi
+echo "FeedbackEndpoint: ${FEEDBACK_ENDPOINT:-none (reports open GitHub in the browser, no usage data)}"
 
 chmod +x "$CONTENTS_DIR/MacOS/$APP_NAME" "$CONTENTS_DIR/Helpers/sessionhopper"
 

@@ -17,6 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Going back up no longer reads like a usage warning.** When a session runs on pay-per-use, extra usage or a fallback account and a better profile has room again, the question now says "<profile> has room again. Continue this conversation on <profile> instead of <current> (pay per use)?" instead of "<current> is near its usage limit (0%)". It is only asked while that profile has room under its suggest threshold.
 - **An idle session moved to another account now gets its scheduled tasks back.** Before, a move of a session that was not busy dropped a self-paced `/loop` and wakeups, and the session never woke again. If it had scheduled tasks, it now gets one short prompt to re-create the missing ones, on every move (not only after a park).
 
+## [1.29.0] - 2026-12-12
+
+### Added
+- **Report a Bug…** and **Request a Feature…** in the menu (right-click the icon, or the ⋯ menu): write it in the app and it becomes a GitHub issue, no GitHub account needed. You choose whether to include the app and Mac details (versions, how many profiles, auto-move, phone alerts and warm-up on/off).
+- Now and then, after a move kept a conversation going and the panel closes, a small card asks whether anything is broken or missing. "Don't Ask Again" stops it for good.
+- Anonymous usage data, sent once a day (app and macOS version, which features are on, counts such as moves and pop-ups shown). Turn it off in Settings → General → Usage Data. Details in the README.
+
+### Changed
+- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
+- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
+
 ## [1.28.0] - 2026-12-11
 
 ### Fixed
