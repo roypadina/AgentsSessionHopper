@@ -286,6 +286,7 @@ public final class Supervisor {
                     let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { Date().timeIntervalSince($0) >= jobWait } ?? false)
                     if p.to == profile.name {
                         FileIO.remove(files.pending)
+                        logQueue("cancelled", p, from: profile.name, sessionID, detail: "stale")
                     } else if !settling, !jobs || waitedEnough {
                         end(pid, files: files)
                         return .handoff(p)
@@ -303,6 +304,11 @@ public final class Supervisor {
             }
             Thread.sleep(forTimeInterval: env.pollInterval)
         }
+    }
+
+    private func logQueue(_ type: String, _ m: PendingMove, from: String, _ sessionID: String, detail: String? = nil) {
+        EventLog.append(HopperEvent(type: type, session: sessionID, cwd: FileManager.default.currentDirectoryPath, from: from, to: m.to,
+                                    trigger: m.trigger, source: m.source, detail: detail), env.paths)
     }
 
     private func knob(_ name: String, _ def: TimeInterval) -> TimeInterval { env.vars[name].flatMap(TimeInterval.init) ?? def }
@@ -357,11 +363,13 @@ public final class Supervisor {
         case .autoMove(let to, _):
             guard !pendingExists, !userProtected(profile, policy) else { return }
             try? FileIO.encode(PendingMove(to: to, trigger: policy.paused(profile.name) ? "paused" : "auto", source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: to, trigger: policy.paused(profile.name) ? "paused" : "auto", source: "engine"), from: profile.name, sessionID)
             FileIO.remove(f.suggest)
         case .park:
             // Not after a limit stop: nothing is billed while Claude Code is stopped, so ask instead.
             guard !pendingExists, !limitHit else { return }
             try? FileIO.encode(PendingMove(to: PendingMove.park, trigger: policy.paused(profile.name) ? "paused" : "park", source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: PendingMove.park, trigger: policy.paused(profile.name) ? "paused" : "park", source: "engine"), from: profile.name, sessionID)
         }
     }
 
@@ -396,11 +404,13 @@ public final class Supervisor {
         if var p = FileIO.decode(PendingMove.self, from: f.pending), p.to != PendingMove.park {
             p.trigger = stop
             try? FileIO.encode(p, to: f.pending)
+            logQueue("queued", p, from: profile.name, sessionID, detail: "retagged")
             return
         }
         let to = policy.pick(open(order, current: nil), excluding: profile.name)
         if config.autoMove, !held(f), let to {
             try? FileIO.encode(PendingMove(to: to.name, trigger: stop, source: "engine"), to: f.pending)
+            logQueue("queued", PendingMove(to: to.name, trigger: stop, source: "engine"), from: profile.name, sessionID)
         } else {
             FileIO.remove(f.pending)
             FileIO.remove(f.suggestShown)

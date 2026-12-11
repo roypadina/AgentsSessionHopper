@@ -60,7 +60,6 @@ final class SwitchMultiSessionTests: QACase {
 
     /// M-02 XFAIL-C: `--all` with one session blocked by a teammate: the rest move, the blocked one is reported and bounded.
     func test_M02_switchAllWithOneSessionBlockedByATeammate() throws {
-        try skipXFailOnLinux()
         try h.scenario("""
             [ "$SN" -ge 6 ] && exit 0
             case "$ROLE" in
@@ -83,13 +82,11 @@ final class SwitchMultiSessionTests: QACase {
         h.waitFor("A launch 2") { h.launchCount(session: sidA) >= 2 }
         XCTAssertEqual(h.profileDir(2, session: sidA), h.workDir.path)
         let waiting = try h.sessionStatus(sidB)?[QA.waitingOn] as? String
-        knownBug("M-02", "Supervisor.swift:238, :260 (a teammate blocks the move with no bound and nothing to see)") {
-            XCTAssertEqual(waiting, "jobs", "B's status does not say it waits on jobs")
-            h.waitFor("B launch 2 within 3 s", timeout: 3) { h.launchCount(session: sidB) >= 2 }
-            let p = h.prompt(2, session: sidB) ?? ""
-            let named = p.contains("teammate t1 - reviewer") || h.events(QA.evBlocked, session: sidB).contains { ($0.detail ?? "").contains("t1") }
-            XCTAssertTrue(named, "neither the prompt nor a blocked event names the teammate: \(p.suffix(200))")
-        }
+        XCTAssertEqual(waiting, "jobs", "B's status does not say it waits on jobs")
+        h.waitFor("B launch 2 within 3 s", timeout: 3) { h.launchCount(session: sidB) >= 2 }
+        let p = h.prompt(2, session: sidB) ?? ""
+        let named = p.contains("teammate t1 - reviewer") || h.events(QA.evBlocked, session: sidB).contains { ($0.detail ?? "").contains("t1") }
+        XCTAssertTrue(named, "neither the prompt nor a blocked event names the teammate: \(p.suffix(200))")
         _ = h.wait(a); _ = h.wait(b)
     }
 

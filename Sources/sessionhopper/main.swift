@@ -194,8 +194,15 @@ func statusCommand(_ a: [String]) -> Int32 {
             if x.held { state += ", held" }
             if let t = x.waitingUntil { state += ", parked, waits for a reset until \(ProfileLimits.clock(t))" }
             if let t = x.stalledSince { state += ", stalled since \(ProfileLimits.clock(t)): Claude Code did not start or did not take the continue prompt" }
-            if let p = x.pending { state += ", moving to \(p.to == "-" ? "next with room" : p.to) at turn end" }
-            else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
+            if let p = x.pending {
+                state += ", moving to \(p.to == "-" ? "next with room" : p.to) at turn end"
+                if let t = x.pendingSince { state += " (queued \(ago(t, now: s.now)))" }
+                if x.waitingOn == "turn" { state += ", waiting for the turn to end" }
+                if x.waitingOn == "jobs" {
+                    let first = (try? String(contentsOf: env.paths.session(x.record.session).jobs, encoding: .utf8))?.split(separator: "\n").first.map(String.init) ?? "background jobs"
+                    state += ", waiting for background work: \(first)"
+                }
+            } else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
             out("  \(x.record.session.prefix(8))  \(pad(x.record.profile, 10)) \(s.names[x.id].map { "\($0)  " } ?? "")\(env.tilde(x.record.cwd))  \(state)")
         }
     }

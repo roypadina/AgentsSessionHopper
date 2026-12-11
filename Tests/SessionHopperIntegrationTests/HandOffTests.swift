@@ -60,7 +60,7 @@ final class HandOffTests: XCTestCase {
         XCTAssertFalse(b.contains("first prompt"), "the first prompt is not replayed")
         XCTAssertTrue(b.contains("--model opus"))
         // silent idle move: W-02; prompt after the wind-down notice: W-01
-        let ev = h.events()
+        let ev = h.events().filter { !["queued", "cancelled"].contains($0.type) }
         XCTAssertEqual(ev.map(\.type), ["suggest", "switch"])
         XCTAssertEqual(ev.last?.from, "default")
         XCTAssertEqual(ev.last?.to, "work")
@@ -177,7 +177,7 @@ final class HandOffTests: XCTestCase {
         XCTAssertNotNil(h.read("asked"), "a limit stop asks; it does not park or move by itself")
         XCTAssertEqual(h.launches.count, 2)
         XCTAssertTrue(h.launches[1].contains("stopped on a usage limit"), "resumes with a prompt to pick the work back up")
-        XCTAssertEqual(h.events().map(\.type), ["limit", "suggest", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["limit", "suggest", "switch"])
         XCTAssertEqual(h.events().first?.detail, "429 Too Many Requests")
         XCTAssertEqual(FileIO.decode(Suggestion.self, from: h.t.appendingPathComponent("asked"))?.detail, "429 Too Many Requests", "the suggestion names the limit")
     }
@@ -209,7 +209,7 @@ final class HandOffTests: XCTestCase {
             """)
         try h.run([])
         XCTAssertEqual(h.launches.count, 2)
-        XCTAssertEqual(h.events().map(\.type), ["login", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["login", "switch"])
         XCTAssertEqual(h.events().last?.trigger, "login_stop")
         XCTAssertTrue(h.launches[1].contains("login expired"), h.launches[1])
     }
@@ -413,7 +413,7 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(r.code, 0, r.stderr)
         XCTAssertEqual(h.launches.count, 2)
         XCTAssertTrue(h.launches[1].hasPrefix(h.workDir.path), h.launches[1])
-        XCTAssertEqual(h.events().map(\.type), ["park", "switch"])
+        XCTAssertEqual(h.events().filter { !["queued", "cancelled"].contains($0.type) }.map(\.type), ["park", "switch"])
         XCTAssertEqual(h.events().last?.trigger, "wait")
     }
 

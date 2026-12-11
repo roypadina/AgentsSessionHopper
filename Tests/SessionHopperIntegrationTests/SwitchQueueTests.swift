@@ -40,7 +40,6 @@ final class SwitchQueueTests: QACase {
 
     /// Q-02 XFAIL-C: every queued move is logged when it is queued (CLI and engine), and a cancelled one says why.
     func test_Q02_everyQueuedMoveIsLoggedWhenItIsQueued() throws {
-        try skipXFailOnLinux()
         let busy = """
             case "$SN" in
             1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; nap 6; exit 0;;
@@ -67,29 +66,26 @@ final class SwitchQueueTests: QACase {
         let run2 = try h2.start([])
         guard h2.must(h2.waitFor("launch 1 mid-turn (b)") { h2.read("mid") != nil }, "launch 1 never got mid-turn (b)") else { return }
         let sid2 = h2.sid
-        knownBug("Q-02", "Session.swift:93-95; Supervisor.swift:153, :305, :310, :344 (a move is logged only when it executes)") {
-            h.waitFor("queued event (cli) within 1 s", timeout: 1) { !h.events(QA.evQueued, session: sid).isEmpty }
-            let q = h.events(QA.evQueued, session: sid).last
-            XCTAssertEqual(q?.to, "work")
-            XCTAssertEqual(q?.trigger, "confirm")
-            XCTAssertEqual(q?.source, "cli")
-            XCTAssertEqual(h.launchCount(session: sid), 1, "the queued event must come before the move")
-            h2.waitFor("queued event (engine) within 1 s", timeout: 1) { !h2.events(QA.evQueued, session: sid2).isEmpty }
-            let q2 = h2.events(QA.evQueued, session: sid2).last
-            XCTAssertEqual(q2?.to, "work")
-            XCTAssertEqual(q2?.trigger, "auto")
-            XCTAssertEqual(q2?.source, "engine")
-            h.must((try? h.run(["switch", "--cancel", "--session", sid]))?.code == 0, "cancel failed")
-            h.waitFor("cancelled event within 1 s", timeout: 1) { !h.events(QA.evCancelled, session: sid).isEmpty }
-            XCTAssertEqual(h.events(QA.evCancelled, session: sid).last?.detail, "user")
-        }
+        h.waitFor("queued event (cli) within 1 s", timeout: 1) { !h.events(QA.evQueued, session: sid).isEmpty }
+        let q = h.events(QA.evQueued, session: sid).last
+        XCTAssertEqual(q?.to, "work")
+        XCTAssertEqual(q?.trigger, "confirm")
+        XCTAssertEqual(q?.source, "cli")
+        XCTAssertEqual(h.launchCount(session: sid), 1, "the queued event must come before the move")
+        h2.waitFor("queued event (engine) within 1 s", timeout: 1) { !h2.events(QA.evQueued, session: sid2).isEmpty }
+        let q2 = h2.events(QA.evQueued, session: sid2).last
+        XCTAssertEqual(q2?.to, "work")
+        XCTAssertEqual(q2?.trigger, "auto")
+        XCTAssertEqual(q2?.source, "engine")
+        h.must((try? h.run(["switch", "--cancel", "--session", sid]))?.code == 0, "cancel failed")
+        h.waitFor("cancelled event within 1 s", timeout: 1) { !h.events(QA.evCancelled, session: sid).isEmpty }
+        XCTAssertEqual(h.events(QA.evCancelled, session: sid).last?.detail, "user")
         _ = h.wait(run)
         _ = h2.wait(run2)
     }
 
     /// Q-03 XFAIL-C: a waiting move says what it waits for, since when, and plain `status` says it too.
     func test_Q03_aWaitingMoveSaysWhatItWaitsFor() throws {
-        try skipXFailOnLinux()
         // (a) waiting on a running job.
         try h.scenario("""
             case "$SN" in
@@ -119,15 +115,13 @@ final class SwitchQueueTests: QACase {
         let sid2 = h2.sid
         h2.must(try h2.run(["switch", "work", "--session", sid2]).code == 0, "switch failed (b)")
         let b = try pending(h2, sid2)
-        knownBug("Q-03", "main.swift:196 (\"moving to work at turn end\": no age, no reason)") {
-            XCTAssertEqual(a.pending?["to"] as? String, "work")
-            XCTAssertNotNil(a.session?[QA.pendingSince], "no pendingSince")
-            XCTAssertEqual(a.session?[QA.waitingOn] as? String, "jobs")
-            XCTAssertTrue(plain.contains("waiting") && (plain.contains("a1") || plain.contains("alpha-task")), "plain status: \(plain)")
-            XCTAssertEqual(b.pending?["to"] as? String, "work")
-            XCTAssertNotNil(b.session?[QA.pendingSince], "no pendingSince (turn)")
-            XCTAssertEqual(b.session?[QA.waitingOn] as? String, "turn")
-        }
+        XCTAssertEqual(a.pending?["to"] as? String, "work")
+        XCTAssertNotNil(a.session?[QA.pendingSince], "no pendingSince")
+        XCTAssertEqual(a.session?[QA.waitingOn] as? String, "jobs")
+        XCTAssertTrue(plain.contains("waiting") && (plain.contains("a1") || plain.contains("alpha-task")), "plain status: \(plain)")
+        XCTAssertEqual(b.pending?["to"] as? String, "work")
+        XCTAssertNotNil(b.session?[QA.pendingSince], "no pendingSince (turn)")
+        XCTAssertEqual(b.session?[QA.waitingOn] as? String, "turn")
         _ = h.wait(run)
         _ = h2.wait(run2)
     }
