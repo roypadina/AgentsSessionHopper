@@ -141,16 +141,28 @@ final class Harness {
 
     func wait(_ r: Running, timeout: TimeInterval = 20) -> Result {
         let p = r.process
-        let deadline = Date().addingTimeInterval(timeout)
-        while p.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
-        if p.isRunning {
+        let start = Date()
+        let deadline = start.addingTimeInterval(timeout)
+        // Linux: swift-corelibs Process sometimes never notices that a child exited (the supervisor sits there as a zombie, `isRunning`
+        // stays true for ever; seen on test_P05). Reap it ourselves then. Not on macOS, where Foundation does it.
+        var reaped: Int32?
+        while p.isRunning && reaped == nil && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+            #if !os(macOS)
+            var st: Int32 = 0
+            if Date().timeIntervalSince(start) > 2, waitpid(p.processIdentifier, &st, WNOHANG) == p.processIdentifier { reaped = st }
+            #endif
+        }
+        if reaped == nil, p.isRunning {
             kill(p.processIdentifier, SIGKILL)
             p.waitUntilExit()
             XCTFail("HARNESS: sessionhopper \(r.args.joined(separator: " ")) timed out")
         }
         let o = (try? String(contentsOfFile: r.out.path + ".o", encoding: .utf8)) ?? ""
         let e = (try? String(contentsOfFile: r.out.path + ".e", encoding: .utf8)) ?? ""
-        return Result(code: p.terminationStatus, stdout: o, stderr: e)
+        // wait status: exit code in bits 8-15, or the signal in bits 0-6 (as terminationStatus reports it)
+        let code = reaped.map { $0 & 0x7f == 0 ? ($0 >> 8) & 0xff : $0 & 0x7f } ?? p.terminationStatus
+        return Result(code: code, stdout: o, stderr: e)
     }
 
     /// Runs the CLI in `cwd` (default: the work dir) and waits up to `timeout`.
