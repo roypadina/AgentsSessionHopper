@@ -81,12 +81,16 @@ enum GuideApp {
                   title: "Several alerts arrive as one group",
                   text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place; nothing moves when you point at it. Settings › Alerts › Alerts in a group can keep every row open.",
                   picture: "One card headed 3 alerts: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
-                  guide: "alert-styles")
+                  guide: "alert-styles"),
+        GuidePage(news: "idle-guard", introduced: "NEXT",
+                  title: "Idle guard wakes quiet sessions",
+                  text: "A session that sits idle with unfinished work gets a short message after 20 minutes. The agent answers with sessionhopper guard done or guard wait. After three checks you get a \"Session may be stuck\" alert. Settings › General sets the time.",
+                  picture: "Settings, General, Idle Guard: the Idle guard switch on and Check an idle session after 20 min, next to a terminal where the agent runs sessionhopper guard done.", art: .idleGuard)
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -209,6 +213,25 @@ struct GuidePicture: View {
             }
         case .alertGroup:
             Self.group
+        case .idleGuard:  // a drawn copy of Settings › General › Idle Guard (the real one reads the config), and the agent's answer
+            VStack(spacing: 14) {
+                MockBox(width: 440, header: "Idle Guard") {
+                    HStack { Text("Idle guard"); Spacer(); MockSwitch() }
+                    Divider()
+                    HStack { Text("Check an idle session after 20 min"); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.caption2) }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("$ sessionhopper guard done \"tests pass\"")
+                    Text("$ sessionhopper guard wait \"your OK to deploy\"")
+                }
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(.white)
+                .padding(10)
+                .frame(width: 440, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.12)))
+                .environment(\.colorScheme, .dark)
+            }
+            .allowsHitTesting(false)
         case .styleLadder:
             Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
         case .styleCases:
@@ -368,6 +391,14 @@ private struct MockBox<Content: View>: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
         }
         .frame(width: width)
+    }
+}
+
+/// An enabled macOS switch, drawn on (the real one greys out in an inactive render window).
+private struct MockSwitch: View {
+    var body: some View {
+        Capsule().fill(Color.accentColor).frame(width: 38, height: 22)
+            .overlay(alignment: .trailing) { Circle().fill(.white).frame(width: 18, height: 18).padding(2).shadow(radius: 0.5) }
     }
 }
 
