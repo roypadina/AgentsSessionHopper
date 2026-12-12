@@ -23,6 +23,29 @@ final class PopoverFitMathTests: XCTestCase {
     }
 }
 
+/// Every row stays readable: the widest usage text and a long profile name fit their columns (Roy's screenshot,
+/// 2026-12-13: "7d 100%" showed as "7d 10…", "internal-tools" as "internal-to…").
+@MainActor
+final class PopoverWidthTests: XCTestCase {
+    private func width(_ text: some View) -> CGFloat { NSHostingView(rootView: text.fixedSize()).fittingSize.width }
+
+    func test_widestUsageFits() {
+        for s in ["7d 100%", "5h 100%"] {
+            XCTAssertLessThanOrEqual(width(Text(s).monospacedDigit()), ProfileRow.usageWidth, s)
+        }
+    }
+
+    func test_longProfileNameFits() {
+        XCTAssertLessThanOrEqual(width(Text("internal-tools")), ProfileRow.nameWidth)
+    }
+
+    func test_windowIsAsWideAsTheContent() throws {
+        let (model, root) = try ScreenshotRenderTests().sampleModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertEqual(NSHostingView(rootView: PopoverView(model: model)).fittingSize.width, PopoverView.width)
+    }
+}
+
 /// A card leaves the menu-bar window and the content hangs from the window's top, right under the menu bar.
 ///
 /// What macOS 27's MenuBarExtra really does (DebugHook repro, 2026-12-12, all pins off): it GROWS its window when the
@@ -51,7 +74,7 @@ extension ScreenshotRenderTests {
         func growOnly() {
             let h = NSHostingView(rootView: PopoverView(model: model)).fittingSize.height
             guard h > panel.frame.height else { return }
-            panel.setFrame(NSRect(x: bar.minX, y: bar.minY - 2 - h, width: 360, height: h), display: false)
+            panel.setFrame(NSRect(x: bar.minX, y: bar.minY - 2 - h, width: PopoverView.width, height: h), display: false)
         }
         growOnly()
         panel.orderFrontRegardless()
