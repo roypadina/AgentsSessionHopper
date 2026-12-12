@@ -218,7 +218,7 @@ struct GuidePicture: View {
                 MockBox(width: 440, header: "Idle Guard") {
                     HStack { Text("Idle guard"); Spacer(); MockSwitch() }
                     Divider()
-                    HStack { Text("Check an idle session after 20 min"); Spacer(); Image(systemName: "chevron.up.chevron.down").font(.caption2) }
+                    HStack { Text("Check an idle session after 20 min"); Spacer(); MockStepper() }
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("$ sessionhopper guard done \"tests pass\"")
@@ -399,6 +399,19 @@ private struct MockSwitch: View {
     var body: some View {
         Capsule().fill(Color.accentColor).frame(width: 38, height: 22)
             .overlay(alignment: .trailing) { Circle().fill(.white).frame(width: 18, height: 18).padding(2).shadow(radius: 0.5) }
+    }
+}
+
+/// A macOS stepper: two small arrows in one rounded box.
+private struct MockStepper: View {
+    var body: some View {
+        VStack(spacing: 1) {
+            Image(systemName: "chevron.up"); Image(systemName: "chevron.down")
+        }
+        .font(.system(size: 8, weight: .bold))
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(.background, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
     }
 }
 
