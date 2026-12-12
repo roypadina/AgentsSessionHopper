@@ -26,6 +26,8 @@ enum DebugHook {
         }
     }
 
+    private static let key = AlertPanel.previewKey + "|debug"
+
     static func run(_ verb: String, model: AppModel) {
         SupportPanel.logFrames("debug \(verb)")
         switch verb {
@@ -35,9 +37,9 @@ enum DebugHook {
             let g = Popups.sampleGroup(from: "Debug")
             model.debugGroups = [g]
             var item = Popups.item(g, config: model.config, tilde: model.tilde, usage: model.snapshot.usage)
-            item.key = "debug|card"  // not "ask|…": Notifier closes asks it doesn't know
+            item.key = key  // a preview key: never counted in usage data; not "ask|…", which Notifier closes
             AlertPanel.show(item, style: model.config.alertStyle(for: item.kind)) { [weak model] _ in model?.debugGroups = [] }
-        case "alert-off": AlertPanel.dismiss(key: "debug|card"); model.debugGroups = []
+        case "alert-off": AlertPanel.dismiss(key: key); model.debugGroups = []
         case "toggle": StatusMenu.togglePopover()
         default: break  // "frames": logged above
         }
