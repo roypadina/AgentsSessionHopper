@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.29.0"
+    static let reviewedFor = "1.30.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -82,7 +82,7 @@ enum GuideApp {
                   text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place; nothing moves when you point at it. Settings › Alerts › Alerts in a group can keep every row open.",
                   picture: "One card headed 3 alerts: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
                   guide: "alert-styles"),
-        GuidePage(news: "idle-guard", introduced: "NEXT",
+        GuidePage(news: "idle-guard", introduced: "1.30.0",
                   title: "Idle guard wakes quiet sessions",
                   text: "A session that sits idle with unfinished work gets a short message after 20 minutes. The agent answers with sessionhopper guard done or guard wait. After three checks you get a \"Session may be stuck\" alert. Settings › General sets the time.",
                   picture: "Settings, General, Idle Guard: the Idle guard switch on and Check an idle session after 20 min, next to a terminal where the agent runs sessionhopper guard done.", art: .idleGuard)
