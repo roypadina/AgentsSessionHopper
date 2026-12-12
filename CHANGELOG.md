@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.30.1] - 2026-12-13
+
 ### Fixed
 - **The menu-bar window no longer opens lower after a card goes away.** On macOS 27 the window grew when a move question (or another card) appeared in it, but never shrank when the card left, so the list sat in the middle of a taller window with an empty gap under the menu bar. The window now shrinks back to its content and keeps hanging from the icon. Earlier fixes only kept the window's top edge in place, which was never what moved.
 
