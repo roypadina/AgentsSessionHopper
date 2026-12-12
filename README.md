@@ -543,6 +543,7 @@ Release builds of the Mac app only; the CLI and the Linux build never send anyth
 
 - a random ID made on your Mac (not tied to you, your Mac or your Apple ID), the day, the app version and build, the macOS major version (for example 27), Apple Silicon or Intel, and your language;
 - how long ago the app was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
+- which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which features are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as how many subscription and API-key profiles you have, auto-move, park before paid usage, wait for reset, the pay-per-use rule, default thresholds, move now at the hard limit, extra usage, custom priorities, whether a profile is paused, phone alerts on/off, warm-up on/off, pop-up styles default or custom, whether a continue prompt, session rules, a hand-off or wake command or a shared MCP store is set (just yes or no, never the text), the menu-bar mode, a keyboard shortcut set, and open at login ([the full list](Sources/AgentsSessionHopper/UsageSettings.swift), `UsageSettings.snapshot`);
 - counts since the last report: moves that kept a conversation going, warm-up sends, Move All and pauses, pop-ups shown, and which button you chose on the feedback and Ko-fi cards.
 

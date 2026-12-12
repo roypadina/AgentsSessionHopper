@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`sessionhopper guard done|wait|on|off|status`.** The agent runs `guard done "<what>"` when all work is finished and `guard wait "<what you need>"` when it waits for you; either silences the guard until your next request. `guard off` / `guard on` switch it for one session, `guard status [--json]` shows it, and `status` now shows `guard: done (…)` per session (`status --json`: `guardState`). `config guard on|off` switches it (on by default): turning it off and the idle time apply at once, turning it on applies from a session's next start or move. `config guard-idle <min>` takes 2 to 240.
 - **A "Session may be stuck" alert** (kind `guard`, Mac pop-up on by default) when the guard gave up after three checks.
 
+### Changed
+- The daily usage report also says which of my other apps are installed on the same Mac (app names from a fixed list, nothing else), so I can see which apps are used together.
+
 ### Fixed
 - **The menu-bar window stays under the menu bar when a card goes away.** It keeps the top edge it opened with on every resize; before, it could be left lower on screen after a card was dismissed.
 - **The Ko-fi card stays away while a session may be stuck**, and a move that ends with the work finished counts as a conversation kept going.
