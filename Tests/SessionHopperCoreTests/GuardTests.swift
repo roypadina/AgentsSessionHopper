@@ -226,7 +226,8 @@ final class GuardTests: QACase {
     func background(_ input: String? = nil) -> () -> Int32? {
         let box = NSLock(); nonisolated(unsafe) var code: Int32?
         let e = genv()
-        DispatchQueue.global().async { let c = self.waiter(input, env: e); box.lock(); code = c; box.unlock() }
+        let data = Data((input ?? #"{"hook_event_name":"Stop","session_id":"\#(sid)"}"#).utf8)
+        DispatchQueue.global().async { let c = HookHandler.guardWait(input: data, env: e); box.lock(); code = c; box.unlock() }
         return { box.lock(); defer { box.unlock() }; return code }
     }
 
