@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The menu-bar window no longer opens lower after a card goes away.** On macOS 27 the window grew when a move question (or another card) appeared in it, but never shrank when the card left, so the list sat in the middle of a taller window with an empty gap under the menu bar. The window now shrinks back to its content and keeps hanging from the icon. Earlier fixes only kept the window's top edge in place, which was never what moved.
-- **Every row in the menu-bar window is readable.** The window is 13 points wider, so "7d 100%" no longer shows as "7d 10…" and a name like "internal-tools" fits.
+- **Every row in the menu-bar window is readable.** The window is 13 points wider, so "7d 100%" no longer shows as "7d 10…" and a longer account name such as "second-team" fits.
 - **The Ko-fi tip card closes when a call starts.** It already never showed during a call; now one already on screen fades away within 15 seconds of the mic turning on (it asks again later).
 - **VoiceOver reads the tip card's count with its date** ("… hops since" and the date), as the card shows it.
 

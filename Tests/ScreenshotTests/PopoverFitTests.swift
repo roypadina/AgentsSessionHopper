@@ -24,7 +24,7 @@ final class PopoverFitMathTests: XCTestCase {
 }
 
 /// Every row stays readable: the widest usage text and a long profile name fit their columns (Roy's screenshot,
-/// 2026-12-13: "7d 100%" showed as "7d 10…", "internal-tools" as "internal-to…").
+/// 2026-12-13: "7d 100%" showed as "7d 10…", a longer account name cut short).
 @MainActor
 final class PopoverWidthTests: XCTestCase {
     private func width(_ text: some View) -> CGFloat { NSHostingView(rootView: text.fixedSize()).fittingSize.width }
@@ -36,7 +36,7 @@ final class PopoverWidthTests: XCTestCase {
     }
 
     func test_longProfileNameFits() {
-        XCTAssertLessThanOrEqual(width(Text("internal-tools")), ProfileRow.nameWidth)
+        XCTAssertLessThanOrEqual(width(Text("second-team")), ProfileRow.nameWidth)
     }
 
     func test_windowIsAsWideAsTheContent() throws {

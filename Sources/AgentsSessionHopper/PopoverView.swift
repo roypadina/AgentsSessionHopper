@@ -4,7 +4,7 @@ import SwiftUI
 /// The menu-bar window: what needs the user, then one row per profile. Sessions sit in a menu on their profile's
 /// row and the hand-off history in Settings > Log, so the window stays the same short size.
 struct PopoverView: View {
-    /// Room for the widest row: "7d 100%" and a name like "internal-tools" (PopoverFitTests checks both).
+    /// Room for the widest row: "7d 100%" and a name like "second-team" (PopoverFitTests checks both).
     static let width: CGFloat = 373
     @ObservedObject var model: AppModel
     var openSettings: () -> Void = {}
