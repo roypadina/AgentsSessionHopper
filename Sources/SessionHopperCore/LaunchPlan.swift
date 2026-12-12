@@ -10,12 +10,17 @@ public enum LaunchPlan {
     /// (https://code.claude.com/docs/en/settings, "Settings precedence"). Our status line replaces the
     /// user's for the session and runs theirs itself (see `StatusLineBridge`).
     /// `caller`: settings passed to us with `--settings` (see `extractSettings`); merged in, not passed twice.
-    public static func settingsJSON(selfPath: String, userStatusLine: [String: Any]?, caller: [String: Any]? = nil) -> String {
+    /// `guardWaiter`: also the idle guard's `asyncRewake` waiter on Stop and SessionStart (`HookHandler.guardWait`).
+    public static func settingsJSON(selfPath: String, userStatusLine: [String: Any]?, caller: [String: Any]? = nil, guardWaiter: Bool = false) -> String {
         let bin = FileIO.shellQuote(selfPath)
         var obj = caller ?? [:]
         var hooks = obj["hooks"] as? [String: Any] ?? [:]
         for ev in hookEvents {
             hooks[ev] = (hooks[ev] as? [Any] ?? []) + [["hooks": [["type": "command", "command": "\(bin) hook", "timeout": 10]]]]
+            if guardWaiter, ev == "Stop" || ev == "SessionStart" {
+                // Claude Code kills the waiter at `timeout` (silently); each Stop starts a new one.
+                hooks[ev] = (hooks[ev] as? [Any] ?? []) + [["hooks": [["type": "command", "command": "\(bin) hook --guard-wait", "asyncRewake": true, "timeout": IdleGuard.waiterTimeout]]]]
+            }
         }
         var statusLine: [String: Any] = ["type": "command", "command": "\(bin) statusline"]
         for key in ["padding", "refreshInterval", "hideVimModeIndicator"] { statusLine[key] = userStatusLine?[key] }

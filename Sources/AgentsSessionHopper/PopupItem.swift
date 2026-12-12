@@ -55,6 +55,7 @@ enum Popups {
         case .usageWarning: (.warn, "exclamationmark.triangle.fill", "NEAR LIMIT")
         case .usageCritical: (.critical, "xmark.octagon.fill", "AT LIMIT")
         case .noRoom: (.critical, "tray.full.fill", "NO ROOM")
+        case .guardStuck: (.warn, "hourglass", "STUCK?")
         case nil: (.info, "bell.fill", kind == "test" ? "TEST" : "ALERT")
         }
     }
@@ -87,6 +88,8 @@ enum Popups {
         let kind = AlertKind.forQuestion(reason: sug.reason, hasTarget: sug.to != nil).rawValue
         var (tone, symbol, word) = look(kind)
         if sug.reason == "login", sug.to != nil { (symbol, word) = ("person.crop.circle.badge.exclamationmark", "LOGIN EXPIRED") }
+        let better = sug.reason == Suggestion.better && sug.to != nil
+        if better { (tone, symbol, word) = (.info, "arrow.up.circle.fill", "ROOM AGAIN") }
         let from = config.display(sug.from)
         let n = g.sessions.count
         let what = n == 1 ? "this conversation" : "these \(n) conversations"
@@ -100,9 +103,10 @@ enum Popups {
         }
         return PopupItem(key: "ask|\(sug.from)", kind: kind, content: PopupContent(
             level: tone, symbol: symbol, word: word,
-            title: sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit",
-            detail: (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
-            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: badge(sug.percent), actions: actions,
+            title: better ? "\(config.display(sug.to ?? "")) has room again" : sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit",
+            detail: better ? "Continue \(what) on \(config.display(sug.to ?? "")) instead of \(from) (\(sug.detail ?? "fallback"))?"
+                : (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
+            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: better ? nil : badge(sug.percent), actions: actions,
             flow: flow(from: sug.from, to: sug.to, verb: sug.to == nil ? "no target" : "suggested",
                        subject: Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", "),
                        config: config, usage: { p in p == sug.from ? (usage(p).percent ?? sug.percent, usage(p).resets) : usage(p) })))
@@ -152,6 +156,7 @@ enum Popups {
         case .usageWarning: ("Work: 88% of its 5-hour limit", "Work passed 85% of its 5-hour usage, resets 17:40.")
         case .usageCritical: ("Work: 97% of its 5-hour limit", "Work passed 97% of its 5-hour usage, resets 17:40.")
         case .noRoom: ("No profile has room", "A session stopped: every profile is full. More of these stay quiet until 17:40.")
+        case .guardStuck: ("app may be stuck", "The idle guard checked this session 3 times and got no answer. It stops checking until you send a new request.")
         }
         return AlertRecord(kind: kind.rawValue, profile: "Work", title: title, body: body, to: kind == .switched ? "Personal" : nil)
     }

@@ -845,6 +845,16 @@ private struct GeneralSettings: View {
                 Toggle("Notify me when a session should move", isOn: $notifications)
             }
             Section {
+                Toggle("Idle guard", isOn: Binding(get: { model.config.idleGuard }, set: { v in model.update { $0.idleGuard = v } }))
+                Stepper(value: Binding(get: { model.config.guardIdleMinutes }, set: { v in model.update { $0.guardIdleMinutes = v } }),
+                        in: HopperConfig.minGuardIdleMinutes...HopperConfig.maxGuardIdleMinutes, step: 1) {
+                    Text("Check an idle session after \(Int(model.config.guardIdleMinutes)) min")
+                }
+                .disabled(!model.config.idleGuard)
+            } header: { Text("Idle Guard") } footer: {
+                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Turning it off and the idle time apply at once, turning it on from a session's next start or move; each check is one turn.").formFooter()
+            }
+            Section {
                 Picker("Usage next to the icon", selection: mode) {
                     ForEach(MenuBarLabel.Mode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -1080,7 +1090,7 @@ struct PopupStyleSection: View {
     }
 
     /// News first, then by how much it needs you.
-    static let order: [AlertKind] = [.switched, .warmup, .paid, .usageWarning, .usageCritical, .noRoom]
+    static let order: [AlertKind] = [.switched, .warmup, .paid, .guardStuck, .usageWarning, .usageCritical, .noRoom]
 
     static func label(_ kind: AlertKind) -> String {
         switch kind {
@@ -1090,6 +1100,7 @@ struct PopupStyleSection: View {
         case .usageCritical: "Limit hit or login expired"
         case .paid: "Paid usage started"
         case .warmup: "Warm-up"
+        case .guardStuck: "Session may be stuck (idle guard)"
         }
     }
 

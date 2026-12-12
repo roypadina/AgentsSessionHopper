@@ -151,6 +151,37 @@ public enum Transcripts {
         return (true, false, nil)
     }
 
+    /// Who sent the prompt: what the guard needs to tell a new request (human, peer) from machinery.
+    public enum PromptOrigin: Equatable, Sendable { case human, peer, taskNotification, system, other }
+
+    /// The user record with this `promptId`, from the last 512 KB. nil = no such record (yet, or Claude Code too old to write one).
+    /// Cron and `/loop` fires have no `origin`, only `promptSource: "system"`. A turn's tool results carry the same `promptId`
+    /// (probed live) but neither field: only the record that has one decides.
+    public static func promptOrigin(_ url: URL?, promptId: String) -> PromptOrigin? {
+        guard let url, let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        try? h.seek(toOffset: size > 524_288 ? size - 524_288 : 0)
+        var bare = false   // a prompt record with neither field: a Claude Code that does not write them
+        for line in ((try? h.readToEnd()) ?? Data()).split(separator: UInt8(ascii: "\n")).reversed() {
+            guard let rec = FileIO.jsonObject(Data(line)), rec["type"] as? String == "user", rec["promptId"] as? String == promptId else { continue }
+            let kind = (rec["origin"] as? [String: Any])?["kind"] as? String
+            if kind == nil && rec["promptSource"] == nil {
+                let blocks = (rec["message"] as? [String: Any])?["content"] as? [[String: Any]]
+                if rec["isMeta"] as? Bool != true, blocks?.allSatisfy({ $0["type"] as? String == "tool_result" }) != true { bare = true }
+                continue
+            }
+            switch kind {
+            case "human": return .human
+            case "peer": return .peer
+            case "task-notification": return .taskNotification
+            case nil: return rec["promptSource"] as? String == "system" ? .system : .human
+            default: return .other
+            }
+        }
+        return bare ? .human : nil
+    }
+
     static func text(of rec: [String: Any]) -> String {
         let msg = rec["message"] as? [String: Any]
         if let s = msg?["content"] as? String { return s }

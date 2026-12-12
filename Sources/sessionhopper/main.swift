@@ -60,6 +60,9 @@ let usage = """
       sessionhopper switch --cancel             drop this session's pending move (--session <id> from outside)
       sessionhopper switch <profile> --all [--now]  move every live session there (at turn end unless --now)
       sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
+      sessionhopper guard done|wait "<note>"    the idle guard stops checking: work finished / waiting for the user
+      sessionhopper guard on|off|status [--json]  switch this session's idle guard, or show its state (--session <id> from outside)
+                                              (`config guard-idle <min>`: the first check comes after that plus up to a quarter of it, max 2 min)
       sessionhopper status [--json]             profiles, last-known usage, live sessions
       sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                               (--stale: only profiles with no sample in 6 h; the app does this by itself)
@@ -99,7 +102,7 @@ let usage = """
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
       sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
-      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
+      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
       sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file   where ntfy alerts go (topic on
@@ -153,6 +156,7 @@ let usage = """
 
 func hookCommand(_ a: [String]) -> Int32 {
     var a = a
+    if has("--guard-wait", in: &a) { return HookHandler.guardWait(input: readStdin(), env: env) }
     let profile = take("--profile", from: &a)
     if let text = HookHandler.handle(input: readStdin(), env: env, installedProfile: profile) { out(text) }
     return 0
@@ -192,6 +196,7 @@ func statusCommand(_ a: [String]) -> Int32 {
         for x in s.sessions {
             var state = x.busy ? "busy" : "idle"
             if x.held { state += ", held" }
+            if let g = x.guardState, g.off || g.state != .unarmed { state += ", guard: \(g.off ? "off" : g.state.rawValue)\(g.note.map { " (\($0))" } ?? "")" }
             if let t = x.waitingUntil { state += ", parked, waits for a reset: \(ProfileLimits.resetAt(t))" }
             if let t = x.stalledSince { state += ", stalled since \(ProfileLimits.clock(t)): Claude Code did not start or did not take the continue prompt" }
             if let p = x.pending {
@@ -328,6 +333,43 @@ func holdCommand(_ a: [String]) -> Int32 {
                          : "Hold removed.")
         return 0
     } catch { die("\(error)") }
+}
+
+/// Idle guard, per session: the agent says it is done or waiting (`done`, `wait`); the supervisor does the checking.
+func guardCommand(_ a: [String]) -> Int32 {
+    var a = a
+    let json = has("--json", in: &a)
+    let explicit = take("--session", from: &a)
+    let usage = "usage: sessionhopper guard done|wait \"<note>\" | on | off | status [--json]  [--session <id>]"
+    guard let mode = a.first, ["done", "wait", "on", "off", "status"].contains(mode) else { die(usage) }
+    guard let id = explicit ?? env.currentSessionID else { die("not inside a sessionhopper session; pass --session <id>") }
+    guard let live = Sessions.find(id, env.paths) else { die("no live session \(id)") }
+    let files = env.paths.session(live.record.session)
+    var s = GuardStore.read(files)
+    if mode != "status" {
+        let note = a.dropFirst().joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        s = GuardStore.update(files, env.paths) {
+            switch mode {
+            case "done", "wait":
+                $0.state = mode == "done" ? .done : .wait
+                $0.note = note.isEmpty ? nil : note
+                $0.since = Date().timeIntervalSince1970
+            case "on": $0.off = false
+            default: $0.off = true
+            }
+        }
+        if mode == "done" || mode == "wait" {
+            EventLog.append(HopperEvent(type: "guard_\(mode)", session: live.record.session, cwd: live.record.cwd, detail: note.isEmpty ? nil : note), env.paths)
+        }
+    }
+    if json {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        out(String(data: (try? enc.encode(s)) ?? Data(), encoding: .utf8) ?? "{}")
+    } else {
+        out("guard: \(s.off ? "off" : s.state.rawValue)\(s.note.map { " (\($0))" } ?? ""), checks sent: \(s.nudges)")
+    }
+    return 0
 }
 
 func profilesCommand(_ a: [String]) -> Int32 {
@@ -788,11 +830,17 @@ func configCommand(_ a: [String]) -> Int32 {
         case "gateway": c.gatewayUse = v
         case "on-switch": c.onSwitch = v == "off" ? nil : v
         case "on-wake": c.onWake = v == "off" ? nil : v
+        case "guard":
+            guard ["on", "off"].contains(v) else { die("usage: sessionhopper config guard on|off") }
+            c.idleGuard = v == "on"
+        case "guard-idle":
+            guard let m = Double(v) else { die("guard-idle takes minutes, at least \(Int(HopperConfig.minGuardIdleMinutes))") }
+            c.guardIdleMinutes = m
         default: die("unknown setting \(a[0])")
         }
         do { try c.save(env.paths) } catch { die("\(error)") }
     } else if !a.isEmpty {
-        die("usage: sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off|on-wake <cmd>|off]")
+        die("usage: sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off|on-wake <cmd>|off|guard on|off|guard-idle <min>]")
     }
     out("suggest at:          \(Int(c.suggestThreshold))%")
     out("park at:             \(Int(c.hardThreshold))%  (park before paid usage: \(c.parkBeforePaid ? "on" : "off"))")
@@ -806,6 +854,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
     out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")
+    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once; off and the idle time apply at once, on from a session's next start or move)")
     return 0
 }
 
@@ -1241,7 +1290,7 @@ func versionCommand(_: [String]) -> Int32 { out("sessionhopper \(HopperInfo.vers
 let commands: [String: ([String]) -> Int32] = [
     "shim": shimCommand, "run": runCommand,
     "hook": hookCommand, "statusline": statusLineCommand, "status": statusCommand, "refresh": refreshCommand, "sessions": sessionsCommand,
-    "switch": switchCommand, "hold": holdCommand, "profiles": profilesCommand, "login": loginCommand, "mcp": mcpCommand, "alerts": alertsCommand, "delegate": delegateCommand, "plugins": pluginsCommand,
+    "switch": switchCommand, "hold": holdCommand, "guard": guardCommand, "profiles": profilesCommand, "login": loginCommand, "mcp": mcpCommand, "alerts": alertsCommand, "delegate": delegateCommand, "plugins": pluginsCommand,
     "config": configCommand, "shell": shellCommand, "plugin": pluginCommand, "log": logCommand, "doctor": doctorCommand, "warmup": warmupCommand,
     "install-hooks": { hooksCommand($0, install: true) }, "uninstall-hooks": { hooksCommand($0, install: false) },
     "help": { _ in out(usage); return 0 }, "--help": { _ in out(usage); return 0 },

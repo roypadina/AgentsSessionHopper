@@ -50,10 +50,12 @@ final class Harness {
               [ -f "$T/auth-delay" ] && sleep "$(cat "$T/auth-delay")"
               [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/logged-out" ] && exit 1; exit 0
             fi
+            # the supervisor's version probe (idle guard) is not a launch
+            [ "$SESSIONHOPPER_PROBE" = version ] && { cat "$T/claude-version" 2>/dev/null || echo "9.9.9 (stub)"; exit 0; }
             echo $$ >> "$T/pids"
             { printf '%s %s' "${CLAUDE_CONFIG_DIR:-<unset>}" "$*" | tr '\\n' ' '; echo; } >> "$T/launches"
             pwd >> "$T/cwds"
-            case "$1" in --version) echo "9.9.9 (stub)"; exit 0;; esac
+            case "$1" in --version) cat "$T/claude-version" 2>/dev/null || echo "9.9.9 (stub)"; exit 0;; esac
             SID=""; prev=""
             for a in "$@"; do { [ "$prev" = "--session-id" ] || [ "$prev" = "--resume" ]; } && SID="$a"; prev="$a"; done
             N=$(wc -l < "$T/launches" | tr -d ' ')
@@ -67,7 +69,7 @@ final class Harness {
             . "$T/stub-lib.sh"
             trap 'exit 0' TERM
             [ -f "$T/scenario" ] && source "$T/scenario"
-            while :; do sleep 0.1; done
+            while :; do wake_poll; sleep 0.1; done
             """, "claude", executable: true)
         try write(Harness.stubLib, "stub-lib.sh")
         _ = try run(["profiles", "import"])
@@ -118,7 +120,7 @@ final class Harness {
             "HOME": home.path, "PATH": "/usr/bin:/bin",
             "SESSIONHOPPER_HOME": home.path, "SESSIONHOPPER_STATE_DIR": state.path,
             "SESSIONHOPPER_CLAUDE_BIN": t.appendingPathComponent("claude").path,
-            "SESSIONHOPPER_KILL_GRACE": "3", "SESSIONHOPPER_POLL": "0.05"
+            "SESSIONHOPPER_KILL_GRACE": "3", "SESSIONHOPPER_POLL": "0.05", "SESSIONHOPPER_ASSUME_TTY": "1"
         ].merging(extraEnv) { $1 }
         let out = t.appendingPathComponent("out-\(UUID().uuidString.prefix(6))")
         FileManager.default.createFile(atPath: out.path + ".o", contents: nil)
@@ -139,16 +141,28 @@ final class Harness {
 
     func wait(_ r: Running, timeout: TimeInterval = 20) -> Result {
         let p = r.process
-        let deadline = Date().addingTimeInterval(timeout)
-        while p.isRunning && Date() < deadline { Thread.sleep(forTimeInterval: 0.05) }
-        if p.isRunning {
+        let start = Date()
+        let deadline = start.addingTimeInterval(timeout)
+        // Linux: swift-corelibs Process sometimes never notices that a child exited (the supervisor sits there as a zombie, `isRunning`
+        // stays true for ever; seen on test_P05). Reap it ourselves then. Not on macOS, where Foundation does it.
+        var reaped: Int32?
+        while p.isRunning && reaped == nil && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.05)
+            #if !os(macOS)
+            var st: Int32 = 0
+            if Date().timeIntervalSince(start) > 2, waitpid(p.processIdentifier, &st, WNOHANG) == p.processIdentifier { reaped = st }
+            #endif
+        }
+        if reaped == nil, p.isRunning {
             kill(p.processIdentifier, SIGKILL)
             p.waitUntilExit()
             XCTFail("HARNESS: sessionhopper \(r.args.joined(separator: " ")) timed out")
         }
         let o = (try? String(contentsOfFile: r.out.path + ".o", encoding: .utf8)) ?? ""
         let e = (try? String(contentsOfFile: r.out.path + ".e", encoding: .utf8)) ?? ""
-        return Result(code: p.terminationStatus, stdout: o, stderr: e)
+        // wait status: exit code in bits 8-15, or the signal in bits 0-6 (as terminationStatus reports it)
+        let code = reaped.map { $0 & 0x7f == 0 ? ($0 >> 8) & 0xff : $0 & 0x7f } ?? p.terminationStatus
+        return Result(code: code, stdout: o, stderr: e)
     }
 
     /// Runs the CLI in `cwd` (default: the work dir) and waits up to `timeout`.
@@ -324,7 +338,8 @@ extension Harness {
       local seq; seq=$(wc -l < "$T/hooks.log" | tr -d ' '); mkdir -p "$T/hook-out.d"
       local o; o=$(mktemp "$T/hook-out.d/$S8-$SN-$(printf %04d "$seq")-$1-XXXXXX")
       printf '{"hook_event_name":"%s","session_id":"%s"%s}' "$2" "$SID" "$3" | "$SESSIONHOPPER_BIN" hook > "$o"
-      [ -n "$4" ] || cat "$o" >> "$T/hook-out"; }
+      [ -n "$4" ] || cat "$o" >> "$T/hook-out"
+      case "$2" in Stop|SessionStart) case "$3" in *agent_id*) ;; *) [ -n "$WAITER_ON" ] && start_waiter "$2" "$3";; esac;; esac; return 0; }
     emit() { _hook "$1" "$1" "$2"; }
     emit_sub() { _hook "sub:$1" "$1" ",\"agent_id\":\"sub1\",\"agent_type\":\"general-purpose\"$2"; }
     boot() { _hook SessionStart SessionStart ",\"source\":\"${1:-startup}\"" quiet; }
@@ -334,6 +349,13 @@ extension Harness {
       ts=$(perl -MTime::HiRes=time -MPOSIX=strftime -e '$t=time; printf "%s.%03dZ", strftime("%Y-%m-%dT%H:%M:%S", gmtime($t)), ($t-int($t))*1000'); case "$2" in
       user) printf '{"type":"user","message":{"content":"%s"}}\n' "${3:-go}";;
       reply) echo '{"type":"assistant","message":{"stop_reason":"end_turn","content":[{"type":"text","text":"Done."}]}}';;
+      user_as) case "$3" in  # <who> <prompt id> <text>: who = human | queued | peer | task | cron (origin / promptSource / isMeta as probed live)
+        human) printf '{"type":"user","promptId":"%s","origin":{"kind":"human"},"promptSource":"typed","message":{"content":"%s"}}\n' "$4" "${5:-go}";;
+        queued) printf '{"type":"user","promptId":"%s","origin":{"kind":"human"},"promptSource":"queued","message":{"content":"%s"}}\n' "$4" "${5:-go}";;
+        peer) printf '{"type":"user","promptId":"%s","origin":{"kind":"peer"},"promptSource":"system","isMeta":true,"message":{"content":"%s"}}\n' "$4" "${5:-Another Claude session sent a message}";;
+        task) printf '{"type":"user","promptId":"%s","origin":{"kind":"task-notification","producer":"session-task"},"promptSource":"system","message":{"content":"%s"}}\n' "$4" "${5:-<task-notification>}";;
+        cron) printf '{"type":"user","promptId":"%s","promptSource":"system","isMeta":true,"message":{"content":"%s"}}\n' "$4" "${5:-go}";;
+        esac;;
       tool_use) echo '{"type":"assistant","message":{"stop_reason":"tool_use","content":[]}}';;
       tool_result) echo '{"type":"user","message":{"content":[{"type":"tool_result","content":"ok"}]}}';;
       interrupt) echo '{"type":"user","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}';;
@@ -347,11 +369,43 @@ extension Harness {
     # the launch got a [sessionhopper] prompt: play the user turn it starts; "submitted" only if the engine saw busy
     submit_owed() { [ -n "$OWED" ] || return 1; tx user "[sessionhopper] continue"; emit UserPromptSubmit
       if [ -e "$(sf busy)" ]; then mark "submitted-$S8-$SN"; else mark "submit-ignored-$S8-$SN"; return 1; fi; }
+    # --- idle guard: what Claude Code does with the asyncRewake hook. CONTRACT: live-ig-report.md IG1/IG2 (rerun the live probe on each Claude Code update).
+    json_esc() { printf '%s' "$1" | perl -MJSON::PP -0777 -ne 'print JSON::PP->new->allow_nonref->encode($_)'; }
+    # a prompt reaches the main agent: UserPromptSubmit (with prompt + prompt_id) first, then the transcript record
+    prompt_as() { local id="${3:-p-$$-$RANDOM$RANDOM}"; LASTPID=$id
+      emit UserPromptSubmit ",\"prompt\":$(json_esc "$2"),\"prompt_id\":\"$id\""; tx user_as "$1" "$id" "$2"; }
+    # Claude Code starts one waiter per Stop / SessionStart that the settings give an asyncRewake hook, and leaves old ones running
+    WAITER_ON=""; case "$*" in *"hook --guard-wait"*) WAITER_ON=1;; esac
+    start_waiter() { # <event> <extra json>
+      local n tag; n=$(( $(cat "$T/wk-$S8-$SN" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/wk-$S8-$SN"; tag="$S8-$SN-$n"
+      printf '{"hook_event_name":"%s","session_id":"%s"%s}' "$1" "$SID" "$2" > "$T/wkin-$tag"
+      ( "$SESSIONHOPPER_BIN" hook --guard-wait < "$T/wkin-$tag" 2> "$T/wkerr-$tag" & wp=$!; echo $wp > "$T/wkpid-$tag"; wait $wp; echo $? > "$T/wkexit-$tag" ) & }
+    # claude sends SIGTERM to its hooks when it exits
+    waiters_term() { local f p; for f in "$T"/wkpid-"$S8-$SN"-*; do [ -e "$f" ] || continue; p=$(cat "$f"); kill -TERM "$p" 2>/dev/null; done; return 0; }
+    trap waiters_term EXIT
+    # a waiter exited 2: Claude Code starts a turn. UPS carries the rewake wrapper, the record says task-notification / system.
+    wake_body() { tx reply; emit Stop ',"stop_hook_active":true,"background_tasks":[]'; }
+    wake_turn() { # <waiter tag>
+      local n id txt; n=$(( $(cat "$T/wake-count" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/wake-count"
+      cp "$T/wkerr-$1" "$T/wake-$n.txt"
+      [ -e "$T/wake-hold" ] && { mark "wake-held-$n"; return 0; }   # Claude Code holds it (the user types, a dialog is up): no turn
+      [ -e "$T/wake-ups-delay" ] && nap "$(cat "$T/wake-ups-delay")"
+      txt=$(printf '<task-notification>\n<summary>Stop hook feedback</summary>\n</task-notification>\n<system-reminder>\nStop hook blocking error from command "Stop": %s\n</system-reminder>' "$(cat "$T/wkerr-$1")")
+      id="wk-$$-$n"; echo "$id" > "$T/wake-id-$n"
+      emit UserPromptSubmit ",\"prompt\":$(json_esc "$txt"),\"prompt_id\":\"$id\""; tx user_as task "$id"
+      mark "wake-turn-$n"; wake_body; }
+    wake_poll() { local f; [ -n "$WAITER_ON" ] || return 0
+      for f in "$T"/wkexit-"$S8-$SN"-*; do [ -e "$f" ] || continue
+        case "$f" in *.played) continue;; esac
+        [ "$(cat "$f")" = 2 ] || continue
+        mv "$f" "$f.played"; wake_turn "${f#$T/wkexit-}"; return 0; done; return 0; }
+    # a nap that plays wakes
+    idle() { local i=0; while [ $i -lt $(( $1 * 10 )) ]; do wake_poll; sleep 0.1 & wait $!; i=$((i+1)); done; }
     ignore_term() { trap '' TERM; }
     slow_exit() { trap 'mark term-seen-$S8-$SN; sleep 1; exit 0' TERM; }
     usage_at() { printf '{"session_id":"%s","rate_limits":{"five_hour":{"used_percentage":%s,"resets_at":%s}}}' "$SID" "$1" "$2" | "$SESSIONHOPPER_BIN" statusline >> "$T/statusline-out"; }
     set_limits() { printf '{"rate_limits":{"five_hour":{"used_percentage":%s,"resets_at":%s}}}' "$2" "${3:-4102444800}" | SESSIONHOPPER_PROFILE="$1" "$SESSIONHOPPER_BIN" statusline > /dev/null; }
     in_s() { echo $(( $(date +%s) + $1 )); }
-    export -f mark wait_file wait_gone sf nap _hook emit emit_sub boot tx_for tx turn_ok turn_fail submit_owed usage_at set_limits in_s
+    export -f json_esc prompt_as start_waiter wake_turn wake_poll idle mark wait_file wait_gone sf nap _hook emit emit_sub boot tx_for tx turn_ok turn_fail submit_owed usage_at set_limits in_s
     """#
 }

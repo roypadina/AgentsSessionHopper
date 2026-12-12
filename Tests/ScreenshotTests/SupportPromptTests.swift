@@ -94,6 +94,18 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertEqual(c.update(snapshot([old, hop], [live("s1", on: "b")], at: t0 + 104)).hops, 0, "counted once")
     }
 
+    func testGuardEvents() {
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let hop = event("switch", "s1", at: t0 + 1, from: "a", to: "b")
+        let done = event("guard_done", "s1", at: t0 + 20)
+        XCTAssertEqual(c.update(snapshot([hop, done], [live("s1", on: "b")], at: t0 + 102)).hops, 1, "a guard done keeps the hop")
+        var d = HopCounter()
+        _ = d.update(snapshot([], at: t0))
+        XCTAssertTrue(d.update(snapshot([event("guard_giveup", "s1", at: t0 + 1)], at: t0 + 2)).trouble, "a stuck session is trouble")
+        XCTAssertEqual(snapshot([event("guard_done", "s1", at: t0 - 10)], at: t0).quietFor, .infinity, "guard done is no app activity")
+    }
+
     func testAStalledOrFailedRelaunchNeverArmsTheCard() {
         var stalled = live("s1", on: "b")
         stalled.stalledSince = t0 + 50

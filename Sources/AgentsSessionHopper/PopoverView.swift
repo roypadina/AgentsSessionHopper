@@ -301,6 +301,9 @@ struct SuggestionCard: View {
     static func headline(_ s: Suggestion, count: Int, config: HopperConfig) -> String {
         let pct = s.percent.map { " (\(Int($0.rounded()))%)" } ?? ""
         let from = config.display(s.from)
+        if s.reason == Suggestion.better, let to = s.to {
+            return "\(config.display(to)) has room again. Continue \(count == 1 ? "this conversation" : "these \(count) conversations") on \(config.display(to)) instead of \(from) (\(s.detail ?? "fallback"))?"
+        }
         let head = s.reason == "login" ? "\(from)'s Claude login expired." : s.reason == "limit" ? "\(from) hit its usage limit\(s.detail.map { " (\($0))" } ?? "")." : "\(from) is near its usage limit\(pct)."
         let what = count == 1 ? "this conversation" : "these \(count) conversations"
         return head + (s.to.map { " Continue \(what) on \(config.display($0))?" } ?? " No other profile has room right now.")

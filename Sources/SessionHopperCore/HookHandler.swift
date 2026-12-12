@@ -13,6 +13,7 @@ import Foundation
 /// - `Stop.background_tasks[]` (`id`, `type`, `status`, `description`, `command`): work still in flight
 /// - `Stop.session_crons[]` (`id`, `schedule`, `recurring`, `prompt`): scheduled tasks, listed in a continue prompt
 /// - `StopFailure.error` == "rate_limit" (not `error_type`)
+/// - `UserPromptSubmit.prompt_id`: links a prompt to its transcript record, which says who sent it (idle guard)
 /// - output: top-level `systemMessage` (shown to the user) and `hookSpecificOutput.additionalContext`
 ///   (given to the model) on UserPromptSubmit / PostToolUse. StopFailure output is ignored by Claude Code.
 public enum HookHandler {
@@ -50,8 +51,13 @@ public enum HookHandler {
         if let mine = env.vars["SESSIONHOPPER_LAUNCH"], let live = FileIO.readString(f.launch), mine != live { return nil }
         let conversation = FileIO.readString(f.current) ?? poolID
         let sid = ev["session_id"] as? String
+        let guarded = env.vars[IdleGuard.scopeVar] == "1"
         if event == "SessionStart" {
-            if ["clear", "fork"].contains(ev["source"] as? String), let sid { try? FileIO.write(sid, to: f.current) }
+            if ["clear", "fork"].contains(ev["source"] as? String), let sid {
+                try? FileIO.write(sid, to: f.current)
+                // A new conversation has no request yet.
+                if guarded { GuardStore.update(f, env.paths) { let off = $0.off; $0 = GuardState(); $0.off = off; $0.since = FileIO.now() } }
+            }
             FileIO.touch(f.started)
             return sessionContext(env: env)
         }
@@ -65,7 +71,11 @@ public enum HookHandler {
             FileIO.touch(f.busy)
             FileIO.remove(f.interrupted)
             FileIO.remove(f.owed)   // any prompt of this conversation counts: nothing else runs before the main turn
-            Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
+            // A guard check is not the user working (it would keep warm-up thinking they are active).
+            if !((ev["prompt"] as? String) ?? "").hasPrefix("<task-notification>\n<summary>Stop hook feedback") {
+                Warmup.recordPrompt(env: env, interactive: true, profile: env.vars["SESSIONHOPPER_PROFILE"])
+            }
+            if guarded, !sub { guardPrompt(f, ev, env) }
             return sub ? nil : notice(f, event: event)
         case "PostToolUse":
             return sub ? nil : notice(f, event: event)
@@ -104,6 +114,48 @@ public enum HookHandler {
         return nil
     }
 
+    /// A prompt reached the main agent: a pending wake is moot, and the prompt may be a new request.
+    /// Only the supervisor can tell (from the transcript: cron and `/loop` fires look typed here), so this stores a candidate.
+    static func guardPrompt(_ f: SessionFiles, _ ev: [String: Any], _ env: HopperEnvironment) {
+        FileIO.remove(f.wake)
+        FileIO.remove(f.woke)
+        let prompt = (ev["prompt"] as? String) ?? ""
+        if prompt.hasPrefix("[sessionhopper]") || prompt.hasPrefix("<task-notification>") { return }
+        let c = GuardState.Candidate(promptId: ev["prompt_id"] as? String, time: FileIO.now())
+        GuardStore.update(f, env.paths) { $0.candidate = c }
+    }
+
+    /// The `asyncRewake` waiter (`hook --guard-wait`, started on every Stop and SessionStart): holds still until the
+    /// supervisor writes `wake`, then exits 2 with its text on stderr, which wakes Claude Code. Dumb on purpose: every
+    /// decision is the supervisor's. Exit 0 = nothing to do. Claude Code ends it with SIGTERM (exit, timeout).
+    public static func guardWait(input: Data, env: HopperEnvironment) -> Int32 {
+        guard env.vars[IdleGuard.scopeVar] == "1", let poolID = env.currentSessionID,
+              let ev = FileIO.jsonObject(input), ev["agent_id"] == nil else { return 0 }
+        let f = env.paths.session(poolID)
+        let token = env.vars["SESSIONHOPPER_LAUNCH"] ?? ""
+        func current() -> Bool { FileIO.readString(f.launch) == token && FileIO.exists(f.record) }
+        // The record check also keeps a waiter from leaving files behind after the session ended.
+        guard current(), let record = FileIO.decode(SessionRecord.self, from: f.record) else { return 0 }
+        if ev["hook_event_name"] as? String != "SessionStart", let sid = ev["session_id"] as? String, sid != (FileIO.readString(f.current) ?? poolID) { return 0 }
+        let me = "\(getpid()) \(token)"
+        let parent = getppid()
+        try? FileIO.write(me, to: f.waiter)
+        // The supervisor's cleanup may have run between the check above and the write: leave nothing behind.
+        guard FileIO.exists(f.record) else { FileIO.remove(f.waiter); return 0 }
+        let poll = env.vars["SESSIONHOPPER_GUARD_POLL"].flatMap(TimeInterval.init) ?? 1
+        while true {
+            // Newest wins; a moved or ended launch, a dead supervisor or Claude Code gone (re-parented) ends it.
+            guard FileIO.readString(f.waiter) == me, current(), FileIO.isAlive(record.pid), getppid() == parent else { return 0 }
+            // Not while a turn runs (a wake would cut into it); the supervisor drops the wake when busy appears.
+            // The text is read before the claim: a racing UserPromptSubmit deletes `woke`.
+            if !FileIO.exists(f.busy), let text = FileIO.readString(f.wake), rename(f.wake.path, f.woke.path) == 0 {
+                FileHandle.standardError.write(Data(text.utf8))
+                return 2
+            }
+            Thread.sleep(forTimeInterval: poll)
+        }
+    }
+
     static func describe(_ t: [String: Any]) -> String {
         let kind = (t["type"] as? String) ?? "task"
         let what = (t["description"] as? String) ?? (t["command"] as? String) ?? (t["agent_type"] as? String) ?? ""
@@ -120,6 +172,9 @@ public enum HookHandler {
         var text = "This session runs under AgentsSessionHopper on profile \(profile) (profiles in order: \(order)). "
             + "Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. "
             + "For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`."
+        if env.vars[IdleGuard.scopeVar] == "1" {
+            text += " When all the work is finished, run `$SESSIONHOPPER_BIN guard done \"<what you finished>\"` before you end your turn. Run `guard wait \"<what you need>\"` only when the user must answer or act, never for a pause you chose yourself. Otherwise the guard may ask whether work is left."
+        }
         if let rules = config.sessionRules?.trimmingCharacters(in: .whitespacesAndNewlines), !rules.isEmpty {
             text += "\n\nThe user's rules for sessions under AgentsSessionHopper:\n" + rules
         }
@@ -158,6 +213,8 @@ public enum HookHandler {
 
     public static func suggestionText(_ s: Suggestion) -> String {
         let pct = s.percent.map { " (\(Int($0.rounded()))%)" } ?? ""
+        // Never a usage figure here: the current slot is not near any limit, a better one has room again.
+        if s.reason == Suggestion.better, let to = s.to { return "[sessionhopper] \(to) has room again. This session runs on \(s.from) (\(s.detail ?? "fallback"))." }
         let head = s.reason == "login" ? "\(s.from) can't run: its Claude login expired (sessionhopper login \(s.from))."
             : s.reason == "limit" ? "\(s.from) hit its usage limit\(s.detail.map { " (\($0))" } ?? "")."
             : s.reason == "paused" ? "\(s.from) is paused." : "\(s.from) is near its usage limit\(pct)."

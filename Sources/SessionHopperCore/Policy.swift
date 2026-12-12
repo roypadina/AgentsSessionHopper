@@ -119,6 +119,17 @@ public struct Policy: Sendable {
         levels(order).joined().map { ($0, priority($0)) }
     }
 
+    /// `to` sits at a better priority than where the session runs now: pay per use → a plan, a fallback account → a main one,
+    /// extra usage → a plan. That is a "go back up" suggestion (reason `Suggestion.better`), not a usage warning.
+    public func isBetter(_ to: String, than current: Profile, order: [Profile]) -> Bool {
+        let here = Slot(current, extra: extraRoom(current))
+        guard let best = levels(order).joined().filter({ $0.name == to }).map(priority).min() else { return false }
+        return best < priority(here)
+    }
+
+    /// What the current slot is, in words, for a "better" suggestion.
+    public func slotKind(_ current: Profile) -> String { current.isGateway ? "pay per use" : onExtra(current) ? "extra usage" : "fallback" }
+
     /// `held`: the user pinned this session to its profile; it is never parked or moved automatically.
     public func evaluate(current: Profile, order: [Profile], held: Bool) -> Decision {
         // Paused by the user: move off like a full profile, asked or automatic per "move without asking"; park only

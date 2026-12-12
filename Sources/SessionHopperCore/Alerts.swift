@@ -18,6 +18,8 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     case paid = "paid"
     /// Warm-up sent a ping that started a 5-hour window, or paused itself. Off unless turned on.
     case warmup = "warmup"
+    /// The idle guard checked a session three times and got no answer: it may be stuck.
+    case guardStuck = "guard"
 
     public var label: String {
         switch self {
@@ -27,6 +29,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
         case .usageCritical: return "Usage critical"
         case .paid: return "Paid usage started"
         case .warmup: return "Warm-up"
+        case .guardStuck: return "Session may be stuck"
         }
     }
     /// The kinds a profile's own settings row shows: API-key profiles only `paid`; subscription profiles all (their
@@ -70,7 +73,7 @@ public struct AlertSettings: Codable, Equatable, Sendable {
     /// usage alerts only for profiles a session here runs on.
     public func effective(_ profile: String, _ kind: AlertKind) -> Effective {
         let own = rules[profile]?[kind.rawValue], any = rules[Self.everyProfile]?[kind.rawValue]
-        return Effective(mac: own?.mac ?? any?.mac ?? (kind == .noRoom || kind == .paid),
+        return Effective(mac: own?.mac ?? any?.mac ?? (kind == .noRoom || kind == .paid || kind == .guardStuck),
                          ntfy: own?.ntfy ?? any?.ntfy ?? false,
                          activeOnly: own?.activeOnly ?? any?.activeOnly ?? true)
     }
@@ -171,6 +174,12 @@ public enum Alerts {
                  body: "\(config.display(p)) passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings → Extra Usage). More of these stay quiet \(untilText).") { old in
                 (old?.until ?? 0) > now ? nil : Memory(until: until)
             }
+        case "guard_giveup":
+            // Once per arming prompt: the guard stops after this, so every one is news.
+            let folder = e.cwd.map { ($0 as NSString).lastPathComponent } ?? "a session"
+            fire(.guardStuck, profile: e.from ?? AlertSettings.everyProfile, key: "guard|\(e.session ?? "")", config: config, env: env, now: now, active: true,
+                 title: "\(folder) may be stuck",
+                 body: "The idle guard checked this session \(IdleGuard.maxNudges) times and got no answer. It stops checking until you send a new request.") { _ in Memory(until: now) }
         case "park":
             let from = e.from ?? AlertSettings.everyProfile
             let (until, untilText) = quietUntil(config.profiles.filter { !$0.isGateway }
@@ -288,9 +297,9 @@ public enum Alerts {
         return f.string(from: Date(timeIntervalSince1970: now)) + "-" + String(format: "%04x", UInt16.random(in: 0...UInt16.max))
     }
 
-    static func locked<T>(_ paths: StatePaths, _ body: () -> T) -> T {
+    static func locked<T>(_ paths: StatePaths, lock: String = ".alerts.lock", _ body: () -> T) -> T {
         try? FileManager.default.createDirectory(at: paths.root, withIntermediateDirectories: true)
-        let fd = open(paths.root.appendingPathComponent(".alerts.lock").path, O_RDWR | O_CREAT, 0o600)
+        let fd = open(paths.root.appendingPathComponent(lock).path, O_RDWR | O_CREAT, 0o600)
         defer { if fd >= 0 { close(fd) } }
         // shortcut: on a lock that can't be opened it decides unlocked; a duplicate alert is the worst case.
         if fd >= 0 { _ = flock(fd, LOCK_EX) }

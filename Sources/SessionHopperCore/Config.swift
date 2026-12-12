@@ -121,10 +121,16 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     /// The pop-up style chosen per alert kind: `AlertKind` raw value → `AlertStyle` raw value. Sparse: a missing kind
     /// uses its default (`HopperConfig.alertStyle(for:)`).
     public var alertStyles: [String: String] = [:]
+    /// Idle guard: wake an unfinished session that went quiet (`IdleGuard`). Applies to sessions started while it is on.
+    public var idleGuard: Bool = true
+    /// Minutes of silence before the guard checks on a session. Floor `minGuardIdleMinutes`.
+    public var guardIdleMinutes: Double = 20
+    public static let minGuardIdleMinutes: Double = 2
+    public static let maxGuardIdleMinutes: Double = 240   // what Settings offers
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup, alertStyles }
+    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup, alertStyles, idleGuard, guardIdleMinutes }
 
     // Missing keys keep their defaults, so older config files keep loading.
     public init(from decoder: Decoder) throws {
@@ -147,6 +153,8 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         warmup = try c.decodeIfPresent(WarmupSettings.self, forKey: .warmup) ?? d.warmup
         // try?: a hand-edited, wrong-typed value must not make `load` fall back to an empty config.
         alertStyles = ((try? c.decodeIfPresent([String: String].self, forKey: .alertStyles)) ?? nil) ?? d.alertStyles
+        idleGuard = ((try? c.decodeIfPresent(Bool.self, forKey: .idleGuard)) ?? nil) ?? d.idleGuard
+        guardIdleMinutes = ((try? c.decodeIfPresent(Double.self, forKey: .guardIdleMinutes)) ?? nil) ?? d.guardIdleMinutes
     }
 
     public static func load(_ paths: StatePaths) -> HopperConfig {
@@ -162,6 +170,9 @@ public struct HopperConfig: Codable, Equatable, Sendable {
             guard s > 0, s < h, h <= 100 else { throw HopperError("\(p.name): thresholds must satisfy 0 < suggest (\(Int(s))) < park (\(Int(h))) <= 100") }
         }
         guard Self.gatewayUses.contains(gatewayUse) else { throw HopperError("gateway use is one of: \(Self.gatewayUses.joined(separator: ", "))") }
+        guard guardIdleMinutes.isFinite, guardIdleMinutes >= Self.minGuardIdleMinutes, guardIdleMinutes <= Self.maxGuardIdleMinutes else {
+            throw HopperError("guard idle minutes must be at least \(Int(Self.minGuardIdleMinutes)) and at most \(Int(Self.maxGuardIdleMinutes))")
+        }
         try warmup.validate("warm-up")
         for p in profiles { try p.warmup?.validate(p.name) }
         try FileIO.encode(self, to: paths.config)
