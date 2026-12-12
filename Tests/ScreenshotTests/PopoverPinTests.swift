@@ -24,6 +24,49 @@ extension ScreenshotRenderTests {
     /// The status-item window is not found at the moment of the shrink.
     func test_popoverTopStaysPinnedWhenStatusItemMissing() throws { try dismissCard(after: .missing) }
 
+    /// The window is hidden and shown again with the status item somewhere else: a pin before "open" (visible, not key yet)
+    /// must not snap it to the previous open's top, and the new open takes the right one.
+    func test_popoverTopIsForgottenWhenTheWindowHides() throws {
+        let (model, root) = try sampleModel()
+        let screen = try XCTUnwrap(NSScreen.screens.first)
+        let first = NSWindow(contentRect: NSRect(x: screen.frame.maxX - 400, y: screen.frame.maxY - 31, width: 40, height: 31), styleMask: .borderless, backing: .buffered, defer: true)
+        let second = NSWindow(contentRect: NSRect(x: screen.frame.maxX - 400, y: screen.frame.maxY - 81, width: 40, height: 31), styleMask: .borderless, backing: .buffered, defer: true)
+        var current: NSWindow? = first
+        let saved = SupportPanel.statusItemWindowSource
+        SupportPanel.statusItemWindowSource = { current }
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        defer { panel.orderOut(nil); SupportPanel.statusItemWindowSource = saved; try? FileManager.default.removeItem(at: root) }
+        panel.alphaValue = 0
+        panel.ignoresMouseEvents = true
+        panel.level = .popUpMenu
+        let host = NSHostingView(rootView: PopoverView(model: model).background(PopoverWindowReader()))
+        host.sizingOptions = []
+        panel.contentView = host
+        func place() {
+            let size = NSHostingView(rootView: PopoverView(model: model)).fittingSize
+            let ref = current?.frame ?? .zero
+            panel.setFrame(NSRect(x: ref.minX, y: ref.minY - 2 - size.height, width: size.width, height: size.height), display: false)
+        }
+        SupportPanel.watchPopover()
+        place()
+        panel.orderFrontRegardless()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        SupportPanel.pinPopover(panel, "open")
+        let firstTop = panel.frame.maxY
+        XCTAssertEqual(firstTop, first.frame.minY - 2, accuracy: 1.5)
+
+        panel.orderOut(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        current = second   // the icon moved (another display, a wider label)
+        place()            // MenuBarExtra places it, then shows it: visible, but not key and not "open" yet
+        panel.orderFrontRegardless()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(panel.frame.maxY, second.frame.minY - 2, accuracy: 1.5, "an early pin snapped the window to the previous open's top")
+        SupportPanel.pinPopover(panel, "open")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(panel.frame.maxY, second.frame.minY - 2, accuracy: 1.5, "the new open took the wrong top")
+    }
+
     private func dismissCard(after bar: Bar) throws {
         let (model, root) = try sampleModel()
         let screen = try XCTUnwrap(NSScreen.screens.first)

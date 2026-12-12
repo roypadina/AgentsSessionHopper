@@ -547,9 +547,11 @@ enum SupportPanel {
     /// agreed with SwiftUI, or gave up. On macOS 27 that frame is a stand-in MenuBarAgent keeps up to date, and the
     /// label changes width in the same update that removes a card (suspected wrong read; the log line below shows it).
     /// So the top is taken when the window opens, and every later resize or move goes back to it.
-    private static var popoverTop: CGFloat?
+    private static var popoverTop: CGFloat?   // nil = not open
     static func pinPopover(_ w: NSWindow, _ why: String) {
-        guard w.isVisible else { return }
+        // A hidden window forgets its top: the next open takes a new one, and a pin before that (visible but not key yet,
+        // e.g. on another display) skips instead of snapping to the previous open's top.
+        guard w.isVisible else { popoverTop = nil; return }
         if why == "open" { popoverTop = w.frame.maxY }
         let bar = statusItemWindowSource().map { NSStringFromRect($0.frame) } ?? "none"
         let before = w.frame
@@ -564,6 +566,16 @@ enum SupportPanel {
     /// only didMove, so the top dropped below the bar even though the resize was pinned. Pin again on the next
     /// run loop too, after SwiftUI's own frame update. Called once at launch (AppDelegate); tests call it too.
     static func watchPopover() {
+        // Hiding (orderOut) posts no move or resize: forget the top when the window loses key, is occluded or closes and is gone.
+        for name in [NSWindow.didResignKeyNotification, NSWindow.didChangeOcclusionStateNotification, NSWindow.willCloseNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                let w = note.object as? NSWindow
+                MainActor.assumeIsolated {
+                    guard let w, w === SupportPrompt.shared.popover else { return }
+                    DispatchQueue.main.async { MainActor.assumeIsolated { if !w.isVisible || !w.occlusionState.contains(.visible) { popoverTop = nil } } }
+                }
+            }
+        }
         for (name, why) in [(NSWindow.didResizeNotification, "resize"), (NSWindow.didMoveNotification, "move")] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
                 let w = note.object as? NSWindow
