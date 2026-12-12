@@ -80,14 +80,14 @@ struct HopCounter {
         var extraIDs = onExtra  // a local copy: the closure cannot capture a mutating self
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true || extraIDs.contains(e.session ?? "") }
         for e in fresh {
-            if !["suggest", "extra", "warmup"].contains(e.type) { pending.removeAll { $0.session == e.session } }
+            if !["suggest", "extra", "warmup", "guard_done", "guard_wait", "guard_nudge"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
             case "run" where e.trigger == "error": trouble = true
             case "run" where e.from != nil:  // the limit stop before a retry that worked
                 hops += 1; trouble = false
                 if !paid(e) { arms += 1 }
-            case "park", "limit", "stalled", "relaunch_failed": trouble = true
+            case "park", "limit", "stalled", "relaunch_failed", "guard_giveup": trouble = true
             case "warmup" where e.detail?.hasPrefix("started the window") == true: warmups += 1  // Warmup.verify's verified start only
             case "extra":
                 paidExtra = true
@@ -122,9 +122,9 @@ extension HopperSnapshot {
             && config.profiles.contains { (percent($0.name) ?? 0) < config.hardThreshold }
     }
 
-    /// Seconds since the newest logged event; infinity with none.
+    /// Seconds since the newest logged event (a `guard done` is no app activity: work just finished is the calm moment); infinity with none.
     var quietFor: Double {
-        events.last.flatMap { ISO8601DateFormatter().date(from: $0.ts) }.map { now - $0.timeIntervalSince1970 } ?? .infinity
+        events.last(where: { $0.type != "guard_done" }).flatMap { ISO8601DateFormatter().date(from: $0.ts) }.map { now - $0.timeIntervalSince1970 } ?? .infinity
     }
 }
 
