@@ -4,6 +4,8 @@ import SwiftUI
 /// The menu-bar window: what needs the user, then one row per profile. Sessions sit in a menu on their profile's
 /// row and the hand-off history in Settings > Log, so the window stays the same short size.
 struct PopoverView: View {
+    /// Room for the widest row: "7d 100%" and a name like "second-team" (PopoverFitTests checks both).
+    static let width: CGFloat = 373
     @ObservedObject var model: AppModel
     var openSettings: () -> Void = {}
 
@@ -27,6 +29,9 @@ struct PopoverView: View {
             }
 
             ForEach(model.snapshot.attentionGroups) { SuggestionCard(model: model, group: $0) }
+            #if DEBUG
+            ForEach(model.debugGroups) { SuggestionCard(model: model, group: $0) }
+            #endif
 
             VStack(alignment: .leading, spacing: 10) {
                 if model.config.profiles.isEmpty {
@@ -41,7 +46,7 @@ struct PopoverView: View {
             }
         }
         .padding(14)
-        .frame(width: 360)
+        .frame(width: Self.width)
     }
 }
 
@@ -82,6 +87,7 @@ struct MoreMenu: View {
 /// One profile: state, the fullest window, and the one fact that matters next (when it switches at this pace,
 /// when it is free again, or that it is ready). Both windows and the reset are in the tooltip.
 struct ProfileRow: View {
+    static let nameWidth: CGFloat = 83, usageWidth: CGFloat = 58
     @ObservedObject var model: AppModel
     let profile: Profile
 
@@ -108,13 +114,13 @@ struct ProfileRow: View {
                         Text(profile.displayName).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
                         if let spend { Text(spend.amount).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
                     } else {
-                        Text(profile.displayName).lineLimit(1).frame(width: 76, alignment: .leading)
+                        Text(profile.displayName).lineLimit(1).frame(width: Self.nameWidth, alignment: .leading)
                         Gauge(value: min(w?.window.usedPercentage ?? 0, 100), in: 0...100) { EmptyView() }
                             .gaugeStyle(.linearCapacity)
                             .tint(severity.color)
                             .opacity(w == nil ? 0 : 1)
                         Text(w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–")
-                            .monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                            .monospacedDigit().foregroundStyle(.secondary).frame(width: Self.usageWidth, alignment: .trailing)
                     }
                 }
                 if let email = s.emails[profile.name] {

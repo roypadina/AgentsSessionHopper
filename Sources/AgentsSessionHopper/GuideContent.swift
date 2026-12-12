@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.30.0"
+    static let reviewedFor = "1.30.1"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -173,7 +173,7 @@ struct GuidePicture: View {
                 MockRow.three[1]
             }
             .padding(14)
-            .frame(width: 360)
+            .frame(width: PopoverView.width)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
             .allowsHitTesting(false)
         case .full:
@@ -336,9 +336,9 @@ private struct MockRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Image(systemName: symbol).foregroundStyle(color).frame(width: 14)
-                    Text(name).lineLimit(1).frame(width: 76, alignment: .leading)
+                    Text(name).lineLimit(1).frame(width: ProfileRow.nameWidth, alignment: .leading)
                     Gauge(value: pct, in: 0...100) { EmptyView() }.gaugeStyle(.linearCapacity).tint(color)
-                    Text("\(window) \(Int(pct))%").monospacedDigit().foregroundStyle(.secondary).frame(width: 52, alignment: .trailing)
+                    Text("\(window) \(Int(pct))%").monospacedDigit().foregroundStyle(.secondary).frame(width: ProfileRow.usageWidth, alignment: .trailing)
                 }
                 Text(next).font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
             }
@@ -370,7 +370,7 @@ private struct MockPanel: View {
             }
         }
         .padding(14)
-        .frame(width: 360)
+        .frame(width: PopoverView.width)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
     }
