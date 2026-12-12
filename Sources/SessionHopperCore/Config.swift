@@ -153,8 +153,8 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         warmup = try c.decodeIfPresent(WarmupSettings.self, forKey: .warmup) ?? d.warmup
         // try?: a hand-edited, wrong-typed value must not make `load` fall back to an empty config.
         alertStyles = ((try? c.decodeIfPresent([String: String].self, forKey: .alertStyles)) ?? nil) ?? d.alertStyles
-        idleGuard = try c.decodeIfPresent(Bool.self, forKey: .idleGuard) ?? d.idleGuard
-        guardIdleMinutes = try c.decodeIfPresent(Double.self, forKey: .guardIdleMinutes) ?? d.guardIdleMinutes
+        idleGuard = ((try? c.decodeIfPresent(Bool.self, forKey: .idleGuard)) ?? nil) ?? d.idleGuard
+        guardIdleMinutes = ((try? c.decodeIfPresent(Double.self, forKey: .guardIdleMinutes)) ?? nil) ?? d.guardIdleMinutes
     }
 
     public static func load(_ paths: StatePaths) -> HopperConfig {

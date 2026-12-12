@@ -340,14 +340,19 @@ final class GuardIntegrationTests: QACase {
         finish(h, a); finish(off, b)
     }
 
-    /// IG-21: out of scope: `-p` sessions get no waiter, no scope flag and no guard file.
-    func test_IG21_printModeIsOutOfScope() throws {
-        try h.scenario(#"boot startup; mark up; nap 1; exit 0"#)
-        let r = try h.run(["-p", "hello"], extraEnv: Self.knobs)
-        XCTAssertEqual(r.code, 0, r.stderr)
-        XCTAssertFalse((h.argv(1) ?? []).joined(separator: " ").contains("asyncRewake"))
-        XCTAssertNil(h.childEnv(1)["SESSIONHOPPER_GUARD"])
-        XCTAssertFalse(h.sessionFiles(h.sid).contains("guard"))
+    /// IG-21: out of scope: `-p`, stream input and a session with no terminal get no waiter, no scope flag and no guard file.
+    func test_IG21_printModeAndScriptsAreOutOfScope() throws {
+        let cases: [([String], [String: String])] = [(["-p", "hello"], [:]), (["--input-format", "stream-json"], [:]),
+                                                     (["--input-format=stream-json"], [:]), ([], ["SESSIONHOPPER_ASSUME_TTY": "0"])]
+        for (i, (args, extra)) in cases.enumerated() {
+            let x = i == 0 ? h! : try another()
+            try x.scenario(#"boot startup; mark up; nap 1; exit 0"#)
+            let r = try x.run(args, extraEnv: Self.knobs.merging(extra) { $1 })
+            XCTAssertEqual(r.code, 0, r.stderr)
+            XCTAssertFalse((x.argv(1) ?? []).joined(separator: " ").contains("asyncRewake"), "\(args) \(extra)")
+            XCTAssertNil(x.childEnv(1)["SESSIONHOPPER_GUARD"], "\(args) \(extra)")
+            XCTAssertFalse(x.sessionFiles(x.sid).contains("guard"))
+        }
     }
 
     /// IG-22: waiter hygiene: a newer waiter replaces the older (exit 0), a wake is claimed by exactly one waiter, nothing is left after exit.

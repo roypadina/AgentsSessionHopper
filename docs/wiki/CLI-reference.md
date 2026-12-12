@@ -55,7 +55,7 @@ sessionhopper mcp share on|off <profile...>  share one MCP login store between p
                                           setup-token; /login and /logout are off there (see Shared MCP logins)
 sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
 sessionhopper alerts [status]             which alerts go where: Mac pop-up and/or ntfy, per profile
-sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
+sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|all> [mac on|off]
                         [ntfy on|off] [active-only on|off]
 sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file | ntfy fallback < file
                                           topic on stdin keeps a public one out of shell history; off also forgets
@@ -111,7 +111,7 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
 
 ## Notes
 
-- `config guard on|off` switches the idle guard (default on; it applies from a session's next start or move); `config guard-idle <min>` sets the idle time before a check (default 20, 2 to 240; the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
+- `config guard on|off` switches the idle guard (default on; off and the idle time apply at once, on applies from a session's next start or move); `config guard-idle <min>` sets the idle time before a check (default 20, 2 to 240; the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
 
 - `switch` without a profile picks the next one in order with room. `--now` moves mid-turn; the
   resumed session is told what was interrupted.

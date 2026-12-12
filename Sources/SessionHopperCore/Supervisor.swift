@@ -125,7 +125,10 @@ public final class Supervisor {
         }
 
         // Idle guard: interactive sessions only. The waiter needs a Claude Code that knows `asyncRewake`; without it the guard relaunches.
-        let interactive = !claudeArgs.contains { $0 == "-p" || $0 == "--print" }
+        // A terminal on stdin, and no print or stream mode: a script or SDK run would get check turns nobody reads.
+        // `SESSIONHOPPER_ASSUME_TTY` (0|1) is a test knob: the test harness runs with stdin on /dev/null.
+        let tty = env.vars["SESSIONHOPPER_ASSUME_TTY"].map { $0 == "1" } ?? (isatty(STDIN_FILENO) == 1)
+        let interactive = tty && !claudeArgs.contains { $0 == "-p" || $0 == "--print" || $0 == "--input-format" || $0.hasPrefix("--input-format=") }
         var waiterOK: Bool?
         var request: PendingMove?
         var current: Profile?
@@ -189,7 +192,9 @@ public final class Supervisor {
             if guarded, waiterOK == nil {
                 // Once per run. The probe variable keeps a test double from counting this as a launch.
                 let v = Shell.run(Claude.locate(env) ?? env.claudeBin, ["--version"], timeout: 5, env: env.vars.merging(["SESSIONHOPPER_PROBE": "version"]) { $1 }).stdout
-                waiterOK = Doctor.atLeast(v.trimmingCharacters(in: .whitespacesAndNewlines), IdleGuard.minClaude) == true
+                // An unreadable version stays nil: tried again at the next launch, and this one gets no waiter (checks by relaunch).
+                waiterOK = Doctor.atLeast(v.trimmingCharacters(in: .whitespacesAndNewlines), IdleGuard.minClaude)
+                if waiterOK != true { say("idle guard: " + (waiterOK == false ? "Claude Code is older than \(IdleGuard.minClaude)" : "could not read the Claude Code version") + ", so it checks by restarting the session instead of a background hook") }
             }
             let settings = LaunchPlan.settingsJSON(
                 selfPath: env.selfPath,

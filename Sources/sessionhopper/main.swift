@@ -102,7 +102,7 @@ let usage = """
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
       sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
-      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|all> [mac on|off]
+      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
       sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file   where ntfy alerts go (topic on
@@ -854,7 +854,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
     out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")
-    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once; applies from a session's next start or move)")
+    out("idle guard:          \(c.idleGuard ? "on" : "off"), checks an unfinished session idle for \(String(format: "%g", c.guardIdleMinutes)) min (the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once; off and the idle time apply at once, on from a session's next start or move)")
     return 0
 }
 

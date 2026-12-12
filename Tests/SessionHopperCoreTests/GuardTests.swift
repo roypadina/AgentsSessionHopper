@@ -12,6 +12,13 @@ final class GuardTests: QACase {
         XCTAssertEqual(c.suggestThreshold, 80)
     }
 
+    func testWrongTypedGuardKeysKeepTheirDefaultsAndTheRestOfTheFile() throws {
+        let c = try JSONDecoder().decode(HopperConfig.self, from: Data(#"{"suggestThreshold":70,"idleGuard":"yes","guardIdleMinutes":"soon"}"#.utf8))
+        XCTAssertTrue(c.idleGuard)
+        XCTAssertEqual(c.guardIdleMinutes, 20)
+        XCTAssertEqual(c.suggestThreshold, 70, "a hand-edited guard key must not reset the whole config")
+    }
+
     func testSaveRefusesIdleMinutesBelowTheFloor() throws {
         var c = HopperConfig()
         c.guardIdleMinutes = 1.5

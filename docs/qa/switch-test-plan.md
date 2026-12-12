@@ -1003,7 +1003,7 @@ These record the Claude Code facts the stub imitates. Each run stores what it sa
 
 ### 2.20 IG: idle guard
 
-The guard wakes a session whose request is not marked finished and that went quiet: an `asyncRewake` hook (the waiter) exits 2 on the supervisor's say-so; without a waiter (Claude Code older than 2.1.345) the nudge is a same-profile relaunch. Stub knobs: `SESSIONHOPPER_GUARD_IDLE` (seconds), `_GUARD_JITTER`, `_GUARD_SPACING`, `_GUARD_TAKE_WAIT`, `_GUARD_POLL`, `_GUARD_NUDGES`. "Must not nudge" = a sync point, `h.quiet(10)` with idle 2 s, then the assert; "a nudge happens" = `h.waitFor(..., timeout: 30)`. The stub plays the live contract (`live-ig-report` IG1/IG2): see `Harness.stubLib`, `waiter`, `wake_turn`, `prompt_as`.
+The guard wakes a session whose request is not marked finished and that went quiet: an `asyncRewake` hook (the waiter) exits 2 on the supervisor's say-so; without a waiter (Claude Code older than 2.1.345) the nudge is a same-profile relaunch. Stub knobs: `SESSIONHOPPER_GUARD_IDLE` (seconds), `_GUARD_JITTER`, `_GUARD_SPACING`, `_GUARD_TAKE_WAIT`, `_GUARD_POLL`, `_GUARD_NUDGES`. "Must not nudge" = a sync point, `h.quiet(10)` with idle 2 s, then the assert; "a nudge happens" = `h.waitFor(..., timeout: 30)`. The stub plays the live contract (`Scripts/live/guard-contract.py`): see `Harness.stubLib`, `waiter`, `wake_turn`, `prompt_as`.
 
 #### IG-01 | P0 | it | GUARD | An armed idle session is woken in place, not relaunched
 - Setup: a typed prompt, a finished turn.
@@ -1015,7 +1015,7 @@ The guard wakes a session whose request is not marked finished and that went qui
 #### IG-05 | P0 | it | GUARD | No prompt yet: a fresh or resumed session is never nudged (also with an armed guard file left by a dead supervisor)
 - Expect: state `unarmed`, no nudge after 10 s, for a new launch and for `--resume`.
 #### IG-06 | P0 | it | GUARD | Arming by prompt source
-- Setup: a done session. Expect: `[sessionhopper] ...`, a task report, a cron fire and a `/loop` fire leave it `done`; a peer message and a typed prompt arm it. Decided from the transcript record of the hook's `prompt_id`, not from the text. The peer record shape (`origin.kind: peer`) is the stub's assumption: not probed live.
+- Setup: a done session. Expect: `[sessionhopper] ...`, a task report, a cron fire and a `/loop` fire leave it `done`; a peer message and a typed prompt arm it. Decided from the transcript record of the hook's `prompt_id`, not from the text. The peer record shape (`origin.kind: peer`) was confirmed live (`Scripts/live/guard-contract.py`, session P).
 #### IG-07 | P0 | it | GUARD | Three checks, then one give-up and one alert, then silence
 - Expect: three `guard_nudge` with three different texts, one `guard_giveup` and one `guard` alert, nothing for 10 s after; a typed prompt starts over.
 #### IG-08 | P0 | it | GUARD | Never during a turn
@@ -1033,7 +1033,7 @@ The guard wakes a session whose request is not marked finished and that went qui
 #### IG-18 | P1 | unit | GUARD | Sleep does not count as idle, and a detected sleep resets the idle base
 #### IG-19 | P1 | it | GUARD | Three idle sessions: nudges at least `GUARD_SPACING` apart (lock on `guard-last`)
 #### IG-20 | P0 | it | GUARD | Guard off: `config guard off` injects nothing; `guard off` in the session stops nudges, `guard on` restores them
-#### IG-21 | P0 | it | GUARD | Out of scope: `-p` sessions get no waiter entry, no scope flag, no guard file (`run`, `delegate` and the panel never call `settingsJSON`)
+#### IG-21 | P0 | it | GUARD | Out of scope: `-p`, `--input-format` and a session whose stdin is not a terminal get no waiter entry, no scope flag, no guard file (`run`, `delegate` and the panel never call `settingsJSON`); a version probe that fails is retried at the next launch
 #### IG-22 | P0 | it | GUARD | Waiter hygiene: a newer waiter replaces the older (exit 0); each wake is taken by exactly one waiter; no session files left after exit
 #### IG-23 | P0 | it | GUARD | A move queued between the claim and the wake's UserPromptSubmit waits for the wake turn's Stop
 #### IG-24 | P1 | it | GUARD | `/clear` starts unarmed, and the next request in the new conversation arms it
@@ -1051,7 +1051,7 @@ The guard wakes a session whose request is not marked finished and that went qui
 #### IG-36 | P0 | it | GUARD | A wake Claude Code holds and never delivers ends in one give-up and one alert, never a relaunch
 #### IG-34 | P0 | it | GUARD | An idle move with crons carries the schedules-only prompt (same test as SC-01, fixed)
 
-Live, opt-in (not automated here): rerun LV-IG1, IG2 and IG8 of `live-ig-report` on each Claude Code update; still open: peer prompt shape, trust dialog on `--resume` (LV-IG7), SIGKILL of claude, typing during a wake.
+Live, opt-in (not automated here): rerun `Scripts/live/guard-contract.py` (LG-01..LG-09 and the peer probe) on each Claude Code update; still open: trust dialog on `--resume` (LV-IG7), SIGKILL of claude, typing during a wake.
 
 ### 2.21 P: the engine's move questions (suggestions)
 
@@ -1635,7 +1635,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | IG-17 | `GuardIntegrationTests.test_IG17_transcriptActivityResetsTheIdleClock` | it | PASS guard |
 | IG-19 | `GuardIntegrationTests.test_IG19_nudgesAreSpacedAcrossSessions` | it | PASS guard |
 | IG-20 | `GuardIntegrationTests.test_IG20_guardOffInTheConfigAndInTheSession` | it | PASS guard |
-| IG-21 | `GuardIntegrationTests.test_IG21_printModeIsOutOfScope` | it | PASS guard |
+| IG-21 | `GuardIntegrationTests.test_IG21_printModeAndScriptsAreOutOfScope` | it | PASS guard |
 | IG-22 | `GuardIntegrationTests.test_IG22_waiterHygiene` | it | PASS guard |
 | IG-23 | `GuardIntegrationTests.test_IG23_aMoveQueuedBetweenClaimAndWakeTurnWaits` | it | PASS guard |
 | IG-24 | `GuardIntegrationTests.test_IG24_clearStartsUnarmed` | it | PASS guard |

@@ -120,7 +120,7 @@ final class Harness {
             "HOME": home.path, "PATH": "/usr/bin:/bin",
             "SESSIONHOPPER_HOME": home.path, "SESSIONHOPPER_STATE_DIR": state.path,
             "SESSIONHOPPER_CLAUDE_BIN": t.appendingPathComponent("claude").path,
-            "SESSIONHOPPER_KILL_GRACE": "3", "SESSIONHOPPER_POLL": "0.05"
+            "SESSIONHOPPER_KILL_GRACE": "3", "SESSIONHOPPER_POLL": "0.05", "SESSIONHOPPER_ASSUME_TTY": "1"
         ].merging(extraEnv) { $1 }
         let out = t.appendingPathComponent("out-\(UUID().uuidString.prefix(6))")
         FileManager.default.createFile(atPath: out.path + ".o", contents: nil)

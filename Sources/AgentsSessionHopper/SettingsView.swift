@@ -852,7 +852,7 @@ private struct GeneralSettings: View {
                 }
                 .disabled(!model.config.idleGuard)
             } header: { Text("Idle Guard") } footer: {
-                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Applies from a session's next start or move; each check is one turn.").formFooter()
+                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Turning it off and the idle time apply at once, turning it on from a session's next start or move; each check is one turn.").formFooter()
             }
             Section {
                 Picker("Usage next to the icon", selection: mode) {

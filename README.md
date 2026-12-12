@@ -126,12 +126,12 @@ brew install --cask roypadina/tap/agents-session-hopper
 
 ## Idle guard
 
-A session that goes quiet with its request unfinished (the agent stopped to ask nothing, or got stuck) is woken once it has been idle for 20 minutes. The guard sends the agent a short automatic message; the agent either carries on (never past a question it asked you), or runs `sessionhopper guard done "<what>"` (all work finished) or `sessionhopper guard wait "<what you need>"` (waiting for you), which silences the guard until your next request. At most three checks per request, then a "Session may be stuck" alert and silence.
+A session that goes quiet with its request unfinished (the agent stopped to ask nothing, or got stuck) is woken once it has been idle for 20 minutes. The guard sends the agent a short automatic message; the agent either carries on (never past a question it asked you), or runs `sessionhopper guard done "<what>"` (all work finished) or `sessionhopper guard wait "<what you need>"` (waiting for you), which silences the guard until your next request. At most three checks per request, then a "Session may be stuck" alert and silence (on Claude Code older than 2.1.345: one relaunch check, no alert).
 
 ```
 sessionhopper guard done|wait "<note>"     the agent says it is finished / waiting for you
 sessionhopper guard on|off|status [--json] switch it for this session, or show its state (--session <id> from outside)
-sessionhopper config guard on|off          for sessions started from now on (default on)
+sessionhopper config guard on|off          default on; off applies at once, on from a session's next start or move
 sessionhopper config guard-idle <min>      idle time before a check (default 20, 2 to 240); the first check comes after that
                                            plus up to a quarter of it (max 2 min), so many sessions don't fire at once
 ```
