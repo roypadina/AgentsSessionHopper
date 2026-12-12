@@ -394,15 +394,14 @@ struct PopoverWindowReader: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if let window { SupportPrompt.shared.popover = window; SupportPanel.popoverContent = self }
         }
-        // The panel's content changed height (a card dismissed, a list collapsed). The window's resize/move
-        // notifications did not always arrive (log, 2026-12-07), so pin from the content side as well.
+        // The panel's content changed height (a card dismissed, a list collapsed): MenuBarExtra never shrinks
+        // the window, so fit it here (SupportPanel.fitPopover).
         override func setFrameSize(_ newSize: NSSize) {
             super.setFrameSize(newSize)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     if let self, let w = self.window, w === SupportPrompt.shared.popover {
                         SupportPanel.fitPopover(w, content: self)
-                        SupportPanel.pinPopover(w, "content")
                     }
                 }
             }
@@ -545,24 +544,6 @@ enum SupportPanel {
         view.layer?.add(pulse, forKey: "supportPulse")
     }
 
-    /// Keeps the menu-bar window hanging from the menu bar. MenuBarExtra re-places its window from the status
-    /// item's window frame on every content resize (probe, 2026-12-12), so a pin that re-read that frame only ever
-    /// agreed with SwiftUI, or gave up. On macOS 27 that frame is a stand-in MenuBarAgent keeps up to date, and the
-    /// label changes width in the same update that removes a card (suspected wrong read; the log line below shows it).
-    /// So the top is taken when the window opens, and every later resize or move goes back to it.
-    private static var popoverTop: CGFloat?   // nil = not open
-    static func pinPopover(_ w: NSWindow, _ why: String) {
-        // A hidden window forgets its top: the next open takes a new one, and a pin before that (visible but not key yet,
-        // e.g. on another display) skips instead of snapping to the previous open's top.
-        guard w.isVisible else { popoverTop = nil; return popoverLog.notice("hidden \(why, privacy: .public): \(frames(w), privacy: .public)") }
-        if why == "open" { popoverTop = w.frame.maxY }
-        let before = w.frame
-        guard let top = popoverTop else { return popoverLog.notice("skip \(why, privacy: .public): not opened yet, \(frames(w), privacy: .public)") }
-        if abs(w.frame.maxY - top) >= 1 { w.setFrameTopLeftPoint(NSPoint(x: w.frame.minX, y: top)) }
-        // notice, not debug: debug is never stored, so earlier misses left no trace. Only while the window is open.
-        popoverLog.notice("\(why, privacy: .public): \(NSStringFromRect(before), privacy: .public) -> \(frames(w), privacy: .public) top \(top)")
-    }
-
     /// MenuBarExtra (macOS 27) grows its window with the content but never shrinks it: after a card left, the
     /// content sat centred in the taller window, half the slack as a gap under the menu bar (DebugHook repro and
     /// frame logs, 2026-12-12). Shrink the window to the content, keeping its top edge.
@@ -591,7 +572,7 @@ enum SupportPanel {
     static func frames(_ w: NSWindow) -> String {
         let content = popoverContent.map { NSStringFromRect($0.convert($0.bounds, to: nil)) } ?? "none"
         let fit = w.contentView.map { NSStringFromSize($0.fittingSize) } ?? "none"
-        let bar = statusItemWindowSource().map { NSStringFromRect($0.frame) } ?? "none"
+        let bar = statusItemWindow().map { NSStringFromRect($0.frame) } ?? "none"
         let screen = (w.screen ?? NSScreen.main).map { NSStringFromRect($0.visibleFrame) } ?? "none"
         return "win \(NSStringFromRect(w.frame)) visible \(w.isVisible) content \(content) fit \(fit) bar \(bar) screen \(screen)"
     }
@@ -600,35 +581,6 @@ enum SupportPanel {
         popoverLog.notice("\(why, privacy: .public): \(SupportPrompt.shared.popover.map(frames) ?? "no window", privacy: .public)")
     }
     private static let popoverLog = Logger(subsystem: "com.padina.agents-session-hopper", category: "popover")
-
-    /// Resize and move: SwiftUI can set the panel's origin again after a shrink (a card dismissed), which posts
-    /// only didMove, so the top dropped below the bar even though the resize was pinned. Pin again on the next
-    /// run loop too, after SwiftUI's own frame update. Called once at launch (AppDelegate); tests call it too.
-    static func watchPopover() {
-        // Hiding (orderOut) posts no move or resize: forget the top when the window loses key, is occluded or closes and is gone.
-        for name in [NSWindow.didResignKeyNotification, NSWindow.didChangeOcclusionStateNotification, NSWindow.willCloseNotification] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
-                let w = note.object as? NSWindow
-                MainActor.assumeIsolated {
-                    guard let w, w === SupportPrompt.shared.popover else { return }
-                    DispatchQueue.main.async { MainActor.assumeIsolated { if !w.isVisible || !w.occlusionState.contains(.visible) { popoverTop = nil } } }
-                }
-            }
-        }
-        for (name, why) in [(NSWindow.didResizeNotification, "resize"), (NSWindow.didMoveNotification, "move")] {
-            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
-                let w = note.object as? NSWindow
-                MainActor.assumeIsolated {
-                    guard let w, w === SupportPrompt.shared.popover else { return }
-                    SupportPanel.pinPopover(w, why)
-                    DispatchQueue.main.async { MainActor.assumeIsolated { SupportPanel.pinPopover(w, why + " later") } }
-                }
-            }
-        }
-    }
-
-    /// The status-item window the pin logs; tests swap in a stand-in (no status item shows outside /Applications).
-    static var statusItemWindowSource: () -> NSWindow? = { statusItemWindow() }
 
     // shortcut: MenuBarExtra exposes no status-item frame, so find its private NSStatusBarWindow by
     // class name (as StatusMenu does); nil → snooze just fades. Upgrade if Apple ships a public frame API.

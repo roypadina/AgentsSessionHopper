@@ -49,6 +49,9 @@ def set_open(want):
 
 def check(name):
     f = frames()
+    if not f["visible"]:  # closed by focus moving elsewhere (the user, another app): open it again and look
+        set_open(True)
+        f = frames()
     (wx, wy, ww, wh), (cx, cy, cw, ch), (bx, by, bw, bh) = f["win"], f["content"], f["bar"]
     problems = []
     if not f["visible"]: problems.append("window not open")

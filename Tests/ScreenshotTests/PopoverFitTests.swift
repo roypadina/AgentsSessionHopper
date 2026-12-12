@@ -53,19 +53,17 @@ extension ScreenshotRenderTests {
             guard h > panel.frame.height else { return }
             panel.setFrame(NSRect(x: bar.minX, y: bar.minY - 2 - h, width: 360, height: h), display: false)
         }
-        SupportPanel.watchPopover()
         growOnly()
         panel.orderFrontRegardless()
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         XCTAssertTrue(SupportPrompt.shared.popover === panel)
-        SupportPanel.pinPopover(panel, "open")
         let top = panel.frame.maxY, tall = panel.frame.height
 
         if hidden { panel.orderOut(nil); RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
         model.notNow(try XCTUnwrap(model.snapshot.attentionGroups.first))
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))  // SwiftUI drops the card
         growOnly()
-        if hidden { panel.orderFrontRegardless(); SupportPanel.pinPopover(panel, "open") }
+        if hidden { panel.orderFrontRegardless() }
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
 
         let content = try XCTUnwrap(SupportPanel.popoverContent).convert(try XCTUnwrap(SupportPanel.popoverContent).bounds, to: nil)

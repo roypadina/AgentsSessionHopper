@@ -172,11 +172,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated {
                     if let w, w === SupportPrompt.shared.popover {
                         NSApp.activate(ignoringOtherApps: true)
-                        SupportPanel.pinPopover(w, "open")
+                        SupportPanel.logFrames("open")
                     }
                 }
             }
-            SupportPanel.watchPopover()
             // Sparkle asks on the second launch before any check; never under the debug hook or a bare `swift run`.
             if ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil, Bundle.main.bundleIdentifier != nil {
                 _ = Updates.controller
