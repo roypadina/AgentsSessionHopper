@@ -27,6 +27,9 @@ struct PopoverView: View {
             }
 
             ForEach(model.snapshot.attentionGroups) { SuggestionCard(model: model, group: $0) }
+            #if DEBUG
+            ForEach(model.debugGroups) { SuggestionCard(model: model, group: $0) }
+            #endif
 
             VStack(alignment: .leading, spacing: 10) {
                 if model.config.profiles.isEmpty {

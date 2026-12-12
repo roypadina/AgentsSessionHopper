@@ -392,7 +392,7 @@ struct PopoverWindowReader: NSViewRepresentable {
     private final class Reader: NSView {
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            if let window { SupportPrompt.shared.popover = window }
+            if let window { SupportPrompt.shared.popover = window; SupportPanel.popoverContent = self }
         }
         // The panel's content changed height (a card dismissed, a list collapsed). The window's resize/move
         // notifications did not always arrive (log, 2026-12-07), so pin from the content side as well.
@@ -400,7 +400,10 @@ struct PopoverWindowReader: NSViewRepresentable {
             super.setFrameSize(newSize)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
-                    if let w = self?.window, w === SupportPrompt.shared.popover { SupportPanel.pinPopover(w, "content") }
+                    if let self, let w = self.window, w === SupportPrompt.shared.popover {
+                        SupportPanel.fitPopover(w, content: self)
+                        SupportPanel.pinPopover(w, "content")
+                    }
                 }
             }
         }
@@ -551,14 +554,50 @@ enum SupportPanel {
     static func pinPopover(_ w: NSWindow, _ why: String) {
         // A hidden window forgets its top: the next open takes a new one, and a pin before that (visible but not key yet,
         // e.g. on another display) skips instead of snapping to the previous open's top.
-        guard w.isVisible else { popoverTop = nil; return }
+        guard w.isVisible else { popoverTop = nil; return popoverLog.notice("hidden \(why, privacy: .public): \(frames(w), privacy: .public)") }
         if why == "open" { popoverTop = w.frame.maxY }
-        let bar = statusItemWindowSource().map { NSStringFromRect($0.frame) } ?? "none"
         let before = w.frame
-        guard let top = popoverTop else { return popoverLog.notice("skip \(why, privacy: .public): not opened yet, frame \(NSStringFromRect(before), privacy: .public) bar \(bar, privacy: .public)") }
+        guard let top = popoverTop else { return popoverLog.notice("skip \(why, privacy: .public): not opened yet, \(frames(w), privacy: .public)") }
         if abs(w.frame.maxY - top) >= 1 { w.setFrameTopLeftPoint(NSPoint(x: w.frame.minX, y: top)) }
         // notice, not debug: debug is never stored, so earlier misses left no trace. Only while the window is open.
-        popoverLog.notice("\(why, privacy: .public): \(NSStringFromRect(before), privacy: .public) -> \(NSStringFromRect(w.frame), privacy: .public) top \(top) bar \(bar, privacy: .public)")
+        popoverLog.notice("\(why, privacy: .public): \(NSStringFromRect(before), privacy: .public) -> \(frames(w), privacy: .public) top \(top)")
+    }
+
+    /// MenuBarExtra (macOS 27) grows its window with the content but never shrinks it: after a card left, the
+    /// content sat centred in the taller window, half the slack as a gap under the menu bar (DebugHook repro and
+    /// frame logs, 2026-12-12). Shrink the window to the content, keeping its top edge.
+    static func fitPopover(_ w: NSWindow, content: NSView) {
+        #if DEBUG
+        if DebugHook.noFit { return }
+        #endif
+        guard let host = w.contentView,
+              let fit = fitted(window: w.frame, host: host.bounds.height, content: content.bounds.height) else { return }
+        let before = w.frame
+        w.setFrame(fit, display: w.isVisible)
+        popoverLog.notice("fit: \(NSStringFromRect(before), privacy: .public) -> \(frames(w), privacy: .public)")
+    }
+
+    /// The window frame that fits content `content` tall in a hosting view `host` tall, same top edge; nil when it fits.
+    nonisolated static func fitted(window: NSRect, host: CGFloat, content: CGFloat) -> NSRect? {
+        let slack = host - content
+        guard content > 0, slack >= 1 else { return nil }
+        return NSRect(x: window.minX, y: window.minY + slack, width: window.width, height: window.height - slack)
+    }
+
+    /// The menu-bar window's root view (PopoverWindowReader), to log where the content sits inside the window.
+    static weak var popoverContent: NSView?
+
+    /// Window, content (root view in window coordinates), the hosting view's fitting size, status item, screen.
+    static func frames(_ w: NSWindow) -> String {
+        let content = popoverContent.map { NSStringFromRect($0.convert($0.bounds, to: nil)) } ?? "none"
+        let fit = w.contentView.map { NSStringFromSize($0.fittingSize) } ?? "none"
+        let bar = statusItemWindowSource().map { NSStringFromRect($0.frame) } ?? "none"
+        let screen = (w.screen ?? NSScreen.main).map { NSStringFromRect($0.visibleFrame) } ?? "none"
+        return "win \(NSStringFromRect(w.frame)) visible \(w.isVisible) content \(content) fit \(fit) bar \(bar) screen \(screen)"
+    }
+
+    static func logFrames(_ why: String) {
+        popoverLog.notice("\(why, privacy: .public): \(SupportPrompt.shared.popover.map(frames) ?? "no window", privacy: .public)")
     }
     private static let popoverLog = Logger(subsystem: "com.padina.agents-session-hopper", category: "popover")
 

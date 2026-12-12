@@ -51,6 +51,9 @@ struct AgentsSessionHopperApp: App {
         UsageData.slug = "agentssessionhopper"
         UsageData.endpoint = { FeedbackWindow.app.endpoint }
         SupportPrompt.shared.start(model: model)
+        #if DEBUG
+        DebugHook.install(model: model)
+        #endif
         DispatchQueue.main.async {
             WelcomeWindow.showIfNeeded(model: model)
             model.checkLogins()

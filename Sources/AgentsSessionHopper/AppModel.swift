@@ -10,6 +10,10 @@ import SwiftUI
 final class AppModel: ObservableObject {
     @Published private(set) var snapshot: HopperSnapshot
     @Published var lastError: String?
+    #if DEBUG
+    /// Debug hook only (DebugHook.swift): sample suggestion cards in the menu-bar window, in memory, never saved.
+    @Published var debugGroups: [SuggestionGroup] = []
+    #endif
     let env: HopperEnvironment
     private var timer: Timer?
     private var staleTimer: Timer?
