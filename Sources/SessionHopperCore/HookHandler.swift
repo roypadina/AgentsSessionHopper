@@ -139,7 +139,8 @@ public enum HookHandler {
         if ev["hook_event_name"] as? String != "SessionStart", let sid = ev["session_id"] as? String, sid != (FileIO.readString(f.current) ?? poolID) { return 0 }
         let me = "\(getpid()) \(token)"
         let parent = getppid()
-        try? FileIO.write(me, to: f.waiter)
+        // Not atomic: Claude Code's SIGTERM can land mid-write, and an atomic write's temp file has a name cleanup never removes.
+        try? Data(me.utf8).write(to: f.waiter)
         // The supervisor's cleanup may have run between the check above and the write: leave nothing behind.
         guard FileIO.exists(f.record) else { FileIO.remove(f.waiter); return 0 }
         let poll = env.vars["SESSIONHOPPER_GUARD_POLL"].flatMap(TimeInterval.init) ?? 1
