@@ -68,8 +68,8 @@ enum PopupShape: String, CaseIterable, Sendable {
     func geometry(_ content: PopupContent) -> Geometry {
         switch self {
         case .hairline: return Geometry(open: CGSize(width: 560, height: 184))
-        case .capsule: return Geometry(open: CGSize(width: 580, height: 176), collapsed: CGSize(width: 580, height: 56), inset: 28)
-        case .island: return Geometry(open: CGSize(width: 560, height: 172), collapsed: CGSize(width: 460, height: 40), inset: 28)  // wide enough for the title
+        case .capsule: return Geometry(open: CGSize(width: 680, height: 176), collapsed: CGSize(width: 680, height: 56), inset: 28)
+        case .island: return Geometry(open: CGSize(width: 600, height: 172), collapsed: CGSize(width: 600, height: 40), inset: 28)  // wide enough for the source tag and the title
         case .handoff:
             let rows = CGFloat(((content.flow?.all.count ?? 0) + 2) / 3)
             let middle: CGFloat = content.flow != nil ? 68 : content.meta != nil ? 18 : 0
@@ -148,7 +148,7 @@ extension PopupCard {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
-                    stateRow
+                    sourceRow
                     Text(c.title).font(theme.title).lineLimit(2)
                         .padding(.top, 7).padding(.bottom, 3)
                     Text(c.detail).font(theme.body).foregroundStyle(theme.secondaryText).lineLimit(2)
@@ -185,25 +185,9 @@ extension PopupCard {
     var capsule: some View {
         let outline = RoundedRectangle(cornerRadius: theme.capsuleRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: c.symbol).font(theme.symbol)
-                    Text(c.word).font(theme.compactWord).tracking(0.9).fixedSize()
-                    if let badge = c.badge {
-                        HStack(alignment: .firstTextBaseline, spacing: 2) {
-                            Text(badge.value).font(theme.badgeMedium)
-                            Text(badge.unit).font(theme.badgeUnit)
-                        }
-                        .fixedSize()
-                    }
-                }
-                .foregroundStyle(signal)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken)
-                Text(c.title).font(theme.titleCompact).lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityHidden(true)
-                capsuleButtons
+            ViewThatFits(in: .horizontal) {  // the name goes first when a long title would be squeezed
+                capsuleRow(iconOnly: false)
+                capsuleRow(iconOnly: true)
             }
             .frame(height: 56)
             if expanded {
@@ -226,6 +210,31 @@ extension PopupCard {
         .shadow(color: theme.shadow, radius: 14, y: 8)
         .modifier(PopupHover(outline: outline, onHover: onHover))
         .animation(openAnimation, value: expanded)
+    }
+
+    @ViewBuilder private func capsuleRow(iconOnly: Bool) -> some View {
+        HStack(spacing: 10) {
+            PopupSourceTag(iconOnly: iconOnly)
+            PopupSourceTag.divider(22)
+            HStack(spacing: 8) {
+                Image(systemName: c.symbol).font(theme.symbol)
+                Text(c.word).font(theme.compactWord).tracking(0.9).fixedSize()
+                if let badge = c.badge {
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(badge.value).font(theme.badgeMedium)
+                        Text(badge.unit).font(theme.badgeUnit)
+                    }
+                    .fixedSize()
+                }
+            }
+            .foregroundStyle(signal)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            Text(c.title).font(theme.titleCompact).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+            capsuleButtons
+        }
     }
 
     /// Top row, both states: the one filled button stays put when the pill opens, so the pointer never loses it.
@@ -272,27 +281,14 @@ extension PopupCard {
         dark.colorScheme = .dark
         let darkSignal = Color(signal.resolve(in: dark))
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                // Inside Text: a bare Image tints with the window's appearance, not the dark override.
-                Text(Image(systemName: c.symbol)).font(theme.islandSymbol)
-                Text(c.word).font(theme.stateWord).tracking(0.6).fixedSize()
-                if !expanded {  // open, the title has its own line below
-                    Text(c.title).font(theme.titleCompact).lineLimit(1)
-                        .foregroundStyle(theme.islandText)
-                }
-                Spacer(minLength: 8)
-                if let badge = c.badge {
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(badge.value).font(theme.badgeSmall)
-                        Text(badge.unit).font(theme.badgeUnit).foregroundStyle(theme.secondaryText)
-                    }
-                    .fixedSize()
-                }
+            ViewThatFits(in: .horizontal) {
+                islandRow(iconOnly: false)
+                islandRow(iconOnly: true)
             }
             .foregroundStyle(darkSignal)
             .frame(minHeight: 22)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            .accessibilityLabel("\(PopupSourceTag.name), \(spoken)")
             if expanded {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(c.title).font(theme.titleStrong).lineLimit(1).padding(.bottom, 3)
@@ -326,6 +322,30 @@ extension PopupCard {
     }
 }
 
+extension PopupCard {
+    @ViewBuilder fileprivate func islandRow(iconOnly: Bool) -> some View {
+        HStack(spacing: 8) {
+            PopupSourceTag(iconOnly: iconOnly)
+            PopupSourceTag.dot(13)
+            // Inside Text: a bare Image tints with the window's appearance, not the dark override.
+            Text(Image(systemName: c.symbol)).font(theme.islandSymbol)
+            Text(c.word).font(theme.stateWord).tracking(0.6).fixedSize()
+            if !expanded {  // open, the title has its own line below
+                Text(c.title).font(theme.titleCompact).lineLimit(1)
+                    .foregroundStyle(theme.islandText)
+            }
+            Spacer(minLength: 8)
+            if let badge = c.badge {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(badge.value).font(theme.badgeSmall)
+                    Text(badge.unit).font(theme.badgeUnit).foregroundStyle(theme.secondaryText)
+                }
+                .fixedSize()
+            }
+        }
+    }
+}
+
 // MARK: Handoff: the session, from one account to the other
 
 extension PopupCard {
@@ -334,7 +354,7 @@ extension PopupCard {
         let flow = c.flow
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                stateRow
+                sourceRow.fixedSize()
                 if flow?.subject != nil {
                     Text("· \(c.title)").font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
                 }
@@ -523,6 +543,8 @@ struct PopupBlockView: View {
         let opaque = contrast == .increased || reduceTransparency
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
+                PopupSourceTag().accessibilityHidden(true)  // the block's label names the app
+                PopupSourceTag.dot(13)
                 Image(systemName: "rectangle.stack").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
                     .accessibilityHidden(true)
                 Text(title).font(theme.titleCompact)
@@ -560,7 +582,7 @@ struct PopupBlockView: View {
         .modifier(PopupHover(outline: outline, onHover: onHover))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: rows.map(block.isOpen))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
+        .accessibilityLabel("\(PopupSourceTag.name), \(title)")
     }
 
     private var divider: some View {
@@ -672,6 +694,15 @@ extension PopupCard {
 // MARK: Shared parts
 
 extension PopupCard {
+    /// The first row of Hairline and Handoff: the source tag, then the state.
+    var sourceRow: some View {
+        HStack(spacing: 5) {
+            PopupSourceTag()
+            PopupSourceTag.dot(12)
+            stateRow
+        }
+    }
+
     var stateRow: some View {
         HStack(spacing: 5) {
             Image(systemName: c.symbol).font(theme.stateSymbol)

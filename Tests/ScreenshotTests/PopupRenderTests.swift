@@ -47,6 +47,7 @@ final class PopupRenderTests: XCTestCase {
             ("warmup", Popups.sample(.warmup)),
             ("test", Popups.item(AlertRecord(kind: "test", profile: "*", title: "AgentsSessionHopper test alert", body: "Alerts reach you here."), percent: nil)),
             ("paid", Popups.sample(.paid)),
+            ("long", Popups.item(AlertRecord(kind: "test", profile: "*", title: "Quarterly planning sync with the whole customer integrations team", body: "Alerts reach you here."), percent: nil)),
             ("usage-warning", Popups.item(Popups.sampleRecord(.usageWarning), percent: 88)),
             ("ask-warning", Popups.sample(.usageWarning)),
             ("ask-critical", Popups.sample(.usageCritical)),
@@ -60,6 +61,7 @@ final class PopupRenderTests: XCTestCase {
 
     func test_renderPopupStyles() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RENDER_STYLES"] == "1", "dev-only")
+        AboutView.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
         let dir = Self.repo.appendingPathComponent("build/popup-styles")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         func figure(_ name: String, _ width: CGFloat, dark: Bool, caption: String? = nil) -> String {
