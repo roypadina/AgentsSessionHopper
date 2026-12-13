@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.30.2] - 2026-12-13
+
+### Added
+- Every pop-up now shows the app's icon and name at its top left, so you can tell which app it comes from. The Capsule and Island pop-ups are wider to make room for it.
+
+### Fixed
+- A session that ends right after it starts no longer leaves a stray temporary file in the app's sessions folder.
+
 ## [1.30.1] - 2026-12-13
 
 ### Fixed
