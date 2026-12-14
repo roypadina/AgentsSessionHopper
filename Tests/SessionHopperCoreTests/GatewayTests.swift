@@ -138,6 +138,32 @@ final class GatewayTests: XCTestCase {
         XCTAssertEqual(Policy(config: c, limits: held, now: 1000).pick(c.profiles)?.name, "or")
     }
 
+    func testLimitStopNeverQueuesAManualGateway() {
+        // manual + move without asking: the only Claude profile just hit a limit stop, so this session blocks it.
+        // Before 1.31.1 the blocked filter left [or], which `Policy.automatic` read as "asked for": a move to the API key.
+        let a = profile("a"), b = profile("b"), or = gateway()
+        var c = HopperConfig()
+        c.profiles = [a, or]
+        c.gatewayUse = "manual"
+        c.autoMove = true
+        let policy = Policy(config: c, limits: [:], now: 1000)
+        XCTAssertEqual(policy.pick([or], excluding: "a")?.name, "or", "the hole: an order of gateways only counts as asked for")
+        func open(_ order: [Profile], blocked: [String: Double], launch: [Profile], on: String? = nil) -> [Profile] {
+            Supervisor.open(order, current: nil, on: on, blocked: blocked, now: 1000, gatewayUse: c.gatewayUse, launchOrder: launch)
+        }
+        XCTAssertNil(policy.pick(open(c.profiles, blocked: ["a": 5000], launch: c.profiles), excluding: "a"), "limit stop: no move to the API key")
+        // Every Claude profile blocked or logged out (dropped from the order before `open`): still none.
+        c.profiles = [a, b, or]
+        XCTAssertNil(policy.pick(open([b, or], blocked: ["b": 5000], launch: c.profiles), excluding: "a"))
+        XCTAssertEqual(policy.pick(open(c.profiles, blocked: ["a": 5000], launch: c.profiles), excluding: "a")?.name, "b", "another Claude profile still takes it")
+        // Asked for: `-P or --only`, or the session already runs on it (the park wait).
+        XCTAssertEqual(policy.pick(open([or], blocked: ["a": 5000], launch: [or]))?.name, "or")
+        XCTAssertEqual(open([or], blocked: [:], launch: c.profiles, on: "or").map(\.name), ["or"])
+        // last (the default): the API key is the next stop, as before.
+        c.gatewayUse = "last"
+        XCTAssertEqual(Supervisor.open(c.profiles, current: nil, blocked: ["a": 5000, "b": 5000], now: 1000, gatewayUse: c.gatewayUse, launchOrder: c.profiles).map(\.name), ["or"])
+    }
+
     func testMockLimitsOverrideReportedUsage() throws {
         let box = Sandbox()
         let paths = StatePaths(root: box.state)
