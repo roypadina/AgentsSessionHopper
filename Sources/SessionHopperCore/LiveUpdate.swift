@@ -12,6 +12,11 @@ public enum LiveUpdate {
     /// Which file a path names now: a replaced binary has a new inode (or at least a new mtime).
     public struct Stamp: Equatable, Sendable {
         let dev: UInt64, ino: UInt64, mtime: Double
+        /// Also moves on an attribute-only change (`xattr -dr com.apple.quarantine` after `brew upgrade`), so a binary
+        /// refused while quarantined is tried again once it is cleared.
+        var ctime: Double = 0
+        /// The same file with the same contents (`ctime` ignored).
+        public func sameFile(_ o: Stamp) -> Bool { dev == o.dev && ino == o.ino && mtime == o.mtime }
     }
 
     /// `path` with its links followed again (an update swaps the bundle behind a stable link).
@@ -20,10 +25,13 @@ public enum LiveUpdate {
         guard stat(URL(fileURLWithPath: path).resolvingSymlinksInPath().path, &st) == 0 else { return nil }
         #if canImport(Darwin)
         let m = Double(st.st_mtimespec.tv_sec) + Double(st.st_mtimespec.tv_nsec) / 1e9
+        let c = Double(st.st_ctimespec.tv_sec) + Double(st.st_ctimespec.tv_nsec) / 1e9
         #else
         let m = Double(st.st_mtim.tv_sec) + Double(st.st_mtim.tv_nsec) / 1e9
+        let c = Double(st.st_ctim.tv_sec) + Double(st.st_ctim.tv_nsec) / 1e9
         #endif
-        return Stamp(dev: UInt64(st.st_dev), ino: UInt64(st.st_ino), mtime: m)
+        // truncatingIfNeeded: Darwin's dev_t is Int32 and negative for a device major of 128 or more.
+        return Stamp(dev: UInt64(truncatingIfNeeded: st.st_dev), ino: UInt64(truncatingIfNeeded: st.st_ino), mtime: m, ctime: c)
     }
 
     /// Set on a `--version` probe: a binary that can adopt from this state file adds `answer` to its version output.

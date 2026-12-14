@@ -39,7 +39,7 @@ to start Claude Code with it. It has an **Open at Login** switch (also in Settin
 
 ## Updating
 
-AgentsSessionHopper 1.8.0 and later ask once whether to check for updates automatically; with your yes they check once a day and ask before installing a new version. Check by hand with **Check for Updates…** in the About window. An update installed this way needs no `xattr` step, and the `sessionhopper` CLI comes with it. Homebrew works too: `brew upgrade --cask agents-session-hopper`.
+AgentsSessionHopper 1.8.0 and later ask once whether to check for updates automatically; with your yes they check once a day and ask before installing a new version. Check by hand with **Check for Updates…** in the About window. An update installed this way needs no `xattr` step, and the `sessionhopper` CLI comes with it. Homebrew works too: `brew upgrade --cask agents-session-hopper`. Running terminal sessions keep the version they started with until their next start; to have them switch in place, start them with `SESSIONHOPPER_LIVE_UPDATE=1` (opt-in, 1.32.0 and later): after an update a running session moves to the new version within about a minute, without restarting the conversation or Claude Code.
 
 ## Uninstall
 

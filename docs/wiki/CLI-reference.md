@@ -96,7 +96,7 @@ sessionhopper delegate [--model M] [-P a,b] [--here] "<task>" [-- <claude args>]
 sessionhopper config prompt [--file F | --reset]  the prompt a cut-off session resumes with
 sessionhopper version | --version | -v    this tool's version (does not start claude)
 sessionhopper log [-n 20] [--json]        the switch log (types: switch, run, park, limit, login, suggest, queued, cancelled, stalled,
-                                          relaunch_failed, extra, warmup, memory)
+                                          relaunch_failed, extra, warmup, memory, live_update)
 sessionhopper doctor                      check claude (2.1.145+), logins, shared history, thresholds,
                                           sessions running without sessionhopper, sessions whose process holds too much memory
 sessionhopper install-hooks --profile X   report usage from sessions started without sessionhopper
