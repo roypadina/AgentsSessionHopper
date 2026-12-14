@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Each Claude profile's row in the menu-bar window shows its claude.ai limit resets (Settings › Usage, such as a free Fable reset): how many are left and the first use-by date, or "not usable now". It reads Agents Monitor's usage check, so it needs an Agents Monitor version that reads them; using one stays in Claude Code (`/limit-reset`).
+- When several alerts are stacked in one pop-up, the header has a **Dismiss All** button that clears every alert, and each row has its own X (VoiceOver: "Dismiss <title>") that works without opening the row. On a move question it does what "Not now" does: it asks again later. Dismissing the last row closes the pop-up.
 
 ### Fixed
 - Update windows opened from the menu-bar window (Check for Updates…) now close it right away, like every other window opened from it.

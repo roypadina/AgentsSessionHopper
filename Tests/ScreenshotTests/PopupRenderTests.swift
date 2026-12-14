@@ -59,6 +59,33 @@ final class PopupRenderTests: XCTestCase {
         ]
     }
 
+    /// The group block with "Dismiss All" in the header and a ✕ on every row, light and dark (closed rows, then one row open):
+    ///   RENDER_STYLES=1 swift test --filter test_renderDismissControls → build/popup-styles/dismiss-controls/*.png + index.html
+    func test_renderDismissControls() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["RENDER_STYLES"] == "1", "dev-only")
+        AboutView.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))
+        let dir = Self.repo.appendingPathComponent("build/popup-styles/dismiss-controls")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var figures: [String] = []
+        for (name, click) in [("closed", false), ("open", true)] {
+            let (view, height) = Self.block(rows: 3, clickFirst: click)
+            for dark in [false, true] {
+                let file = "stack-\(name)-\(dark ? "dark" : "light").png"
+                try Self.png(view.padding(20), size: CGSize(width: PopupBlockLayout.width + 40, height: height + 40), to: dir.appendingPathComponent(file), dark: dark)
+                figures.append("<figure class=\"\(dark ? "dark" : "light")\"><img src=\"\(file)\" width=\"\(Int(PopupBlockLayout.width + 40))\"><figcaption>\(file)</figcaption></figure>")
+            }
+        }
+        try """
+            <!doctype html><meta charset="utf-8"><title>AgentsSessionHopper: dismiss controls</title>
+            <style>body{font:13px -apple-system,sans-serif;margin:24px;background:#f4f4f6}.row{display:flex;flex-wrap:wrap;gap:16px}
+            figure{margin:0;padding:16px;border-radius:10px}.light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}
+            figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
+            <h1>AgentsSessionHopper: notice stack</h1><p>"Dismiss All" in the header, a ✕ on every row (VoiceOver: "Dismiss &lt;title&gt;"). Sample data; offscreen render.</p>
+            <div class="row">\(figures.joined())</div>
+            """.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)
+        print("wrote \(dir.path)/index.html")
+    }
+
     func test_renderPopupStyles() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RENDER_STYLES"] == "1", "dev-only")
         AboutView.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon

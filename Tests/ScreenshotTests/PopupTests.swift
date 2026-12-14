@@ -135,6 +135,20 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(model.shown, 5, "the 2 oldest wait under +N more; their auto-close starts only once shown")
     }
 
+    /// "Dismiss All" runs every row's close (alerts: OK, questions: Not now), also rows under "+N more"; a row with no close is left alone.
+    func test_dismissAllRunsEveryClose() {
+        var rows = Self.rows(8)  // 5 shown, 3 under "+N more"
+        XCTAssertTrue(rows.allSatisfy { $0.content.close != nil }, "every alert and question can be dismissed")
+        XCTAssertEqual(rows.first { $0.id == "r0" }?.content.close?.id, PopupRole.ok.rawValue)
+        XCTAssertEqual(Popups.sample(.usageWarning).content.close?.id, PopupRole.notNow.rawValue, "a question: Not now, never Hold or Move")
+        rows[3].content.close = nil
+        var ran: [String] = []
+        PopupBlockView.dismissAll(rows) { id, button in ran.append("\(id ?? "-"):\(button)") }
+        XCTAssertEqual(ran.count, 7)
+        XCTAssertFalse(ran.contains { $0.hasPrefix("r3:") }, "no close: skipped")
+        XCTAssertTrue(ran.contains { $0.hasPrefix("r7:") }, "a row under +N more is cleared too")
+    }
+
     /// Click opens a row and closes the one opened before; a second click closes it.
     func test_accordion() {
         let rows = Self.rows(3).map { PopupBlockRow(id: $0.id, content: $0.content) }

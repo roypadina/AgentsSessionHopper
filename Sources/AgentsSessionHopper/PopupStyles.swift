@@ -50,6 +50,7 @@ struct PopupContent: Equatable, Sendable {
     var badge: PopupBadge?
     var actions: [PopupButton]
     var flow: PopupFlow?  // Handoff only; the other shapes show the text
+    var close: PopupButton?  // the one button that dismisses without deciding: a group block's ✕ and "Dismiss All" run it; nil = not dismissable
 }
 
 enum PopupShape: String, CaseIterable, Sendable {
@@ -543,16 +544,22 @@ struct PopupBlockView: View {
         let opaque = contrast == .increased || reduceTransparency
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                PopupSourceTag().accessibilityHidden(true)  // the block's label names the app
-                PopupSourceTag.dot(13)
-                Image(systemName: "rectangle.stack").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
-                    .accessibilityHidden(true)
-                Text(title).font(theme.titleCompact)
+                HStack(spacing: 6) {
+                    PopupSourceTag().accessibilityHidden(true)  // the block's label names the app
+                    PopupSourceTag.dot(13)
+                    Image(systemName: "rectangle.stack").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
+                        .accessibilityHidden(true)
+                    Text(title).font(theme.titleCompact).fixedSize()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 4)
+                Button("Dismiss All") { Self.dismissAll(rows, onAction) }
+                    .buttonStyle(PopupButtonStyle(signal: theme.signal(level), plain: true))
+                    .help("Dismiss every alert")
             }
-            .padding(.horizontal, 15)
+            .padding(.leading, 15).padding(.trailing, 7)
             .frame(height: PopupBlockLayout.header)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
             ForEach(rows.prefix(shown)) { row in
                 divider
                 let open = block.isOpen(row)
@@ -583,6 +590,11 @@ struct PopupBlockView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: rows.map(block.isOpen))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(PopupSourceTag.name), \(title)")
+    }
+
+    /// "Dismiss All": every row's close button (rows under "+N more" too); a row with no `close` is left alone.
+    static func dismissAll(_ rows: [PopupBlockRow], _ onAction: (String?, String) -> Void) {
+        for row in rows { if let close = row.content.close { onAction(row.id, close.id) } }
     }
 
     private var divider: some View {
@@ -650,6 +662,12 @@ extension PopupCard {
                         .buttonStyle(PopupButtonStyle(signal: signal, prominent: true))
                         .help(first.help)
                         .fixedSize()
+                }
+                if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
+                    Button { onAction(close.id) } label: { Label("Dismiss \(c.title)", systemImage: "xmark") }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(PopupButtonStyle(signal: signal, plain: true))
+                        .help(close.help)
                 }
             }
             .frame(height: PopupBlockLayout.row)

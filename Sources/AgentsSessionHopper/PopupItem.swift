@@ -77,7 +77,7 @@ enum Popups {
         let usage = (r.kind == AlertKind.usageWarning.rawValue || r.kind == AlertKind.usageCritical.rawValue) && r.profile != AlertSettings.everyProfile
         return PopupItem(key: "alert|\(r.kind)|\(r.profile)", kind: r.kind,
                          content: PopupContent(level: tone, symbol: symbol, word: word, title: r.title, detail: r.body,
-                                               badge: usage ? badge(p) : nil, actions: [ok], flow: flow),
+                                               badge: usage ? badge(p) : nil, actions: [ok], flow: flow, close: ok),
                          autoClose: tone == .info ? 12 : nil)
     }
 
@@ -109,7 +109,8 @@ enum Popups {
             meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: better ? nil : badge(sug.percent), actions: actions,
             flow: flow(from: sug.from, to: sug.to, verb: sug.to == nil ? "no target" : "suggested",
                        subject: Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", "),
-                       config: config, usage: { p in p == sug.from ? (usage(p).percent ?? sug.percent, usage(p).resets) : usage(p) })))
+                       config: config, usage: { p in p == sug.from ? (usage(p).percent ?? sug.percent, usage(p).resets) : usage(p) }),
+            close: actions.first { $0.id == PopupRole.notNow.rawValue }))  // "Not now": ask again later
     }
 
     /// Handoff's accounts: `from` and `to` with their usage; no `to`: every Claude profile with its reset time.
