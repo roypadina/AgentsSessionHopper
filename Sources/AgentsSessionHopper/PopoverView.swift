@@ -163,6 +163,7 @@ struct ProfileRow: View {
         if let until = profile.pausedUntil, until > now {
             return until >= Profile.pausedForever ? "Paused until you resume it" : "Paused until \(ProfileLimits.clock(until))"
         }
+        if let held = Policy(config: model.config, limits: model.snapshot.limits, now: now).holdNote(profile.name) { return held }
         if profile.isGateway { return "Pay per use" + (model.spend[profile.name].map { " · " + $0.period } ?? "") }
         guard let l else { return "No usage seen yet" }
         let c = model.config

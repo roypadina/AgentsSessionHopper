@@ -195,6 +195,24 @@ private struct ThresholdSections: View {
                 Text("Share of an account's 5-hour or weekly limit. From the first one you are asked to move to an account with room. Past the second the plan counts as full: the session moves on, uses the account's extra usage if allowed, or ends at its next turn end.").formFooter()
             }
             Section {
+                Toggle("Hold accounts at a weekly limit", isOn: weeklyHoldOn)
+                    .toggleStyle(.switch).controlSize(.mini)
+                if model.config.weeklyBlockThreshold < 100 {
+                    PercentStepper(title: "Hold from", value: binding(\.weeklyBlockThreshold), range: 50...99)
+                        .padding(.leading, 16)
+                }
+                ForEach(claude) { p in
+                    Picker("\(p.displayName): weekly hold", selection: weeklyHoldChoice(p.name)) {
+                        Text("Same as above").tag(0)
+                        Text("Never hold").tag(100)
+                        Divider()
+                        ForEach([70, 75, 80, 85, 90, 95], id: \.self) { Text("From \($0)%").tag($0) }
+                    }
+                }
+            } header: { Text("Weekly Hold") } footer: {
+                Text("An account whose weekly usage is at or above this is held: no move, new session or hop picks it until its weekly window resets. A move you choose yourself still goes ahead, with a warning. Sessions already running there keep running.").formFooter()
+            }
+            Section {
                 ForEach(claude) { p in
                     Toggle("\(p.displayName): own thresholds", isOn: ownThresholds(p.name))
                         .toggleStyle(.switch).controlSize(.mini)
@@ -212,6 +230,19 @@ private struct ThresholdSections: View {
 
     private func binding<T>(_ key: WritableKeyPath<HopperConfig, T>) -> Binding<T> {
         Binding(get: { model.config[keyPath: key] }, set: { v in model.update { $0[keyPath: key] = v } })
+    }
+
+    private var weeklyHoldOn: Binding<Bool> {
+        Binding(get: { model.config.weeklyBlockThreshold < 100 },
+                set: { on in model.update { $0.weeklyBlockThreshold = on ? 90 : 100 } })
+    }
+
+    /// 0 = the global value, 100 = never hold this account, else its own percent.
+    private func weeklyHoldChoice(_ name: String) -> Binding<Int> {
+        Binding(get: { Int(model.config.profile(named: name)?.weeklyBlockThreshold ?? 0) },
+                set: { v in model.update { c in
+                    if let i = c.profiles.firstIndex(where: { $0.name == name }) { c.profiles[i].weeklyBlockThreshold = v == 0 ? nil : Double(v) }
+                } })
     }
 
     /// On: start from the global values; off: back to them.

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Weekly hold: Settings › Hand-off › Weekly Hold (or `sessionhopper config weekly-block <percent>|off`) holds an account once its weekly usage is at or above the percent. A held account is never picked for a move, a suggestion, a new session or a hop until its weekly window resets, and the account list shows "Held: weekly 92% ≥ 90% · resets Tue 01:06" (also in `sessionhopper status`). Off by default; each account can have its own percent or "never hold" (`sessionhopper profiles weekly-block <name> <percent>|off|default`). A move you choose yourself still goes ahead, with a warning.
 - Each Claude profile's row in the menu-bar window shows its claude.ai limit resets (Settings › Usage, such as a free Fable reset): how many are left and the first use-by date, or "not usable now". It reads Agents Monitor's usage check, so it needs an Agents Monitor version that reads them; using one stays in Claude Code (`/limit-reset`).
 - While a limit reset can be used now, the profile row adds "Run /limit-reset in Claude Code on this profile". The app never uses a reset itself.
 - When several alerts are stacked in one pop-up, the header has a **Dismiss All** button that clears every alert, and each row has its own X (VoiceOver: "Dismiss <title>") that works without opening the row. On a move question it does what "Not now" does: it asks again later. Dismissing the last row closes the pop-up.

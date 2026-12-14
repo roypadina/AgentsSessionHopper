@@ -162,6 +162,9 @@ public final class Supervisor {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
                 continue
             }
+            if request.map({ $0.to != PendingMove.anywhere }) == true, current?.name != profile.name, let note = policy.holdNote(profile.name) {
+                say("warning: \(profile.name) is held (\(note)); going there anyway because you asked for it")
+            }
             // A move lands only where Claude Code's own `claude auth status` says the login works (as `doctor` checks).
             if profile.isGateway || current.map({ $0.name != profile.name }) == true, Claude.isLoggedIn(profile, env: env) == false {
                 say(profile.isGateway ? "\(profile.name): no API key (\(Gateway.keySource(profile, env: env))), skipping it"
@@ -704,7 +707,7 @@ public final class Supervisor {
             say("no profile with room (all at \(Int(config.hardThreshold))%+ of a window); not starting, so nothing runs into paid usage")
         }
         for p in order {
-            say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(ProfileLimits.label(policy.limits[p.name], now: policy.now))")
+            say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(ProfileLimits.label(policy.limits[p.name], now: policy.now))" + (policy.holdNote(p.name).map { " · \($0)" } ?? ""))
         }
         // A launch at a terminal: let the person choose instead of only waiting or giving up.
         let menu = from == nil && LaunchMenu.interactive(env.vars)

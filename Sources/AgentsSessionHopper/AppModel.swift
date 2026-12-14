@@ -180,6 +180,7 @@ final class AppModel: ObservableObject {
 
     func confirmMove(_ s: LiveSession, to: String? = nil) {
         act { _ = try Control.requestMove(session: s.record.session, to: to ?? s.suggestion?.to, now: false, source: "menu", env: env) }
+        warnIfHeld(to ?? s.suggestion?.to)
     }
 
     /// Every live session not already on `to` moves there at its turn end (like Move on each one). Held sessions too:
@@ -191,6 +192,7 @@ final class AppModel: ObservableObject {
                 _ = try Control.requestMove(session: s.record.session, to: to, now: false, source: "menu", env: env)
             }
         }
+        warnIfHeld(to)
     }
 
     /// Every live session on `from` moves to `to` at its turn end.
@@ -201,6 +203,13 @@ final class AppModel: ObservableObject {
                 _ = try Control.requestMove(session: s.record.session, to: to, now: false, source: "menu", env: env)
             }
         }
+        warnIfHeld(to)
+    }
+
+    /// A move the user chose by name goes ahead on an account held at its weekly limit; say so (a failed move keeps its error).
+    private func warnIfHeld(_ to: String?) {
+        guard lastError == nil, let to, let note = Policy(config: config, limits: snapshot.limits, now: snapshot.now).holdNote(to) else { return }
+        lastError = "\(config.display(to)): \(note). The move goes ahead because you asked for it."
     }
 
     /// `spec`: as `Profile.pauseEnd` (`30m`, `forever`, `5h-reset`, …); nil = in use again.

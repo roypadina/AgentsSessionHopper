@@ -73,6 +73,8 @@ let usage = """
                                               and the live-session list (messaging across accounts)
       sessionhopper profiles thresholds <name> <suggest %> <park %> | default  this profile's own move / park
                                               thresholds instead of the global ones (config suggest / park-at)
+      sessionhopper profiles weekly-block <name> <percent>|off|default  hold this profile once its weekly usage reaches the
+                                              percent: never picked until the window resets (config weekly-block; off = 100)
       sessionhopper profiles share-plugins <name...>|--all | unshare-plugins …  use the first profile's plugins folder
                                               (one plugin set, no drift); their on/off list follows it at each launch:
                                               turn plugins on/off on that profile or with `sessionhopper plugins enable|disable`
@@ -112,7 +114,7 @@ let usage = """
       sessionhopper shell [install|remove|status] [--shell zsh|bash|fish|tcsh]  make `claude` run through this
       sessionhopper shell link-shim             ~/.local/bin/sessionhopper-shim for cmux / JetBrains
       sessionhopper plugin [install|status] [--profile X]  the Claude skill in every profile
-      sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off
+      sessionhopper config [suggest N|park-at N|weekly-block N|off|park on|off|auto-move on|off|move-now on|off|wait on|off
                             |gateway last|order|manual|on-switch "<command>"|off|on-wake "<command>"|off]  (gateway: when API-key profiles are
                             used, default last; on-switch: runs on every move/limit/park with SESSIONHOPPER_EVENT, _FROM, _TO, _REASON, _FROM_LABEL, _TO_LABEL;
                             on-wake: run by the menu-bar app 10 s after the Mac wakes, SESSIONHOPPER_EVENT=wake)
@@ -190,7 +192,9 @@ func statusCommand(_ a: [String]) -> Int32 {
         out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) \(pad(p.isGateway ? Gateway.kindName(p) : env.tilde(p.dir), 20)) 5h \(pad(pct(five), 5)) 7d \(pad(pct(week), 5)) \(note)\(n > 0 ? ", \(n) session\(n == 1 ? "" : "s")" : "")\(pausedNote(p))\(s.emails[p.name].map { "  \($0)" } ?? "")")
     }
     let c = s.config
-    out("Hand-off: suggest at \(Int(c.suggestThreshold))%, park at \(Int(c.hardThreshold))% (\(c.parkBeforePaid ? "on" : "off")), move without asking: \(c.autoMove ? "on" : "off")")
+    let heldPolicy = Policy(config: c, limits: s.limits, now: s.now)
+    for p in c.profiles { if let h = heldPolicy.holdNote(p.name) { out("  \(pad(p.name, 10)) \(h)") } }
+    out("Hand-off: suggest at \(Int(c.suggestThreshold))%, park at \(Int(c.hardThreshold))% (\(c.parkBeforePaid ? "on" : "off")), move without asking: \(c.autoMove ? "on" : "off")" + (c.weeklyBlockThreshold < 100 ? ", weekly hold at \(Int(c.weeklyBlockThreshold))%" : ""))
     if !s.sessions.isEmpty {
         out("Sessions")
         for x in s.sessions {
@@ -284,6 +288,13 @@ func refuseLoggedOut(_ to: String?) {
     die(p.isGateway ? "\(to): no API key (\(Gateway.keySource(p, env: env)))" : "\(to): not logged in (sessionhopper login \(to))")
 }
 
+/// A move the user asked for by name goes ahead on a profile held at its weekly limit; say so.
+func warnHeld(_ to: String?) {
+    guard let to else { return }
+    let c = HopperConfig.load(env.paths)
+    if let note = Policy.load(c, env.paths, now: Date().timeIntervalSince1970).holdNote(to) { say("warning: \(to) is held (\(note)); moving there anyway because you asked for it.") }
+}
+
 func switchCommand(_ a: [String]) -> Int32 {
     var a = a
     if has("--all", in: &a) {
@@ -294,6 +305,7 @@ func switchCommand(_ a: [String]) -> Int32 {
         do {
             for s in moving { _ = try Control.requestMove(session: s.record.session, to: to, now: now, source: "cli", env: env) }
         } catch { die("\(error)") }
+        if !moving.isEmpty { warnHeld(to) }
         out(moving.isEmpty ? "No session to move: every live session is on \(to) already."
             : "\(moving.count) session(s) move to \(to) " + (now ? "now." : "when their turn ends."))
         return 0
@@ -313,6 +325,7 @@ func switchCommand(_ a: [String]) -> Int32 {
     if let s = Sessions.find(id, env.paths), s.record.profile != a.first { refuseLoggedOut(a.first) }
     do {
         let s = try Control.requestMove(session: id, to: a.first, now: now, source: "cli", env: env)
+        warnHeld(a.first)
         let dest = a.first ?? "the next profile with room"
         out(now ? "Moving session \(s.record.session.prefix(8)) to \(dest) now; Claude Code restarts there within a second."
                 : "Session \(s.record.session.prefix(8)) moves to \(dest) when this turn ends and no background work is left.")
@@ -464,6 +477,14 @@ func profilesCommand(_ a: [String]) -> Int32 {
         config.profiles[i].hardThreshold = a.count == 3 ? Double(a[2]) : nil
         save()
         out("\(a[0]): suggest at \(Int(config.suggest(a[0])))%, park at \(Int(config.hard(a[0])))%" + (a.count == 2 ? " (the global ones)" : ""))
+    case "weekly-block":
+        guard let i = config.profiles.firstIndex(where: { $0.name == a.first }), a.count == 2,
+              ["default", "off"].contains(a[1]) || Double(a[1]) != nil else {
+            die("usage: sessionhopper profiles weekly-block <name> <percent>|off|default   (default = the global one)")
+        }
+        config.profiles[i].weeklyBlockThreshold = a[1] == "default" ? nil : a[1] == "off" ? 100 : Double(a[1])
+        save()
+        out("\(a[0]): weekly hold " + (config.weeklyBlock(a[0]).map { "at \(Int($0))%" } ?? "off") + (a[1] == "default" ? " (the global one)" : ""))
     case "share-plugins", "unshare-plugins":
         let on = sub == "share-plugins"
         let names = a == ["--all"] ? PluginShare.base(config).map { b in config.profiles.filter { !$0.isGateway && $0.name != b.name }.map(\.name) } ?? [] : a
@@ -823,6 +844,9 @@ func configCommand(_ a: [String]) -> Int32 {
         switch a[0] {
         case "suggest": c.suggestThreshold = Double(v) ?? c.suggestThreshold
         case "park-at": c.hardThreshold = Double(v) ?? c.hardThreshold
+        case "weekly-block":
+            guard v == "off" || Double(v) != nil else { die("usage: sessionhopper config weekly-block <percent>|off") }
+            c.weeklyBlockThreshold = v == "off" ? 100 : Double(v)!
         case "park": c.parkBeforePaid = v == "on"
         case "auto-move": c.autoMove = v == "on"
         case "move-now": c.moveNowAtHard = v == "on"
@@ -840,12 +864,16 @@ func configCommand(_ a: [String]) -> Int32 {
         }
         do { try c.save(env.paths) } catch { die("\(error)") }
     } else if !a.isEmpty {
-        die("usage: sessionhopper config [suggest N|park-at N|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off|on-wake <cmd>|off|guard on|off|guard-idle <min>]")
+        die("usage: sessionhopper config [suggest N|park-at N|weekly-block N|off|park on|off|auto-move on|off|move-now on|off|wait on|off|gateway last|order|manual|on-switch <cmd>|off|on-wake <cmd>|off|guard on|off|guard-idle <min>]")
     }
     out("suggest at:          \(Int(c.suggestThreshold))%")
     out("park at:             \(Int(c.hardThreshold))%  (park before paid usage: \(c.parkBeforePaid ? "on" : "off"))")
     for p in c.profiles where p.suggestThreshold != nil || p.hardThreshold != nil {
         out("  \(pad(p.name, 16)) own: suggest \(Int(c.suggest(p.name)))%, park \(Int(c.hard(p.name)))%")
+    }
+    out("weekly hold:         " + (c.weeklyBlockThreshold < 100 ? "at \(Int(c.weeklyBlockThreshold))% of the weekly window: no pick, new session or hop lands there until it resets" : "off") + " (sessionhopper config weekly-block <percent>|off)")
+    for p in c.profiles where p.weeklyBlockThreshold != nil {
+        out("  \(pad(p.name, 16)) own: weekly hold " + (c.weeklyBlock(p.name).map { "at \(Int($0))%" } ?? "off"))
     }
     out("move without asking: \(c.autoMove ? "on" : "off")")
     out("move/park at once past park threshold: \(c.moveNowAtHard ? "on" : "off")")

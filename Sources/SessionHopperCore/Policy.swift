@@ -48,6 +48,20 @@ public struct Policy: Sendable {
 
     public func paused(_ profile: String) -> Bool { config.profile(named: profile)?.isPaused(now: now) ?? false }
 
+    /// The profile's weekly window is at or above its weekly block threshold and has not reset: the profile is held,
+    /// never picked until `resetsAt` (nil = reset time unknown). nil = not held (off, below, no sample, or reset since).
+    public func weeklyHold(_ profile: String) -> (percent: Double, threshold: Double, resetsAt: Double?)? {
+        guard let t = config.weeklyBlock(profile), let w = limits[profile]?.sevenDay, w.isLive(now: now), w.usedPercentage >= t else { return nil }
+        return (w.usedPercentage, t, w.resetsAt)
+    }
+
+    /// "Held: weekly 92% ≥ 90% · resets Tue 01:06" while the profile is held, else nil.
+    public func holdNote(_ profile: String) -> String? {
+        weeklyHold(profile).map { h in
+            "Held: weekly \(Int(h.percent.rounded()))% ≥ \(Int(h.threshold.rounded()))%" + (h.resetsAt.map { " · resets \(ProfileLimits.clock($0, now: now))" } ?? "")
+        }
+    }
+
     func hasRoom(_ profile: String, under limit: Double) -> Bool { (percent(profile) ?? 0) < limit }
 
     /// First profile in `order` under `limit` (a profile's own threshold: `config.suggest` or `config.hard`).
@@ -81,7 +95,9 @@ public struct Policy: Sendable {
     func room(_ s: Slot, under limit: (String) -> Double) -> Bool { s.extra ? extraRoom(s.profile) : hasRoom(s.name, under: limit(s.name)) }
 
     /// What the policy may choose by itself: with `gateway manual`, gateways only when `order` holds nothing else.
+    /// Profiles held at their weekly limit (`weeklyHold`) are never chosen, so every pick, suggestion and go-back-up skips them.
     func automatic(_ order: [Profile]) -> [Profile] {
+        let order = order.filter { weeklyHold($0.name) == nil }
         guard config.gatewayUse == "manual", order.contains(where: { !$0.isGateway }) else { return order }
         return order.filter { !$0.isGateway }
     }
@@ -186,7 +202,9 @@ public struct Policy: Sendable {
     public func nextRoom(_ order: [Profile]) -> (profile: Profile, at: Double)? {
         order.compactMap { p -> (Profile, Double)? in
             let free = limits[p.name]?.freeAt(under: config.hard(p.name), now: now) ?? (paused(p.name) ? now : nil)
-            guard let free else { return nil }
+            guard var free else { return nil }
+            // A held profile is not picked before its weekly window resets.
+            if let h = weeklyHold(p.name) { guard let r = h.resetsAt else { return nil }; free = max(free, r) }
             // shortcut: "forever" has no end to wait for.
             if let until = config.profile(named: p.name)?.pausedUntil, until > now { return until >= Profile.pausedForever ? nil : (p, max(free, until)) }
             return (p, free)

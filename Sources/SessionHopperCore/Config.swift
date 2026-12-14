@@ -31,6 +31,8 @@ public struct Profile: Codable, Equatable, Sendable, Identifiable {
     /// This profile's own suggest / park thresholds (percent). nil = the global ones (`HopperConfig`).
     public var suggestThreshold: Double?
     public var hardThreshold: Double?
+    /// This profile's own weekly block threshold (percent); 100 = off for it. nil = the global `HopperConfig.weeklyBlockThreshold`.
+    public var weeklyBlockThreshold: Double?
     /// Paused until this epoch time: nothing starts or moves here and its sessions move off like on a full profile.
     /// `Profile.pausedForever` = until turned off. nil = not paused.
     public var pausedUntil: Double?
@@ -125,12 +127,15 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     public var idleGuard: Bool = true
     /// Minutes of silence before the guard checks on a session. Floor `minGuardIdleMinutes`.
     public var guardIdleMinutes: Double = 20
+    /// An account whose weekly (7d) usage is at or above this percent is held: never picked for a move, a new session
+    /// or a hop until that window resets (`Policy.weeklyHold`). 100 = off (default); a profile may override it.
+    public var weeklyBlockThreshold: Double = 100
     public static let minGuardIdleMinutes: Double = 2
     public static let maxGuardIdleMinutes: Double = 240   // what Settings offers
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup, alertStyles, idleGuard, guardIdleMinutes }
+    enum CodingKeys: String, CodingKey { case profiles, suggestThreshold, hardThreshold, autoMove, parkBeforePaid, moveNowAtHard, waitForReset, continuePrompt, gatewayUse, onSwitch, onWake, mcpStore, alerts, sessionRules, warmup, alertStyles, idleGuard, guardIdleMinutes, weeklyBlockThreshold }
 
     // Missing keys keep their defaults, so older config files keep loading.
     public init(from decoder: Decoder) throws {
@@ -155,6 +160,7 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         alertStyles = ((try? c.decodeIfPresent([String: String].self, forKey: .alertStyles)) ?? nil) ?? d.alertStyles
         idleGuard = ((try? c.decodeIfPresent(Bool.self, forKey: .idleGuard)) ?? nil) ?? d.idleGuard
         guardIdleMinutes = ((try? c.decodeIfPresent(Double.self, forKey: .guardIdleMinutes)) ?? nil) ?? d.guardIdleMinutes
+        weeklyBlockThreshold = ((try? c.decodeIfPresent(Double.self, forKey: .weeklyBlockThreshold)) ?? nil) ?? d.weeklyBlockThreshold
     }
 
     public static func load(_ paths: StatePaths) -> HopperConfig {
@@ -173,6 +179,9 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         guard guardIdleMinutes.isFinite, guardIdleMinutes >= Self.minGuardIdleMinutes, guardIdleMinutes <= Self.maxGuardIdleMinutes else {
             throw HopperError("guard idle minutes must be at least \(Int(Self.minGuardIdleMinutes)) and at most \(Int(Self.maxGuardIdleMinutes))")
         }
+        for t in [weeklyBlockThreshold] + profiles.compactMap(\.weeklyBlockThreshold) {
+            guard t.isFinite, t > 0, t <= 100 else { throw HopperError("weekly block threshold must be above 0 and at most 100 (100 = off)") }
+        }
         try warmup.validate("warm-up")
         for p in profiles { try p.warmup?.validate(p.name) }
         try FileIO.encode(self, to: paths.config)
@@ -182,6 +191,11 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     /// The suggest / park threshold for profile `name`: its own, else the global one.
     public func suggest(_ name: String) -> Double { profile(named: name)?.suggestThreshold ?? suggestThreshold }
     public func hard(_ name: String) -> Double { profile(named: name)?.hardThreshold ?? hardThreshold }
+    /// The weekly block percent for profile `name`: its own, else the global one. nil = off (100 or more).
+    public func weeklyBlock(_ name: String) -> Double? {
+        let t = profile(named: name)?.weeklyBlockThreshold ?? weeklyBlockThreshold
+        return t < 100 ? t : nil
+    }
     /// The label of profile `name` if set, else `name` itself (also for unknown names, e.g. old log entries).
     public func display(_ name: String) -> String { profile(named: name)?.displayName ?? name }
     /// True when `label` would read like another profile ("Move to X" must stay unambiguous).
