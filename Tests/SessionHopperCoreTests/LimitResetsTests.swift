@@ -40,4 +40,13 @@ final class LimitResetsTests: XCTestCase {
         XCTAssertEqual(LimitResets.summary([expired, paused], now: now), "2 limit resets · use by \(day(now + 86400)) · not usable now")
         XCTAssertNil(LimitResets.summary([expired], now: now))
     }
+
+    func testHintOnlyWhileAResetIsUsableNow() {
+        let usable = LimitResets.Grant(label: "r", left: 1, expiresAt: now + 86400, usableNow: true)
+        let paused = LimitResets.Grant(label: "p", left: 1, expiresAt: now + 86400, usableNow: false)
+        let expired = LimitResets.Grant(label: "e", left: 1, expiresAt: now - 1, usableNow: true)
+        XCTAssertEqual(LimitResets.hint([paused, usable], now: now), "Run /limit-reset in Claude Code on this profile")
+        XCTAssertNil(LimitResets.hint([paused, expired], now: now))
+        XCTAssertNil(LimitResets.hint([], now: now))
+    }
 }

@@ -100,7 +100,9 @@ struct ProfileRow: View {
         let sessions = s.sessions(on: profile.name)
         let severity = model.severity(profile.name)
         let next = outlook(l, active: !sessions.isEmpty, now: s.now)
-        let resets = LimitResets.summary(LimitResets.read(profile, home: model.env.home.path, now: s.now), now: s.now)
+        let grants = LimitResets.read(profile, home: model.env.home.path, now: s.now)
+        let resets = LimitResets.summary(grants, now: s.now)
+        let resetHint = LimitResets.hint(grants, now: s.now)
         // An API-key profile has no plan windows: no gauge; its name takes that room and the spend sits where usage does.
         let spend = profile.isGateway ? model.spend[profile.name] : nil
         HStack(alignment: .top, spacing: 8) {
@@ -132,6 +134,9 @@ struct ProfileRow: View {
                     Label(resets, systemImage: "arrow.counterclockwise").font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
                         .help("claude.ai limit resets on this account (Settings › Usage), read from Agents Monitor. Use one with /limit-reset in Claude Code.")
                 }
+                if let resetHint {
+                    Text(resetHint).font(.caption).foregroundStyle(.secondary).padding(.leading, 44)
+                }
             }
             .help([profile.displayName == profile.name ? profile.name : "\(profile.displayName) (\(profile.name))", five.map { "5h \(percentText($0))" }, week.map { "7d \(percentText($0))" }, l?.note(now: s.now)]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
@@ -139,7 +144,7 @@ struct ProfileRow: View {
             .accessibilityLabel(profile.isGateway
                 ? "\(profile.displayName), pay per use" + (spend.map { ", spent \($0.amount) \($0.period)" } ?? "")
                 : "\(profile.displayName), \(s.emails[profile.name].map { $0 + ", " } ?? "")\(severity.spoken), 5-hour usage \(spoken(five)), weekly \(spoken(week))")
-            .accessibilityValue([next, resets].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityValue([next, resets, resetHint].compactMap { $0 }.joined(separator: ", "))
 
             SessionsMenu(model: model, sessions: sessions)
                 .frame(width: 84, alignment: .trailing)

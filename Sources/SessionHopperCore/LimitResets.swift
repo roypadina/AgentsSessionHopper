@@ -43,6 +43,12 @@ public enum LimitResets {
         .sorted { ($0.expiresAt ?? .infinity) < ($1.expiresAt ?? .infinity) }
     }
 
+    /// The row's how-to, only while a reset can be used now: the app never redeems one itself.
+    public static let hintText = "Run /limit-reset in Claude Code on this profile"
+    public static func hint(_ grants: [Grant], now: Double) -> String? {
+        grants.contains { $0.usableNow && ($0.expiresAt ?? .infinity) > now } ? hintText : nil
+    }
+
     /// The profile row's line: "1 limit reset · use by Mar 9" (expired grants dropped).
     public static func summary(_ grants: [Grant], now: Double) -> String? {
         let live = grants.filter { ($0.expiresAt ?? .infinity) > now }
