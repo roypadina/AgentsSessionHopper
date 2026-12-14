@@ -726,7 +726,9 @@ public final class Supervisor {
         let config = policy.config
         // Moving to another profile needs the user's OK unless they opted in: else wait for this one.
         let candidates = config.autoMove || from == nil ? order : order.filter { $0.name == from?.name }
-        let next = config.waitForReset ? policy.nextRoom(open(candidates, current: nil, config, on: from?.name)).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
+        // Only the gateways go (`manual`): the profile a limit stop blocked is exactly the one whose reset this waits for.
+        let asked = (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles
+        let next = config.waitForReset ? policy.nextRoom(Policy.manualFiltered(candidates, asked: asked, gatewayUse: config.gatewayUse, keep: from?.name)).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
         // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
         // ask, one card per profile. A confirmed move ends the wait below.
         if let from, !config.autoMove, let to = policy.pick(open(order, current: nil, config), excluding: from.name) {
@@ -807,7 +809,7 @@ public final class Supervisor {
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return true
                 }
-                if p.nextRoom(open(candidates, current: nil, c, on: from?.name)) == nil { return false }
+                if p.nextRoom(Policy.manualFiltered(candidates, asked: asked, gatewayUse: c.gatewayUse, keep: from?.name)) == nil { return false }
                 return nil
             }
             waiting: while !child.terminating {
