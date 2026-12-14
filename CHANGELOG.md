@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Live update (opt-in, start a session with `SESSIONHOPPER_LIVE_UPDATE=1`): when AgentsSessionHopper is updated (Sparkle, Homebrew or a new Linux tarball), a running session switches to the new version in place within about a minute. The conversation and the running Claude Code are not restarted, and moves keep working. A session started on an older version still needs one restart to get the feature. An update to a version that cannot take over is left alone; that session keeps running the version it started with.
+
 ## [1.31.1] - 2026-12-14
 
 ### Fixed
