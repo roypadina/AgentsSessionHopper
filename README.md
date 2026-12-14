@@ -46,6 +46,9 @@ brew install --cask roypadina/tap/agents-session-hopper
   login email, a usage bar and what comes next: when it switches at the current pace, when a full profile is free
   again, or that it is ready. Each row's sessions sit in a menu with their moves, Cancel Move and Hold.
   Usage no session has reported for 6 hours is refreshed by itself; the Refresh button (⌘R) refreshes every profile now.
+  A Claude profile's row also shows its claude.ai limit resets (Settings → Usage on claude.ai): how many are left and
+  the first use-by date. While one can be used, the row says "Run /limit-reset in Claude Code on this profile"; the app
+  never uses one itself. This needs an Agents Monitor version that reads them.
 - **You confirm every move.** At 85% (adjustable), when another profile has room, a pop-up and
   the menu bar ask: *"work is near its usage limit (88%). Continue this conversation on personal?"*
   Confirm, and the session moves when the current turn ends, resuming the same conversation.
@@ -60,6 +63,14 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **No room at launch?** In a terminal you get a menu: wait for the reset, start on a chosen profile anyway
   (held there), or quit.
 - **Move without asking** — optional, off by default, explained in Settings.
+- **Weekly hold** (Settings → Hand-off → Weekly Hold, or `sessionhopper config weekly-block <percent>|off`): an account
+  whose weekly usage is at or above the percent is held. A move, a suggestion, a new session or a hop never picks it
+  until its weekly window resets, and its row shows *"Held: weekly 92% ≥ 90% · resets Tue 01:06"* (also in
+  `sessionhopper status`). Off by default. Give one account its own percent, or never hold it, with
+  `sessionhopper profiles weekly-block <name> <percent>|off|default`. A move you choose yourself still goes ahead, with a warning.
+  While every Claude account is held, sessions go to an API-key profile if `sessionhopper config gateway` allows it
+  (`last`, the default, or `order`; never `manual`). The VS Code panel cannot wait for a reset: when every Claude
+  account is held and no API-key profile takes over, a new panel conversation still starts on the first account.
 - **Thresholds per profile** (Settings → Hand-off → Per Account, or `sessionhopper profiles thresholds <name> <suggest> <park>`):
   leave a work account early and run a spare one to the edge. Each profile is measured against its own pair,
   both when sessions leave it and when it counts as having room.
@@ -87,7 +98,10 @@ brew install --cask roypadina/tap/agents-session-hopper
   session going from one account to another with both usage bars; Island, Capsule and Hairline are smaller.
   Pick one per case, with Preview and Restore Defaults. Two or more alerts at once arrive as one group: a row
   per alert, newest first, that opens in place on a click (Settings → Alerts → Alerts in a group: Click to
-  expand or Always expanded); at-limit and no-room rows start open.
+  expand or Always expanded); at-limit and no-room rows start open. The header has **Dismiss All**, and each row has
+  an X that closes it without opening it (on a move question that is the same as Not now).
+- **High memory use alert**: a terminal session's `sessionhopper` process that holds more than 500 MB says so once
+  (Settings → Alerts, on by default); `sessionhopper doctor` lists every such session, VS Code panel sessions too.
 - **Warm-up** (opt-in, experimental; Settings → Warm-up, or `sessionhopper warmup on`): sends one tiny message when an account's
   5-hour window has ended, so the next window starts before you do. See [Warm-up](#warm-up-opt-in-experimental).
 - **Menu-bar usage your way** (Settings → General): the fullest profile in use, every profile in use,
@@ -105,7 +119,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **A CLI** (`sessionhopper`) that does all of it from the terminal, plus a shim for cmux and IDEs.
 
 <div align="center">
-<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off tab: move without asking (off), hold every session, suggest at 85%, plan counts as full at 97%, per-account thresholds" width="520">
+<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off tab: move without asking (off), hold every session, suggest at 85%, plan counts as full at 97%, Weekly Hold (off, with a choice per account), per-account thresholds" width="520">
 </div>
 
 <div align="center">
@@ -117,7 +131,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 </div>
 
 <div align="center">
-<img src="docs/screenshots/popup-group.png" alt="Several alerts as one group: a card headed 3 alerts with rows No room (open, with Work at limit and no profile with room), Near limit (open, Work at 88% to Personal at 12%, buttons Move, Not now and Hold) and Moved (closed, with OK)" width="480">
+<img src="docs/screenshots/popup-group.png" alt="Several alerts as one group: a card headed 3 alerts with Dismiss All, each row with an X, rows No room (open, with Work at limit and no profile with room), Near limit (open, Work at 88% to Personal at 12%, buttons Move, Not now and Hold) and Moved (closed, with OK)" width="480">
 </div>
 
 <div align="center">
@@ -252,7 +266,7 @@ sessionhopper doctor
   asked). Profiles of equal priority never trade places before the current one reaches its limit. Example:
   `claude1` and `claude2` at 1, `claude3` at 2, OpenRouter at 10.
 - **When OpenRouter is used** is a setting: `sessionhopper config gateway last` (default: only after every
-  Claude subscription is full), `order` (by its place in the profile list) or `manual` (only when you ask
+  Claude subscription is full or on weekly hold), `order` (by its place in the profile list) or `manual` (only when you ask
   for it: `-P openrouter --only`, `switch openrouter`). Under `last` and `manual`, `-P openrouter`
   without `--only` still starts on a Claude profile with room.
 - **A session moving onto a pay-per-use profile** gives a `paid` alert (Mac pop-up by default, instead of

@@ -50,6 +50,18 @@ final class WeeklyHoldTests: XCTestCase {
         XCTAssertNil(policy(l, block: 100, own: ["a": 80]).weeklyHold("b"))
     }
 
+    func testPanelFallbackSkipsAHeldProfile() {
+        // a is held (weekly 92% ≥ 90%) and b is at its 5-hour limit: nothing has room, and the panel starts on b, not on a.
+        let l = ["a": limits(10, week: 92, resets: 5000), "b": limits(100, week: 10, resets: 5000)]
+        XCTAssertNil(policy(l).pick(order))
+        XCTAssertEqual(PanelWrapper.pick(order, policy: policy(l), current: nil)?.name, "b")
+        // Every profile held: the panel cannot wait, so the first one.
+        let both = ["a": limits(10, week: 92, resets: 5000), "b": limits(10, week: 95, resets: 5000)]
+        XCTAssertEqual(PanelWrapper.pick(order, policy: policy(both), current: nil)?.name, "a")
+        // Room somewhere: the policy's pick, as before.
+        XCTAssertEqual(PanelWrapper.pick(order, policy: policy(["a": limits(10, week: 92, resets: 5000)]), current: nil)?.name, "b")
+    }
+
     func testHeldProfileIsNotSuggestedAsMoveTarget() {
         // a is near its 5h limit; b would be the target but is held weekly (80% ≥ 70%): no suggestion.
         let l = ["a": limits(90, week: 10, resets: 5000), "b": limits(10, week: 80, resets: 5000)]

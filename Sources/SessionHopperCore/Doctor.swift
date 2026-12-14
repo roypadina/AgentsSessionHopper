@@ -20,7 +20,7 @@ public enum Doctor {
         }
         let rows = heavy.map { "\n        \(Footprint.text($0.1))  \(tilde($0.0.cwd))  sessionhopper --resume \($0.0.resume)  (pid \($0.0.pid))" }.joined()
         return Check(level: .warn, message: "memory: \(heavy.count) of \(sizes.count) supervised session(s) hold \(Footprint.text(heavy.map(\.1).reduce(0, +))) in their sessionhopper process (a healthy one stays under 50 MB). "
-            + "Before 1.31.0 it leaked for as long as a session ran, and a running session keeps the version it started with. Restart each to free it: /exit, then its command below." + rows)
+            + "Before 1.31.0 it leaked for as long as a session ran, and a running session keeps the version it started with. Restart each to free it: end the session (/exit in Claude Code), then its command below." + rows)
     }
 
     public static func run(env: HopperEnvironment) -> [Check] {

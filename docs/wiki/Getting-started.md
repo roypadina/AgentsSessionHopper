@@ -70,11 +70,20 @@ continues on the other account.
 
 - **Suggest a move at** — 85% by default.
 - **Move without asking** — off by default. When on, sessions move at turn end without a prompt.
+- **Weekly Hold** (Settings → Hand-off) — off by default. Turn it on to hold an account once its weekly usage is at
+  or above the percent: nothing picks it until its weekly window resets, and its row shows "Held: weekly 92% ≥ 90% ·
+  resets Tue 01:06". Each account can use the same percent, its own, or never hold. While every Claude account is
+  held, sessions go to an API-key profile if the gateway setting allows it (`last`, the default, or `order`; never
+  `manual`). One exception to the hold: the VS Code panel cannot wait, so when every Claude account is held and no
+  API-key profile takes over, a new panel conversation still starts on the first account.
 - **Plan counts as full at** — 97% by default. Past it a session you did not move ends at its next turn
   end instead of running into paid extra usage, unless that account allows extra usage.
 - **Extra Usage** tab — per account: *Not allowed* (park, the default) or *Allowed, priority N*. Allowed extra
   usage joins the **Order of Use** shown below it: lower numbers first; plans are 1 and API keys 10 by default,
   extra usage 5. Turn extra usage on in that account's Claude settings too. Claude Code reports no extra-usage
   spend, so a usage-limit stop marks it used up until the plan resets.
+- **Limit resets** — a Claude profile's row shows its claude.ai limit resets (how many are left, first use-by date)
+  when Agents Monitor's usage check is available. While one can be used the row says "Run /limit-reset in Claude Code
+  on this profile"; the app never uses one itself.
 - **Hold** a session (or all) to keep it where it is: no park, no automatic move. **Release Hold** in the
   session's submenu (the profile row's **sessions** menu) undoes it; it is disabled while **Hold every session** (Settings → Hand-off) is on.

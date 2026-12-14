@@ -113,6 +113,31 @@ final class GatewayTests: XCTestCase {
         XCTAssertThrowsError(try c.save(StatePaths(root: Sandbox().state)))
     }
 
+    func testWeeklyHoldNeverOpensAManualGateway() {
+        // manual: the only Claude profile is on weekly hold (92% ≥ 90%). The API-key profile is still not picked.
+        let a = profile("a"), or = gateway()
+        var c = HopperConfig()
+        c.profiles = [a, or]
+        c.gatewayUse = "manual"
+        c.weeklyBlockThreshold = 90
+        let held = ["a": limits(10, week: 92, resets: 5000)]
+        XCTAssertNotNil(Policy(config: c, limits: held, now: 1000).weeklyHold("a"))
+        XCTAssertNil(Policy(config: c, limits: held, now: 1000).pick(c.profiles), "manual: a held account does not open the API key")
+        XCTAssertEqual(Policy(config: c, limits: held, now: 1000).pick([or])?.name, "or", "manual: --only it still works")
+        // Past the park threshold on the held account: nothing names the API key, with "move without asking" on or off.
+        let spent = ["a": limits(99, week: 92, resets: 5000)]
+        for auto in [false, true] {
+            c.autoMove = auto
+            switch Policy(config: c, limits: spent, now: 1000).evaluate(current: a, order: c.profiles, held: false) {
+            case .suggest(let to, _), .autoMove(let to, _): XCTFail("move without asking \(auto): names \(to)")
+            case .none, .park: break
+            }
+        }
+        // last (the default): a held account counts as full, so the API key is next.
+        c.gatewayUse = "last"
+        XCTAssertEqual(Policy(config: c, limits: held, now: 1000).pick(c.profiles)?.name, "or")
+    }
+
     func testMockLimitsOverrideReportedUsage() throws {
         let box = Sandbox()
         let paths = StatePaths(root: box.state)

@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.30.2"
+    static let reviewedFor = "1.31.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -77,20 +77,29 @@ enum GuideApp {
                   text: "Moves, usage warnings, hit limits and no room are a Handoff; warm-up is an Island and paid usage a Capsule. Change each in Settings › Alerts › Pop-up Style; Preview shows it and Restore Defaults brings these back.",
                   picture: "The defaults next to Settings, Alerts, Pop-up Style: a style and a Preview button for each case.", art: .styleCases,
                   guide: "alert-styles"),
-        GuidePage(news: "alert-group", introduced: "1.27.0",
+        GuidePage(news: "alert-group", introduced: "1.27.0", updated: "1.31.0",
+                  changed: "Dismiss All in the header clears the group; each row has its own X.",
                   title: "Several alerts arrive as one group",
-                  text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place; nothing moves when you point at it. Settings › Alerts › Alerts in a group can keep every row open.",
-                  picture: "One card headed 3 alerts: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
+                  text: "Two or more alerts at once arrive as one card, newest first. Click a row to open it in place. Dismiss All in the header clears every alert, and a row's X closes only that one.",
+                  picture: "One card headed 3 alerts with Dismiss All: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup,
                   guide: "alert-styles"),
         GuidePage(news: "idle-guard", introduced: "1.30.0",
                   title: "Idle guard wakes quiet sessions",
                   text: "A session that sits idle with unfinished work gets a short message after 20 minutes. The agent answers with sessionhopper guard done or guard wait. After three checks you get a \"Session may be stuck\" alert. Settings › General sets the time.",
-                  picture: "Settings, General, Idle Guard: the Idle guard switch on and Check an idle session after 20 min, next to a terminal where the agent runs sessionhopper guard done.", art: .idleGuard)
+                  picture: "Settings, General, Idle Guard: the Idle guard switch on and Check an idle session after 20 min, next to a terminal where the agent runs sessionhopper guard done.", art: .idleGuard),
+        GuidePage(news: "weekly-hold", introduced: "1.31.0",
+                  title: "Weekly hold",
+                  text: "Turn on Settings › Hand-off › Weekly Hold, and an account at or above its weekly percent is not picked for a move, a new session or a hop until its window resets. The row shows when. A move you choose yourself still goes ahead.",
+                  picture: "Settings, Hand-off, Weekly Hold: the switch on and Hold from 90%, above Work's row reading Held: weekly 92% ≥ 90%, resets Tue 01:06.", art: .weeklyHold),
+        GuidePage(news: "limit-resets", introduced: "1.31.0",
+                  title: "Limit resets on each profile row",
+                  text: "A profile's row shows the claude.ai limit resets left on its account and the first use-by date. While one can be used, the row adds a hint to run /limit-reset in Claude Code on that profile. The app never uses a reset itself.",
+                  picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets)
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -232,6 +241,21 @@ struct GuidePicture: View {
                 .environment(\.colorScheme, .dark)
             }
             .allowsHitTesting(false)
+        case .weeklyHold:  // a drawn copy of Settings › Hand-off › Weekly Hold, and the held profile row
+            VStack(spacing: 12) {
+                MockBox(width: 440, header: "Weekly Hold") {
+                    HStack { Text("Hold accounts at a weekly limit"); Spacer(); MockSwitch() }
+                    Divider()
+                    HStack { Text("Hold from").padding(.leading, 16); Spacer(); Text("90%").monospacedDigit(); MockStepper() }
+                }
+                MockPanel(rows: [MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 92, window: "7d",
+                                         next: "Held: weekly 92% ≥ 90% · resets Tue 01:06", sessions: 0)], title: false)
+            }
+            .allowsHitTesting(false)
+        case .limitResets:
+            MockPanel(rows: [MockRow(name: "Work", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h",
+                                     next: "Lasts until reset at 18:00 (~3H)", sessions: 1,
+                                     resets: "1 limit reset · use by Dec 20", hint: "Run /limit-reset in Claude Code on this profile")])
         case .styleLadder:
             Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
         case .styleCases:
@@ -324,6 +348,7 @@ private struct MockProfile {
 /// A copy of `ProfileRow`'s layout with fixed values (the real row reads the state directory and the clock).
 private struct MockRow: View {
     let name: String, symbol: String, color: Color, pct: Double, window: String, next: String, sessions: Int
+    var resets: String?, hint: String?
 
     static let three = [
         MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until reset at 18:00 (~3H)", sessions: 1),
@@ -341,6 +366,10 @@ private struct MockRow: View {
                     Text("\(window) \(Int(pct))%").monospacedDigit().foregroundStyle(.secondary).frame(width: ProfileRow.usageWidth, alignment: .trailing)
                 }
                 Text(next).font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
+                if let resets {
+                    Label(resets, systemImage: "arrow.counterclockwise").font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
+                }
+                if let hint { Text(hint).font(.caption).foregroundStyle(.secondary).padding(.leading, 44) }
             }
             HStack(spacing: 2) {
                 Text("\(sessions) session\(sessions == 1 ? "" : "s")")
@@ -355,16 +384,17 @@ private struct MockRow: View {
 /// A copy of the menu-bar window's header and rows.
 private struct MockPanel: View {
     let rows: [MockRow]
+    var title = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+            if title { HStack(spacing: 8) {
                 Text("AgentsSessionHopper").font(.headline)
                 Spacer()
                 Image(systemName: "arrow.clockwise")
                 Image(systemName: "gearshape")
                 Image(systemName: "ellipsis.circle")
-            }
+            } }
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(rows, id: \.name) { $0 }
             }

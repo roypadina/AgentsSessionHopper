@@ -121,7 +121,7 @@ extension SettingsView.Tab {
     @MainActor var height: CGFloat {
         switch self {
         case .general: UsageData.endpoint().isEmpty ? 980 : 1090  // +Usage Data section
-        case .handOff: 740
+        case .handOff: 890  // +Weekly Hold section
         case .extraUsage: 780
         case .warmup: 900
         case .prompts: 560
