@@ -61,9 +61,13 @@ public final class Supervisor {
     /// Status-line samples are re-read this often.
     private let evalInterval: TimeInterval
 
-    public init(env: HopperEnvironment, options: LaunchOptions, say: @escaping (String) -> Void) {
+    /// Live update: the state the previous binary handed over before it exec'd this one (`LiveUpdate`).
+    private let adopted: AdoptState?
+
+    public init(env: HopperEnvironment, options: LaunchOptions, say: @escaping (String) -> Void, adopt: AdoptState? = nil) {
         self.env = env
         self.opts = options
+        self.adopted = adopt
         self.say = say
         self.evalInterval = max(env.pollInterval * 4, 0.5)
     }
@@ -75,7 +79,7 @@ public final class Supervisor {
             return 1
         }
         // Profiles that share the base's plugins get its on/off list before claude reads it.
-        PluginShare.sync(config).forEach(say)
+        if adopted == nil { PluginShare.sync(config).forEach(say) }
         let fm = FileManager.default
         let projects = Profiles.projectsDir(config, home: env.home)
         let cwd = fm.currentDirectoryPath
@@ -100,7 +104,7 @@ public final class Supervisor {
             say("'\(sessionID)' is not a session id. List them with: sessionhopper sessions")
             return 1
         }
-        if !firstRun {
+        if !firstRun, adopted == nil {
             if Transcripts.liveIDs(config: config, paths: env.paths).contains(sessionID) {
                 say("session \(sessionID) is open in another process. End it there first.")
                 return 1
@@ -119,6 +123,9 @@ public final class Supervisor {
         installSignalHandlers()
         let files = env.paths.session(sessionID)
         defer { files.all.forEach(FileIO.remove) }
+        liveStamp = LiveUpdate.enabled(env.vars) ? LiveUpdate.stamp(env.selfPath) : nil
+        // An adopted session keeps every file: the running child's hooks wrote them and still use them.
+        if adopted == nil {
         FileIO.remove(files.hold)
         FileIO.remove(files.current)
         // A dead supervisor's leftovers (C-05); later launches keep what was queued while a move was in flight.
@@ -133,19 +140,69 @@ public final class Supervisor {
             try? FileIO.write(h, to: files.hold)
             say("held on \(h): no park, no automatic move. Past 100% Claude Code bills extra usage if the account allows it (sessionhopper hold off to undo)")
         }
+        }
 
         // Idle guard: interactive sessions only. The waiter needs a Claude Code that knows `asyncRewake`; without it the guard relaunches.
         // A terminal on stdin, and no print or stream mode: a script or SDK run would get check turns nobody reads.
         // `SESSIONHOPPER_ASSUME_TTY` (0|1) is a test knob: the test harness runs with stdin on /dev/null.
         let tty = env.vars["SESSIONHOPPER_ASSUME_TTY"].map { $0 == "1" } ?? (isatty(STDIN_FILENO) == 1)
         let interactive = tty && !claudeArgs.contains { $0 == "-p" || $0 == "--print" || $0 == "--input-format" || $0.hasPrefix("--input-format=") }
-        var waiterOK: Bool?
-        var request: PendingMove?
-        var current: Profile?
-        var previous: Profile?   // where the session ran before the current launch
-        var launches = 0
+        var waiterOK: Bool? = adopted?.waiterOK
+        var request: PendingMove? = adopted?.request
+        var current: Profile? = adopted.flatMap { config.profile(named: $0.current) }
+        var previous: Profile? = adopted?.previous.flatMap { config.profile(named: $0) }   // where the session ran before the current launch
+        var launches = adopted?.launches ?? 0
         /// Profiles whose login failed the pre-check of this move; probed again on the next move.
         var loggedOut: Set<String> = []
+        /// What the end of a watched launch means: the exit code to return, or nil to go round again (a move or a fallback).
+        func finish(_ outcome: Outcome, profile: Profile, resumeID: String) -> Int32? {
+            switch outcome {
+        case .exited(let code):
+            child.set(0)
+            // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
+            // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
+            if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
+               request?.trigger != "fallback", let back = previous, back.name != profile.name || request?.trigger == "guard" {
+                // The guard's same-profile relaunch gets one plain retry on the same profile; the profile did nothing wrong.
+                let sameProfile = request?.trigger == "guard"
+                say("\(profile.name): Claude Code exited at once (exit \(code)); " + (sameProfile ? "trying once more" : "trying another account"))
+                EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
+                                            to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
+                if !sameProfile { blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600) }   // no engine pick of it meanwhile
+                request = PendingMove(to: sameProfile ? profile.name : PendingMove.anywhere, trigger: "fallback", source: "engine")
+                return nil
+            }
+            if !child.terminating {
+                let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
+                printSummary(resumeID, status: (finished ? "ended, last turn finished" : "ended mid-turn, the last reply was cut off")
+                             + (code == 0 ? "" : " (exit \(code))") + " · on \(profile.name)"
+                             + (launches > 1 ? " · moved \(launches - 1)× this run" : ""))
+            }
+            return code
+            case .handoff(let move):
+                child.set(0)
+                request = move
+                return nil
+            }
+        }
+        // Live update: the old binary exec'd this one and its child runs on. Watch it before anything is launched.
+        if let a = adopted {
+            guard let profile = current else { return LiveUpdate.waitOnly(a.child) }   // its profile left the config
+            blocked = a.blocked
+            userTarget = a.userTarget
+            userTargetAt = Date(timeIntervalSince1970: a.userTargetAt)
+            extraNoted = a.extraNoted
+            child.set(a.child)
+            try? FileIO.encode(SessionRecord(session: sessionID, resume: a.resumeID, pid: getpid(), child: a.child, profile: profile.name,
+                                             cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
+            EventLog.append(HopperEvent(type: "live_update", session: a.resumeID, cwd: fm.currentDirectoryPath, from: profile.name, to: profile.name,
+                                        trigger: "live_update", source: "engine", detail: "now \(HopperInfo.version)"), env.paths)
+            say("updated to \(HopperInfo.version) without restarting the session")
+            liveBase = a
+            let order = (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles
+            if let code = finish(watch(a.child, profile: profile, order: order, files: files, sessionID: a.resumeID, relaunch: a.launches > 1, guarded: a.guarded),
+                                 profile: profile, resumeID: a.resumeID) { return code }
+        }
         while true {
             if child.terminating { return 128 + SIGTERM }
             config = HopperConfig.load(env.paths)
@@ -280,33 +337,11 @@ public final class Supervisor {
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
                                              cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
 
-            switch watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1, guarded: guarded) {
-            case .exited(let code):
-                child.set(0)
-                // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
-                // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
-                if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
-                   request?.trigger != "fallback", let back = previous, back.name != profile.name || request?.trigger == "guard" {
-                    // The guard's same-profile relaunch gets one plain retry on the same profile; the profile did nothing wrong.
-                    let sameProfile = request?.trigger == "guard"
-                    say("\(profile.name): Claude Code exited at once (exit \(code)); " + (sameProfile ? "trying once more" : "trying another account"))
-                    EventLog.append(HopperEvent(type: "relaunch_failed", session: resumeID, cwd: fm.currentDirectoryPath, from: back.name,
-                                                to: profile.name, trigger: request?.trigger, source: "engine", detail: "exit \(code)"), env.paths)
-                    if !sameProfile { blocked[profile.name] = FileIO.now() + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600) }   // no engine pick of it meanwhile
-                    request = PendingMove(to: sameProfile ? profile.name : PendingMove.anywhere, trigger: "fallback", source: "engine")
-                    continue
-                }
-                if !child.terminating {
-                    let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
-                    printSummary(resumeID, status: (finished ? "ended, last turn finished" : "ended mid-turn, the last reply was cut off")
-                                 + (code == 0 ? "" : " (exit \(code))") + " · on \(profile.name)"
-                                 + (launches > 1 ? " · moved \(launches - 1)× this run" : ""))
-                }
-                return code
-            case .handoff(let move):
-                child.set(0)
-                request = move
-            }
+            liveBase = AdoptState(sessionID: sessionID, resumeID: resumeID, child: pid, current: profile.name, previous: previous?.name,
+                                  launches: launches, request: request, waiterOK: waiterOK, guarded: guarded, blocked: [:], userTarget: nil,
+                                  userTargetAt: 0, extraNoted: nil, prefer: opts.prefer, only: opts.only, hold: opts.hold, claudeArgs: opts.claudeArgs)
+            if let code = finish(watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1, guarded: guarded),
+                                 profile: profile, resumeID: resumeID) { return code }
         }
     }
 
@@ -389,6 +424,10 @@ public final class Supervisor {
                     lastEval = Date()
                     evaluate(profile: profile, order: order, files: files, sessionID: sessionID, limitHit: limitHit)
                     checkMemory(profile: profile, sessionID: sessionID)
+                    // Only between moves: nothing queued, taken or limit-stopped that the new image would have to pick up mid-way.
+                    if !limitHit, ![files.pending, files.ctl, files.waiting, files.limited, files.loginFailed].contains(where: FileIO.exists) {
+                        liveUpdate(profile: profile, files: files)
+                    }
                     if let out = guardTick(&guardRun, pid: pid, profile: profile, files: files, sessionID: sessionID, projects: projects, limitHit: limitHit, guarded: guarded) { return .out(out) }
                 }
             }
@@ -402,6 +441,46 @@ public final class Supervisor {
             case .sleep: Thread.sleep(forTimeInterval: env.pollInterval)
             }
         }
+    }
+
+    // MARK: - Live update
+
+    /// The binary this process runs, as it was at start (nil: live update is off).
+    private var liveStamp: LiveUpdate.Stamp?
+    private var liveCheckedAt = Date.distantPast
+    /// What the running launch looks like, kept by `run()` for the hand-over.
+    private var liveBase: AdoptState?
+
+    /// Once a minute: the binary on disk was replaced (an update) → exec it in place. The pid, the terminal and the
+    /// running `claude` stay; the new image adopts the child from the state file (`LiveUpdate`). Never returns when it works.
+    private func liveUpdate(profile: Profile, files: SessionFiles) {
+        guard let start = liveStamp, var state = liveBase,
+              Date().timeIntervalSince(liveCheckedAt) >= knob("SESSIONHOPPER_LIVE_UPDATE_CHECK", 60) else { return }
+        liveCheckedAt = Date()
+        guard let now = LiveUpdate.stamp(env.selfPath), now != start else { return }
+        liveStamp = now   // one try per new binary: a refusal is not retried every minute
+        let exe = URL(fileURLWithPath: env.selfPath).resolvingSymlinksInPath().path
+        state.blocked = blocked
+        state.userTarget = userTarget
+        state.userTargetAt = userTargetAt.timeIntervalSince1970
+        state.extraNoted = extraNoted
+        guard (try? state.write(to: files.adopt)) != nil else { return }
+        guard LiveUpdate.canAdopt(exe, file: files.adopt) else {
+            FileIO.remove(files.adopt)
+            EventLog.append(HopperEvent(type: "live_update", session: state.resumeID, cwd: FileManager.default.currentDirectoryPath, from: profile.name,
+                                        trigger: "refused", source: "engine", detail: "the new binary cannot take over; restart the session to update"), env.paths)
+            return
+        }
+        // shortcut: SIGTERM/SIGHUP stay ignored across the exec, so one sent in that instant is lost; the terminal's own
+        // hangup still reaches claude directly. Blocking them would need every thread's mask, upgrade if it ever matters.
+        let argv: [String] = [env.selfPath, "__adopt", files.adopt.path, String(state.child)]
+        var cargs = argv.map { strdup($0) } + [nil]
+        execv(exe, &cargs)
+        let err = String(cString: strerror(errno))
+        cargs.forEach { free($0) }
+        FileIO.remove(files.adopt)
+        EventLog.append(HopperEvent(type: "live_update", session: state.resumeID, cwd: FileManager.default.currentDirectoryPath, from: profile.name,
+                                    trigger: "failed", source: "engine", detail: "exec failed: \(err)"), env.paths)
     }
 
     // MARK: - Own memory

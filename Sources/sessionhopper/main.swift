@@ -1036,6 +1036,16 @@ func launch(_ a: [String]) -> Int32 {
     return Supervisor(env: env, options: o, say: say).run()
 }
 
+/// `__adopt <state file> <child pid>`: the old supervisor exec'd this binary after an update (`LiveUpdate`).
+/// Unreadable state still never leaves its child without a parent.
+func adoptCommand(_ a: [String]) -> Int32 {
+    guard let path = a.first else { return 2 }
+    let file = URL(fileURLWithPath: path)
+    guard let state = AdoptState.read(file) else { return LiveUpdate.waitOnly(a.count > 1 ? pid_t(a[1]) ?? 0 : 0) }
+    try? FileManager.default.removeItem(at: file)
+    return Supervisor(env: env, options: state.options, say: say, adopt: state).run()
+}
+
 // MARK: - Shim (cmux / IDE "Claude binary path")
 
 /// Non-interactive `claude` calls that must reach the real CLI untouched (and never start a supervised session).
@@ -1322,7 +1332,8 @@ let commands: [String: ([String]) -> Int32] = [
     "config": configCommand, "shell": shellCommand, "plugin": pluginCommand, "log": logCommand, "doctor": doctorCommand, "warmup": warmupCommand,
     "install-hooks": { hooksCommand($0, install: true) }, "uninstall-hooks": { hooksCommand($0, install: false) },
     "help": { _ in out(usage); return 0 }, "--help": { _ in out(usage); return 0 },
-    "version": versionCommand, "--version": versionCommand, "-v": versionCommand
+    "version": versionCommand, "--version": versionCommand, "-v": versionCommand,
+    "__adopt": adoptCommand, "__adopt-check": { a in a.first.map { LiveUpdate.check(URL(fileURLWithPath: $0)) } ?? 2 }
 ]
 
 // Invoked through a link named `*-shim` (e.g. ~/bin/sessionhopper-shim): shim mode, for tools that take one path.

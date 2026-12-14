@@ -182,5 +182,7 @@ public struct SessionFiles: Sendable {
 
     /// Turn state cleared on every (re)launch.
     public var turnFiles: [URL] { [busy, jobs, pending, ctl, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled, wake, woke, waiter] }
-    public var all: [URL] { turnFiles + [record, hold, current, owed, launch, `guard`] }
+    /// Live update: the running supervisor's state, read by the new binary it execs (`AdoptState`).
+    public var adopt: URL { f("adopt") }
+    public var all: [URL] { turnFiles + [record, hold, current, owed, launch, `guard`, adopt] }
 }
