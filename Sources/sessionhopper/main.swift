@@ -1323,7 +1323,11 @@ func warmupCloud(_ a: [String]) -> Int32 {
     return 0
 }
 
-func versionCommand(_: [String]) -> Int32 { out("sessionhopper \(HopperInfo.version)"); return 0 }
+func versionCommand(_: [String]) -> Int32 {
+    out("sessionhopper \(HopperInfo.version)")
+    LiveUpdate.versionExtra(env.vars).map(out)   // live-update probe (`LiveUpdate.canAdopt`)
+    return 0
+}
 
 let commands: [String: ([String]) -> Int32] = [
     "shim": shimCommand, "run": runCommand,
@@ -1333,7 +1337,7 @@ let commands: [String: ([String]) -> Int32] = [
     "install-hooks": { hooksCommand($0, install: true) }, "uninstall-hooks": { hooksCommand($0, install: false) },
     "help": { _ in out(usage); return 0 }, "--help": { _ in out(usage); return 0 },
     "version": versionCommand, "--version": versionCommand, "-v": versionCommand,
-    "__adopt": adoptCommand, "__adopt-check": { a in a.first.map { LiveUpdate.check(URL(fileURLWithPath: $0)) } ?? 2 }
+    "__adopt": adoptCommand
 ]
 
 // Invoked through a link named `*-shim` (e.g. ~/bin/sessionhopper-shim): shim mode, for tools that take one path.

@@ -465,7 +465,7 @@ public final class Supervisor {
         state.userTargetAt = userTargetAt.timeIntervalSince1970
         state.extraNoted = extraNoted
         guard (try? state.write(to: files.adopt)) != nil else { return }
-        guard LiveUpdate.canAdopt(exe, file: files.adopt) else {
+        guard LiveUpdate.canAdopt(exe, file: files.adopt, env: env.vars) else {
             FileIO.remove(files.adopt)
             EventLog.append(HopperEvent(type: "live_update", session: state.resumeID, cwd: FileManager.default.currentDirectoryPath, from: profile.name,
                                         trigger: "refused", source: "engine", detail: "the new binary cannot take over; restart the session to update"), env.paths)

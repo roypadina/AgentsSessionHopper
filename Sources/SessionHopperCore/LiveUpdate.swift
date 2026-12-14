@@ -26,14 +26,23 @@ public enum LiveUpdate {
         return Stamp(dev: UInt64(st.st_dev), ino: UInt64(st.st_ino), mtime: m)
     }
 
-    /// Asks the new binary to read the real state file before we exec it: an older binary (no such command), a broken
-    /// one, or one that cannot read this schema answers non-zero and nothing happens.
-    public static func canAdopt(_ exe: String, file: URL) -> Bool {
-        Shell.run(exe, ["__adopt-check", file.path], timeout: 10).status == 0
+    /// Set on a `--version` probe: a binary that can adopt from this state file adds `answer` to its version output.
+    public static let checkVar = "SESSIONHOPPER_ADOPT_CHECK"
+    public static let answer = "adopt-ok schema \(schema)"
+
+    /// Asks the new binary to read the real state file before we exec it. Only `--version` is safe to run on any version:
+    /// an older binary reads any other first word as claude arguments and starts a whole session (1.31.1 does). An older,
+    /// broken or other-schema binary prints no `answer`, and nothing happens.
+    public static func canAdopt(_ exe: String, file: URL, env: [String: String]) -> Bool {
+        let r = Shell.run(exe, ["--version"], timeout: 10, env: env.merging([checkVar: file.path]) { $1 })
+        return r.status == 0 && r.stdout.split(separator: "\n").contains { $0 == answer }
     }
 
-    /// `__adopt-check <file>`: 0 when this binary can adopt from it.
-    public static func check(_ file: URL) -> Int32 { AdoptState.read(file) == nil ? 1 : 0 }
+    /// The `--version` probe side: the extra line when `SESSIONHOPPER_ADOPT_CHECK` names a state file this binary can read.
+    public static func versionExtra(_ vars: [String: String]) -> String? {
+        guard let path = vars[checkVar], AdoptState.read(URL(fileURLWithPath: path)) != nil else { return nil }
+        return answer
+    }
 
     /// Last resort after an exec whose state could not be used: never leave the child without its parent. Waits for
     /// it and exits with its status, as the old supervisor would have at the end of the session.

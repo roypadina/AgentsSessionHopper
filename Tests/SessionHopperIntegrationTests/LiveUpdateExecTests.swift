@@ -67,6 +67,33 @@ final class LiveUpdateExecTests: XCTestCase {
         XCTAssertTrue(h.launches.last?.hasPrefix(h.workDir.path) ?? false, h.launches.last ?? "none")
     }
 
+    /// An update to a binary that cannot adopt (an older version): refused, and the probe never runs it with anything but
+    /// `--version` (1.31.1 reads any other first word as claude arguments and starts a whole session).
+    func testABinaryThatCannotAdoptIsRefusedSafely() throws {
+        let exe = try copyOfTheBinary()
+        try h.scenario(Self.longTurn)
+        let run = try h.start([], exe: exe, extraEnv: ["SESSIONHOPPER_LIVE_UPDATE": "1", "SESSIONHOPPER_LIVE_UPDATE_CHECK": "0.2"])
+        guard h.waitFor("claude up", { h.read("parent-1") != nil }) else { _ = h.wait(run); return }
+        let old = h.t.appendingPathComponent("old-binary")
+        try h.write("""
+            #!/bin/sh
+            [ "$1" = --version ] && { echo "sessionhopper 1.31.1"; exit 0; }
+            echo "$*" >> '\(h.t.path)/old-started'; exit 1
+            """, "old-binary", executable: true)
+        XCTAssertEqual(rename(old.path, exe.path), 0)
+        let refused = h.waitFor("refused event", timeout: 10) { !h.events("live_update").isEmpty }
+        Thread.sleep(forTimeInterval: 1)
+        try h.write("", "go")
+        let r = h.wait(run)
+        XCTAssertTrue(refused, r.stderr)
+        XCTAssertEqual(h.events("live_update").map(\.trigger), ["refused"], "tried once, then left alone")
+        // Claude Code's own hooks reach the replaced file too (`$SESSIONHOPPER_BIN hook`); only the probe matters here.
+        let calls = (h.read("old-started") ?? "").split(separator: "\n").filter { !$0.hasPrefix("hook") && !$0.hasPrefix("statusline") }
+        XCTAssertEqual(calls, [], "the probe ran the old binary with more than --version")
+        XCTAssertEqual(h.read("parent-2"), h.read("parent-1"), "the session kept its supervisor")
+        XCTAssertEqual(r.code, 0, r.stderr)
+    }
+
     func testOffByDefault() throws {
         let exe = try copyOfTheBinary()
         try h.scenario(Self.longTurn)

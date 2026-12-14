@@ -16,7 +16,8 @@ final class LiveUpdateTests: XCTestCase {
         try state().write(to: f)
         XCTAssertEqual(AdoptState.read(f), state())
         XCTAssertEqual((try FileManager.default.attributesOfItem(atPath: f.path)[.posixPermissions] as? NSNumber)?.intValue, 0o600)
-        XCTAssertEqual(LiveUpdate.check(f), 0)
+        XCTAssertEqual(LiveUpdate.versionExtra([LiveUpdate.checkVar: f.path]), LiveUpdate.answer)
+        XCTAssertNil(LiveUpdate.versionExtra([:]), "a plain --version prints nothing extra")
         let o = state().options
         XCTAssertEqual(o.sessionID, "s1")
         XCTAssertEqual(o.claudeArgs, ["--model", "opus"])
@@ -25,8 +26,8 @@ final class LiveUpdateTests: XCTestCase {
         var future = state(); future.schema = LiveUpdate.schema + 1
         try future.write(to: f)
         XCTAssertNil(AdoptState.read(f), "an unknown schema is refused")
-        XCTAssertEqual(LiveUpdate.check(f), 1)
-        XCTAssertEqual(LiveUpdate.check(sb.root.appendingPathComponent("missing")), 1)
+        XCTAssertNil(LiveUpdate.versionExtra([LiveUpdate.checkVar: f.path]))
+        XCTAssertNil(LiveUpdate.versionExtra([LiveUpdate.checkVar: sb.root.appendingPathComponent("missing").path]))
     }
 
     func testStampSeesAReplacedFileBehindALink() throws {
