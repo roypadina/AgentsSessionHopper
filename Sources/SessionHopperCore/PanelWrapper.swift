@@ -25,12 +25,14 @@ public enum PanelWrapper {
         return (p.isGateway ? Gateway.modelArgs(args, p) : args, e)
     }
 
-    /// Profiles a panel session may use: gateways only with their key.
+    /// Profiles a panel session may use: gateways only with their key, and never under `gateway manual` (the panel has
+    /// no `-P`, so nothing asks for one; `Policy.manualFiltered`).
     static func usable(_ config: HopperConfig, env: HopperEnvironment, excluding: Set<String> = []) -> [Profile] {
         // The panel runs the account's default model: a profile where that one is spent waits for its reset.
         let now = FileIO.now()
-        return config.profiles.filter { !excluding.contains($0.name) && (!$0.isGateway || Claude.isLoggedIn($0, env: env) == true)
+        let list = config.profiles.filter { !excluding.contains($0.name) && (!$0.isGateway || Claude.isLoggedIn($0, env: env) == true)
             && !ModelLimits.isFull($0.name, model: ModelLimits.defaultModel, env.paths, now: now) }
+        return Policy.manualFiltered(list, asked: config.profiles, gatewayUse: config.gatewayUse)
     }
 
     /// The profile for this start: by policy (keeping the session's last profile among equals); with every profile

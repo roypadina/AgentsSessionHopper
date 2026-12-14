@@ -103,6 +103,15 @@ public struct Policy: Sendable {
         return free.filter { !$0.isGateway }
     }
 
+    /// With `gateway manual`, gateways leave `order` while `asked` (the order the user asked for, before any profile was
+    /// dropped for a limit stop, a spent model or a failed login) holds a Claude profile: `automatic` reads an order of
+    /// gateways only as "asked for", so dropping every Claude profile must never open an API-key profile by itself.
+    /// `keep`: the profile the session already runs on, which the user chose.
+    public static func manualFiltered(_ order: [Profile], asked: [Profile], gatewayUse: String, keep: String? = nil) -> [Profile] {
+        guard gatewayUse == "manual", asked.contains(where: { !$0.isGateway }) else { return order }
+        return order.filter { !$0.isGateway || $0.name == keep }
+    }
+
     /// Every slot of `order`: each profile's plan, then the extra usage of those that allow it.
     public func slots(_ order: [Profile]) -> [Slot] {
         let auto = automatic(order)

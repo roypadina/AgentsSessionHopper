@@ -632,6 +632,11 @@ Stub vocabulary (`emit`, `emit_sub`, `usage`, `usage_at`, `tx`, `turn_ok`, `subm
 - Expect: a `limit` event from `default` before the `switch` event; `ExtraStore.spentUntil("default")` is not nil.
 - Today: the queued-move branch runs first in the same tick and hands off; the relaunch wipes `limited`; `onLimit` never runs. No `limit` event, and the spent extra usage is not recorded, so the policy still counts it as available (Supervisor.swift:238-250, :187).
 
+#### L-17 | P1 | it | GUARD | A park after a limit stop still waits for that profile's reset
+- Setup: auto-move on; `work` logged out; launch 1 on `default` hits `StopFailure` rate_limit with a reset 3 s away.
+- Expect: the move to `work` fails its login check, the session parks with "waiting for a reset: continues on default" and resumes on `default` after the reset.
+- Guards 1.31.1: the park's `nextRoom` drops only manual gateways, never the profile the limit stop blocked (Supervisor.swift park).
+
 ### 2.9 H: hard and now cut-in
 
 Covered already: hard cut-in with the cut prompt, held sessions not cut, park now (section 2.0). R-01 is the reference `--now` test.

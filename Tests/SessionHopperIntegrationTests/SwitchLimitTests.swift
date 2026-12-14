@@ -155,6 +155,23 @@ final class SwitchLimitTests: QACase {
         }
     }
 
+    /// L-17 GUARD: a limit stop whose move target turns out to be logged out parks on its own profile and still waits
+    /// for that profile's reset (1.31.1 review: the park must not count the limit-stopped profile as gone).
+    func test_L17_parkAfterALimitStopStillWaitsForTheReset() throws {
+        FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
+        try h.config { $0.autoMove = true }
+        try h.scenario("""
+            [ "$SN" -ge 3 ] && exit 0
+            if [ "$SN" = 1 ]; then
+              boot startup; emit UserPromptSubmit; usage_at 100 $(in_s 3); turn_fail rate_limit; mark failed1; nap 9; exit 0
+            fi
+            boot resume; turn_ok; mark resumed; nap 1; exit 0
+            """)
+        let r = try h.run([], extraEnv: [QA.resetSlack: "0"])
+        XCTAssertTrue(r.stderr.contains("waiting for a reset: continues on default"), r.stderr)
+        XCTAssertNotNil(h.read("resumed"), "never resumed on default after the reset: \(r.stderr)")
+    }
+
     /// L-07 DECISION (PD-7): limit stop, nobody answers, the window resets: the session picks the work up by itself.
     func test_L07_limitStopResumesByItselfAfterTheReset() throws {
         try skipXFailOnLinux()

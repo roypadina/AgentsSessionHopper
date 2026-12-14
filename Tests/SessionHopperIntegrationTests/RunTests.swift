@@ -91,6 +91,18 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(try h.run(["run", "--only", "-P", "gw", "--", "-p"], extraEnv: ["SESSIONHOPPER_MOCK_LIMITS": mock.path]).stdout, "answer from gw\n")
     }
 
+    func testManualGatewayIsNoRetryAfterEveryClaudeProfileFails() throws {
+        // Real limit stops on both Claude profiles (not mocked usage): the retry must not land on the manual gateway.
+        try addGateway()
+        XCTAssertEqual(try h.run(["config", "gateway", "manual"]).code, 0)
+        try h.write("limit", "behave-default")
+        try h.write("limit", "behave-work")
+        let r = try h.run(["run", "--", "-p"])
+        XCTAssertEqual(r.code, OneShot.allFullExit, r.stderr)
+        XCTAssertEqual(h.launches.count, 2, "default and work only")
+        XCTAssertFalse((h.read("run-env") ?? "").contains("gw "), "manual: no attempt on the gateway")
+    }
+
     func testCallerTokenStaysWithTheFirstProfileAndOnSwitchFires() throws {
         try addGateway()
         let hook = h.t.appendingPathComponent("hook.log").path

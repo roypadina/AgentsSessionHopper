@@ -44,9 +44,17 @@ public final class Supervisor {
     /// Profiles that refused this session with a limit or login stop the usage sample may not show, until when.
     private var blocked: [String: Double] = [:]
     /// `order` without the profiles blocked for this session; `current` is never dropped.
-    private func open(_ order: [Profile], current: String?) -> [Profile] {
-        let now = FileIO.now()
-        return order.filter { $0.name == current || (blocked[$0.name] ?? 0) <= now }
+    private func open(_ order: [Profile], current: String?, _ config: HopperConfig, on: String? = nil) -> [Profile] {
+        Self.open(order, current: current, on: on, blocked: blocked, now: FileIO.now(), gatewayUse: config.gatewayUse,
+                         launchOrder: (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles)
+    }
+    /// With `gateway manual`, API-key profiles go too while the launch's own order (before any blocked or logged-out
+    /// profile is dropped) holds a Claude profile (`Policy.manualFiltered`).
+    /// `on`: the profile the session ran on, which the user chose, so it stays even when it is a gateway.
+    static func open(_ order: [Profile], current: String?, on: String? = nil, blocked: [String: Double], now: Double,
+                     gatewayUse: String, launchOrder: [Profile]) -> [Profile] {
+        let free = order.filter { $0.name == current || (blocked[$0.name] ?? 0) <= now }
+        return Policy.manualFiltered(free, asked: launchOrder, gatewayUse: gatewayUse, keep: current ?? on)
     }
     /// The profile this launch already logged as running on extra usage.
     private var extraNoted: String?
@@ -98,8 +106,10 @@ public final class Supervisor {
                 return 1
             }
             // A session belongs to the directory it was recorded in; relative paths in it point there.
-            if let t = Transcripts.find(sessionID, projects: projects), let dir = Transcripts.cwd(of: t),
-               dir != cwd, fm.fileExists(atPath: dir) {
+            // Already in its launch folder (the transcript's folder is named after it): stay, whatever the shell `cd`-ed to later.
+            if let t = Transcripts.find(sessionID, projects: projects),
+               t.deletingLastPathComponent().lastPathComponent != Transcripts.dirName(for: cwd),
+               let dir = Transcripts.cwd(of: t), dir != cwd, fm.fileExists(atPath: dir) {
                 say("that session belongs to \(env.tilde(dir)), continuing there")
                 fm.changeCurrentDirectoryPath(dir)
             }
@@ -157,7 +167,7 @@ public final class Supervisor {
                 if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
             // Paid usage the user accepts is an extra-usage slot in `pick` (`Policy.allowsExtra`), so nothing falls back here.
-            target = target ?? policy.pick(open(order, current: nil), excluding: current?.name)
+            target = target ?? policy.pick(open(order, current: nil, config), excluding: current?.name)
             guard let profile = target else {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
                 continue
@@ -573,7 +583,7 @@ public final class Supervisor {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         let pendingExists = FileIO.exists(f.pending)
-        let decision = policy.evaluate(current: profile, order: open(order, current: profile.name), held: held(f))
+        let decision = policy.evaluate(current: profile, order: open(order, current: profile.name, config), held: held(f))
         // A turn that completed here shows the profile works again.
         if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnServed(sessionID) { blocked[profile.name] = nil }
         // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
@@ -665,7 +675,7 @@ public final class Supervisor {
         }
         // Only a park move is left here (a retag returned above): log its drop so the log has no dangling `queued`.
         if let old = FileIO.decode(PendingMove.self, from: f.pending) { logQueue("cancelled", old, from: profile.name, sessionID, detail: "limit") }
-        let to = policy.pick(open(order, current: nil), excluding: profile.name)
+        let to = policy.pick(open(order, current: nil, config), excluding: profile.name)
         if config.autoMove, !held(f), let to {
             try? FileIO.encode(PendingMove(to: to.name, trigger: stop, source: "engine"), to: f.pending)
             logQueue("queued", PendingMove(to: to.name, trigger: stop, source: "engine"), from: profile.name, sessionID)
@@ -716,10 +726,12 @@ public final class Supervisor {
         let config = policy.config
         // Moving to another profile needs the user's OK unless they opted in: else wait for this one.
         let candidates = config.autoMove || from == nil ? order : order.filter { $0.name == from?.name }
-        let next = config.waitForReset ? policy.nextRoom(candidates).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
+        // Only the gateways go (`manual`): the profile a limit stop blocked is exactly the one whose reset this waits for.
+        let asked = (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles
+        let next = config.waitForReset ? policy.nextRoom(Policy.manualFiltered(candidates, asked: asked, gatewayUse: config.gatewayUse, keep: from?.name)).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
         // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
         // ask, one card per profile. A confirmed move ends the wait below.
-        if let from, !config.autoMove, let to = policy.pick(open(order, current: nil), excluding: from.name) {
+        if let from, !config.autoMove, let to = policy.pick(open(order, current: nil, config), excluding: from.name) {
             try? FileIO.encode(Suggestion(from: from.name, to: to.name, percent: policy.percent(from.name), reason: "threshold"), to: files.suggest)
         }
         logAlerting(HopperEvent(type: "park", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
@@ -792,12 +804,12 @@ public final class Supervisor {
                 }
                 let c = HopperConfig.load(env.paths)
                 let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
-                if let room = p.pick(open(candidates, current: nil)) {
+                if let room = p.pick(open(candidates, current: nil, c, on: from?.name)) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return true
                 }
-                if p.nextRoom(candidates) == nil { return false }
+                if p.nextRoom(Policy.manualFiltered(candidates, asked: asked, gatewayUse: c.gatewayUse, keep: from?.name)) == nil { return false }
                 return nil
             }
             waiting: while !child.terminating {

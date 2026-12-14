@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.31.1] - 2026-12-14
+
+### Fixed
+- With `sessionhopper config gateway manual`, a usage limit no longer sends a session to an API-key profile on its own. When the account that hit its limit was the last Claude account left for that session (the others had already stopped it, had its model used up, or are logged out), a terminal session could queue a move to the API-key profile ("move without asking") or offer one, the VS Code panel moved there, and `sessionhopper run` retried there. Now the session stays on its account and shows the limit note; it only moves to, or asks about, a Claude account. Asking for the API-key profile yourself (`-P <profile> --only`, `sessionhopper switch`) still works.
+- `sessionhopper --resume` and `--continue`, run in the folder a session was started in, now keep it there, even when the session later `cd`-ed into another folder (for example a repo it worked in before a `/compact`). Before, it reopened in that later folder, without the tools and plugins that load only in the start folder.
+
 ## [1.31.0] - 2026-12-14
 
 ### Added
