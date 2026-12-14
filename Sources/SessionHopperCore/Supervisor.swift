@@ -49,13 +49,12 @@ public final class Supervisor {
                          launchOrder: (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles)
     }
     /// With `gateway manual`, API-key profiles go too while the launch's own order (before any blocked or logged-out
-    /// profile is dropped) holds a Claude profile: `Policy.automatic` reads an order of gateways only as "asked for",
-    /// so blocking every Claude profile after limit stops must not make an API-key profile an automatic pick.
+    /// profile is dropped) holds a Claude profile (`Policy.manualFiltered`).
     /// `on`: the profile the session ran on, which the user chose, so it stays even when it is a gateway.
     static func open(_ order: [Profile], current: String?, on: String? = nil, blocked: [String: Double], now: Double,
                      gatewayUse: String, launchOrder: [Profile]) -> [Profile] {
-        let manual = gatewayUse == "manual" && launchOrder.contains { !$0.isGateway }
-        return order.filter { $0.name == current || ((blocked[$0.name] ?? 0) <= now && !(manual && $0.isGateway && $0.name != on)) }
+        let free = order.filter { $0.name == current || (blocked[$0.name] ?? 0) <= now }
+        return Policy.manualFiltered(free, asked: launchOrder, gatewayUse: gatewayUse, keep: current ?? on)
     }
     /// The profile this launch already logged as running on extra usage.
     private var extraNoted: String?
@@ -727,7 +726,7 @@ public final class Supervisor {
         let config = policy.config
         // Moving to another profile needs the user's OK unless they opted in: else wait for this one.
         let candidates = config.autoMove || from == nil ? order : order.filter { $0.name == from?.name }
-        let next = config.waitForReset ? policy.nextRoom(candidates).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
+        let next = config.waitForReset ? policy.nextRoom(open(candidates, current: nil, config, on: from?.name)).map { (profile: $0.profile, at: $0.at + env.resetSlack) } : nil
         // Somewhere else could take it (another plan, or extra usage allowed elsewhere) but moving needs the user's OK:
         // ask, one card per profile. A confirmed move ends the wait below.
         if let from, !config.autoMove, let to = policy.pick(open(order, current: nil, config), excluding: from.name) {
@@ -808,7 +807,7 @@ public final class Supervisor {
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
                     return true
                 }
-                if p.nextRoom(candidates) == nil { return false }
+                if p.nextRoom(open(candidates, current: nil, c, on: from?.name)) == nil { return false }
                 return nil
             }
             waiting: while !child.terminating {

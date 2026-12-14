@@ -231,6 +231,7 @@ public enum OneShot {
         guard let claude = Claude.locate(env) else { say("claude not found on PATH"); return 127 }
         var order: [Profile]
         do { order = try config.order(prefer: prefer, only: only) } catch { say("\(error)"); return 2 }
+        let asked = order
         // A model spent on a profile (its own weekly limit) skips that profile for runs on that model.
         let model = modelArg(callerArgs) ?? ModelLimits.defaultModel
         do {
@@ -250,7 +251,9 @@ public enum OneShot {
         while !stop.requested {
             let now = FileIO.now()
             let policy = Policy.load(config, env.paths, now: now)
-            guard let p = policy.pick(order.filter { !skipped.contains($0.name) }, current: current) else { break }
+            // Under `gateway manual` a skipped (limit, login) Claude profile must not leave only the API key to pick.
+            guard let p = policy.pick(Policy.manualFiltered(order.filter { !skipped.contains($0.name) }, asked: asked, gatewayUse: config.gatewayUse),
+                                      current: current) else { break }
             if p.isGateway, Claude.isLoggedIn(p, env: env) != true {
                 say("\(p.name): no API key (\(Gateway.keySource(p, env: env))), skipping it")
                 skipped.insert(p.name)

@@ -36,7 +36,7 @@ final class CLITests: XCTestCase {
     /// record with the repo as `cwd`. Resume (account move, relaunch) must reopen the launch folder, never the repo.
     func testResumeReopensTheLaunchFolderNotALaterShellFolder() throws {
         let id = "aaaaaaaa-0000-0000-0000-000000000003"
-        let repo = h.work.appendingPathComponent("HelmCharts")
+        let repo = h.work.appendingPathComponent("repo")
         try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
         try h.write(#"{"type":"system","subtype":"compact_boundary","cwd":"\#(repo.path)"}"# + "\n"
                     + #"{"type":"user","cwd":"\#(repo.path)","message":{"content":"tune search"}}"# + "\n"

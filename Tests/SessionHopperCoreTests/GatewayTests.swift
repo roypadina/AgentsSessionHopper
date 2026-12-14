@@ -164,6 +164,22 @@ final class GatewayTests: XCTestCase {
         XCTAssertEqual(Supervisor.open(c.profiles, current: nil, blocked: ["a": 5000, "b": 5000], now: 1000, gatewayUse: c.gatewayUse, launchOrder: c.profiles).map(\.name), ["or"])
     }
 
+    func testPanelNeverUsesAManualGateway() throws {
+        let sb = Sandbox()
+        let key = sb.root.appendingPathComponent("or.key")
+        try Gateway.writePrivate(Data("sk-or-test\n".utf8), to: key)
+        var c = HopperConfig()
+        c.profiles = [profile("a"), gateway(keyFile: key.path)]
+        let env = sb.env()
+        XCTAssertEqual(PanelWrapper.usable(c, env: env).map(\.name), ["a", "or"], "last: the key makes it usable")
+        c.gatewayUse = "manual"
+        XCTAssertEqual(PanelWrapper.usable(c, env: env).map(\.name), ["a"])
+        // The only Claude profile is spent (its default model) or just hit a limit: before 1.31.1 the panel moved to the API key.
+        XCTAssertEqual(PanelWrapper.usable(c, env: env, excluding: ["a"]).map(\.name), [], "limit stop: nextProfile(excluding: current)")
+        ModelLimits.markFull("a", keys: [ModelLimits.defaultModel], until: FileIO.now() + 3600, env.paths, now: FileIO.now())
+        XCTAssertEqual(PanelWrapper.usable(c, env: env).map(\.name), [])
+    }
+
     func testMockLimitsOverrideReportedUsage() throws {
         let box = Sandbox()
         let paths = StatePaths(root: box.state)
