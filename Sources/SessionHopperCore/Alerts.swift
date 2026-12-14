@@ -20,6 +20,8 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     case warmup = "warmup"
     /// The idle guard checked a session three times and got no answer: it may be stuck.
     case guardStuck = "guard"
+    /// A session's sessionhopper process holds far more memory than a healthy one ever does (`Footprint.limitMB`): a leak.
+    case memory = "memory"
 
     public var label: String {
         switch self {
@@ -30,6 +32,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
         case .paid: return "Paid usage started"
         case .warmup: return "Warm-up"
         case .guardStuck: return "Session may be stuck"
+        case .memory: return "High memory use"
         }
     }
     /// The kinds a profile's own settings row shows: API-key profiles only `paid`; subscription profiles all (their
@@ -73,7 +76,7 @@ public struct AlertSettings: Codable, Equatable, Sendable {
     /// usage alerts only for profiles a session here runs on.
     public func effective(_ profile: String, _ kind: AlertKind) -> Effective {
         let own = rules[profile]?[kind.rawValue], any = rules[Self.everyProfile]?[kind.rawValue]
-        return Effective(mac: own?.mac ?? any?.mac ?? (kind == .noRoom || kind == .paid || kind == .guardStuck),
+        return Effective(mac: own?.mac ?? any?.mac ?? (kind == .noRoom || kind == .paid || kind == .guardStuck || kind == .memory),
                          ntfy: own?.ntfy ?? any?.ntfy ?? false,
                          activeOnly: own?.activeOnly ?? any?.activeOnly ?? true)
     }
@@ -180,6 +183,12 @@ public enum Alerts {
             fire(.guardStuck, profile: e.from ?? AlertSettings.everyProfile, key: "guard|\(e.session ?? "")", config: config, env: env, now: now, active: true,
                  title: "\(folder) may be stuck",
                  body: "The idle guard checked this session \(IdleGuard.maxNudges) times and got no answer. It stops checking until you send a new request.") { _ in Memory(until: now) }
+        case "memory":
+            // Once per supervisor process (it sends this once), so every one is news.
+            let folder = e.cwd.map { ($0 as NSString).lastPathComponent } ?? "A session"
+            fire(.memory, profile: e.from ?? AlertSettings.everyProfile, key: "memory|\(e.session ?? "")", config: config, env: env, now: now, active: true,
+                 title: "\(folder): high memory use",
+                 body: "This session's sessionhopper process holds \(e.detail ?? "a lot of memory"); a healthy one stays under 50 MB. Restart the session to free it (/exit, then sessionhopper --resume\(e.session.map { " " + $0 } ?? "")) and please report it (Report a Bug…). See all sessions: sessionhopper doctor.") { _ in Memory(until: now) }
         case "park":
             let from = e.from ?? AlertSettings.everyProfile
             let (until, untilText) = quietUntil(config.profiles.filter { !$0.isGateway }

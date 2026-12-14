@@ -1121,7 +1121,7 @@ struct PopupStyleSection: View {
     }
 
     /// News first, then by how much it needs you.
-    static let order: [AlertKind] = [.switched, .warmup, .paid, .guardStuck, .usageWarning, .usageCritical, .noRoom]
+    static let order: [AlertKind] = [.switched, .warmup, .paid, .guardStuck, .memory, .usageWarning, .usageCritical, .noRoom]
 
     static func label(_ kind: AlertKind) -> String {
         switch kind {
@@ -1132,6 +1132,7 @@ struct PopupStyleSection: View {
         case .paid: "Paid usage started"
         case .warmup: "Warm-up"
         case .guardStuck: "Session may be stuck (idle guard)"
+        case .memory: "High memory use"
         }
     }
 

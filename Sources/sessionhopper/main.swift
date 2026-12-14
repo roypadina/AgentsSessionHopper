@@ -104,7 +104,7 @@ let usage = """
                                               profiles that run on a setup-token; /login and /logout are off there
       sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
       sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
-      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|all> [mac on|off]
+      sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|memory|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
       sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file   where ntfy alerts go (topic on

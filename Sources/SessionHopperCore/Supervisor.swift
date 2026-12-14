@@ -302,7 +302,11 @@ public final class Supervisor {
 
     // MARK: - Watching one launch
 
-    private func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool, guarded: Bool) -> Outcome {
+    /// What one pass of the watch loop decided: leave it, look again at once, or sleep a poll interval first.
+    private enum Tick { case out(Outcome), again, sleep }
+
+    // Not private: the memory soak test runs this loop itself.
+    func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool, guarded: Bool) -> Outcome {
         let launchedAt = Date()
         var guardRun = GuardRun()
         var reported: Set<String> = []
@@ -315,8 +319,8 @@ public final class Supervisor {
         let projects = Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)
         var transcript: URL?
         var staleChecked: Double?
-        while true {
-            if let code = Spawn.reap(pid, block: false) { return .exited(code) }
+        func tick() -> Tick {
+            if let code = Spawn.reap(pid, block: false) { return .out(.exited(code)) }
             if !child.terminating {
                 // Report only (no retry): the child owns the terminal, so nothing is printed here.
                 if relaunch {
@@ -341,7 +345,7 @@ public final class Supervisor {
                 }
                 if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
                     FileIO.remove(files.ctl)
-                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .handoff(now) }
+                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .out(.handoff(now)) }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
                 // A wake the waiter just took is a turn about to start (its UserPromptSubmit follows in a few seconds): not a moment to move.
@@ -360,25 +364,50 @@ public final class Supervisor {
                     } else if !settling, !jobs || waitedEnough, !relaunch || FileIO.exists(files.started) || Date().timeIntervalSince(launchedAt) >= startDog {
                         // (a kept move waits for the new launch's SessionStart: ending it before it ran loses it)
                         // A cancel or new switch can land since the read: only take the move that was decided on.
-                        guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { continue }
+                        guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { return .again }
                         FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
                         end(pid, files: files, sessionID: sessionID)
-                        return .handoff(p)
+                        return .out(.handoff(p))
                     }
                 } else if !FileIO.exists(files.pending) { jobsSince = nil }
                 if FileIO.exists(files.limited) || FileIO.exists(files.loginFailed) {
                     limitHit = true
                     onLimit(profile: profile, order: order, files: files, sessionID: sessionID)
-                    continue
+                    return .again
                 }
                 if Date().timeIntervalSince(lastEval) >= evalInterval {
                     lastEval = Date()
                     evaluate(profile: profile, order: order, files: files, sessionID: sessionID, limitHit: limitHit)
-                    if let out = guardTick(&guardRun, pid: pid, profile: profile, files: files, sessionID: sessionID, projects: projects, limitHit: limitHit, guarded: guarded) { return out }
+                    checkMemory(profile: profile, sessionID: sessionID)
+                    if let out = guardTick(&guardRun, pid: pid, profile: profile, files: files, sessionID: sessionID, projects: projects, limitHit: limitHit, guarded: guarded) { return .out(out) }
                 }
             }
-            Thread.sleep(forTimeInterval: env.pollInterval)
+            return .sleep
         }
+        while true {
+            // A pool per pass (`pooled`): this loop runs for the life of the process, on a thread nothing else drains.
+            switch pooled(tick) {
+            case .out(let outcome): return outcome
+            case .again: continue
+            case .sleep: Thread.sleep(forTimeInterval: env.pollInterval)
+            }
+        }
+    }
+
+    // MARK: - Own memory
+
+    private var memoryCheckedAt = Date.distantPast
+    private var memoryNoted = false
+
+    /// Once a minute, this process's own footprint: one that keeps growing has a leak (issue #79), which nothing else
+    /// would show until the Mac runs out of memory. Past the limit it says so once: an event and a "High memory use" alert.
+    private func checkMemory(profile: Profile, sessionID: String) {
+        guard !memoryNoted, Date().timeIntervalSince(memoryCheckedAt) >= knob("SESSIONHOPPER_MEMORY_CHECK", 60) else { return }
+        memoryCheckedAt = Date()
+        guard let bytes = Footprint.bytes(), Double(bytes) >= knob("SESSIONHOPPER_MEMORY_LIMIT_MB", Footprint.limitMB) * 1_048_576 else { return }
+        memoryNoted = true
+        logAlerting(HopperEvent(type: "memory", session: sessionID, cwd: FileManager.default.currentDirectoryPath, from: profile.name,
+                                trigger: "memory", source: "engine", detail: Footprint.text(bytes)))
     }
 
     // MARK: - Idle guard (rules in Guard.swift)
@@ -748,26 +777,35 @@ public final class Supervisor {
                 signal(SIGINT, SIG_IGN)
                 FileIO.remove(files.waiting)
             }
-            waiting: while !child.terminating {
+            /// One look while parked: true = `request` is set, carry on there; false = stop waiting; nil = sleep and look again.
+            func look() -> Bool? {
                 if let move = FileIO.decode(PendingMove.self, from: files.ctl) ?? FileIO.decode(PendingMove.self, from: files.pending) {
                     FileIO.remove(files.ctl)
                     FileIO.remove(files.pending)
                     request = move
-                    return nil
+                    return true
                 }
                 if let a = answer(block: false) {
-                    if a.quit { break waiting }
+                    if a.quit { return false }
                     request = a.request
-                    return nil
+                    return true
                 }
                 let c = HopperConfig.load(env.paths)
                 let p = Policy.load(c, env.paths, now: FileIO.now() - env.resetSlack)
                 if let room = p.pick(open(candidates, current: nil)) {
                     say("\(room.name) has room again, resuming")
                     request = PendingMove(to: room.name, trigger: "wait", source: "engine")
-                    return nil
+                    return true
                 }
-                if p.nextRoom(candidates) == nil { break }
+                if p.nextRoom(candidates) == nil { return false }
+                return nil
+            }
+            waiting: while !child.terminating {
+                // A pool per look (`pooled`): a parked session waits here for hours.
+                if let resume = pooled(look) {
+                    if resume { return nil }
+                    break waiting
+                }
                 Thread.sleep(forTimeInterval: evalInterval)
             }
             if child.terminating { return 128 + SIGTERM }
@@ -775,7 +813,7 @@ public final class Supervisor {
             signal(SIGINT, SIG_DFL) // no Claude Code runs to own Ctrl-C
             defer { signal(SIGINT, SIG_IGN) }
             while !child.terminating {
-                guard let a = answer(block: false) else { Thread.sleep(forTimeInterval: 0.2); continue }
+                guard let a = pooled({ answer(block: false) }) else { Thread.sleep(forTimeInterval: 0.2); continue }
                 if a.quit { break }
                 request = a.request
                 return nil

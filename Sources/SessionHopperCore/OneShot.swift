@@ -363,7 +363,10 @@ public enum OneShot {
             }
         }
         var pending = Data()
-        while case let d = outPipe.fileHandleForReading.availableData, !d.isEmpty {
+        /// One read of claude's output; false at its end.
+        func pump() -> Bool {
+            let d = outPipe.fileHandleForReading.availableData
+            guard !d.isEmpty else { return false }
             if passThrough { FileHandle.standardOutput.write(d) }
             pending.append(d)
             while let nl = pending.firstIndex(of: 0x0A) {
@@ -375,7 +378,10 @@ public enum OneShot {
                     switch classify(a, now: FileIO.now()) { case .limit, .credits, .login: stdin.cut(); default: break }
                 }
             }
+            return true
         }
+        // A pool per read (`pooled`): each read's buffer is autoreleased, and without one a run kept its whole stream.
+        while pooled(pump) {}
         if !pending.isEmpty { a.read(line: String(decoding: pending, as: UTF8.self), now: FileIO.now()) }
         proc.waitUntilExit()
         stdin.cut()

@@ -128,14 +128,20 @@ final class PanelSession: @unchecked Sendable {
             var held: [String] = []   // output of a turn that is failing on a limit
             var pending = Data()
             var swapped = false
-            while !swapped, case let d = out.fileHandleForReading.availableData, !d.isEmpty {
+            /// One read of claude's output; false at its end.
+            func pump() -> Bool {
+                let d = out.fileHandleForReading.availableData
+                guard !d.isEmpty else { return false }
                 pending.append(d)
                 while !swapped, let nl = pending.firstIndex(of: 0x0A) {
                     let line = String(decoding: pending[pending.startIndex..<nl], as: UTF8.self)
                     pending.removeSubrange(pending.startIndex...nl)
                     swapped = handle(line, held: &held)
                 }
+                return true
             }
+            // A pool per read (`pooled`): a panel lives for days, and each read's buffer is autoreleased.
+            while !swapped, pooled(pump) {}
             if swapped { continue }
             // Ended because an idle move replaced it: read the new one.
             if lock.sync({ child?.standardOutput as? Pipe }) !== out { continue }
@@ -206,7 +212,7 @@ final class PanelSession: @unchecked Sendable {
             let (done, idle) = lock.sync { (finished || stdinClosed, !busy && session != nil) }
             if done { return }
             if idle, moveLock.try() {
-                _ = turnEnd()
+                pooled { _ = turnEnd() }   // a pool per look: this thread lives as long as the panel
                 moveLock.unlock()
             }
         }
@@ -313,7 +319,10 @@ final class PanelSession: @unchecked Sendable {
 
     private func pumpStdin() {
         var pending = Data()
-        while case let d = FileHandle.standardInput.availableData, !d.isEmpty {
+        /// One read of the extension's input; false at its end.
+        func pump() -> Bool {
+            let d = FileHandle.standardInput.availableData
+            guard !d.isEmpty else { return false }
             pending.append(d)
             while let nl = pending.firstIndex(of: 0x0A) {
                 let line = String(decoding: pending[pending.startIndex..<nl], as: UTF8.self)
@@ -321,7 +330,9 @@ final class PanelSession: @unchecked Sendable {
                 remember(line)
                 lock.sync { try? childIn?.write(contentsOf: Data((line + "\n").utf8)) }
             }
+            return true
         }
+        while pooled(pump) {}   // a pool per read, as on the output side
         lock.sync {
             if !pending.isEmpty { try? childIn?.write(contentsOf: pending) }
             stdinClosed = true
