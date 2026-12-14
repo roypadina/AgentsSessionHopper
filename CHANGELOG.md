@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.31.1] - 2026-12-14
+
 ### Fixed
 - With `sessionhopper config gateway manual`, a limit stop no longer moves a session to an API-key profile. When the account that hit its limit was the only Claude account open for that session (the others already stopped it, or are logged out), "move without asking" could queue a move to the API-key profile, and with asking on it offered one. Now the session waits for a reset or asks about a Claude account, as `manual` promises. Asking for the API-key profile yourself (`-P <profile> --only`, `sessionhopper switch`) still works.
 - Resuming a session after a move, or with `--resume`, opens it in the folder it was started in, not a folder the session `cd`-ed into later (for example a repo it was working in before a `/compact`). Tools and plugins that load only in the start folder are there again after the move.
