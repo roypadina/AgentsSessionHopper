@@ -47,6 +47,20 @@ final class LiveUpdateTests: XCTestCase {
         XCTAssertNil(LiveUpdate.stamp(sb.root.appendingPathComponent("gone").path))
     }
 
+    /// `brew upgrade` leaves the binary quarantined, so the probe is refused; clearing the quarantine changes only the
+    /// ctime. The stamp must move then (a retry), while `sameFile` still sees the same file (no exec of the running one).
+    func testAttributeChangeMovesTheStampButNotTheFile() throws {
+        let sb = Sandbox()
+        let f = sb.root.appendingPathComponent("sessionhopper")
+        try Data("v1".utf8).write(to: f)
+        let before = try XCTUnwrap(LiveUpdate.stamp(f.path))
+        Thread.sleep(forTimeInterval: 0.02)
+        XCTAssertEqual(chmod(f.path, 0o700), 0)
+        let after = try XCTUnwrap(LiveUpdate.stamp(f.path))
+        XCTAssertNotEqual(after, before, "an attribute change is seen")
+        XCTAssertTrue(after.sameFile(before), "but it is the same file")
+    }
+
     func testOffUnlessAskedFor() {
         XCTAssertFalse(LiveUpdate.enabled([:]))
         XCTAssertFalse(LiveUpdate.enabled(["SESSIONHOPPER_LIVE_UPDATE": "0"]))

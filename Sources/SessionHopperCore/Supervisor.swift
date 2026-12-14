@@ -75,6 +75,7 @@ public final class Supervisor {
     public func run() -> Int32 {
         var config = HopperConfig.load(env.paths)
         guard !config.profiles.isEmpty else {
+            if let adopted { return LiveUpdate.waitOnly(adopted.child) }   // never orphan the running claude
             say("no profiles yet. Run: sessionhopper profiles import   (or: sessionhopper profiles add <name>)")
             return 1
         }
@@ -124,6 +125,7 @@ public final class Supervisor {
         let files = env.paths.session(sessionID)
         defer { files.all.forEach(FileIO.remove) }
         liveStamp = LiveUpdate.enabled(env.vars) ? LiveUpdate.stamp(env.selfPath) : nil
+        liveRunning = liveStamp
         // An adopted session keeps every file: the running child's hooks wrote them and still use them.
         if adopted == nil {
         FileIO.remove(files.hold)
@@ -447,6 +449,8 @@ public final class Supervisor {
 
     /// The binary this process runs, as it was at start (nil: live update is off).
     private var liveStamp: LiveUpdate.Stamp?
+    /// The binary this image was started from: an attribute-only change to it is not an update.
+    private var liveRunning: LiveUpdate.Stamp?
     private var liveCheckedAt = Date.distantPast
     /// What the running launch looks like, kept by `run()` for the hand-over.
     private var liveBase: AdoptState?
@@ -458,14 +462,15 @@ public final class Supervisor {
               Date().timeIntervalSince(liveCheckedAt) >= knob("SESSIONHOPPER_LIVE_UPDATE_CHECK", 60) else { return }
         liveCheckedAt = Date()
         guard let now = LiveUpdate.stamp(env.selfPath), now != start else { return }
-        liveStamp = now   // one try per new binary: a refusal is not retried every minute
+        liveStamp = now   // one try per new binary: a refusal is not retried every minute (only after it changes again)
+        if let running = liveRunning, now.sameFile(running) { return }
         let exe = URL(fileURLWithPath: env.selfPath).resolvingSymlinksInPath().path
         state.blocked = blocked
         state.userTarget = userTarget
         state.userTargetAt = userTargetAt.timeIntervalSince1970
         state.extraNoted = extraNoted
         guard (try? state.write(to: files.adopt)) != nil else { return }
-        guard LiveUpdate.canAdopt(exe, file: files.adopt, env: env.vars) else {
+        guard pooled({ LiveUpdate.canAdopt(exe, file: files.adopt, env: env.vars) }) else {   // pooled: the probe's pipe is closed before the exec
             FileIO.remove(files.adopt)
             EventLog.append(HopperEvent(type: "live_update", session: state.resumeID, cwd: FileManager.default.currentDirectoryPath, from: profile.name,
                                         trigger: "refused", source: "engine", detail: "the new binary cannot take over; restart the session to update"), env.paths)
