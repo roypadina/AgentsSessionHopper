@@ -10,6 +10,19 @@ public enum Doctor {
         public var message: String
     }
 
+    /// The memory each live session's sessionhopper process holds (`Footprint`): a warning that lists the ones past the
+    /// limit, largest first, else one line with the largest. nil without live sessions.
+    static func memory(_ sizes: [(SessionRecord, UInt64)], limitMB: Double = Footprint.limitMB, tilde: (String) -> String) -> Check? {
+        guard let top = sizes.map(\.1).max() else { return nil }
+        let heavy = sizes.filter { Double($0.1) >= limitMB * 1_048_576 }.sorted { $0.1 > $1.1 }
+        guard !heavy.isEmpty else {
+            return Check(level: .ok, message: "memory: \(sizes.count) supervised session(s), the largest sessionhopper process holds \(Footprint.text(top))")
+        }
+        let rows = heavy.map { "\n        \(Footprint.text($0.1))  \(tilde($0.0.cwd))  sessionhopper --resume \($0.0.resume)  (pid \($0.0.pid))" }.joined()
+        return Check(level: .warn, message: "memory: \(heavy.count) of \(sizes.count) supervised session(s) hold \(Footprint.text(heavy.map(\.1).reduce(0, +))) in their sessionhopper process (a healthy one stays under 50 MB). "
+            + "Before 1.31.0 it leaked for as long as a session ran, and a running session keeps the version it started with. Restart each to free it: /exit, then its command below." + rows)
+    }
+
     public static func run(env: HopperEnvironment) -> [Check] {
         var out: [Check] = []
         func add(_ l: Level, _ m: String) { out.append(Check(level: l, message: m)) }
@@ -34,6 +47,8 @@ public enum Doctor {
         if !loose.isEmpty {
             add(.warn, "\(loose.count) claude session(s) running without sessionhopper (pid \(loose.map(String.init).joined(separator: ", "))): they won't move. Restart each once: /exit, then `sessionhopper -c` in its folder (or `sessionhopper --resume <id>`)")
         }
+        let live = Sessions.live(env.paths).map(\.record)
+        if let c = memory(live.compactMap { r in Footprint.bytes(pid: r.pid).map { (r, $0) } }, tilde: env.tilde) { out.append(c) }
 
         let probe = env.paths.root.appendingPathComponent(".doctor-probe")
         if (try? FileIO.write("ok", to: probe)) != nil {

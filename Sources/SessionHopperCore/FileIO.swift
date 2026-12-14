@@ -33,7 +33,9 @@ enum FileIO {
 
     static func jsonObject(_ data: Data?) -> [String: Any]? {
         guard let data, !data.isEmpty else { return nil }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        // Its own pool (`pooled`): each parse autoreleases its reader and a copy of the bytes, and callers parse line after
+        // line on threads nothing drains (a `run` kept every line of a stream until it ended).
+        return pooled { (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] }
     }
 
     static func decode<T: Decodable>(_ type: T.Type, from url: URL) -> T? {

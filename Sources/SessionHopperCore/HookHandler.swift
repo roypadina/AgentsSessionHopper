@@ -144,7 +144,8 @@ public enum HookHandler {
         // The supervisor's cleanup may have run between the check above and the write: leave nothing behind.
         guard FileIO.exists(f.record) else { FileIO.remove(f.waiter); return 0 }
         let poll = env.vars["SESSIONHOPPER_GUARD_POLL"].flatMap(TimeInterval.init) ?? 1
-        while true {
+        /// One look: the exit code, or nil to keep waiting.
+        func look() -> Int32? {
             // Newest wins; a moved or ended launch, a dead supervisor or Claude Code gone (re-parented) ends it.
             guard FileIO.readString(f.waiter) == me, current(), FileIO.isAlive(record.pid), getppid() == parent else { return 0 }
             // Not while a turn runs (a wake would cut into it); the supervisor drops the wake when busy appears.
@@ -153,6 +154,11 @@ public enum HookHandler {
                 FileHandle.standardError.write(Data(text.utf8))
                 return 2
             }
+            return nil
+        }
+        while true {
+            // A pool per look (`pooled`): the waiter can sit here for a day.
+            if let code = pooled(look) { return code }
             Thread.sleep(forTimeInterval: poll)
         }
     }

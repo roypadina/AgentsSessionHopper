@@ -40,9 +40,12 @@ public enum Transcripts {
             .sorted { $0.1 > $1.1 }
         var out: [Info] = []
         for (url, date) in files where out.count < limit {
-            let head = scan(url)
-            guard !head.sidechain, let prompt = head.prompt else { continue }
-            out.append(Info(id: url.deletingPathExtension().lastPathComponent, modified: date, firstPrompt: prompt, cwd: head.cwd, title: title(of: url)))
+            // A pool per transcript (`pooled`): each one's read buffers go before the next is opened (400 of them held 150 MB).
+            pooled {
+                let head = scan(url)
+                guard !head.sidechain, let prompt = head.prompt else { return }
+                out.append(Info(id: url.deletingPathExtension().lastPathComponent, modified: date, firstPrompt: prompt, cwd: head.cwd, title: title(of: url)))
+            }
         }
         return out
     }
