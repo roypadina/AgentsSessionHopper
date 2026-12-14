@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The menu-bar window now closes itself on any click outside it, when Settings or another window opens, and when you switch to another app.
+
 ## [1.30.2] - 2026-12-13
 
 ### Added

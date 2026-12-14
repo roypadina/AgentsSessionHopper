@@ -10,6 +10,7 @@ final class AccessoryWindows: NSObject, NSWindowDelegate {
 
     func show(_ window: NSWindow) {
         window.delegate = self
+        StatusMenu.closePopover()  // the menu-bar window never stays open behind a window we open
         NSApp.setActivationPolicy(.regular)
         // Forceful: a user action, and on macOS 14+ the front app can refuse the activate() request (window opens behind).
         NSApp.activate(ignoringOtherApps: true)

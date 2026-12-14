@@ -20,6 +20,15 @@ import SessionHopperCore
             NSMenu.popUpContextMenu(self?.menu() ?? NSMenu(), with: event, for: view)
             return nil
         }
+        // The menu-bar window closes itself on any click outside it (a click in another of our windows; a click in
+        // another app or switching apps is the resign-active below) and whenever a window of ours opens (AccessoryWindows.show).
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
+            if let w = event.window, w.canBecomeMain, w !== SupportPrompt.shared.popover { Self.closePopover() }
+            return event
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { Self.closePopover() }
+        }
     }
 
     func menu() -> NSMenu {
@@ -117,12 +126,29 @@ import SessionHopperCore
     /// Opens or closes the menu-bar window. MenuBarExtra has no API for it. Up to macOS 26 a click on the status
     /// button does it. On macOS 27 that button has no action: the window opens through an "expanded interface
     /// session" (AppKit SPI, called the way MenuBarExtraAccess does; every selector is checked first).
-    static func togglePopover() {
+    private static func statusItem() -> NSStatusItem? {
         let key = NSSelectorFromString("statusItem")
-        let item = NSApp.windows.lazy
+        return NSApp.windows.lazy
             .filter { String(describing: type(of: $0)).contains("NSStatusBarWindow") && $0.responds(to: key) }
             .compactMap { $0.value(forKey: "statusItem") as? NSStatusItem }
             .first { $0.isVisible }
+    }
+
+    /// Closes the menu-bar window if it is open (no activation, unlike togglePopover). Same two paths as togglePopover.
+    static func closePopover() {
+        guard SupportPrompt.shared.popover?.isVisible == true, let item = statusItem() else { return }
+        let current = NSSelectorFromString("expandedInterfaceSession"), cancel = NSSelectorFromString("cancel")
+        if item.responds(to: current), let session = item.perform(current)?.takeUnretainedValue() as? NSObject, session.responds(to: cancel) {
+            session.perform(cancel)
+        } else if item.button?.action != nil {
+            item.button?.performClick(nil)
+        } else {
+            SupportPrompt.shared.popover?.close()
+        }
+    }
+
+    static func togglePopover() {
+        let item = statusItem()
         guard let item else { return log.error("hotkey: no status item found") }
         // Forceful: hotkey or menu (user action). On macOS 14+ activate() is a request the front app can refuse, and the
         // panel's first menu then forces the activation, which closes that menu (traced in PullPing).
