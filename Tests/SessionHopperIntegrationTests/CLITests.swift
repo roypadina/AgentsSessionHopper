@@ -32,6 +32,30 @@ final class CLITests: XCTestCase {
         XCTAssertTrue(r.stderr.contains("continuing there"))
     }
 
+    /// 2026-12-12: a session launched in a project root `cd`-ed into a repo, then `/compact` wrote the transcript's first
+    /// record with the repo as `cwd`. Resume (account move, relaunch) must reopen the launch folder, never the repo.
+    func testResumeReopensTheLaunchFolderNotALaterShellFolder() throws {
+        let id = "aaaaaaaa-0000-0000-0000-000000000003"
+        let repo = h.work.appendingPathComponent("HelmCharts")
+        try FileManager.default.createDirectory(at: repo, withIntermediateDirectories: true)
+        try h.write(#"{"type":"system","subtype":"compact_boundary","cwd":"\#(repo.path)"}"# + "\n"
+                    + #"{"type":"user","cwd":"\#(repo.path)","message":{"content":"tune search"}}"# + "\n"
+                    + #"{"type":"user","cwd":"\#(h.work.path)","message":{"content":"next"}}"# + "\n",
+                    "home/.claude/projects/\(Transcripts.dirName(for: h.work.path))/\(id).jsonl")
+        try h.scenario("exit 0")
+        // Resumed from somewhere else: goes to the launch folder, not the repo. (First: the stub's launch leaves an
+        // empty `projects/-w/<id>.jsonl` that `Transcripts.find` may pick over the real one.)
+        let elsewhere = h.t.appendingPathComponent("elsewhere")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        XCTAssertEqual(try h.run(["--resume", id], cwd: elsewhere).code, 0)
+        // Relaunched from the launch folder (Ghostex/cmux): stays.
+        try h.scenario("exit 0")
+        let r = try h.run(["--resume", id])
+        XCTAssertEqual(r.code, 0)
+        XCTAssertFalse(r.stderr.contains("continuing there"), r.stderr)
+        XCTAssertEqual(h.read("cwds")?.split(separator: "\n").map(String.init), [h.work.path, h.work.path])
+    }
+
     func testContinueAndBareResume() throws {
         try transcript("aaaaaaaa-0000-0000-0000-000000000001", cwd: h.work.path, prompt: "older")
         Thread.sleep(forTimeInterval: 1.1)

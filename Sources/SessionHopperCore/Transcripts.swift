@@ -114,7 +114,22 @@ public enum Transcripts {
         return found
     }
 
-    public static func cwd(of url: URL) -> String? { scan(url).cwd }
+    /// The folder the session was launched in: Claude Code names the transcript's folder after it, while each record's
+    /// `cwd` follows the shell (a `cd` into a repo before `/compact` puts that repo first). First record whose `cwd`
+    /// maps to the transcript's folder name, else the first `cwd` seen (first 1 MB).
+    public static func cwd(of url: URL) -> String? {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? h.close() }
+        let data = (try? h.read(upToCount: 1024 * 1024)) ?? Data()
+        let launchDir = url.deletingLastPathComponent().lastPathComponent
+        var first: String?
+        for line in data.split(separator: UInt8(ascii: "\n")) {
+            guard let c = FileIO.jsonObject(Data(line))?["cwd"] as? String else { continue }
+            if dirName(for: c) == launchDir { return c }
+            first = first ?? c
+        }
+        return first
+    }
 
     /// Did the conversation's last turn end with Claude Code's reply written? Decided by the last main-thread
     /// message or turn-end marker in the transcript tail: an `end_turn` reply, a user interrupt or a Stop

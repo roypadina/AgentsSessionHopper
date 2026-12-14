@@ -98,8 +98,10 @@ public final class Supervisor {
                 return 1
             }
             // A session belongs to the directory it was recorded in; relative paths in it point there.
-            if let t = Transcripts.find(sessionID, projects: projects), let dir = Transcripts.cwd(of: t),
-               dir != cwd, fm.fileExists(atPath: dir) {
+            // Already in its launch folder (the transcript's folder is named after it): stay, whatever the shell `cd`-ed to later.
+            if let t = Transcripts.find(sessionID, projects: projects),
+               t.deletingLastPathComponent().lastPathComponent != Transcripts.dirName(for: cwd),
+               let dir = Transcripts.cwd(of: t), dir != cwd, fm.fileExists(atPath: dir) {
                 say("that session belongs to \(env.tilde(dir)), continuing there")
                 fm.changeCurrentDirectoryPath(dir)
             }
