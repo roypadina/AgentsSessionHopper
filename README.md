@@ -571,7 +571,7 @@ The complete list of fields is one function: `UsageData.report` in [UsageData.sw
 
 The app asks once whether to check for updates automatically; with your yes it checks once a day and asks before
 installing a new version (**Check for Updates…** in the About window checks now). An in-app update needs no `xattr`
-step. Homebrew users can also run `brew upgrade --cask agents-session-hopper`. The CLI updates with the app.
+step. Homebrew users can also run `brew upgrade --cask agents-session-hopper`. The CLI updates with the app. Running sessions keep the version they started with until their next start; to have them switch in place, start them with `SESSIONHOPPER_LIVE_UPDATE=1` (opt-in, 1.32.0 and later): after an update a running session moves to the new version within about a minute, without restarting the conversation or Claude Code.
 
 ## Build from source
 
