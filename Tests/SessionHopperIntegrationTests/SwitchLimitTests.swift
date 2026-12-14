@@ -155,7 +155,6 @@ final class SwitchLimitTests: QACase {
         }
     }
 
-    /// L-07 DECISION (PD-7): limit stop, nobody answers, the window resets: the session picks the work up by itself.
     /// L-17 GUARD: a limit stop whose move target turns out to be logged out parks on its own profile and still waits
     /// for that profile's reset (1.31.1 review: the park must not count the limit-stopped profile as gone).
     func test_L17_parkAfterALimitStopStillWaitsForTheReset() throws {
@@ -173,6 +172,7 @@ final class SwitchLimitTests: QACase {
         XCTAssertNotNil(h.read("resumed"), "never resumed on default after the reset: \(r.stderr)")
     }
 
+    /// L-07 DECISION (PD-7): limit stop, nobody answers, the window resets: the session picks the work up by itself.
     func test_L07_limitStopResumesByItselfAfterTheReset() throws {
         try skipXFailOnLinux()
         try h.config { $0.autoMove = false }
