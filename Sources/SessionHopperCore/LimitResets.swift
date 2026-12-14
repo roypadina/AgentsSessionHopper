@@ -17,9 +17,15 @@ public enum LimitResets {
         return URL(fileURLWithPath: home).appendingPathComponent("Library/Caches/com.roy.agentsmonitor/\(name).usage.json")
     }
 
-    public static func read(_ p: Profile, home: String = NSHomeDirectory()) -> [Grant] {
+    /// A cache entry older than this is not shown: Agents Monitor stopped checking that account, and a one-time
+    /// reset may already be used. shortcut: fixed hour, not Agents Monitor's own poll interval; tie them if it shows gaps.
+    public static let maxAge: Double = 3600
+
+    /// `home`: the hopper environment's home (tests use a temporary one).
+    public static func read(_ p: Profile, home: String, now: Double = Date().timeIntervalSince1970) -> [Grant] {
         guard !p.isGateway, let data = FileIO.read(file(forDir: p.dir, home: home)),
-              let entry = FileIO.jsonObject(data), let body = entry["body"] as? String else { return [] }
+              let entry = FileIO.jsonObject(data), let body = entry["body"] as? String,
+              let fetched = (entry["fetched_at"] as? NSNumber)?.doubleValue, now - fetched < maxAge else { return [] }
         return parse(Data(body.utf8))
     }
 

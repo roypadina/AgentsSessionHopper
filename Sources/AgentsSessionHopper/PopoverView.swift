@@ -100,7 +100,7 @@ struct ProfileRow: View {
         let sessions = s.sessions(on: profile.name)
         let severity = model.severity(profile.name)
         let next = outlook(l, active: !sessions.isEmpty, now: s.now)
-        let resets = LimitResets.summary(LimitResets.read(profile), now: s.now)
+        let resets = LimitResets.summary(LimitResets.read(profile, home: model.env.home.path, now: s.now), now: s.now)
         // An API-key profile has no plan windows: no gauge; its name takes that room and the spend sits where usage does.
         let spend = profile.isGateway ? model.spend[profile.name] : nil
         HStack(alignment: .top, spacing: 8) {

@@ -19,18 +19,19 @@ final class LimitResetsTests: XCTestCase {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONSerialization.data(withJSONObject: ["fetched_at": now, "body": body]).write(to: file)
 
-        let grants = LimitResets.read(p, home: home.path)
+        let grants = LimitResets.read(p, home: home.path, now: now + 60)
         XCTAssertEqual(grants.map(\.left), [1])
+        XCTAssertEqual(LimitResets.read(p, home: home.path, now: now + LimitResets.maxAge), [], "an hour-old check is not shown")
         XCTAssertTrue(grants[0].usableNow)
         XCTAssertEqual(LimitResets.summary(grants, now: now), "1 limit reset · use by " + day(grants[0].expiresAt!))
     }
 
     func testNoCacheOrOldBodyOrGatewayIsNoResets() {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("lr-none").path
-        XCTAssertEqual(LimitResets.read(Profile(name: "x", dir: "/nope/.claude", exportConfigDir: false), home: home), [])
+        XCTAssertEqual(LimitResets.read(Profile(name: "x", dir: "/nope/.claude", exportConfigDir: false), home: home, now: now), [])
         XCTAssertEqual(LimitResets.parse(Data(#"{"five_hour":{},"cedar_ember":null}"#.utf8)), [])
         XCTAssertEqual(LimitResets.parse(Data("not json".utf8)), [])
-        XCTAssertEqual(LimitResets.read(Profile(name: "api", dir: "/p", exportConfigDir: false, kind: Gateway.anthropic, label: "k")), [])
+        XCTAssertEqual(LimitResets.read(Profile(name: "api", dir: "/p", exportConfigDir: false, kind: Gateway.anthropic, label: "k"), home: home, now: now), [])
     }
 
     func testSummaryDropsExpiredAndFlagsPaused() {
