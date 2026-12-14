@@ -103,6 +103,9 @@ final class SupportPromptTests: XCTestCase {
         var d = HopCounter()
         _ = d.update(snapshot([], at: t0))
         XCTAssertTrue(d.update(snapshot([event("guard_giveup", "s1", at: t0 + 1)], at: t0 + 2)).trouble, "a stuck session is trouble")
+        var m = HopCounter()
+        _ = m.update(snapshot([], at: t0))
+        XCTAssertTrue(m.update(snapshot([event("memory", "s1", at: t0 + 1)], at: t0 + 2)).trouble, "high memory use is trouble")
         XCTAssertEqual(snapshot([event("guard_done", "s1", at: t0 - 10)], at: t0).quietFor, .infinity, "guard done is no app activity")
     }
 

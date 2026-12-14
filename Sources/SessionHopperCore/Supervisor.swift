@@ -806,6 +806,7 @@ public final class Supervisor {
                     if resume { return nil }
                     break waiting
                 }
+                pooled { checkMemory(profile: from ?? next.profile, sessionID: sessionID) }
                 Thread.sleep(forTimeInterval: evalInterval)
             }
             if child.terminating { return 128 + SIGTERM }

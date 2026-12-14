@@ -10,7 +10,7 @@ AgentsSessionHopper can tell you, on your Mac and on your phone, when something 
 | `usage-critical` | A profile passed the park threshold (97% by default). |
 | `paid` | A session moved onto a pay-per-use (API key) profile (instead of `switch`), or a session runs on a Claude account's extra usage at 100% (allowed in Settings → Extra Usage; one alert per account until its plan resets). On by default as a Mac pop-up. Set on the API-key profile (`alerts set <api-key profile> paid ntfy on`) or All Profiles. Sessions moving there together give one alert, then 10 minutes of quiet. A session that starts there gives none. |
 | `guard` | The idle guard checked a session three times and got no answer: it may be stuck. Mac pop-up on by default. |
-| `memory` | A session's `sessionhopper` process holds more than 500 MB (a healthy one stays under 50 MB). Each one looks at its own memory once a minute and says so once. Mac pop-up on by default. `sessionhopper doctor` lists every session that holds too much. |
+| `memory` | A terminal session's `sessionhopper` process holds more than 500 MB (a healthy one stays under 50 MB). Each one looks at its own memory once a minute, also while parked, and says so once. Mac pop-up on by default. `sessionhopper doctor` lists every session that holds too much, VS Code panel sessions too. |
 | `warmup` | A warm-up send started a 5-hour window, or warm-up paused a profile after its self-check. Off by default. See [Warm-up](Warm-up). |
 
 A move you asked for yourself (menu, pop-up, `switch`) is not an alert, except `paid`: money is spent either way.
@@ -47,7 +47,7 @@ warm-up, test) closes by itself after 12 seconds, unless you point at it or clic
 |---|---|---|
 | Handoff | The session, the account it leaves and the one it goes to, each with its usage bar; with no room, every account's reset time | moved, usage warning or move question, limit hit or login expired, no room |
 | Island | A dark tab under the menu bar | warm-up |
-| Capsule | A one-line pill | paid usage |
+| Capsule | A one-line pill | paid usage, session may be stuck, high memory use |
 | Hairline | A flat card | — |
 
 Settings → Alerts → Pop-up Style picks a style for each case, with a Preview button and Restore Defaults.
@@ -65,6 +65,9 @@ start open. Settings → Alerts → Alerts in a group picks Click to expand (def
 Preview shows three sample alerts. News in a group closes by itself 12 seconds after its row is on screen, not
 while it waits under "+N more" or while you point at the group. A single pop-up keeps its style and opens on hover
 as before. The group setting is kept by the app, not in `config.json`.
+
+The group header has **Dismiss All**, which clears every alert, and each row has an X that closes it without opening
+it. On a move question the X does what Not now does: it asks again later. Dismissing the last row closes the pop-up.
 
 ## Per profile, per kind, per channel
 

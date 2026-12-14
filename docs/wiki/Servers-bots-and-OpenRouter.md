@@ -30,7 +30,7 @@ sessionhopper doctor
   asked). Profiles of equal priority never trade places before the current one reaches its limit. Example:
   `claude1` and `claude2` at 1, `claude3` at 2, OpenRouter at 10.
 - **When OpenRouter is used** is a setting: `sessionhopper config gateway last` (default: only after every
-  Claude subscription is full), `order` (by its place in the profile list) or `manual` (only when you ask
+  Claude subscription is full or on weekly hold), `order` (by its place in the profile list) or `manual` (only when you ask
   for it: `-P openrouter --only`, `switch openrouter`). Under `last` and `manual`, `-P openrouter`
   without `--only` still starts on a Claude profile with room.
 - A revoked or wrong key makes `claude` retry for minutes before it fails. `CLAUDE_CODE_MAX_RETRIES=2` in

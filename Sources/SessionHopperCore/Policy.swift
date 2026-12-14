@@ -97,9 +97,10 @@ public struct Policy: Sendable {
     /// What the policy may choose by itself: with `gateway manual`, gateways only when `order` holds nothing else.
     /// Profiles held at their weekly limit (`weeklyHold`) are never chosen, so every pick, suggestion and go-back-up skips them.
     func automatic(_ order: [Profile]) -> [Profile] {
-        let order = order.filter { weeklyHold($0.name) == nil }
-        guard config.gatewayUse == "manual", order.contains(where: { !$0.isGateway }) else { return order }
-        return order.filter { !$0.isGateway }
+        let free = order.filter { weeklyHold($0.name) == nil }
+        // The manual test looks at the whole order: with every Claude profile held, a gateway is still not chosen.
+        guard config.gatewayUse == "manual", order.contains(where: { !$0.isGateway }) else { return free }
+        return free.filter { !$0.isGateway }
     }
 
     /// Every slot of `order`: each profile's plan, then the extra usage of those that allow it.

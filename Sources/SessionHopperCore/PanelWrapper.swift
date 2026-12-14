@@ -34,11 +34,14 @@ public enum PanelWrapper {
     }
 
     /// The profile for this start: by policy (keeping the session's last profile among equals); with every profile
-    /// full, the first Claude profile (claude then shows its own usage-limit message in the panel).
+    /// full, the first Claude profile that is not on weekly hold (claude then shows its own usage-limit message in the
+    /// panel). The panel cannot wait for a reset: with every Claude profile held, the first one.
     public static func pick(_ config: HopperConfig, env: HopperEnvironment, session: String?, now: Double) -> Profile? {
-        let list = usable(config, env: env)
-        let policy = Policy.load(config, env.paths, now: now)
-        return policy.pick(list, current: EventLog.lastServed(session: session, env.paths)) ?? list.first { !$0.isGateway }
+        pick(usable(config, env: env), policy: Policy.load(config, env.paths, now: now), current: EventLog.lastServed(session: session, env.paths))
+    }
+
+    static func pick(_ list: [Profile], policy: Policy, current: String?) -> Profile? {
+        policy.pick(list, current: current) ?? list.first { !$0.isGateway && policy.weeklyHold($0.name) == nil } ?? list.first { !$0.isGateway }
     }
 
     public static func run(env: HopperEnvironment, args: [String], say: @escaping (String) -> Void) -> Int32 {

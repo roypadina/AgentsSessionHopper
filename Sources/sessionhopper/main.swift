@@ -878,7 +878,7 @@ func configCommand(_ a: [String]) -> Int32 {
     out("move without asking: \(c.autoMove ? "on" : "off")")
     out("move/park at once past park threshold: \(c.moveNowAtHard ? "on" : "off")")
     out("all full, wait for a reset: \(c.waitForReset ? "on" : "off")")
-    out("pay-per-use profiles: \(c.gatewayUse) (\(["last": "only after every Claude subscription is full", "order": "by list order", "manual": "only when asked for"][c.gatewayUse] ?? ""))")
+    out("pay-per-use profiles: \(c.gatewayUse) (\(["last": "only after every Claude subscription is full or held", "order": "by list order", "manual": "only when asked for"][c.gatewayUse] ?? ""))")
     out("continue prompt:     \(c.continuePrompt == nil ? "built-in" : "your own") (sessionhopper config prompt)")
     out("on switch:           \(c.onSwitch ?? "off")")
     out("on wake:             \(c.onWake ?? "off") (run by the menu-bar app)")

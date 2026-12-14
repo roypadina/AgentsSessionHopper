@@ -188,7 +188,7 @@ public enum Alerts {
             let folder = e.cwd.map { ($0 as NSString).lastPathComponent } ?? "A session"
             fire(.memory, profile: e.from ?? AlertSettings.everyProfile, key: "memory|\(e.session ?? "")", config: config, env: env, now: now, active: true,
                  title: "\(folder): high memory use",
-                 body: "This session's sessionhopper process holds \(e.detail ?? "a lot of memory"); a healthy one stays under 50 MB. Restart the session to free it (/exit, then sessionhopper --resume\(e.session.map { " " + $0 } ?? "")) and please report it (Report a Bug…). See all sessions: sessionhopper doctor.") { _ in Memory(until: now) }
+                 body: "This session's sessionhopper process holds \(e.detail ?? "a lot of memory"); a healthy one stays under 50 MB. Restart the session to free it (/exit, or Ctrl-C while it waits for a reset, then sessionhopper --resume\(e.session.map { " " + $0 } ?? "")) and please report it (Report a Bug…). See all sessions: sessionhopper doctor.") { _ in Memory(until: now) }
         case "park":
             let from = e.from ?? AlertSettings.everyProfile
             let (until, untilText) = quietUntil(config.profiles.filter { !$0.isGateway }

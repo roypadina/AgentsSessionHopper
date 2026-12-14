@@ -13,9 +13,9 @@ final class LimitResetsTests: XCTestCase {
     func testReadsTheProfilesCacheFileAndKeepsGrantsWithResetsLeft() throws {
         let home = FileManager.default.temporaryDirectory.appendingPathComponent("lr-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: home) }
-        let p = Profile(name: "claudroy", dir: home.appendingPathComponent(".claude-claudroy").path, exportConfigDir: true)
+        let p = Profile(name: "second", dir: home.appendingPathComponent(".claude-second").path, exportConfigDir: true)
         let file = LimitResets.file(forDir: p.dir, home: home.path)
-        XCTAssertEqual(file.lastPathComponent, ".claude-claudroy.usage.json")
+        XCTAssertEqual(file.lastPathComponent, ".claude-second.usage.json")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONSerialization.data(withJSONObject: ["fetched_at": now, "body": body]).write(to: file)
 
