@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.1] - 2026-12-15
+
 ### Fixed
 - An account move now always resumes a session in the folder it was started in, never in a sub-folder the agent `cd`-ed into. A session resumed by a version before 1.31.1 could be left running in such a sub-folder and reopened there at every move, without the tools and plugins that load only in the start folder. With live update on, such a session goes back to its start folder at its next move; otherwise at its next restart.
 - `sessionhopper --resume` also finds the start folder when every line of the conversation was written after a `cd` into a sub-folder (for example a `/compact` there). Before, it reopened in that sub-folder.
