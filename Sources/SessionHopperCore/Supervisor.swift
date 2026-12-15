@@ -112,9 +112,7 @@ public final class Supervisor {
             }
             // A session belongs to the directory it was recorded in; relative paths in it point there.
             // Already in its launch folder (the transcript's folder is named after it): stay, whatever the shell `cd`-ed to later.
-            if let t = Transcripts.find(sessionID, projects: projects),
-               t.deletingLastPathComponent().lastPathComponent != Transcripts.dirName(for: cwd),
-               let dir = Transcripts.cwd(of: t), dir != cwd, fm.fileExists(atPath: dir) {
+            if let dir = Transcripts.resumeFolder(sessionID, projects: projects, from: cwd) {
                 say("that session belongs to \(env.tilde(dir)), continuing there")
                 fm.changeCurrentDirectoryPath(dir)
             }
@@ -258,6 +256,11 @@ public final class Supervisor {
             // Moved or parked before its first prompt: Claude Code saved no conversation to resume, so start it
             // again under the same id (`--resume` would fail with "No conversation found").
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
+            // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
+            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath, matchOnly: true) {
+                say("back to the session's launch folder \(env.tilde(dir))")
+                fm.changeCurrentDirectoryPath(dir)
+            }
             var args: [String]
             var prompt: String?
             let guarded = interactive && config.idleGuard

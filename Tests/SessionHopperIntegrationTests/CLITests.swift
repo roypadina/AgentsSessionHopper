@@ -56,6 +56,33 @@ final class CLITests: XCTestCase {
         XCTAssertEqual(h.read("cwds")?.split(separator: "\n").map(String.init), [h.work.path, h.work.path])
     }
 
+    /// 1.32.1: a supervisor left in a sub-folder (resumed there by a version before 1.31.1, or live-updated) went on
+    /// resuming there at every account move. The move's relaunch now goes back to the launch folder.
+    func testAccountMoveFromADriftedFolderResumesInTheLaunchFolder() throws {
+        let id = "aaaaaaaa-0000-0000-0000-000000000004"
+        let sub = h.work.appendingPathComponent("api")
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        try h.write(#"{"type":"user","cwd":"\#(h.work.path)","message":{"content":"start"}}"# + "\n"
+                    + #"{"type":"user","cwd":"\#(sub.path)","message":{"content":"cd api"}}"# + "\n",
+                    "home/.claude/projects/\(Transcripts.dirName(for: h.work.path))/\(id).jsonl")
+        try h.write("", "no-transcript")   // the stub's empty `projects/-w/<id>.jsonl` must not shadow the real one
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; mark l1; nap 8; exit 0;;
+            2) boot resume; mark l2; nap 1; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        // `--session-id`: no startup move, so the supervisor stays in the sub-folder like a drifted one.
+        let run = try h.start(["--session-id", id], cwd: sub)
+        guard h.must(h.waitFor("launch 1 up") { h.read("l1") != nil }, "launch 1 never came up") else { return }
+        XCTAssertEqual(try h.run(["switch", "work", "--now", "--session", id]).code, 0)
+        guard h.waitFor("launch 2 up", { h.read("l2") != nil }) else { return }
+        let r = h.wait(run)
+        XCTAssertEqual(h.read("cwds")?.split(separator: "\n").map(String.init), [sub.path, h.work.path])
+        XCTAssertTrue(r.stderr.contains("back to the session's launch folder"), r.stderr)
+    }
+
     func testContinueAndBareResume() throws {
         try transcript("aaaaaaaa-0000-0000-0000-000000000001", cwd: h.work.path, prompt: "older")
         Thread.sleep(forTimeInterval: 1.1)
