@@ -44,6 +44,12 @@ final class LaunchFolderTests: XCTestCase {
         XCTAssertNil(Transcripts.resumeFolder(id, projects: projects, from: sub))
     }
 
+    /// A `cwd` with a `..` in it and no folder-name match ends the parent walk (URL-based walks never shorten it).
+    func testParentWalkEndsOnADotDotPath() {
+        transcript(launchedIn: "/nowhere/else", ["/made/up/..", "/made/up/../x"])
+        XCTAssertEqual(Transcripts.find(id, projects: projects).flatMap(Transcripts.cwd), "/made/up/..")
+    }
+
     /// No transcript yet (a new session, or moved before its first prompt): nothing to resume, stay.
     func testNoTranscriptStays() {
         XCTAssertNil(Transcripts.resumeFolder(id, projects: projects, from: sub))

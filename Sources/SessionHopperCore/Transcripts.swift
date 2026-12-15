@@ -138,10 +138,10 @@ public enum Transcripts {
             if dirName(for: c) == launchDir { return c }
             first = first ?? c
         }
-        var up = first.map { URL(fileURLWithPath: $0) }
-        while let u = up, u.path != "/" {
-            up = u.deletingLastPathComponent()
-            if let p = up?.path, dirName(for: p) == launchDir { return p }
+        var p = first ?? ""
+        while p.count > 1 {   // a string that always shortens: URL keeps appending ".." to a path that has one
+            p = (p as NSString).deletingLastPathComponent
+            if dirName(for: p) == launchDir { return p }
         }
         return first
     }

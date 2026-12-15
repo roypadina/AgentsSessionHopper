@@ -256,6 +256,11 @@ public final class Supervisor {
             // Moved or parked before its first prompt: Claude Code saved no conversation to resume, so start it
             // again under the same id (`--resume` would fail with "No conversation found").
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
+            // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
+            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath) {
+                say("back to the session's launch folder \(env.tilde(dir))")
+                fm.changeCurrentDirectoryPath(dir)
+            }
             var args: [String]
             var prompt: String?
             let guarded = interactive && config.idleGuard
@@ -309,11 +314,6 @@ public final class Supervisor {
             files.turnFiles.filter { $0 != files.pending && $0 != files.ctl }.forEach(FileIO.remove)
             if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
-            // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
-            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath) {
-                say("back to the session's launch folder \(env.tilde(dir))")
-                fm.changeCurrentDirectoryPath(dir)
-            }
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
             var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
             childEnv["SESSIONHOPPER_LAUNCH"] = token
