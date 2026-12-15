@@ -94,7 +94,11 @@ enum GuideApp {
         GuidePage(news: "limit-resets", introduced: "1.31.0",
                   title: "Limit resets on each profile row",
                   text: "A profile's row shows the claude.ai limit resets left on its account and the first use-by date. While one can be used, the row adds a hint to run /limit-reset in Claude Code on that profile. The app never uses a reset itself.",
-                  picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets)
+                  picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
+        GuidePage(news: "fixes", introduced: "NEXT",
+                  title: "Fixes in this update",
+                  text: "A session that moves to another account now resumes in the folder you started it in, never in a sub-folder it moved into later. sessionhopper --resume finds that folder too.",
+                  picture: "Work's sessions menu: Move All 2 To, and a session's menu with Move to Personal, Move to Team and Hold.", art: .sessions)
     ]
 }
 
