@@ -112,9 +112,7 @@ public final class Supervisor {
             }
             // A session belongs to the directory it was recorded in; relative paths in it point there.
             // Already in its launch folder (the transcript's folder is named after it): stay, whatever the shell `cd`-ed to later.
-            if let t = Transcripts.find(sessionID, projects: projects),
-               t.deletingLastPathComponent().lastPathComponent != Transcripts.dirName(for: cwd),
-               let dir = Transcripts.cwd(of: t), dir != cwd, fm.fileExists(atPath: dir) {
+            if let dir = Transcripts.resumeFolder(sessionID, projects: projects, from: cwd) {
                 say("that session belongs to \(env.tilde(dir)), continuing there")
                 fm.changeCurrentDirectoryPath(dir)
             }
@@ -311,6 +309,11 @@ public final class Supervisor {
             files.turnFiles.filter { $0 != files.pending && $0 != files.ctl }.forEach(FileIO.remove)
             if let prompt { try? FileIO.write(prompt, to: files.owed) } else { FileIO.remove(files.owed) }
 
+            // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
+            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath) {
+                say("back to the session's launch folder \(env.tilde(dir))")
+                fm.changeCurrentDirectoryPath(dir)
+            }
             let userCommand = StatusLineBridge.effectiveUserStatusLine(cwd: fm.currentDirectoryPath, profile: profile, paths: env.paths)?["command"] as? String
             var childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: profile, sessionID: sessionID, env: env, userStatusCommand: userCommand)
             childEnv["SESSIONHOPPER_LAUNCH"] = token

@@ -114,9 +114,19 @@ public enum Transcripts {
         return found
     }
 
+    /// Where a resume of `id` must run when the process is in `cwd`: the session's launch folder, or nil to stay.
+    /// Called before every launch, so a supervisor whose folder drifted (started by an older version, then live-updated)
+    /// lands back in the launch folder at its next move.
+    public static func resumeFolder(_ id: String, projects: URL, from cwd: String) -> String? {
+        guard let t = find(id, projects: projects), t.deletingLastPathComponent().lastPathComponent != dirName(for: cwd),
+              let dir = self.cwd(of: t), dir != cwd, FileManager.default.fileExists(atPath: dir) else { return nil }
+        return dir
+    }
+
     /// The folder the session was launched in: Claude Code names the transcript's folder after it, while each record's
     /// `cwd` follows the shell (a `cd` into a repo before `/compact` puts that repo first). First record whose `cwd`
-    /// maps to the transcript's folder name, else the first `cwd` seen (first 1 MB).
+    /// maps to the transcript's folder name, else the first such parent of the first `cwd` (every record written after
+    /// a `cd` into a sub-folder), else the first `cwd` seen (first 1 MB).
     public static func cwd(of url: URL) -> String? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
@@ -127,6 +137,11 @@ public enum Transcripts {
             guard let c = FileIO.jsonObject(Data(line))?["cwd"] as? String else { continue }
             if dirName(for: c) == launchDir { return c }
             first = first ?? c
+        }
+        var up = first.map { URL(fileURLWithPath: $0) }
+        while let u = up, u.path != "/" {
+            up = u.deletingLastPathComponent()
+            if let p = up?.path, dirName(for: p) == launchDir { return p }
         }
         return first
     }
