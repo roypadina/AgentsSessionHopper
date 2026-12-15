@@ -50,6 +50,14 @@ final class LaunchFolderTests: XCTestCase {
         XCTAssertEqual(Transcripts.find(id, projects: projects).flatMap(Transcripts.cwd), "/made/up/..")
     }
 
+    /// The folder name matches no `cwd` or parent (e.g. a long path Claude Code shortens): startup may still guess the
+    /// first `cwd`, a later launch never moves on that guess.
+    func testALaterLaunchNeverMovesOnAGuess() {
+        transcript(launchedIn: "/nowhere/else", [sub])
+        XCTAssertEqual(Transcripts.resumeFolder(id, projects: projects, from: launch), sub)
+        XCTAssertNil(Transcripts.resumeFolder(id, projects: projects, from: launch, matchOnly: true))
+    }
+
     /// No transcript yet (a new session, or moved before its first prompt): nothing to resume, stay.
     func testNoTranscriptStays() {
         XCTAssertNil(Transcripts.resumeFolder(id, projects: projects, from: sub))

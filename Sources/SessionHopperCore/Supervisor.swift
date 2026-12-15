@@ -257,7 +257,7 @@ public final class Supervisor {
             // again under the same id (`--resume` would fail with "No conversation found").
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
             // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
-            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath) {
+            if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath, matchOnly: true) {
                 say("back to the session's launch folder \(env.tilde(dir))")
                 fm.changeCurrentDirectoryPath(dir)
             }

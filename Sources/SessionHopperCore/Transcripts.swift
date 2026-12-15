@@ -117,9 +117,12 @@ public enum Transcripts {
     /// Where a resume of `id` must run when the process is in `cwd`: the session's launch folder, or nil to stay.
     /// Called before every launch, so a supervisor whose folder drifted (started by an older version, then live-updated)
     /// lands back in the launch folder at its next move.
-    public static func resumeFolder(_ id: String, projects: URL, from cwd: String) -> String? {
-        guard let t = find(id, projects: projects), t.deletingLastPathComponent().lastPathComponent != dirName(for: cwd),
-              let dir = self.cwd(of: t), dir != cwd, FileManager.default.fileExists(atPath: dir) else { return nil }
+    /// `matchOnly`: only a folder whose name the transcript's folder carries, never the first-`cwd` guess (a name that
+    /// never matches, such as a shortened long path, would otherwise move a correctly placed session at a later launch).
+    public static func resumeFolder(_ id: String, projects: URL, from cwd: String, matchOnly: Bool = false) -> String? {
+        guard let t = find(id, projects: projects), case let folder = t.deletingLastPathComponent().lastPathComponent,
+              folder != dirName(for: cwd), let dir = self.cwd(of: t), dir != cwd, !matchOnly || dirName(for: dir) == folder,
+              FileManager.default.fileExists(atPath: dir) else { return nil }
         return dir
     }
 
