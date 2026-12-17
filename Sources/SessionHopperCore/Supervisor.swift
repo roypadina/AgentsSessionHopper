@@ -841,6 +841,9 @@ public final class Supervisor {
             say("parked: \(from.name) reached \(Int(config.hard(from.name)))% and " + (from.extraUsage == false ? "its extra usage is not allowed" : "\"park before paid usage\" is on"))
         } else if from != nil {
             say("parked: no other profile has room")
+        } else if let first = asked.first(where: { !$0.isGateway }), asked.allSatisfy({ $0.isGateway || policy.signedOut.contains($0.name) }) {
+            // `asked`: this launch's whole order (`order` lost the profiles that failed their login check just now).
+            say("no profile is logged in, so nothing starts. Log one in: sessionhopper login \(first.name)")
         } else {
             say("no profile with room (all at \(Int(config.hardThreshold))%+ of a window); not starting, so nothing runs into paid usage")
         }
@@ -848,9 +851,9 @@ public final class Supervisor {
             say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) " + (policy.signedOut.contains(p.name) ? "not logged in (sessionhopper login \(p.name))"
                 : ProfileLimits.label(policy.limits[p.name], now: policy.now) + (policy.holdNote(p.name).map { " · \($0)" } ?? "")))
         }
-        // A launch at a terminal: let the person choose instead of only waiting or giving up.
-        let menu = from == nil && LaunchMenu.interactive(env.vars)
         let names = order.filter { !policy.paused($0.name) && !policy.signedOut.contains($0.name) }.map(\.name)
+        // A launch at a terminal: let the person choose instead of only waiting or giving up (when there is a choice).
+        let menu = from == nil && LaunchMenu.interactive(env.vars) && (!names.isEmpty || next != nil)
         if menu {
             LaunchMenu.lines(names.map { n in (n, config.profile(named: n)?.isGateway == true ? "pay per use"
                                                  : ProfileLimits.label(policy.limits[n], now: policy.now) + "; may bill extra usage") },

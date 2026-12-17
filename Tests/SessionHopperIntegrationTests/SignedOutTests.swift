@@ -36,8 +36,12 @@ final class SignedOutTests: XCTestCase {
         logOut(h.defaultDir)
         logOut(h.workDir)
         try h.scenario("exit 0")
+        let began = Date()
         let r = try h.run([], extraEnv: ["SESSIONHOPPER_NO_MENU": "1"], timeout: 10)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 8, "it waited instead of saying why")
+        XCTAssertNotEqual(r.code, 0, r.stderr)
         XCTAssertEqual(h.launches, [], r.stderr)
+        XCTAssertTrue(r.stderr.contains("no profile is logged in, so nothing starts. Log one in: sessionhopper login default"), r.stderr)
         XCTAssertTrue(r.stderr.contains("not logged in (sessionhopper login work)"), r.stderr)
     }
 

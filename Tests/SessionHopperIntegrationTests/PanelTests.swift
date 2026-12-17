@@ -166,4 +166,13 @@ final class PanelTests: QACase {
         _ = try h.run([claude, "auth", "status", "--json"])
         XCTAssertTrue((h.read("auths") ?? "").contains(h.workDir.path), h.read("auths") ?? "")
     }
+
+    /// A panel session never starts on a profile that is not logged in (no usage sample: "usage unknown" is not room).
+    func testPanelSkipsAProfileThatIsNotLoggedIn() throws {
+        FileManager.default.createFile(atPath: h.defaultDir.appendingPathComponent("logged-out").path, contents: nil)
+        _ = try h.run([claude, "auth", "status", "--json"])
+        let calls = (h.read("auths") ?? "").split(separator: "\n")
+        XCTAssertEqual(calls.last.map(String.init), "\(h.workDir.path) auth status --json", calls.joined(separator: " | "))
+        XCTAssertTrue(LoginStore.signedOut("default", h.env.paths))
+    }
 }
