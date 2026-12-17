@@ -169,10 +169,13 @@ final class PanelTests: QACase {
 
     /// A panel session never starts on a profile that is not logged in (no usage sample: "usage unknown" is not room).
     func testPanelSkipsAProfileThatIsNotLoggedIn() throws {
-        FileManager.default.createFile(atPath: h.defaultDir.appendingPathComponent("logged-out").path, contents: nil)
+        // default first and full: without the check the panel would take work, whose "usage unknown" read as room.
+        try FileIO.encode(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 99, resetsAt: 4_102_444_800), sevenDay: nil,
+                                        sampledAt: Date().timeIntervalSince1970), to: h.env.paths.limits("default"))
+        FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
         _ = try h.run([claude, "auth", "status", "--json"])
         let calls = (h.read("auths") ?? "").split(separator: "\n")
-        XCTAssertEqual(calls.last.map(String.init), "\(h.workDir.path) auth status --json", calls.joined(separator: " | "))
-        XCTAssertTrue(LoginStore.signedOut("default", h.env.paths))
+        XCTAssertEqual(calls.last.map(String.init), "<unset> auth status --json", calls.joined(separator: " | "))
+        XCTAssertTrue(LoginStore.signedOut("work", h.env.paths))
     }
 }

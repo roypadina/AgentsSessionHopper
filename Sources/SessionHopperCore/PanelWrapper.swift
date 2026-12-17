@@ -30,8 +30,6 @@ public enum PanelWrapper {
     static func usable(_ config: HopperConfig, env: HopperEnvironment, excluding: Set<String> = []) -> [Profile] {
         // The panel runs the account's default model: a profile where that one is spent waits for its reset.
         let now = FileIO.now()
-        // Checked again: profiles marked "not logged in", and those with no usage sample yet (a profile that never logged in has none).
-        Claude.recheck(config.profiles.filter { LoginStore.signedOut($0.name, env.paths) || LimitStore.read($0.name, env.paths) == nil }, env: env)
         let list = config.profiles.filter { !excluding.contains($0.name) && ($0.isGateway ? Claude.isLoggedIn($0, env: env) == true : !LoginStore.signedOut($0.name, env.paths))
             && !ModelLimits.isFull($0.name, model: ModelLimits.defaultModel, env.paths, now: now) }
         return Policy.manualFiltered(list, asked: config.profiles, gatewayUse: config.gatewayUse)
@@ -41,7 +39,9 @@ public enum PanelWrapper {
     /// full, the first Claude profile that is not on weekly hold (claude then shows its own usage-limit message in the
     /// panel). The panel cannot wait for a reset: with every Claude profile held, the first one.
     public static func pick(_ config: HopperConfig, env: HopperEnvironment, session: String?, now: Double) -> Profile? {
-        pick(usable(config, env: env), policy: Policy.load(config, env.paths, now: now), current: EventLog.lastServed(session: session, env.paths))
+        // Once per start, never in `usable` (an idle panel calls that every few seconds).
+        Claude.recheckUnknown(config.profiles, env: env)
+        return pick(usable(config, env: env), policy: Policy.load(config, env.paths, now: now), current: EventLog.lastServed(session: session, env.paths))
     }
 
     static func pick(_ list: [Profile], policy: Policy, current: String?) -> Profile? {

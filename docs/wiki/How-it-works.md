@@ -24,8 +24,10 @@ Claude Code sends its status-line command a JSON object that includes, for Pro a
 ([docs](https://code.claude.com/docs/en/statusline)). `sessionhopper statusline` saves those numbers per
 profile, then runs **your** status-line command with the same input and prints its output.
 
-A profile with no recent session has no numbers ("unknown") and counts as having room. A window whose
-reset time has passed counts as reset.
+A profile with no recent session has no numbers ("unknown") and counts as having room, as long as it is
+logged in. A profile that is not logged in (Claude Code's own `claude auth status` says so) is never picked:
+not for a new session, a move, `run`, `delegate` or the VS Code panel. Before each launch it is checked
+again, so a login made anywhere counts at once. A window whose reset time has passed counts as reset.
 
 ## Turns and limit stops
 

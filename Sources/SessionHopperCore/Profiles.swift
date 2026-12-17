@@ -139,8 +139,13 @@ public enum Claude {
         if profile.isGateway { return (try? Gateway.key(profile, env: env)) != nil }
         guard let claude = locate(env) else { return nil }
         let r = Shell.run(claude, ["auth", "status"], timeout: 15, env: authEnvironment(profile, env: env))
-        guard r.status != 124 else { return nil }   // 124 = our timeout: a slow claude is not a dead login
-        LoginStore.record(profile.name, loggedIn: r.status == 0, env.paths)
+        // 1 = "not logged in"; anything else (our timeout 124, a claude that would not start, a signal) tells nothing.
+        guard r.status == 0 || r.status == 1 else { return nil }
+        // A profile that runs on the caller's `CLAUDE_CODE_OAUTH_TOKEN` reads differently in callers without it (the
+        // menu-bar app, the panel): its "not logged in" stays this caller's answer, never the shared mark.
+        if r.status == 0 || (try? Gateway.key(profile, env: env)) != nil || !Gateway.ownsEnvToken(profile, env: env) {
+            LoginStore.record(profile.name, loggedIn: r.status == 0, env.paths)
+        }
         return r.status == 0
     }
 
@@ -154,10 +159,16 @@ public enum Claude {
         recheck(profiles.filter { LoginStore.signedOut($0.name, env.paths) }, env: env)
     }
 
+    /// `recheckSignedOut` plus the profiles with no usage sample yet (a profile that never logged in has none).
+    public static func recheckUnknown(_ profiles: [Profile], env: HopperEnvironment) {
+        recheck(profiles.filter { LoginStore.signedOut($0.name, env.paths) || LimitStore.read($0.name, env.paths) == nil }, env: env)
+    }
+
     /// The profiles the user named (`-P`, `--hold`) when every one of them is not logged in, else none: then the launch
     /// stops and says why (`notLoggedIn`) instead of starting a Claude Code that only shows its login screen.
     public static func allNamedLoggedOut(_ names: [String], _ config: HopperConfig, env: HopperEnvironment) -> [Profile] {
-        let named = names.compactMap { config.profile(named: $0) }
+        // API-key profiles keep their own key check (a missing key skips to the next profile).
+        let named = names.compactMap { config.profile(named: $0) }.filter { !$0.isGateway }
         let dead = named.filter { isLoggedIn($0, env: env) == false }
         return dead.count == named.count ? dead : []
     }

@@ -841,8 +841,9 @@ public final class Supervisor {
             say("parked: \(from.name) reached \(Int(config.hard(from.name)))% and " + (from.extraUsage == false ? "its extra usage is not allowed" : "\"park before paid usage\" is on"))
         } else if from != nil {
             say("parked: no other profile has room")
-        } else if let first = asked.first(where: { !$0.isGateway }), asked.allSatisfy({ $0.isGateway || policy.signedOut.contains($0.name) }) {
-            // `asked`: this launch's whole order (`order` lost the profiles that failed their login check just now).
+        } else if let first = asked.first(where: { !$0.isGateway }),
+                  asked.allSatisfy({ p in p.isGateway || policy.signedOut.contains(p.name) || !order.contains { $0.name == p.name } }) {
+            // `asked`: this launch's whole order; a profile missing from `order` failed its login check in this launch.
             say("no profile is logged in, so nothing starts. Log one in: sessionhopper login \(first.name)")
         } else {
             say("no profile with room (all at \(Int(config.hardThreshold))%+ of a window); not starting, so nothing runs into paid usage")
@@ -890,8 +891,11 @@ public final class Supervisor {
                 signal(SIGINT, SIG_IGN)
                 FileIO.remove(files.waiting)
             }
+            var rechecked = FileIO.now()
             /// One look while parked: true = `request` is set, carry on there; false = stop waiting; nil = sleep and look again.
             func look() -> Bool? {
+                // A login made meanwhile counts: the marked profiles are checked again once a minute.
+                if FileIO.now() - rechecked >= 60 { rechecked = FileIO.now(); Claude.recheckSignedOut(candidates, env: env) }
                 if let move = FileIO.decode(PendingMove.self, from: files.ctl) ?? FileIO.decode(PendingMove.self, from: files.pending) {
                     FileIO.remove(files.ctl)
                     FileIO.remove(files.pending)

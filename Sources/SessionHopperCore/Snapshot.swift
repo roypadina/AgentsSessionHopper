@@ -12,10 +12,10 @@ public struct HopperSnapshot: Codable, Equatable, Sendable {
     /// Live session id → its name (`/rename`, else Claude Code's own title), when the transcript has one.
     public var names: [String: String]
     /// Claude profiles the last login check found not logged in (`LoginStore`): never picked.
-    public var signedOut: Set<String>
+    public var signedOut: [String]
 
     public init(config: HopperConfig, limits: [String: ProfileLimits], sessions: [LiveSession], events: [HopperEvent], now: Double,
-                emails: [String: String] = [:], names: [String: String] = [:], signedOut: Set<String> = []) {
+                emails: [String: String] = [:], names: [String: String] = [:], signedOut: [String] = []) {
         self.config = config
         self.limits = limits
         self.sessions = sessions
@@ -36,7 +36,7 @@ public struct HopperSnapshot: Codable, Equatable, Sendable {
         now = try c.decode(Double.self, forKey: .now)
         emails = try c.decodeIfPresent([String: String].self, forKey: .emails) ?? [:]
         names = try c.decodeIfPresent([String: String].self, forKey: .names) ?? [:]
-        signedOut = try c.decodeIfPresent(Set<String>.self, forKey: .signedOut) ?? []
+        signedOut = try c.decodeIfPresent([String].self, forKey: .signedOut) ?? []
     }
 
     public static func load(_ paths: StatePaths, home: URL, events n: Int = 5) -> HopperSnapshot {
@@ -53,7 +53,7 @@ public struct HopperSnapshot: Codable, Equatable, Sendable {
         }
         return HopperSnapshot(config: config, limits: LimitStore.all(config, paths), sessions: sessions,
                               events: EventLog.read(paths, last: n), now: FileIO.now(), emails: emails, names: names,
-                              signedOut: LoginStore.all(config, paths))
+                              signedOut: LoginStore.all(config, paths).sorted())
     }
 
     public func sessions(on profile: String) -> [LiveSession] { sessions.filter { $0.record.profile == profile } }

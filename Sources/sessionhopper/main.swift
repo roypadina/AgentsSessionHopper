@@ -174,8 +174,8 @@ func statusLineCommand(_ a: [String]) -> Int32 {
 func statusCommand(_ a: [String]) -> Int32 {
     var a = a
     let json = has("--json", in: &a)
-    // Text: every Claude profile's login checked now (about 0.1 s each); JSON reads the last check, for scripts that poll.
-    if !json { Claude.recheck(HopperConfig.load(env.paths).profiles, env: env) }
+    // Text: profiles marked "not logged in" or never sampled are checked now; JSON reads the last check, for scripts that poll.
+    if !json { Claude.recheckUnknown(HopperConfig.load(env.paths).profiles, env: env) }
     let s = HopperSnapshot.load(env.paths, home: env.home, events: 5)
     if json {
         let enc = JSONEncoder()
@@ -408,8 +408,8 @@ func profilesCommand(_ a: [String]) -> Int32 {
             out(found.isEmpty ? "No profiles configured or found." : "No profiles configured. Found on disk (add them with `sessionhopper profiles import`):")
             found.forEach { out("  \(pad($0.name, 10)) \(env.tilde($0.dir))") }
         }
-        let policy = Policy(config: config, limits: [:], now: 0)
-        Claude.recheck(config.profiles, env: env)
+        Claude.recheckUnknown(config.profiles, env: env)
+        let policy = Policy(config: config, limits: [:], now: 0, signedOut: LoginStore.all(config, env.paths))
         for (i, p) in config.profiles.enumerated() {
             out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")\(LoginStore.signedOut(p.name, env.paths) ? "  not logged in (sessionhopper login \(p.name))" : "")")
         }

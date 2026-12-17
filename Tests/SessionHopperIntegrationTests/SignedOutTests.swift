@@ -10,6 +10,11 @@ final class SignedOutTests: XCTestCase {
     override func tearDown() { h.cleanup() }
 
     func logOut(_ dir: URL) { FileManager.default.createFile(atPath: dir.appendingPathComponent("logged-out").path, contents: nil) }
+    /// `default` (the first profile) at 99%: the next pick is `work`.
+    func fillDefault() throws {
+        try FileIO.encode(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 99, resetsAt: 4_102_444_800), sevenDay: nil,
+                                        sampledAt: Date().timeIntervalSince1970), to: h.env.paths.limits("default"))
+    }
 
     func testStartSkipsAProfileThatIsNotLoggedIn() throws {
         logOut(h.defaultDir)   // first in order, no usage sample: "usage unknown"
@@ -18,7 +23,38 @@ final class SignedOutTests: XCTestCase {
         XCTAssertEqual(h.launches.count, 1, r.stderr)
         XCTAssertTrue(h.launches.first?.hasPrefix(h.workDir.path) == true, "started on the signed-out profile: \(h.launches)")
         XCTAssertTrue(r.stderr.contains("default: not logged in (sessionhopper login default), skipping it"), r.stderr)
-        XCTAssertTrue(LoginStore.signedOut("default", h.env.paths), "not remembered")
+        // The first Claude profile may run on a caller's CLAUDE_CODE_OAUTH_TOKEN, so its "not logged in" is never shared.
+        XCTAssertFalse(LoginStore.signedOut("default", h.env.paths))
+    }
+
+    func testAnUnclearCheckNeverMarksAProfile() throws {
+        try fillDefault()
+        try h.write("127", "auth-exit")   // a claude that would not start (mid-upgrade), not a dead login
+        try h.scenario("exit 0")
+        _ = try h.run([])
+        XCTAssertFalse(LoginStore.signedOut("work", h.env.paths))
+        XCTAssertTrue(h.launches.first?.hasPrefix(h.workDir.path) == true, h.launches.joined(separator: " | "))
+    }
+
+    func testManualGatewayNeverOpensTheKeyWhenNoClaudeProfileIsLoggedIn() throws {
+        let key = h.t.appendingPathComponent("or.key")
+        XCTAssertEqual(try h.run(["profiles", "add", "gw", "--openrouter", "--key-file", key.path]).code, 0)
+        try Gateway.writePrivate(Data("sk-or-test\n".utf8), to: key)
+        try h.config { $0.gatewayUse = "manual" }
+        logOut(h.defaultDir)
+        logOut(h.workDir)
+        try h.scenario("exit 0")
+        let r = try h.run([], extraEnv: ["SESSIONHOPPER_NO_MENU": "1"], timeout: 10)
+        XCTAssertEqual(h.launches, [], r.stderr)
+        XCTAssertTrue(r.stderr.contains("no profile is logged in"), r.stderr)
+    }
+
+    func testDelegateToANamedProfileThatIsNotLoggedInFails() throws {
+        logOut(h.workDir)
+        let r = try h.run(["delegate", "-P", "work", "do a thing"])
+        XCTAssertEqual(r.code, 1)
+        XCTAssertTrue(r.stderr.contains("work: not logged in (sessionhopper login work)"), r.stderr)
+        XCTAssertEqual(h.launches, [])
     }
 
     func testANamedProfileThatIsNotLoggedInFailsWithTheLoginCommand() throws {
@@ -46,15 +82,18 @@ final class SignedOutTests: XCTestCase {
     }
 
     func testALoginMadeElsewhereCountsAtTheNextLaunch() throws {
-        logOut(h.defaultDir)
+        try fillDefault()
+        try h.config { $0.waitForReset = false }   // the only room left is default's reset: do not wait for it here
+        logOut(h.workDir)
         try h.scenario("exit 0")
+        _ = try h.run([], extraEnv: ["SESSIONHOPPER_NO_MENU": "1"], timeout: 10)
+        XCTAssertEqual(h.launches.count, 0, "started on a full or signed-out profile")
+        XCTAssertTrue(LoginStore.signedOut("work", h.env.paths), "not remembered")
+        try FileManager.default.removeItem(at: h.workDir.appendingPathComponent("logged-out"))   // `claude auth login` outside us
         _ = try h.run([])
-        XCTAssertTrue(LoginStore.signedOut("default", h.env.paths))
-        try FileManager.default.removeItem(at: h.defaultDir.appendingPathComponent("logged-out"))   // `claude auth login` outside us
-        _ = try h.run([])
-        XCTAssertEqual(h.launches.count, 2)
-        XCTAssertTrue(h.launches[1].hasPrefix("<unset>"), "the logged-in first profile was not used again: \(h.launches)")
-        XCTAssertFalse(LoginStore.signedOut("default", h.env.paths))
+        XCTAssertEqual(h.launches.count, 1)
+        XCTAssertTrue(h.launches[0].hasPrefix(h.workDir.path), "the logged-in profile was not used again: \(h.launches)")
+        XCTAssertFalse(LoginStore.signedOut("work", h.env.paths))
     }
 
     func testRunSkipsAndNamedRunFails() throws {
