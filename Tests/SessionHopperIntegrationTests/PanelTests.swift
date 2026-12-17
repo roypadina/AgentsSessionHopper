@@ -179,6 +179,23 @@ final class PanelTests: QACase {
         XCTAssertTrue(LoginStore.signedOut("work", h.env.paths))
     }
 
+    /// A queued move to a profile that is not logged in is dropped once, never retried at every idle check.
+    func testPanelDropsAMoveToAProfileThatIsNotLoggedIn() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        func probes() -> Int { (h.read("auths") ?? "").split(separator: "\n").filter { $0.hasPrefix(h.workDir.path) && $0.hasSuffix("auth status") }.count }
+        let before = probes()   // the start's own checks
+        FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
+        try FileIO.encode(PendingMove(to: "work", trigger: "confirm", source: "cli"), to: h.env.paths.session(sid).pending)
+        for n in 1...3 { try h.write("", "release-\(n)") }
+        h.waitFor("the move is dropped") { !FileIO.exists(self.h.env.paths.session(self.sid).pending) }
+        h.quiet(5)   // two idle checks at least
+        XCTAssertEqual(probes() - before, 1, "work probed again and again")
+        XCTAssertTrue(h.events("switch").isEmpty, "moved to a profile that is not logged in")
+        XCTAssertFalse(FileIO.exists(h.env.paths.session(sid).pending), "the move is still queued")
+        try? pipe.fileHandleForWriting.close()
+        _ = h.wait(run)
+    }
+
     /// The first profile is never marked (it may run on a caller's token), so the panel's own pick checks it.
     func testPanelSkipsAFirstProfileThatIsNotLoggedIn() throws {
         FileManager.default.createFile(atPath: h.defaultDir.appendingPathComponent("logged-out").path, contents: nil)

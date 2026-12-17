@@ -97,6 +97,9 @@ final class PanelSession: @unchecked Sendable {
     private let args: [String]
     private let env: HopperEnvironment
     private let say: (String) -> Void
+    /// Profiles a move found not logged in; under `moveLock`. Kept for this panel session (a first profile is never
+    /// marked, so `usable` would offer it again every idle check).
+    private var refused: Set<String> = []
     private var profile: Profile
     private var session: String?
     private let lock = NSLock()
@@ -203,7 +206,15 @@ final class PanelSession: @unchecked Sendable {
             let p = current
             OneShot.markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now())
             let why = failure == .login ? "login" : failure == .credits ? "credits" : "limit"
-            if let next = nextProfile(excluding: [p.name]), moveLock.sync({ move(to: next, trigger: why, replayTurn: true) }) {
+            let moved = moveLock.sync { () -> Bool in
+                // A profile the move finds not logged in is skipped: try the next one.
+                while let next = nextProfile(excluding: refused.union([p.name])) {
+                    if move(to: next, trigger: why, replayTurn: true) { return true }
+                    if !refused.contains(next.name) { return false }
+                }
+                return false
+            }
+            if moved {
                 held = []
                 return true
             }
@@ -241,13 +252,16 @@ final class PanelSession: @unchecked Sendable {
             let to = req.to == PendingMove.anywhere ? nextProfile(excluding: [cur.name]) : config.profile(named: req.to)
             guard let to, to.name != cur.name else { FileIO.remove(f.ctl); FileIO.remove(f.pending); return false }
             // Kept until it happens: a message that arrived meanwhile defers it to the next turn end or idle check.
-            guard move(to: to, trigger: req.trigger, replayTurn: false) else { return false }
+            guard move(to: to, trigger: req.trigger, replayTurn: false) else {
+                if refused.contains(to.name) { FileIO.remove(f.ctl); FileIO.remove(f.pending) }   // not logged in: dropped, not retried
+                return false
+            }
             FileIO.remove(f.ctl)
             FileIO.remove(f.pending)
             return true
         }
         let held = FileIO.exists(f.hold) || FileIO.exists(env.paths.holdAll)
-        let order = PanelWrapper.usable(config, env: env)
+        let order = PanelWrapper.usable(config, env: env, excluding: refused)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         switch policy.evaluate(current: cur, order: order, held: held) {
         case .autoMove(let to, _):
@@ -268,7 +282,7 @@ final class PanelSession: @unchecked Sendable {
     private func nextProfile(excluding: Set<String>) -> Profile? {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
-        return policy.pick(PanelWrapper.usable(config, env: env, excluding: excluding))
+        return policy.pick(PanelWrapper.usable(config, env: env, excluding: excluding.union(refused)))
     }
 
     // MARK: moving
@@ -279,15 +293,15 @@ final class PanelSession: @unchecked Sendable {
     // shortcut: waits for the old claude to exit without draining its stdout; fine unless it prints >64 KB after SIGTERM.
     @discardableResult
     private func move(to: Profile, trigger: String, replayTurn: Bool) -> Bool {
-        lock.lock()
-        guard let s = session, replayTurn || !busy else { lock.unlock(); return false }
-        let from = profile
-        // Never end this claude for a profile that is not logged in (a first profile is never marked, so picks can land there).
-        if to.name != from.name, !to.isGateway, Claude.isLoggedIn(to, env: env) == false {
-            lock.unlock()
+        // Never end this claude for a profile that is not logged in; checked before `lock` (the check can take seconds).
+        if !to.isGateway, to.name != current.name, Claude.isLoggedIn(to, env: env) == false {
+            refused.insert(to.name)
             say(Claude.notLoggedIn(to, env: env) + ", not moving there")
             return false
         }
+        lock.lock()
+        guard let s = session, replayTurn || !busy else { lock.unlock(); return false }
+        let from = profile
         if let old = child, old.isRunning {
             try? childIn?.close()
             kill(old.processIdentifier, SIGTERM)
