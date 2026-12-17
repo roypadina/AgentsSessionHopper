@@ -178,4 +178,12 @@ final class PanelTests: QACase {
         XCTAssertEqual(calls.last.map(String.init), "<unset> auth status --json", calls.joined(separator: " | "))
         XCTAssertTrue(LoginStore.signedOut("work", h.env.paths))
     }
+
+    /// The first profile is never marked (it may run on a caller's token), so the panel's own pick checks it.
+    func testPanelSkipsAFirstProfileThatIsNotLoggedIn() throws {
+        FileManager.default.createFile(atPath: h.defaultDir.appendingPathComponent("logged-out").path, contents: nil)
+        _ = try h.run([claude, "auth", "status", "--json"])
+        let calls = (h.read("auths") ?? "").split(separator: "\n")
+        XCTAssertEqual(calls.last.map(String.init), "\(h.workDir.path) auth status --json", calls.joined(separator: " | "))
+    }
 }

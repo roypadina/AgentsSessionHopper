@@ -41,7 +41,14 @@ public enum PanelWrapper {
     public static func pick(_ config: HopperConfig, env: HopperEnvironment, session: String?, now: Double) -> Profile? {
         // Once per start, never in `usable` (an idle panel calls that every few seconds).
         Claude.recheckUnknown(config.profiles, env: env)
-        return pick(usable(config, env: env), policy: Policy.load(config, env.paths, now: now), current: EventLog.lastServed(session: session, env.paths))
+        // The pick's own check too: a first profile on an env token is never marked (`Claude.isLoggedIn`).
+        var dead: Set<String> = []
+        while let p = pick(usable(config, env: env, excluding: dead), policy: Policy.load(config, env.paths, now: now),
+                           current: EventLog.lastServed(session: session, env.paths)) {
+            if p.isGateway || Claude.isLoggedIn(p, env: env) != false { return p }
+            dead.insert(p.name)
+        }
+        return nil
     }
 
     static func pick(_ list: [Profile], policy: Policy, current: String?) -> Profile? {
