@@ -30,7 +30,9 @@ public enum PanelWrapper {
     static func usable(_ config: HopperConfig, env: HopperEnvironment, excluding: Set<String> = []) -> [Profile] {
         // The panel runs the account's default model: a profile where that one is spent waits for its reset.
         let now = FileIO.now()
-        let list = config.profiles.filter { !excluding.contains($0.name) && (!$0.isGateway || Claude.isLoggedIn($0, env: env) == true)
+        // Checked again: profiles marked "not logged in", and those with no usage sample yet (a profile that never logged in has none).
+        Claude.recheck(config.profiles.filter { LoginStore.signedOut($0.name, env.paths) || LimitStore.read($0.name, env.paths) == nil }, env: env)
+        let list = config.profiles.filter { !excluding.contains($0.name) && ($0.isGateway ? Claude.isLoggedIn($0, env: env) == true : !LoginStore.signedOut($0.name, env.paths))
             && !ModelLimits.isFull($0.name, model: ModelLimits.defaultModel, env.paths, now: now) }
         return Policy.manualFiltered(list, asked: config.profiles, gatewayUse: config.gatewayUse)
     }

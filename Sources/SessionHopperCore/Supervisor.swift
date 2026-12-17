@@ -203,10 +203,20 @@ public final class Supervisor {
             if let code = finish(watch(a.child, profile: profile, order: order, files: files, sessionID: a.resumeID, relaunch: a.launches > 1, guarded: a.guarded),
                                  profile: profile, resumeID: a.resumeID) { return code }
         }
+        // A profile the user named (`--hold`, `-P`, `--only`) that is not logged in ends the launch here, saying why, instead
+        // of a Claude Code that waits on its login screen. With several named, the logged-in ones still go first.
+        if adopted == nil {
+            let dead = Claude.allNamedLoggedOut(opts.hold.map { [$0] } ?? opts.prefer, config, env: env)
+            if !dead.isEmpty {
+                dead.forEach { say(Claude.notLoggedIn($0, env: env)) }
+                return 1
+            }
+        }
         while true {
             if child.terminating { return 128 + SIGTERM }
             config = HopperConfig.load(env.paths)
             let order = ((try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles).filter { !loggedOut.contains($0.name) }
+            Claude.recheckSignedOut(order, env: env)
             let policy = Policy.load(config, env.paths, now: FileIO.now())
             let resumeID = FileIO.readString(files.current) ?? sessionID
 
@@ -232,10 +242,10 @@ public final class Supervisor {
             if request.map({ $0.to != PendingMove.anywhere }) == true, current?.name != profile.name, let note = policy.holdNote(profile.name) {
                 say("warning: \(profile.name) is held (\(note)); going there anyway because you asked for it")
             }
-            // A move lands only where Claude Code's own `claude auth status` says the login works (as `doctor` checks).
-            if profile.isGateway || current.map({ $0.name != profile.name }) == true, Claude.isLoggedIn(profile, env: env) == false {
-                say(profile.isGateway ? "\(profile.name): no API key (\(Gateway.keySource(profile, env: env))), skipping it"
-                    : "\(profile.name): not logged in (sessionhopper login \(profile.name)), skipping it")
+            // A start or a move lands only where Claude Code's own `claude auth status` says the login works (as `doctor` checks):
+            // a profile with no login has no usage sample either, and "usage unknown" must not read as room.
+            if profile.isGateway || current?.name != profile.name, Claude.isLoggedIn(profile, env: env) == false {
+                say(Claude.notLoggedIn(profile, env: env) + ", skipping it")
                 loggedOut.insert(profile.name)
                 request = PendingMove(to: PendingMove.anywhere, trigger: request?.trigger ?? "auto", source: request?.source ?? "engine")
                 continue
@@ -835,11 +845,12 @@ public final class Supervisor {
             say("no profile with room (all at \(Int(config.hardThreshold))%+ of a window); not starting, so nothing runs into paid usage")
         }
         for p in order {
-            say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(ProfileLimits.label(policy.limits[p.name], now: policy.now))" + (policy.holdNote(p.name).map { " · \($0)" } ?? ""))
+            say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) " + (policy.signedOut.contains(p.name) ? "not logged in (sessionhopper login \(p.name))"
+                : ProfileLimits.label(policy.limits[p.name], now: policy.now) + (policy.holdNote(p.name).map { " · \($0)" } ?? "")))
         }
         // A launch at a terminal: let the person choose instead of only waiting or giving up.
         let menu = from == nil && LaunchMenu.interactive(env.vars)
-        let names = order.filter { !policy.paused($0.name) }.map(\.name)
+        let names = order.filter { !policy.paused($0.name) && !policy.signedOut.contains($0.name) }.map(\.name)
         if menu {
             LaunchMenu.lines(names.map { n in (n, config.profile(named: n)?.isGateway == true ? "pay per use"
                                                  : ProfileLimits.label(policy.limits[n], now: policy.now) + "; may bill extra usage") },

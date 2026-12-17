@@ -173,8 +173,11 @@ func statusLineCommand(_ a: [String]) -> Int32 {
 
 func statusCommand(_ a: [String]) -> Int32 {
     var a = a
+    let json = has("--json", in: &a)
+    // Text: every Claude profile's login checked now (about 0.1 s each); JSON reads the last check, for scripts that poll.
+    if !json { Claude.recheck(HopperConfig.load(env.paths).profiles, env: env) }
     let s = HopperSnapshot.load(env.paths, home: env.home, events: 5)
-    if has("--json", in: &a) {
+    if json {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         out(String(data: (try? enc.encode(s)) ?? Data(), encoding: .utf8) ?? "{}")
@@ -186,7 +189,7 @@ func statusCommand(_ a: [String]) -> Int32 {
         let l = s.limits[p.name]
         let five = l?.fiveHour.flatMap { $0.isLive(now: s.now) ? $0.usedPercentage : nil }
         let week = l?.sevenDay.flatMap { $0.isLive(now: s.now) ? $0.usedPercentage : nil }
-        var note = l.map { $0.note(now: s.now) } ?? "no sample yet"
+        var note = s.signedOut.contains(p.name) ? "not logged in (sessionhopper login \(p.name))" : l.map { $0.note(now: s.now) } ?? "no sample yet"
         if let pct = s.percent(p.name), pct >= s.config.suggest(p.name) { note += ", near limit" }
         let n = s.sessions(on: p.name).count
         out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) \(pad(p.isGateway ? Gateway.kindName(p) : env.tilde(p.dir), 20)) 5h \(pad(pct(five), 5)) 7d \(pad(pct(week), 5)) \(note)\(n > 0 ? ", \(n) session\(n == 1 ? "" : "s")" : "")\(pausedNote(p))\(s.emails[p.name].map { "  \($0)" } ?? "")")
@@ -286,6 +289,14 @@ func sessionArg(_ a: inout [String]) -> String {
 func refuseLoggedOut(_ to: String?) {
     guard let to, let p = HopperConfig.load(env.paths).profile(named: to), Claude.isLoggedIn(p, env: env) == false else { return }
     die(p.isGateway ? "\(to): no API key (\(Gateway.keySource(p, env: env)))" : "\(to): not logged in (sessionhopper login \(to))")
+}
+
+/// Profiles named with -P: when none of them is logged in, stop and say why (with some logged in, those run).
+func refuseAllLoggedOut(_ names: [String]) {
+    let dead = Claude.allNamedLoggedOut(names, HopperConfig.load(env.paths), env: env)
+    guard !dead.isEmpty else { return }
+    dead.dropLast().forEach { say(Claude.notLoggedIn($0, env: env)) }
+    die(Claude.notLoggedIn(dead[dead.count - 1], env: env))
 }
 
 /// A move the user asked for by name goes ahead on a profile held at its weekly limit; say so.
@@ -398,8 +409,9 @@ func profilesCommand(_ a: [String]) -> Int32 {
             found.forEach { out("  \(pad($0.name, 10)) \(env.tilde($0.dir))") }
         }
         let policy = Policy(config: config, limits: [:], now: 0)
+        Claude.recheck(config.profiles, env: env)
         for (i, p) in config.profiles.enumerated() {
-            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")")
+            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")\(LoginStore.signedOut(p.name, env.paths) ? "  not logged in (sessionhopper login \(p.name))" : "")")
         }
         if config.profiles.contains(where: policy.allowsExtra) {
             out("Order of use: " + policy.useOrder(config.profiles).map { "\($0.slot.name)\($0.slot.extra ? " extra usage" : "")" }.joined(separator: " → "))
@@ -432,6 +444,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
         save()
         out("Added profile \(name) (\(env.tilde(dir.path))).")
         if login { return runLogin(p) }
+        Claude.recheck([p], env: env)   // marked "not logged in": nothing starts there until it is
         out("Log it in with: sessionhopper login \(name)   (or: \(Profiles.loginCommand(for: p, tilde: env.tilde)))")
     case "share":
         let dry = has("--dry-run", in: &a)
@@ -467,6 +480,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
             // A Claude profile's secret is a setup-token, which a terminal wraps over several lines.
             let raw = String(decoding: readStdin(), as: UTF8.self)
             out("\(name): key stored in \(try Gateway.storeKey(p.isGateway ? raw : try SetupToken.parse(raw), for: p, env: env))")
+            Claude.recheck([p], env: env)
         } catch { die("\(error)") }
     case "thresholds":
         guard let i = config.profiles.firstIndex(where: { $0.name == a.first }),
@@ -589,6 +603,7 @@ func runCommand(_ a: [String]) -> Int32 {
     let only = has("--only", in: &a)
     let prefer = (take("-P", from: &a) ?? take("--profile", from: &a)).map { $0.split(separator: ",").map(String.init) } ?? []
     if a.first == "--" { a.removeFirst() }
+    refuseAllLoggedOut(prefer)
     let input = isatty(0) == 1 ? InputFeed(Data()) : InputFeed(reading: .standardInput)
     return OneShot.run(env: env, prefer: prefer, only: only, args: a, stdin: input, say: say)
 }
@@ -597,7 +612,9 @@ func runCommand(_ a: [String]) -> Int32 {
 func runLogin(_ p: Profile) -> Int32 {
     out("Logging in \(p.name): \(Profiles.loginCommand(for: p, tilde: env.tilde))")
     guard let claude = Claude.locate(env) else { die("claude not found on PATH") }
-    return Claude.runInTerminal(claude, ["auth", "login"], env: Profiles.environment(for: p, base: env.vars))
+    let code = Claude.runInTerminal(claude, ["auth", "login"], env: Profiles.environment(for: p, base: env.vars))
+    Claude.recheck([p], env: env)
+    return code
 }
 
 func loginCommand(_ a: [String]) -> Int32 {
@@ -605,7 +622,7 @@ func loginCommand(_ a: [String]) -> Int32 {
     let token = has("--token", in: &a)
     guard let name = a.first, let p = HopperConfig.load(env.paths).profile(named: name) else { die("usage: sessionhopper login <profile> [--token]") }
     if p.isGateway { die("\(name) runs on an API key: sessionhopper profiles key \(name) < keyfile") }
-    if token { return tokenLogin(p) }
+    if token { defer { Claude.recheck([p], env: env) }; return tokenLogin(p) }
     if p.mcpShare == true { die("\(name) shares MCP logins, so it runs on a setup-token: sessionhopper login \(name) --token") }
     return runLogin(p)
 }
@@ -918,6 +935,7 @@ func delegateCommand(_ a: [String]) -> Int32 {
     let named = take("-P", from: &a) ?? take("--profile", from: &a)
     // Anything else flag-like before the task is a typo, not task text: claude's own flags go after `--`.
     if let bad = a.first(where: { $0.hasPrefix("-") && !$0.contains(where: \.isWhitespace) }) { die("unknown option \(bad). \(usage)") }
+    refuseAllLoggedOut(named.map { $0.split(separator: ",").map(String.init) } ?? [])
     let config = HopperConfig.load(env.paths)
     let current = env.vars["SESSIONHOPPER_PROFILE"]
     // Pay-per-use profiles only when named with -P: an agent following session rules must not spend credit unasked.
