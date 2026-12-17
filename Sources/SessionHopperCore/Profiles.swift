@@ -139,7 +139,44 @@ public enum Claude {
         if profile.isGateway { return (try? Gateway.key(profile, env: env)) != nil }
         guard let claude = locate(env) else { return nil }
         let r = Shell.run(claude, ["auth", "status"], timeout: 15, env: authEnvironment(profile, env: env))
-        return r.status == 124 ? nil : r.status == 0   // 124 = our timeout: a slow claude is not a dead login
+        // 1 = "not logged in"; anything else (our timeout 124, a claude that would not start, a signal) tells nothing.
+        guard r.status == 0 || r.status == 1 else { return nil }
+        // A profile that runs on the caller's `CLAUDE_CODE_OAUTH_TOKEN` reads differently in callers without it (the
+        // menu-bar app, the panel): its "not logged in" stays this caller's answer, never the shared mark.
+        if r.status == 0 || (try? Gateway.key(profile, env: env)) != nil || !Gateway.ownsEnvToken(profile, env: env) {
+            LoginStore.record(profile.name, loggedIn: r.status == 0, env.paths)
+        }
+        return r.status == 0
+    }
+
+    /// Checks `profiles` again (Claude ones), refreshing their `LoginStore` marks.
+    public static func recheck(_ profiles: [Profile], env: HopperEnvironment) {
+        for p in profiles where !p.isGateway { _ = isLoggedIn(p, env: env) }
+    }
+
+    /// The profiles marked "not logged in" get one more check before a pick: a login made outside sessionhopper counts at once.
+    public static func recheckSignedOut(_ profiles: [Profile], env: HopperEnvironment) {
+        recheck(profiles.filter { LoginStore.signedOut($0.name, env.paths) }, env: env)
+    }
+
+    /// `recheckSignedOut` plus the profiles with no usage sample yet (a profile that never logged in has none).
+    public static func recheckUnknown(_ profiles: [Profile], env: HopperEnvironment) {
+        recheck(profiles.filter { LoginStore.signedOut($0.name, env.paths) || LimitStore.read($0.name, env.paths) == nil }, env: env)
+    }
+
+    /// The profiles the user named (`-P`, `--hold`) when every one of them is not logged in, else none: then the launch
+    /// stops and says why (`notLoggedIn`) instead of starting a Claude Code that only shows its login screen.
+    public static func allNamedLoggedOut(_ names: [String], _ config: HopperConfig, env: HopperEnvironment) -> [Profile] {
+        // API-key profiles keep their own key check (a missing key skips to the next profile).
+        let named = names.compactMap { config.profile(named: $0) }.filter { !$0.isGateway }
+        let dead = named.filter { isLoggedIn($0, env: env) == false }
+        return dead.count == named.count ? dead : []
+    }
+
+    /// Why `profile` cannot take a session: "work: not logged in (sessionhopper login work)", or its missing API key.
+    public static func notLoggedIn(_ profile: Profile, env: HopperEnvironment) -> String {
+        profile.isGateway ? "\(profile.name): no API key (\(Gateway.keySource(profile, env: env)))"
+            : "\(profile.name): not logged in (sessionhopper login \(profile.name))"
     }
 
     /// What `claude` sees for `profile`'s login: its folder plus the token rules of `Gateway.applyClaudeToken`.

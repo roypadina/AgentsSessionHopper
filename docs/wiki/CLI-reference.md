@@ -130,6 +130,10 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
   Past 100% Claude Code bills extra usage if the account allows it. A hold lasts until the session ends.
 - `--hold <profile>` starts (or resumes) a session on that profile even when it is full or paused, and holds it
   there. A parked session prints the matching command. `hold off` lets the rules act again.
+- A profile that is not logged in is never picked, and `status` / `profiles list` show it as
+  `not logged in (sessionhopper login <profile>)`. Naming one (`-P`, `--only`, `--hold`, `run -P`,
+  `delegate -P`) stops at once with that message when none of the named profiles is logged in. The first
+  Claude profile is checked at each start but never shown as not logged in (it may run on an environment token).
 - `switch` refuses a profile that is not logged in; the session keeps running. Once a move has started, `switch --cancel` says there is no pending move and a `switch` sent meanwhile runs after the move.
 - `switch --cancel` drops a pending move, also one you confirmed, and counts as "Not now" for its suggestion.
   A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that.

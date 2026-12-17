@@ -28,17 +28,21 @@ public struct Policy: Sendable {
     public var now: Double
     /// Profiles whose extra usage ran out, until when (`ExtraStore`).
     public var extraSpent: [String: Double]
+    /// Claude profiles that are not logged in (`LoginStore`): never picked, whatever their usage.
+    public var signedOut: Set<String>
 
-    public init(config: HopperConfig, limits: [String: ProfileLimits], now: Double, extraSpent: [String: Double] = [:]) {
+    public init(config: HopperConfig, limits: [String: ProfileLimits], now: Double, extraSpent: [String: Double] = [:], signedOut: Set<String> = []) {
         self.config = config
         self.limits = limits
         self.now = now
         self.extraSpent = extraSpent
+        self.signedOut = signedOut
     }
 
     /// Everything the engine knows right now, from the state dir.
     public static func load(_ config: HopperConfig, _ paths: StatePaths, now: Double) -> Policy {
-        Policy(config: config, limits: LimitStore.all(config, paths), now: now, extraSpent: ExtraStore.all(config, paths, now: now))
+        Policy(config: config, limits: LimitStore.all(config, paths), now: now, extraSpent: ExtraStore.all(config, paths, now: now),
+               signedOut: LoginStore.all(config, paths))
     }
 
     /// A paused profile counts as full (100%): nothing lands there and its sessions move off at turn end.
@@ -95,9 +99,10 @@ public struct Policy: Sendable {
     func room(_ s: Slot, under limit: (String) -> Double) -> Bool { s.extra ? extraRoom(s.profile) : hasRoom(s.name, under: limit(s.name)) }
 
     /// What the policy may choose by itself: with `gateway manual`, gateways only when `order` holds nothing else.
-    /// Profiles held at their weekly limit (`weeklyHold`) are never chosen, so every pick, suggestion and go-back-up skips them.
+    /// Profiles held at their weekly limit (`weeklyHold`) or not logged in (`signedOut`) are never chosen, so every pick,
+    /// suggestion and go-back-up skips them.
     func automatic(_ order: [Profile]) -> [Profile] {
-        let free = order.filter { weeklyHold($0.name) == nil }
+        let free = order.filter { weeklyHold($0.name) == nil && !signedOut.contains($0.name) }
         // The manual test looks at the whole order: with every Claude profile held, a gateway is still not chosen.
         guard config.gatewayUse == "manual", order.contains(where: { !$0.isGateway }) else { return free }
         return free.filter { !$0.isGateway }
@@ -205,12 +210,14 @@ public struct Policy: Sendable {
 
     /// Profiles ahead of `chosen` in `order` that were passed over, with their usage ("work 5h 98% · resets 14:00").
     public func skipped(_ order: [Profile], before chosen: Profile) -> [String] {
-        order.prefix { $0.name != chosen.name }.map { p in "\(p.name) \(ProfileLimits.label(limits[p.name], now: now))" }
+        order.prefix { $0.name != chosen.name }.map { p in "\(p.name) \(signedOut.contains(p.name) ? "not logged in" : ProfileLimits.label(limits[p.name], now: now))" }
     }
 
     /// Every profile is full: the one whose windows reset first, and when. nil = none has a known reset.
     public func nextRoom(_ order: [Profile]) -> (profile: Profile, at: Double)? {
         order.compactMap { p -> (Profile, Double)? in
+            // No reset frees a profile that is not logged in.
+            if signedOut.contains(p.name) { return nil }
             let free = limits[p.name]?.freeAt(under: config.hard(p.name), now: now) ?? (paused(p.name) ? now : nil)
             guard var free else { return nil }
             // A held profile is not picked before its weekly window resets.

@@ -30,7 +30,7 @@ public enum PanelWrapper {
     static func usable(_ config: HopperConfig, env: HopperEnvironment, excluding: Set<String> = []) -> [Profile] {
         // The panel runs the account's default model: a profile where that one is spent waits for its reset.
         let now = FileIO.now()
-        let list = config.profiles.filter { !excluding.contains($0.name) && (!$0.isGateway || Claude.isLoggedIn($0, env: env) == true)
+        let list = config.profiles.filter { !excluding.contains($0.name) && ($0.isGateway ? Claude.isLoggedIn($0, env: env) == true : !LoginStore.signedOut($0.name, env.paths))
             && !ModelLimits.isFull($0.name, model: ModelLimits.defaultModel, env.paths, now: now) }
         return Policy.manualFiltered(list, asked: config.profiles, gatewayUse: config.gatewayUse)
     }
@@ -39,7 +39,16 @@ public enum PanelWrapper {
     /// full, the first Claude profile that is not on weekly hold (claude then shows its own usage-limit message in the
     /// panel). The panel cannot wait for a reset: with every Claude profile held, the first one.
     public static func pick(_ config: HopperConfig, env: HopperEnvironment, session: String?, now: Double) -> Profile? {
-        pick(usable(config, env: env), policy: Policy.load(config, env.paths, now: now), current: EventLog.lastServed(session: session, env.paths))
+        // Once per start, never in `usable` (an idle panel calls that every few seconds).
+        Claude.recheckUnknown(config.profiles, env: env)
+        // The pick's own check too: a first profile on an env token is never marked (`Claude.isLoggedIn`).
+        var dead: Set<String> = []
+        while let p = pick(usable(config, env: env, excluding: dead), policy: Policy.load(config, env.paths, now: now),
+                           current: EventLog.lastServed(session: session, env.paths)) {
+            if p.isGateway || Claude.isLoggedIn(p, env: env) != false { return p }
+            dead.insert(p.name)
+        }
+        return nil
     }
 
     static func pick(_ list: [Profile], policy: Policy, current: String?) -> Profile? {
@@ -88,6 +97,9 @@ final class PanelSession: @unchecked Sendable {
     private let args: [String]
     private let env: HopperEnvironment
     private let say: (String) -> Void
+    /// Profiles a move found not logged in; under `moveLock`. Kept for this panel session (a first profile is never
+    /// marked, so `usable` would offer it again every idle check).
+    private var refused: Set<String> = []
     private var profile: Profile
     private var session: String?
     private let lock = NSLock()
@@ -194,7 +206,15 @@ final class PanelSession: @unchecked Sendable {
             let p = current
             OneShot.markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now())
             let why = failure == .login ? "login" : failure == .credits ? "credits" : "limit"
-            if let next = nextProfile(excluding: [p.name]), moveLock.sync({ move(to: next, trigger: why, replayTurn: true) }) {
+            let moved = moveLock.sync { () -> Bool in
+                // A profile the move finds not logged in is skipped: try the next one.
+                while let next = nextProfile(excluding: refused.union([p.name])) {
+                    if move(to: next, trigger: why, replayTurn: true) { return true }
+                    if !refused.contains(next.name) { return false }
+                }
+                return false
+            }
+            if moved {
                 held = []
                 return true
             }
@@ -232,13 +252,16 @@ final class PanelSession: @unchecked Sendable {
             let to = req.to == PendingMove.anywhere ? nextProfile(excluding: [cur.name]) : config.profile(named: req.to)
             guard let to, to.name != cur.name else { FileIO.remove(f.ctl); FileIO.remove(f.pending); return false }
             // Kept until it happens: a message that arrived meanwhile defers it to the next turn end or idle check.
-            guard move(to: to, trigger: req.trigger, replayTurn: false) else { return false }
+            guard move(to: to, trigger: req.trigger, replayTurn: false) else {
+                if refused.contains(to.name) { FileIO.remove(f.ctl); FileIO.remove(f.pending) }   // not logged in: dropped, not retried
+                return false
+            }
             FileIO.remove(f.ctl)
             FileIO.remove(f.pending)
             return true
         }
         let held = FileIO.exists(f.hold) || FileIO.exists(env.paths.holdAll)
-        let order = PanelWrapper.usable(config, env: env)
+        let order = PanelWrapper.usable(config, env: env, excluding: refused)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         switch policy.evaluate(current: cur, order: order, held: held) {
         case .autoMove(let to, _):
@@ -259,7 +282,7 @@ final class PanelSession: @unchecked Sendable {
     private func nextProfile(excluding: Set<String>) -> Profile? {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
-        return policy.pick(PanelWrapper.usable(config, env: env, excluding: excluding))
+        return policy.pick(PanelWrapper.usable(config, env: env, excluding: excluding.union(refused)))
     }
 
     // MARK: moving
@@ -270,6 +293,12 @@ final class PanelSession: @unchecked Sendable {
     // shortcut: waits for the old claude to exit without draining its stdout; fine unless it prints >64 KB after SIGTERM.
     @discardableResult
     private func move(to: Profile, trigger: String, replayTurn: Bool) -> Bool {
+        // Never end this claude for a profile that is not logged in; checked before `lock` (the check can take seconds).
+        if !to.isGateway, to.name != current.name, Claude.isLoggedIn(to, env: env) == false {
+            refused.insert(to.name)
+            say(Claude.notLoggedIn(to, env: env) + ", not moving there")
+            return false
+        }
         lock.lock()
         guard let s = session, replayTurn || !busy else { lock.unlock(); return false }
         let from = profile

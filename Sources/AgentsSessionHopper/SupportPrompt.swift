@@ -119,7 +119,7 @@ extension HopperSnapshot {
             && sessions.allSatisfy { config.profile(named: $0.record.profile)?.isGateway != true }
             && (worstLivePercent ?? 0) < config.suggestThreshold
             && sessions.allSatisfy { s in limits[s.record.profile]?.reaches(config.suggestThreshold, now: now).map { $0 > now + 3600 } ?? true }
-            && config.profiles.contains { (percent($0.name) ?? 0) < config.hardThreshold }
+            && config.profiles.contains { !signedOut.contains($0.name) && (percent($0.name) ?? 0) < config.hardThreshold }
     }
 
     /// Seconds since the newest logged event (a `guard done` is no app activity: work just finished is the calm moment); infinity with none.
@@ -329,7 +329,7 @@ final class SupportPrompt {
     func present(record: Bool = true) {
         guard !showing, !feedbackShowing else { return }
         showing = true
-        SupportPanel.show(hops: hops, warmups: warmups, profiles: model?.config.profiles.filter { !$0.isGateway }.count ?? 0,
+        SupportPanel.show(hops: hops, warmups: warmups, profiles: model.map { m in m.config.profiles.filter { !$0.isGateway && !m.snapshot.signedOut.contains($0.name) }.count } ?? 0,
                           since: UserDefaults.standard.object(forKey: Self.installDateKey) as? Date ?? Date(),
                           onAnswer: { [weak self] answer in self?.answer(answer, record: record) },
                           onClosed: { [weak self] in self?.showing = false })

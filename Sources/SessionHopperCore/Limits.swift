@@ -216,3 +216,20 @@ public enum ExtraStore {
         return out
     }
 }
+
+/// Claude profiles whose last login check (`claude auth status`) said "not logged in": the policy never picks one, so a
+/// signed-out profile's "usage unknown" is never read as room. Every check rewrites it (`Claude.isLoggedIn`), and marked
+/// profiles are checked again before each launch, so a login made anywhere clears it.
+public enum LoginStore {
+    static func url(_ profile: String, _ paths: StatePaths) -> URL { paths.profilesDir.appendingPathComponent("\(profile).signed-out") }
+
+    public static func signedOut(_ profile: String, _ paths: StatePaths) -> Bool { FileIO.exists(url(profile, paths)) }
+
+    static func record(_ profile: String, loggedIn: Bool, _ paths: StatePaths) {
+        if loggedIn { FileIO.remove(url(profile, paths)) } else if !signedOut(profile, paths) { FileIO.touch(url(profile, paths)) }
+    }
+
+    public static func all(_ config: HopperConfig, _ paths: StatePaths) -> Set<String> {
+        Set(config.profiles.filter { !$0.isGateway && signedOut($0.name, paths) }.map(\.name))
+    }
+}

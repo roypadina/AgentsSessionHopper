@@ -166,4 +166,41 @@ final class PanelTests: QACase {
         _ = try h.run([claude, "auth", "status", "--json"])
         XCTAssertTrue((h.read("auths") ?? "").contains(h.workDir.path), h.read("auths") ?? "")
     }
+
+    /// A panel session never starts on a profile that is not logged in (no usage sample: "usage unknown" is not room).
+    func testPanelSkipsAProfileThatIsNotLoggedIn() throws {
+        // default first and full: without the check the panel would take work, whose "usage unknown" read as room.
+        try FileIO.encode(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 99, resetsAt: 4_102_444_800), sevenDay: nil,
+                                        sampledAt: Date().timeIntervalSince1970), to: h.env.paths.limits("default"))
+        FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
+        _ = try h.run([claude, "auth", "status", "--json"])
+        let calls = (h.read("auths") ?? "").split(separator: "\n")
+        XCTAssertEqual(calls.last.map(String.init), "<unset> auth status --json", calls.joined(separator: " | "))
+        XCTAssertTrue(LoginStore.signedOut("work", h.env.paths))
+    }
+
+    /// A queued move to a profile that is not logged in is dropped once, never retried at every idle check.
+    func testPanelDropsAMoveToAProfileThatIsNotLoggedIn() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        func probes() -> Int { (h.read("auths") ?? "").split(separator: "\n").filter { $0.hasPrefix(h.workDir.path) && $0.hasSuffix("auth status") }.count }
+        let before = probes()   // the start's own checks
+        FileManager.default.createFile(atPath: h.workDir.appendingPathComponent("logged-out").path, contents: nil)
+        try FileIO.encode(PendingMove(to: "work", trigger: "confirm", source: "cli"), to: h.env.paths.session(sid).pending)
+        for n in 1...3 { try h.write("", "release-\(n)") }
+        h.waitFor("the move is dropped") { !FileIO.exists(self.h.env.paths.session(self.sid).pending) }
+        h.quiet(5)   // two idle checks at least
+        XCTAssertEqual(probes() - before, 1, "work probed again and again")
+        XCTAssertTrue(h.events("switch").isEmpty, "moved to a profile that is not logged in")
+        XCTAssertFalse(FileIO.exists(h.env.paths.session(sid).pending), "the move is still queued")
+        try? pipe.fileHandleForWriting.close()
+        _ = h.wait(run)
+    }
+
+    /// The first profile is never marked (it may run on a caller's token), so the panel's own pick checks it.
+    func testPanelSkipsAFirstProfileThatIsNotLoggedIn() throws {
+        FileManager.default.createFile(atPath: h.defaultDir.appendingPathComponent("logged-out").path, contents: nil)
+        _ = try h.run([claude, "auth", "status", "--json"])
+        let calls = (h.read("auths") ?? "").split(separator: "\n")
+        XCTAssertEqual(calls.last.map(String.init), "\(h.workDir.path) auth status --json", calls.joined(separator: " | "))
+    }
 }

@@ -247,6 +247,7 @@ public enum OneShot {
         let current = EventLog.lastServed(session: session, env.paths)
         var last: Attempt?
         var lastProfile: Profile?
+        Claude.recheckSignedOut(order, env: env)
 
         while !stop.requested {
             let now = FileIO.now()
@@ -254,8 +255,9 @@ public enum OneShot {
             // Under `gateway manual` a skipped (limit, login) Claude profile must not leave only the API key to pick.
             guard let p = policy.pick(Policy.manualFiltered(order.filter { !skipped.contains($0.name) }, asked: asked, gatewayUse: config.gatewayUse),
                                       current: current) else { break }
-            if p.isGateway, Claude.isLoggedIn(p, env: env) != true {
-                say("\(p.name): no API key (\(Gateway.keySource(p, env: env))), skipping it")
+            // A Claude profile with no login has no usage sample, and "usage unknown" must not read as room.
+            if p.isGateway ? Claude.isLoggedIn(p, env: env) != true : Claude.isLoggedIn(p, env: env) == false {
+                say(Claude.notLoggedIn(p, env: env) + ", skipping it")
                 skipped.insert(p.name)
                 continue
             }
@@ -304,7 +306,7 @@ public enum OneShot {
         let policy = Policy.load(config, env.paths, now: FileIO.now())
         let next = policy.nextRoom(order).map { " First reset: \($0.profile.name), \(ProfileLimits.resetAt($0.at))." } ?? ""
         say("no profile can take this run." + next)
-        for p in order { say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(skipped.contains(p.name) && LimitStore.read(p.name, env.paths) == nil ? "unusable" : ProfileLimits.label(policy.limits[p.name], now: policy.now))") }
+        for p in order { say("  \(p.name.padding(toLength: 10, withPad: " ", startingAt: 0)) \(policy.signedOut.contains(p.name) ? "not logged in (sessionhopper login \(p.name))" : skipped.contains(p.name) && LimitStore.read(p.name, env.paths) == nil ? "unusable" : ProfileLimits.label(policy.limits[p.name], now: policy.now))") }
         if let last { emit(last, format) }
         return allFullExit
     }

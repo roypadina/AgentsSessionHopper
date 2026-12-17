@@ -163,6 +163,7 @@ struct ProfileRow: View {
         if let until = profile.pausedUntil, until > now {
             return until >= Profile.pausedForever ? "Paused until you resume it" : "Paused until \(ProfileLimits.clock(until))"
         }
+        if model.snapshot.signedOut.contains(profile.name) { return "Not logged in" }
         if let held = Policy(config: model.config, limits: model.snapshot.limits, now: now).holdNote(profile.name) { return held }
         if profile.isGateway { return "Pay per use" + (model.spend[profile.name].map { " · " + $0.period } ?? "") }
         guard let l else { return "No usage seen yet" }
@@ -174,7 +175,7 @@ struct ProfileRow: View {
                 text = l.freeAt(under: c.hard(profile.name), now: now).map { "Full · \(ProfileLimits.resetAt($0, now: now))" } ?? "Full"
             } else if active,
                       // Past the suggest threshold the session already stayed (held, asked, or no room), so the next event is full.
-                      case let to = pct < c.suggest(profile.name) ? Policy(config: c, limits: model.snapshot.limits, now: now).pickSlot(c.profiles, excluding: profile.name).flatMap { $0.extra ? nil : $0.profile } : nil,  // extra usage elsewhere is no plan to switch to
+                      case let to = pct < c.suggest(profile.name) ? Policy(config: c, limits: model.snapshot.limits, now: now, signedOut: Set(model.snapshot.signedOut)).pickSlot(c.profiles, excluding: profile.name).flatMap { $0.extra ? nil : $0.profile } : nil,  // extra usage elsewhere is no plan to switch to
                       // No profile to switch to: it runs on until the hard threshold.
                       let at = l.reaches(to == nil ? c.hard(profile.name) : c.suggest(profile.name), now: now) {
                 text = "At this pace: " + (to.map { "switch to \($0.displayName)" } ?? "full")
