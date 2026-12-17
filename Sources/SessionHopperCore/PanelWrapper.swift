@@ -282,6 +282,12 @@ final class PanelSession: @unchecked Sendable {
         lock.lock()
         guard let s = session, replayTurn || !busy else { lock.unlock(); return false }
         let from = profile
+        // Never end this claude for a profile that is not logged in (a first profile is never marked, so picks can land there).
+        if to.name != from.name, !to.isGateway, Claude.isLoggedIn(to, env: env) == false {
+            lock.unlock()
+            say(Claude.notLoggedIn(to, env: env) + ", not moving there")
+            return false
+        }
         if let old = child, old.isRunning {
             try? childIn?.close()
             kill(old.processIdentifier, SIGTERM)

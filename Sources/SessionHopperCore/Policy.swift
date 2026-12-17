@@ -210,7 +210,7 @@ public struct Policy: Sendable {
 
     /// Profiles ahead of `chosen` in `order` that were passed over, with their usage ("work 5h 98% · resets 14:00").
     public func skipped(_ order: [Profile], before chosen: Profile) -> [String] {
-        order.prefix { $0.name != chosen.name }.map { p in "\(p.name) \(ProfileLimits.label(limits[p.name], now: now))" }
+        order.prefix { $0.name != chosen.name }.map { p in "\(p.name) \(signedOut.contains(p.name) ? "not logged in" : ProfileLimits.label(limits[p.name], now: now))" }
     }
 
     /// Every profile is full: the one whose windows reset first, and when. nil = none has a known reset.

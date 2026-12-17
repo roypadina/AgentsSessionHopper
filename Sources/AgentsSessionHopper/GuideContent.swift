@@ -97,7 +97,7 @@ enum GuideApp {
                   picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.3", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "New sessions, moves and runs now start only on profiles that are logged in. A profile that is not shows Not logged in on its row; log it in with sessionhopper login and it is used again.",
+                  text: "New sessions, moves and runs now start only on profiles that are logged in. Log a profile in with sessionhopper login and it is used again.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
     ]
 }

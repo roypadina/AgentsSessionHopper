@@ -27,7 +27,9 @@ profile, then runs **your** status-line command with the same input and prints i
 A profile with no recent session has no numbers ("unknown") and counts as having room, as long as it is
 logged in. A profile that is not logged in (Claude Code's own `claude auth status` says so) is never picked:
 not for a new session, a move, `run`, `delegate` or the VS Code panel. Before each launch it is checked
-again, so a login made anywhere counts at once. A window whose reset time has passed counts as reset.
+again, so a login made anywhere counts at once. The first Claude profile in the list is checked at each
+start and move but never remembered or shown as not logged in: it may run on a `CLAUDE_CODE_OAUTH_TOKEN` from
+the environment, which other callers cannot see. A window whose reset time has passed counts as reset.
 
 ## Turns and limit stops
 
