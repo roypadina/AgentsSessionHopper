@@ -234,6 +234,10 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertTrue(s(99, 40, [live("s1", on: "b")]).isCalm, "the profile left behind may be full")
         XCTAssertFalse(s(99, 90, [live("s1", on: "b")]).isCalm, "a profile in use near its limit")
         XCTAssertFalse(s(99, 98, []).isCalm, "every profile full")
+        var unlogged = HopperSnapshot(config: config, limits: ["a": limits(99)], sessions: [], events: [], now: t0)
+        XCTAssertTrue(unlogged.isCalm, "b: no sample yet, logged in: room")
+        unlogged.signedOut = ["b"]
+        XCTAssertFalse(unlogged.isCalm, "b is not logged in, so it is no room")
         var asked = live("s1", on: "b")
         asked.suggestion = Suggestion(from: "b", to: "a", percent: 86, reason: "threshold")
         XCTAssertFalse(s(10, 40, [asked]).isCalm, "a suggestion waits for the user")

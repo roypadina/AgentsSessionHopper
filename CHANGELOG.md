@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A profile that is not logged in is never picked any more. A new profile added without logging in has no usage yet, and "usage unknown" counted as room: with every other profile full, new sessions started there and only showed Claude Code's login screen. Now a start, an account move, `sessionhopper run`, `delegate` and the VS Code panel check the login first, skip a profile that is not logged in, and remember it until it is (a login made anywhere counts at the next launch).
 - Starting on a profile you named (`-P`, `--only`, `--hold`, or `run`/`delegate -P`) that is not logged in now stops at once with `<profile>: not logged in (sessionhopper login <profile>)` instead of opening a session that never starts.
 - `sessionhopper status`, `sessionhopper profiles list`, `status --json` (`signedOut`) and the menu-bar window show a profile that is not logged in as "not logged in".
+- The support card no longer counts a profile that is not logged in as room or as a profile in rotation.
 
 ## [1.32.2] - 2026-12-15
 
