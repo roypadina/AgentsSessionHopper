@@ -95,7 +95,7 @@ enum GuideApp {
                   title: "Limit resets on each profile row",
                   text: "A profile's row shows the claude.ai limit resets left on its account and the first use-by date. While one can be used, the row adds a hint to run /limit-reset in Claude Code on that profile. The app never uses a reset itself.",
                   picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
-        GuidePage(news: "fixes", introduced: "1.32.2", updated: "NEXT", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.3", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "New sessions, moves and runs now start only on profiles that are logged in. A profile that is not shows Not logged in on its row; log it in with sessionhopper login and it is used again.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
