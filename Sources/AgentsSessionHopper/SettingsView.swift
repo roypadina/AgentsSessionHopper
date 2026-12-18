@@ -10,6 +10,7 @@ import SwiftUI
 
     static func show() {
         guard let model else { return }
+        if window?.isVisible != true { UsageData.count("settingsOpened") }  // a re-show of an open window is not an open
         if window == nil {
             let nav = SettingsNav()
             let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, nav: nav)))
@@ -913,7 +914,7 @@ private struct GeneralSettings: View {
                 } header: {
                     Text("Usage Data")
                 } footer: {
-                    Text("Once a day: app version, macOS version, which features are on and counts such as moves and pop-ups shown, with a random ID that isn't tied to you or your Mac. Never profile names, folders, keys, prompts or ntfy topics. Turning this off deletes the ID.").formFooter()
+                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which features are on and counts such as moves and pop-ups shown, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never profile names, folders, keys, prompts or ntfy topics. Turning this off deletes the ID.").formFooter()
                 }
             }
             Section {

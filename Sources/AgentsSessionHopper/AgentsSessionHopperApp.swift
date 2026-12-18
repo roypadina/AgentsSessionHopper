@@ -50,6 +50,7 @@ struct AgentsSessionHopperApp: App {
             onBugSent: { SupportPrompt.shared.recordBugSent() })
         UsageData.slug = "agentssessionhopper"
         UsageData.endpoint = { FeedbackWindow.app.endpoint }
+        UsageData.start()
         SupportPrompt.shared.start(model: model)
         #if DEBUG
         DebugHook.install(model: model)

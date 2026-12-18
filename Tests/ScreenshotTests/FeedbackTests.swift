@@ -117,7 +117,13 @@ final class UsageDataTests: XCTestCase {
         XCTAssertEqual(Set(settings.keys), ["planProfiles", "keyProfiles", "autoMove", "parkBeforePaid", "moveNowAtHard", "waitForReset",
                                             "gatewayUse", "defaultThresholds", "extraUsage", "customPriorities", "pausedProfile",
                                             "phoneAlerts", "warmup", "popupStyles", "continuePrompt", "sessionRules", "onSwitchCommand",
-                                            "onWakeCommand", "sharedMcpStore"])
+                                            "onWakeCommand", "sharedMcpStore", "idleGuard", "guardIdle", "weeklyHoldFrom",
+                                            "weeklyHoldOwn", "ownThresholds", "extraPrioritySet", "warmupMode", "warmupDelivery",
+                                            "warmupFollow", "warmupPreview", "warmupKeepAwake", "warmupMax", "warmupLead", "warmupOwn",
+                                            "warmupCloud", "alertRules", "alertNtfyKinds", "alertMacOff", "profileLabels", "shareMcp",
+                                            "sharePlugins", "keyOpenRouter", "keyAnthropic", "keyGateway", "styleSwitched",
+                                            "styleNoRoom", "styleUsageWarning", "styleUsageCritical", "stylePaid", "styleWarmup",
+                                            "styleGuardStuck", "styleMemory"])
         XCTAssertEqual(settings["gatewayUse"], "other")
         XCTAssertEqual(settings["planProfiles"], "1-2")
         XCTAssertEqual(settings["phoneAlerts"], "true")
