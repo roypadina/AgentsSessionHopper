@@ -676,7 +676,7 @@ struct SupportPromptView: View {
                 .font(.system(size: 10, design: .monospaced)).foregroundStyle(faded)
                 .padding(.bottom, 6)
             if hops > 0 { row("Hops since \(SupportPrompt.sinceText(since))", hops.formatted()) }
-            if warmups > 0 { row("5-hour windows started early since \(SupportPrompt.sinceText(since))", warmups.formatted()) }
+            if warmups > 0 { row("Early windows since \(SupportPrompt.sinceText(since))", warmups.formatted()) }
             if profiles > 0 { row("Profiles in rotation", profiles.formatted()) }
             row("App price", "$0.00")
             Divider().overlay(faded.opacity(0.5)).padding(.vertical, 3)

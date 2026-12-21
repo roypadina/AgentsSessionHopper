@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.4] - 2026-12-22
+
 ### Changed
 - Usage data (when on) also says how the app was installed (Homebrew or download), Sparkle's update settings, launches and whether the last run quit normally, how often Settings, the Guide and What's New are opened, and more of your settings as on/off, choices or counts (never profile names, folders, keys or commands). README › Privacy lists every field.
 
 ### Fixed
 - Usage data reported the menu-bar mode as "default" when none was saved; it now reports what the menu shows.
+- The support card's warm-up line fits on its receipt. It was too wide, so the receipt spilled past both sides of the card.
 
 ## [1.32.3] - 2026-12-17
 
