@@ -163,6 +163,8 @@ public struct Policy: Sendable {
 
     /// `held`: the user pinned this session to its profile; it is never parked or moved automatically.
     public func evaluate(current: Profile, order: [Profile], held: Bool) -> Decision {
+        // Pinned to an API key: pay per use is the user's choice and has no plan limit to warn about, so nothing to ask.
+        if held, current.isGateway { return .none }
         // Paused by the user: move off like a full profile, asked or automatic per "move without asking"; park only
         // when nothing else has room. A held session stays.
         if !held, paused(current.name) {

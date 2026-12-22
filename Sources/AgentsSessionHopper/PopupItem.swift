@@ -91,6 +91,8 @@ enum Popups {
         if sug.reason == "login", sug.to != nil { (symbol, word) = ("person.crop.circle.badge.exclamationmark", "LOGIN EXPIRED") }
         let better = sug.reason == Suggestion.better && sug.to != nil
         if better { (tone, symbol, word) = (.info, "arrow.up.circle.fill", "ROOM AGAIN") }
+        let paused = sug.reason == "paused"
+        if paused { (symbol, word) = ("pause.circle.fill", "PAUSED") }
         let from = config.display(sug.from)
         let n = g.sessions.count
         let what = n == 1 ? "this conversation" : "these \(n) conversations"
@@ -104,13 +106,13 @@ enum Popups {
         }
         return PopupItem(key: "ask|\(sug.from)", kind: kind, content: PopupContent(
             level: tone, symbol: symbol, word: word,
-            title: better ? "\(config.display(sug.to ?? "")) has room again" : sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : "\(from) is near its usage limit",
+            title: better ? "\(config.display(sug.to ?? "")) has room again" : sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : paused ? "\(from) is paused" : "\(from) is near its usage limit",
             detail: better ? "Continue \(what) on \(config.display(sug.to ?? "")) instead of \(from) (\(sug.detail ?? "fallback"))?"
                 : (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
-            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: better ? nil : badge(sug.percent), actions: actions,
+            meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: better || paused ? nil : badge(sug.percent), actions: actions,
             flow: flow(from: sug.from, to: sug.to, verb: sug.to == nil ? "no target" : "suggested",
                        subject: Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", "),
-                       config: config, usage: { p in p == sug.from ? (usage(p).percent ?? sug.percent, usage(p).resets) : usage(p) }),
+                       config: config, usage: { p in p == sug.from ? (usage(p).percent ?? (paused ? nil : sug.percent), usage(p).resets) : usage(p) }),
             close: actions.first { $0.id == PopupRole.notNow.rawValue }))  // "Not now": ask again later
     }
 

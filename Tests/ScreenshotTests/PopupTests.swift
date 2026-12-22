@@ -54,6 +54,17 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(SuggestionCard.headline(g.suggestion, count: 1, config: config), "Personal has room again. Continue this conversation on Personal instead of Work (pay per use)?")
     }
 
+    /// A pause is not a usage limit: both cards say "paused" and show no percent.
+    func test_pausedQuestionSaysPausedAndShowsNoUsage() {
+        let g = Popups.sampleGroup(from: "work", to: "personal", percent: 100, reason: "paused", folders: ["~/a"])
+        let item = Popups.item(g, config: config, tilde: { $0 })
+        XCTAssertEqual(item.title, "Work is paused")
+        XCTAssertEqual(item.word, "PAUSED")
+        XCTAssertNil(item.badge)
+        XCTAssertNil(item.flow?.from.percent)
+        XCTAssertEqual(SuggestionCard.headline(g.suggestion, count: 1, config: config), "Work is paused. Continue this conversation on Personal?")
+    }
+
     func test_recordItem() {
         let usage = Popups.item(AlertRecord(kind: "usage-warning", profile: "work", title: "t", body: "b"), percent: 87.6)
         XCTAssertEqual(usage.actions.map(\.id), [PopupRole.ok.rawValue])

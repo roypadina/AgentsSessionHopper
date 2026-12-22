@@ -30,6 +30,25 @@ final class PauseTests: XCTestCase {
         XCTAssertEqual(all.nextRoom(all.config.profiles)?.at, now + 60)
     }
 
+    /// An API key reserved by a pause has no usage limit: a session held there is never asked to leave, not for the
+    /// pause, not for a better-placed plan, not for a plan of the same priority. Without the hold the pause still acts.
+    func testHeldSessionOnAnAPIKeyProfileIsNeverAsked() {
+        let api = Profile(name: "api", dir: "/p/api", exportConfigDir: true, kind: Gateway.anthropic, keyFile: "/k")
+        for pausedUntil in [Profile.pausedForever, nil] {
+            let p = policy {
+                $0.profiles[1].priority = 10  // the API key's own default priority
+                $0.profiles[2].priority = 10
+                $0.profiles.append(api)
+                $0.profiles[3].pausedUntil = pausedUntil
+                $0.autoMove = true
+            }
+            let order = p.config.profiles
+            XCTAssertEqual(p.evaluate(current: order[3], order: order, held: true), .none)
+            XCTAssertEqual(p.evaluate(current: order[3], order: Array(order[1...]), held: true), .none, "only plans of the same priority")
+            XCTAssertEqual(p.evaluate(current: order[3], order: order, held: false), .autoMove(to: "a", percent: pausedUntil == nil ? 0 : 100))
+        }
+    }
+
     func testPauseEnds() {
         let l = ProfileLimits(fiveHour: LimitWindow(usedPercentage: 50, resetsAt: now + 1000), sevenDay: LimitWindow(usedPercentage: 10, resetsAt: now + 90000), sampledAt: now)
         XCTAssertEqual(Profile.pauseEnd("30m", limits: nil, now: now), now + 1800)
