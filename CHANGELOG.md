@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.5] - 2026-12-22
+
 ### Fixed
 - A session you hold on an API-key profile is no longer asked to move. When the profile was paused (to keep other sessions off it), the card said "is near its usage limit (100%)", although an API key has no usage limit.
 - A question about a paused profile now says "is paused" instead of "is near its usage limit (100%)".
