@@ -54,6 +54,13 @@ final class AlertsTests: XCTestCase {
         XCTAssertEqual(alerts.map(\.profile), ["a", "b", "a"], "another profile alerts on its own; a again after its window reset")
     }
 
+    func testMoveOffAPausedProfileSaysPaused() {
+        let (_, env) = setup { $0.alerts.set(AlertSettings.everyProfile, .switched, mac: true) }
+        Alerts.event(move("a", "b", trigger: "paused"), env: env, now: now)
+        let body = Alerts.read(env.paths).first?.body ?? ""
+        XCTAssertTrue(body.hasPrefix("a is paused. Sessions continue on b."), body)
+    }
+
     func testCooldownEndIsNotCalledAResetTime() throws {
         let (_, env) = setup { $0.alerts.set(AlertSettings.everyProfile, .switched, mac: true) }
         Alerts.event(move("a", "b"), env: env, now: now)

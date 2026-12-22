@@ -97,7 +97,7 @@ enum GuideApp {
                   picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.5", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "A session you hold on an API-key profile is no longer asked to move. A question about a paused profile now says it is paused, not near its usage limit. If the app quits while the support card is open, the card waits two weeks before it comes back.",
+                  text: "A session you hold on a paused API-key profile is no longer asked to move. Questions and alerts about a paused profile now say it is paused, not near its limit. A support card cut off by a quit waits two weeks before it comes back.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
     ]
 }

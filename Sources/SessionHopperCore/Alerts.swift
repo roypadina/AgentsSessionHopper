@@ -160,6 +160,7 @@ public enum Alerts {
             switch e.trigger ?? "" {
             case "limit_stop", "limit": why = "hit its usage limit"
             case "login_stop", "login": why = "could not run (login expired or account blocked)"
+            case "paused": why = "is paused"
             default: why = "is near its usage limit" + (limits?.percent(now: now).map { " (\(Int($0.rounded()))%)" } ?? "")
             }
             fire(.switched, profile: from, key: "switch|\(from)", config: config, env: env, now: now, active: true,

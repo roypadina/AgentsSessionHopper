@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.32.5] - 2026-12-22
 
 ### Fixed
-- A session you hold on an API-key profile is no longer asked to move. When the profile was paused (to keep other sessions off it), the card said "is near its usage limit (100%)", although an API key has no usage limit.
-- A question about a paused profile now says "is paused" instead of "is near its usage limit (100%)".
+- A session you hold on a paused API-key profile (paused to keep other sessions off it) is no longer asked to move. The card said the profile "is near its usage limit (100%)", although an API key has no plan limit.
+- The move question and the move alert for a paused profile now say "is paused" instead of "is near its usage limit (100%)".
 - If AgentsSessionHopper quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return after the next move to another profile.
 
 ## [1.32.4] - 2026-12-22
