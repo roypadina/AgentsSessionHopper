@@ -89,12 +89,13 @@ final class SwitchRelaunchFailureTests: QACase {
         _ = h.wait(run)
     }
 
-    /// F-05 XFAIL-C: a relaunch that never reports SessionStart is reported as stalled.
+    /// F-05: a relaunch that never reports SessionStart is reported as stalled and started once more on the same profile, never twice.
     func test_F05_relaunchThatNeverReportsSessionStartIsStalled() throws {
         try h.scenario("""
             case "$SN" in
-            1) \(idleLaunch1); nap 8; exit 0;;
-            2) mark l2; nap 6; exit 0;;
+            1) \(idleLaunch1); nap 12; exit 0;;
+            2) mark l2; nap 12; exit 0;;
+            3) mark l3; nap 6; exit 0;;
             *) exit 0;;
             esac
             """)
@@ -102,11 +103,73 @@ final class SwitchRelaunchFailureTests: QACase {
         guard h.must(h.waitFor("launch 1 idle") { h.read("idle") != nil }, "launch 1 never went idle") else { return }
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
-        guard h.must(h.waitFor("launch 2 up") { h.read("l2") != nil }, "launch 2 never started") else { return }
-        h.waitFor("stalled event within 3 s", timeout: 3) { !h.events(QA.evStalled, session: sid).isEmpty }
-        XCTAssertEqual(h.events(QA.evStalled, session: sid).last?.detail, "no_session_start")
+        guard h.waitFor("the second start", { h.read("l3") != nil }) else { return finish(run) }
+        XCTAssertEqual(h.events(QA.evStalled, session: sid).first?.detail, "no_session_start")
+        h.waitFor("the second start reported as stalled too") { h.events(QA.evStalled, session: sid).count == 2 }
         XCTAssertNotNil((try? h.sessionStatus(sid))??[QA.stalledSince], "status --json has no stalledSince")
-        _ = h.wait(run)
+        h.quiet()
+        XCTAssertEqual(h.launchCount(session: sid), 3, "started more than once more")
+        XCTAssertEqual(h.profileDir(3, session: sid), h.workDir.path)
+        XCTAssertEqual(h.events("switch", session: sid).count, 1, "the second start is not a move")
+        finish(run)
+    }
+
+    /// F-05b: Claude Code's one-time "Claude in Chrome" notice holds the first launch on a profile until a key is pressed; the second
+    /// start does not show it. The session comes up by itself and still gets the prompt it was owed.
+    func test_F05b_oneTimeStartNoticeAfterAMoveDoesNotHangTheSession() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; nap 12; exit 0;;
+            *) if [ ! -e "$T/notice-seen" ]; then mark notice-seen; nap 12; exit 0; fi
+               boot resume; submit_owed; mark working; nap 3; exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.startWatchdog: "1"])
+        guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--now", "--session", sid]).code == 0, "switch failed")
+        h.waitFor("the session works again") { h.read("working") != nil }
+        XCTAssertNotNil(h.prompt(2, session: sid))
+        XCTAssertEqual(h.prompt(3, session: sid), h.prompt(2, session: sid), "the second start lost the owed prompt")
+        XCTAssertNil((try? h.sessionStatus(sid))??[QA.stalledSince], "still marked as stalled")
+        finish(run)
+    }
+
+    /// F-05c: a second start that exits at once still falls back to another profile, as a failed move does (F-01).
+    func test_F05c_secondStartThatExitsFallsBack() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) \(idleLaunch1); nap 12; exit 0;;
+            2) mark l2; nap 12; exit 0;;
+            3) exit 1;;
+            *) boot resume; mark l4; nap 3; exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.startWatchdog: "1"])
+        guard h.must(h.waitFor("launch 1 idle") { h.read("idle") != nil }, "launch 1 never went idle") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.waitFor("the fallback launch") { h.read("l4") != nil }
+        XCTAssertNil(h.profileDir(4, session: sid), "not back on the first profile")
+        finish(run)
+    }
+
+    /// F-05d: hooks that never report (switched off by a policy) are not a hang: a launch that writes its turn is left alone.
+    func test_F05d_aLaunchThatWritesItsTurnIsNotStartedAgain() throws {
+        try h.scenario("""
+            case "$SN" in
+            1) \(idleLaunch1); nap 12; exit 0;;
+            *) tx user go; tx tool_use; mark l2; nap 6; exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: [QA.startWatchdog: "1"])
+        guard h.must(h.waitFor("launch 1 idle") { h.read("idle") != nil }, "launch 1 never went idle") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.waitFor("stalled event") { !h.events(QA.evStalled, session: sid).isEmpty }
+        h.quiet()
+        XCTAssertEqual(h.launchCount(session: sid), 2, "a working session was started again")
+        finish(run)
     }
 
     // MARK: - B10: relaunch failure rest

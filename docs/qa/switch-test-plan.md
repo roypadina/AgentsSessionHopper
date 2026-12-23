@@ -530,8 +530,20 @@ Stub vocabulary (`emit`, `emit_sub`, `usage`, `usage_at`, `tx`, `turn_ok`, `subm
 
 #### F-05 | P0 | it | XFAIL-C | A relaunch that never reports `SessionStart` is reported as stalled
 - Setup: idle move (nothing owed); launch 2 has the `no-boot` flag. Env `SESSIONHOPPER_START_WATCHDOG=1`.
-- Expect: `stalled` event with detail `no_session_start` within 3 s; `status` marks the session.
+- Expect: `stalled` event with detail `no_session_start` within 3 s; `status` marks the session. Since 1.32.6 (first part of PD-4): one more start on the same profile, no third; no extra `switch` event.
 - Today: nothing. Covers the account dialog on supervisors older than 1.25.2, first-run onboarding, the folder trust question and the API-key approval (observed in the field).
+
+#### F-05b | P0 | it | GUARD | A one-time start-up notice after a move does not hang the session
+- Setup: launch 2 waits like Claude Code's "Claude in Chrome" notice (no hooks); the next start comes up. The move cut a turn.
+- Expect: launch 3 on the same profile carries the same continue prompt and works; `stalledSince` is gone.
+
+#### F-05c | P1 | it | GUARD | A second start that exits at once falls back to another profile
+- Setup: launch 2 never starts, launch 3 exits 1.
+- Expect: launch 4 runs on the profile the move came from, as in F-01.
+
+#### F-05d | P1 | it | GUARD | A launch that writes its turn is not started again
+- Setup: launch 2 sends no hooks but writes a turn to the transcript.
+- Expect: a `stalled` event and no third launch.
 
 #### F-06 | P1 | unit | DECISION | Pre-flight: a target never opened in this folder, or never set up, is flagged (PD-6)
 - Setup: three target profile dirs whose `.claude.json` lacks the onboarding flag, lacks this folder's trust entry, or (gateway) lacks the key approval; a fourth that has them all.
@@ -1523,6 +1535,9 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | F-03 | `SwitchRelaunchFailureTests.test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs` | it | XFAIL open bug |
 | F-04 | `SwitchRelaunchFailureTests.test_F04_targetWithoutSharedProjectsIsRefusedBeforeTheChildIsEnded` | it | XFAIL open bug |
 | F-05 | `SwitchRelaunchFailureTests.test_F05_relaunchThatNeverReportsSessionStartIsStalled` | it | fixed by F4 |
+| F-05b | `SwitchRelaunchFailureTests.test_F05b_oneTimeStartNoticeAfterAMoveDoesNotHangTheSession` | it | PASS guard |
+| F-05c | `SwitchRelaunchFailureTests.test_F05c_secondStartThatExitsFallsBack` | it | PASS guard |
+| F-05d | `SwitchRelaunchFailureTests.test_F05d_aLaunchThatWritesItsTurnIsNotStartedAgain` | it | PASS guard |
 | F-06 | deferred: decision pending; the pre-flight function does not exist yet, so no red test can compile | it | deferred |
 | F-07 | `SwitchRelaunchFailureTests.test_F07_chainThroughADeadLoginStillResumesTheWork` | it | PASS guard (+ G10 guard `test_F07_loginCheckIgnoresTheCallersSecureStorageDir`) |
 | F-08 | `SwitchRelaunchFailureTests.test_F08_slowAuthStatusIsNotReadAsLoggedOut` | slow | fixed by G6 |

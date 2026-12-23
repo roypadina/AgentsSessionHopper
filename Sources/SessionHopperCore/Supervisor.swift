@@ -200,7 +200,8 @@ public final class Supervisor {
             say("updated to \(HopperInfo.version) without restarting the session")
             liveBase = a
             let order = (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles
-            if let code = finish(watch(a.child, profile: profile, order: order, files: files, sessionID: a.resumeID, relaunch: a.launches > 1, guarded: a.guarded),
+            if let code = finish(watch(a.child, profile: profile, order: order, files: files, sessionID: a.resumeID, relaunch: a.launches > 1, guarded: a.guarded,
+                                       canRestart: a.request?.trigger != "restart"),
                                  profile: profile, resumeID: a.resumeID) { return code }
         }
         // A profile the user named (`--hold`, `-P`, `--only`) that is not logged in ends the launch here, saying why, instead
@@ -338,15 +339,15 @@ public final class Supervisor {
             }
             child.set(pid)
             loggedOut = []
-            // A guard relaunch is not a move: the user's own earlier choice stays protected.
-            if request?.trigger != "guard" {
+            // A guard relaunch or a second start is not a move: the user's own earlier choice stays protected.
+            if !["guard", "restart"].contains(request?.trigger) {
                 userTarget = request.flatMap { ["now", "confirm"].contains($0.trigger) && $0.to == profile.name ? profile.name : nil }
                 userTargetAt = Date()
             }
             if let t = userTarget { blocked[t] = nil }
             firstRun = false
             launches += 1
-            previous = current
+            if request?.trigger != "restart" { previous = current }   // a second start that fails still falls back to where the move came from
             current = profile
             extraNoted = nil
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
@@ -355,7 +356,8 @@ public final class Supervisor {
             liveBase = AdoptState(sessionID: sessionID, resumeID: resumeID, child: pid, current: profile.name, previous: previous?.name,
                                   launches: launches, request: request, waiterOK: waiterOK, guarded: guarded, blocked: [:], userTarget: nil,
                                   userTargetAt: 0, extraNoted: nil, prefer: opts.prefer, only: opts.only, hold: opts.hold, claudeArgs: opts.claudeArgs)
-            if let code = finish(watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1, guarded: guarded),
+            if let code = finish(watch(pid, profile: profile, order: order, files: files, sessionID: resumeID, relaunch: launches > 1, guarded: guarded,
+                                       canRestart: request?.trigger != "restart"),
                                  profile: profile, resumeID: resumeID) { return code }
         }
     }
@@ -366,7 +368,8 @@ public final class Supervisor {
     private enum Tick { case out(Outcome), again, sleep }
 
     // Not private: the memory soak test runs this loop itself.
-    func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool, guarded: Bool) -> Outcome {
+    func watch(_ pid: pid_t, profile: Profile, order: [Profile], files: SessionFiles, sessionID: String, relaunch: Bool, guarded: Bool,
+               canRestart: Bool = false) -> Outcome {
         let launchedAt = Date()
         var guardRun = GuardRun()
         var reported: Set<String> = []
@@ -382,7 +385,7 @@ public final class Supervisor {
         func tick() -> Tick {
             if let code = Spawn.reap(pid, block: false) { return .out(.exited(code)) }
             if !child.terminating {
-                // Report only (no retry): the child owns the terminal, so nothing is printed here.
+                // Reported; one that never started is also started a second time, once. Nothing is printed while the child owns the terminal.
                 if relaunch {
                     let age = Date().timeIntervalSince(launchedAt)
                     let why = !FileIO.exists(files.started) && age >= startDog ? "no_session_start"
@@ -392,6 +395,15 @@ public final class Supervisor {
                         try? FileIO.write("\(Int(FileIO.now())) \(why)", to: files.stalled)
                         EventLog.append(HopperEvent(type: "stalled", session: sessionID, cwd: FileManager.default.currentDirectoryPath,
                                                     from: profile.name, to: profile.name, trigger: why, source: "engine", detail: why), env.paths)
+                        // It waits on a start-up screen for a key nobody presses. Claude Code shows its one-time notices (like the
+                        // "Claude in Chrome" one) once per profile, so a second start gets past them. Not when a turn was written
+                        // since the launch: then it works and only the hooks are silent.
+                        if why == "no_session_start", canRestart, !FileIO.exists(files.pending), !FileIO.exists(files.ctl),
+                           Transcripts.lastTurn(Transcripts.find(sessionID, projects: projects)).at ?? 0 < launchedAt.timeIntervalSince1970 {
+                            end(pid, files: files, sessionID: sessionID)
+                            say("Claude Code did not start within \(Int(startDog)) s, starting it once more")
+                            return .out(.handoff(PendingMove(to: profile.name, trigger: "restart", source: "engine")))
+                        }
                     } else if why == nil, FileIO.exists(files.stalled) { FileIO.remove(files.stalled) }   // came up after all
                 }
                 // Esc fires no Stop, so busy can outlive its turn: a deciding record newer than the flag means that turn is over.

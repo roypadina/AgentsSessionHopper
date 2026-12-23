@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- After an account move, a session no longer hangs on a one-time Claude Code notice that waits for a key, such as "Claude in Chrome" (shown the first time a profile logged in with `/login` runs with `--chrome`). If Claude Code has not started 45 seconds after a move, the session is started once more on the same profile with the same continue prompt, and the notice does not come back. Before, this was only logged as `stalled`. A screen that comes back at every start still waits for you and shows as stalled in `sessionhopper status`.
+
 ## [1.32.5] - 2026-12-22
 
 ### Fixed
