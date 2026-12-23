@@ -24,7 +24,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.32.5"
+    static let reviewedFor = "1.32.6"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -95,9 +95,9 @@ enum GuideApp {
                   title: "Limit resets on each profile row",
                   text: "A profile's row shows the claude.ai limit resets left on its account and the first use-by date. While one can be used, the row adds a hint to run /limit-reset in Claude Code on that profile. The app never uses a reset itself.",
                   picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
-        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.5", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.6", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "A session you hold on a paused API-key profile is no longer asked to move. Questions and alerts about a paused profile now say it is paused, not near its limit. A support card cut off by a quit waits two weeks before it comes back.",
+                  text: "After a move to another account, a session no longer hangs on a one-time Claude Code notice, such as \"Claude in Chrome\". If Claude Code has not started after 45 seconds, it is started once more and picks up where it stopped.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
     ]
 }
