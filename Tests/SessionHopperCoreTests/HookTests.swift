@@ -38,6 +38,24 @@ final class HookTests: XCTestCase {
         XCTAssertFalse(FileIO.exists(f.jobs))
     }
 
+    /// A plugin's own monitor runs as long as the session: counted as work, it would hold every move for good.
+    func testAPluginsMonitorIsNoBackgroundWork() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "/plugins/cache/market/events/1.0.0")
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("monitors"), withIntermediateDirectories: true)
+        try Data(#"[{"name":"events","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/events\" listen","description":"events"}]"#.utf8)
+            .write(to: root.appendingPathComponent("monitors/monitors.json"))
+        func monitor(_ arguments: String) -> String {
+            #"{"id":"m1","type":"monitor","status":"running","description":"events","command":"\"\#(root.path)/bin/events\" \#(arguments)"}"#
+        }
+        for (event, sub) in [("Stop", ""), ("SubagentStop", #","agent_id":"a1""#)] {
+            hook(ev(event, #"\#(sub),"background_tasks":[\#(monitor("listen"))]"#))
+            XCTAssertFalse(FileIO.hasContent(f.jobs), event)
+            hook(ev(event, #"\#(sub),"background_tasks":[\#(monitor("watch-build")),\#(monitor("listen"))]"#))
+            XCTAssertEqual(FileIO.readString(f.jobs), "monitor m1 - events\n", "\(event): the agent's own monitor is work")
+        }
+    }
+
     func testRateLimitStopFailure() {
         hook(ev("UserPromptSubmit"))
         hook(ev("StopFailure", #","error":"rate_limit","error_details":"429 Too Many Requests""#))

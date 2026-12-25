@@ -81,7 +81,7 @@ public enum HookHandler {
             return sub ? nil : notice(f, event: event)
         case "Stop":
             let running = (ev["background_tasks"] as? [[String: Any]] ?? [])
-                .filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") }
+                .filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") && !isPluginMonitor($0) }
             if running.isEmpty { FileIO.remove(f.jobs) } else { try? FileIO.write(running.map(describe).joined(), to: f.jobs) }
             let crons = (ev["session_crons"] as? [[String: Any]] ?? []).map(describeCron)
             if crons.isEmpty { FileIO.remove(f.crons) } else { try? FileIO.write(crons.joined(), to: f.crons) }
@@ -91,7 +91,7 @@ public enum HookHandler {
             // Same lists as Stop, scoped to the parent session. Only when Claude Code sent them: an older one must not wipe a list that is still true.
             if let tasks = ev["background_tasks"] as? [[String: Any]] {
                 let me = ev["agent_id"] as? String
-                let running = tasks.filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") && ($0["id"] as? String) != me }
+                let running = tasks.filter { ["running", "pending"].contains(($0["status"] as? String) ?? "running") && ($0["id"] as? String) != me && !isPluginMonitor($0) }
                 // Empty file, not removed: the supervisor waits a moment for the main agent's turn on the result (STOP_SETTLE).
                 if running.isEmpty { FileIO.touch(f.jobs) } else { try? FileIO.write(running.map(describe).joined(), to: f.jobs) }
             }
@@ -161,6 +161,16 @@ public enum HookHandler {
             if let code = pooled(look) { return code }
             Thread.sleep(forTimeInterval: poll)
         }
+    }
+
+    /// A monitor that an installed plugin declares runs as long as its session, and Claude Code starts it again in the resumed
+    /// one: a move cuts nothing off. One the agent started itself (also with a plugin's script) is work.
+    static func isPluginMonitor(_ t: [String: Any]) -> Bool {
+        guard t["type"] as? String == "monitor", let command = t["command"] as? String,
+              let root = command.range(of: #"/[^"']*/plugins/cache/[^/"']+/[^/"']+/[^/"']+"#, options: .regularExpression),
+              let data = FileManager.default.contents(atPath: command[root] + "/monitors/monitors.json"),
+              let declared = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return false }
+        return declared.contains { ($0["command"] as? String)?.replacingOccurrences(of: "${CLAUDE_PLUGIN_ROOT}", with: command[root]) == command }
     }
 
     static func describe(_ t: [String: Any]) -> String {
