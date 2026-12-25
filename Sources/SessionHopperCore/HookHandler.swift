@@ -169,12 +169,13 @@ public enum HookHandler {
         guard t["type"] as? String == "monitor", let command = t["command"] as? String,
               let path = command.range(of: #"/[^"']+"#, options: .regularExpression) else { return false }
         // The plugin's folder: in Claude Code's plugin cache, or wherever a local marketplace keeps it (inside an app).
-        var root = URL(fileURLWithPath: String(command[path]))
-        while root.path != "/" {
-            root.deleteLastPathComponent()
-            guard let data = FileManager.default.contents(atPath: root.path + "/monitors/monitors.json") else { continue }
+        // A string, not a URL: deleting the last component of a URL that ends in ".." never gets shorter.
+        var root = String(command[path])
+        while root != "/" {
+            root = (root as NSString).deletingLastPathComponent
+            guard let data = FileManager.default.contents(atPath: root + "/monitors/monitors.json") else { continue }
             let declared = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
-            return declared.contains { ($0["command"] as? String)?.replacingOccurrences(of: "${CLAUDE_PLUGIN_ROOT}", with: root.path) == command }
+            return declared.contains { ($0["command"] as? String)?.replacingOccurrences(of: "${CLAUDE_PLUGIN_ROOT}", with: root) == command }
         }
         return false
     }

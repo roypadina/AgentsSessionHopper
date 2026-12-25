@@ -58,6 +58,14 @@ final class HookTests: XCTestCase {
         }
     }
 
+    /// A path with ".." once kept the search for the plugin's folder going for ever: the hook hung until its timeout.
+    func testAMonitorWithARelativePathIsWork() {
+        for command in ["tail -f ../../logs/x.log", "cd /a/b/../.. && ls", "cat /tmp/x/../y", "tail -f //host/a", "tail -f /"] {
+            hook(ev("Stop", #","background_tasks":[{"id":"m1","type":"monitor","status":"running","description":"log","command":"\#(command)"}]"#))
+            XCTAssertEqual(FileIO.readString(f.jobs), "monitor m1 - log\n", command)
+        }
+    }
+
     func testRateLimitStopFailure() {
         hook(ev("UserPromptSubmit"))
         hook(ev("StopFailure", #","error":"rate_limit","error_details":"429 Too Many Requests""#))
