@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.7] - 2026-12-25
+
 ### Fixed
 - A Claude Code plugin that keeps a monitor running for the whole session no longer holds every move: that monitor starts again by itself in the moved session, so it does not count as background work. A monitor the agent started itself still does.
 
