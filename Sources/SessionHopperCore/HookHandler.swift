@@ -167,10 +167,16 @@ public enum HookHandler {
     /// one: a move cuts nothing off. One the agent started itself (also with a plugin's script) is work.
     static func isPluginMonitor(_ t: [String: Any]) -> Bool {
         guard t["type"] as? String == "monitor", let command = t["command"] as? String,
-              let root = command.range(of: #"/[^"']*/plugins/cache/[^/"']+/[^/"']+/[^/"']+"#, options: .regularExpression),
-              let data = FileManager.default.contents(atPath: command[root] + "/monitors/monitors.json"),
-              let declared = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return false }
-        return declared.contains { ($0["command"] as? String)?.replacingOccurrences(of: "${CLAUDE_PLUGIN_ROOT}", with: command[root]) == command }
+              let path = command.range(of: #"/[^"']+"#, options: .regularExpression) else { return false }
+        // The plugin's folder: in Claude Code's plugin cache, or wherever a local marketplace keeps it (inside an app).
+        var root = URL(fileURLWithPath: String(command[path]))
+        while root.path != "/" {
+            root.deleteLastPathComponent()
+            guard let data = FileManager.default.contents(atPath: root.path + "/monitors/monitors.json") else { continue }
+            let declared = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] ?? []
+            return declared.contains { ($0["command"] as? String)?.replacingOccurrences(of: "${CLAUDE_PLUGIN_ROOT}", with: root.path) == command }
+        }
+        return false
     }
 
     static func describe(_ t: [String: Any]) -> String {

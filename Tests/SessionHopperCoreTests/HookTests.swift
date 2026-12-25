@@ -40,8 +40,10 @@ final class HookTests: XCTestCase {
 
     /// A plugin's own monitor runs as long as the session: counted as work, it would hold every move for good.
     func testAPluginsMonitorIsNoBackgroundWork() throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "/plugins/cache/market/events/1.0.0")
-        defer { try? FileManager.default.removeItem(at: root) }
+        // A plugin of a local marketplace is read where it lies, here inside an app; others from Claude Code's plugin cache.
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: base) }
+        let root = base.appendingPathComponent("My App.app/Contents/Resources/claude-plugin/events")
         try FileManager.default.createDirectory(at: root.appendingPathComponent("monitors"), withIntermediateDirectories: true)
         try Data(#"[{"name":"events","command":"\"${CLAUDE_PLUGIN_ROOT}/bin/events\" listen","description":"events"}]"#.utf8)
             .write(to: root.appendingPathComponent("monitors/monitors.json"))
