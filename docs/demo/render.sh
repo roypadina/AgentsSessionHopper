@@ -15,8 +15,10 @@ swiftc -swift-version 5 -O -parse-as-library -emit-library -static -emit-module 
   -emit-module-path "$BUILD/SessionHopperCore.swiftmodule" -o "$BUILD/libSessionHopperCore.a" "$APP"/Sources/SessionHopperCore/*.swift
 sed 's/@Published private(set) var snapshot:/@Published var snapshot:/' "$APP/Sources/AgentsSessionHopper/AppModel.swift" > "$BUILD/AppModel.swift"
 grep -q '@Published var snapshot:' "$BUILD/AppModel.swift"
-swiftc -swift-version 5 -parse-as-library -O -I "$BUILD" -L "$BUILD" -lSessionHopperCore -o "$BUILD/demo" \
-  "$KIT/DemoKit.swift" "$HERE/stubs.swift" "$HERE/scene.swift" "$BUILD/AppModel.swift" "$APP/Sources/AgentsSessionHopper/PopoverView.swift" "$APP/Sources/AgentsSessionHopper/SpendFetch.swift"
+# The look: the package at the version SwiftPM fetched (`swift build` once first), as a static module.
+"${PDS:-$APP/.build/checkouts/PadinaDesignSystem}/Scripts/build-module.sh" "$BUILD/pds" "$(uname -m)-apple-macos14"
+swiftc -swift-version 5 -parse-as-library -O -I "$BUILD" -L "$BUILD" -lSessionHopperCore -I "$BUILD/pds" -L "$BUILD/pds" -lPadinaDesignSystem -o "$BUILD/demo" \
+  "$KIT/DemoKit.swift" "$HERE/stubs.swift" "$HERE/scene.swift" "$BUILD/AppModel.swift" "$APP/Sources/AgentsSessionHopper/PopoverView.swift" "$APP/Sources/AgentsSessionHopper/Look.swift" "$APP/Sources/AgentsSessionHopper/SpendFetch.swift"
 rm -rf "$BUILD/frames"
 ASH_ICONS="$APP/Assets/icons" "$BUILD/demo" "$BUILD/frames" 30 -AppleLocale en_US -AppleLanguages "(en)"
 POSTER=${POSTER:-198}  # panel with the "Needs you" card (t 6.6 s; confirmed on frames-sample/f0198.png)

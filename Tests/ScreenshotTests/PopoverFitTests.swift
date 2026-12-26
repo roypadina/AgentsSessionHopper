@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
 import XCTest
 @testable import AgentsSessionHopper
@@ -31,12 +32,16 @@ final class PopoverWidthTests: XCTestCase {
 
     func test_widestUsageFits() {
         for s in ["7d 100%", "5h 100%"] {
-            XCTAssertLessThanOrEqual(width(Text(s).monospacedDigit()), ProfileRow.usageWidth, s)
+            XCTAssertLessThanOrEqual(width(Text(s).font(UsageRow.usageFont)), UsageRow.usageWidth, s)
         }
     }
 
     func test_longProfileNameFits() {
-        XCTAssertLessThanOrEqual(width(Text("second-team")), ProfileRow.nameWidth)
+        XCTAssertLessThanOrEqual(width(Text("second-team").font(UsageRow.nameFont)), UsageRow.nameWidth)
+    }
+
+    func test_sessionsButtonFits() {
+        XCTAssertLessThanOrEqual(width(Button {} label: { SessionsLabel(count: 12) }.buttonStyle(PDButtonStyle(small: true))), UsageRow.sessionsWidth)
     }
 
     func test_windowIsAsWideAsTheContent() throws {

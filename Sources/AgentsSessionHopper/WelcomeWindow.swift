@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import ServiceManagement
 import SessionHopperCore
 import SwiftUI
@@ -44,9 +45,9 @@ struct WelcomeView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(nsImage: AboutView.icon).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Welcome to AgentsSessionHopper").font(.title2.bold())
+                    Text("Welcome to AgentsSessionHopper").font(PDType.sentence).lineLimit(1).minimumScaleFactor(0.8)
                     Text("When one of your Claude accounts hits its usage limit, your work stops mid-task. AgentsSessionHopper keeps your own accounts side by side as profiles and, when you say so, continues the same conversation on another one.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
             }
             row("menubar.rectangle", "AgentsSessionHopper lives in the menu bar.",
@@ -60,21 +61,23 @@ struct WelcomeView: View {
             LaunchAtLoginToggle()
             SupportBox()
             HStack {
-                Button("Set Up Profiles…", action: onSetUp)
+                Button("Set Up Profiles…", action: onSetUp).pdButton(tip: "Add your accounts, step by step")
                 Spacer()
-                Button("Done", action: onDone).keyboardShortcut(.defaultAction)
+                Button("Done", action: onDone).pdButton(.filled, tip: "Close this window (↩)").keyboardShortcut(.defaultAction)
             }
         }
+        .foregroundStyle(Look.theme.ink)
         .padding(24)
         .frame(width: 440)
+        .windowLook()
     }
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(.tint).frame(width: 28).accessibilityHidden(true)
+            PDCircle(.news, icon: PDIcon(symbol))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(PDType.title)
+                Text(detail).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -95,7 +98,7 @@ struct LaunchAtLoginToggle: View {
             if status == .requiresApproval {
                 Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
             } else if status == .notFound {
-                Text("Move AgentsSessionHopper to Applications to open it at login.").font(.callout).foregroundStyle(.secondary)
+                Text("Move AgentsSessionHopper to Applications to open it at login.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -104,20 +107,19 @@ struct LaunchAtLoginToggle: View {
     }
 }
 
-/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is `.bordered`.
+/// Quiet Ko-fi box (house style H1): the app's own next step stays the primary button, so this one is quiet.
 struct SupportBox: View {
     var body: some View {
-        GroupBox {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Free and open source").font(.headline)
-                    Text("If AgentsSessionHopper saves you time, a coffee on Ko-fi keeps the next one coming.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Link("Support on Ko-fi ☕", destination: HopperInfo.koFi).buttonStyle(.bordered)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Free and open source").font(PDType.title)
+                Text("If AgentsSessionHopper saves you time, a coffee on Ko-fi keeps the next one coming.")
+                    .font(.callout).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(4)
+            Spacer()
+            Link("Support on Ko-fi ☕", destination: HopperInfo.koFi).pdButton(tip: "Open Ko-fi in the browser")
         }
+        .padding(PDSpace.inner)
+        .pdCard()
     }
 }

@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
 import XCTest
 @testable import AgentsSessionHopper
@@ -63,7 +64,7 @@ final class PopupRenderTests: XCTestCase {
     ///   RENDER_STYLES=1 swift test --filter test_renderDismissControls → build/popup-styles/dismiss-controls/*.png + index.html
     func test_renderDismissControls() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RENDER_STYLES"] == "1", "dev-only")
-        AboutView.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))
+        PDApp.icon = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))
         let dir = Self.repo.appendingPathComponent("build/popup-styles/dismiss-controls")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var figures: [String] = []
@@ -88,7 +89,7 @@ final class PopupRenderTests: XCTestCase {
 
     func test_renderPopupStyles() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["RENDER_STYLES"] == "1", "dev-only")
-        AboutView.iconOverride = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
+        PDApp.icon = NSImage(contentsOf: Self.repo.appendingPathComponent("Assets/icons/AppIcon-1024.png"))  // a renderer has no app icon
         let dir = Self.repo.appendingPathComponent("build/popup-styles")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         func figure(_ name: String, _ width: CGFloat, dark: Bool, caption: String? = nil) -> String {
@@ -124,35 +125,32 @@ final class PopupRenderTests: XCTestCase {
         }
         sections.append("<h2>Group block</h2><div class=\"row\">\(blockFigures.joined())</div>")
 
-        // Every shape × theme × sample; compact shapes collapsed (c) and open (x) unless critical (always open).
-        // A new shape or theme shows up here by itself.
+        // Every shape × sample; compact shapes collapsed (c) and open (x) unless critical (always open).
+        // A new shape shows up here by itself.
         sections.append("<h2>Every style</h2>")
-        for theme in PopupTheme.all {
-            for shape in PopupShape.allCases {
-                let style = try XCTUnwrap(AlertStyle(rawValue: shape.rawValue))
-                for (sample, item) in Self.samples {
-                    let state = PanelState(item: item, style: style)
-                    let g = state.geometry, size = state.panelSize
-                    let forms = g.collapsed != nil && !item.pinnedOpen ? ["c", "x"] : ["x"]
-                    var cells: [String] = []
-                    for form in forms {
-                        for dark in [false, true] {
-                            let name = "\(theme.id)-\(shape.rawValue)-\(sample)-\(form)-\(dark ? "dark" : "light")"
-                            let rep = try Self.png(AlertContent(state: state, forceExpanded: form == "x", onAction: { _ in })
-                                                       .environment(\.popupTheme, theme),
-                                                   size: size, to: dir.appendingPathComponent("\(name).png"), dark: dark)
-                            if form == "c", let collapsed = g.collapsed {
-                                // Click-through guard: the area only the open shape covers must be fully transparent.
-                                let probe = shape == .island ? CGPoint(x: g.inset + 10, y: collapsed.height + 50)
-                                                             : CGPoint(x: size.width / 2, y: collapsed.height + 60)
-                                let alpha = rep.colorAt(x: Int(probe.x * 2), y: Int(probe.y * 2))?.alphaComponent ?? 1
-                                XCTAssertEqual(alpha, 0, "\(name): collapsed panel paints outside its shape, clicks there would not pass through")
-                            }
-                            cells.append(figure(name, size.width, dark: dark))
+        for shape in PopupShape.allCases {
+            let style = try XCTUnwrap(AlertStyle(rawValue: shape.rawValue))
+            for (sample, item) in Self.samples {
+                let state = PanelState(item: item, style: style)
+                let g = state.geometry, size = state.panelSize
+                let forms = g.collapsed != nil && !item.pinnedOpen ? ["c", "x"] : ["x"]
+                var cells: [String] = []
+                for form in forms {
+                    for dark in [false, true] {
+                        let name = "\(shape.rawValue)-\(sample)-\(form)-\(dark ? "dark" : "light")"
+                        let rep = try Self.png(AlertContent(state: state, forceExpanded: form == "x", onAction: { _ in }),
+                                               size: size, to: dir.appendingPathComponent("\(name).png"), dark: dark)
+                        if form == "c", let collapsed = g.collapsed {
+                            // Click-through guard: the area only the open shape covers must be fully transparent.
+                            let probe = shape == .island ? CGPoint(x: g.inset + 10, y: collapsed.height + 50)
+                                                         : CGPoint(x: size.width / 2, y: collapsed.height + 60)
+                            let alpha = rep.colorAt(x: Int(probe.x * 2), y: Int(probe.y * 2))?.alphaComponent ?? 1
+                            XCTAssertEqual(alpha, 0, "\(name): collapsed panel paints outside its shape, clicks there would not pass through")
                         }
+                        cells.append(figure(name, size.width, dark: dark))
                     }
-                    sections.append("<h3>\(theme.id) · \(shape.rawValue) · \(sample)</h3><div class=\"row\">\(cells.joined())</div>")
                 }
+                sections.append("<h3>\(shape.rawValue) · \(sample)</h3><div class=\"row\">\(cells.joined())</div>")
             }
         }
 
@@ -196,7 +194,7 @@ final class PopupRenderTests: XCTestCase {
             .light{background:#dfe4ec}.dark{background:#1c1f26;color:#ccc}figcaption{margin-top:6px;font:11px ui-monospace,monospace}</style>
             <h1>AgentsSessionHopper pop-up styles</h1>
             <p>Defaults: moved, usage warning, limit hit or login expired, and no room (incl. the move question) → Handoff; warm-up →
-            Island; paid → Capsule. c = collapsed, x = open. Critical pop-ups are always open. Material renders flat offscreen.</p>
+            Island; paid → Capsule. c = collapsed, x = open. Critical pop-ups are always open.</p>
             \(sections.joined(separator: "\n"))
             """
         try html.write(to: dir.appendingPathComponent("index.html"), atomically: true, encoding: .utf8)

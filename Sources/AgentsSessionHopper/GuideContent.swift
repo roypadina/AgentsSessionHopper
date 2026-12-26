@@ -1,5 +1,6 @@
 import AppKit
 import SessionHopperCore
+import PadinaDesignSystem
 import SwiftUI
 
 /// The app's side of the guide kit (GuideState.swift + GuideWindow.swift are vendored and identical everywhere): the
@@ -132,7 +133,9 @@ struct GuidePicture: View {
                 .padding(.horizontal, 12)
                 .frame(width: 400, height: 24)
                 .background(.bar)
-                MockPanel(rows: MockRow.three).padding(.leading, 40)
+                MockPanel(rows: MockRow.three)
+                    .fixedSize().scaleEffect(0.84, anchor: .top)
+                    .frame(width: 400, height: 212, alignment: .top)
             }
         case .profiles:
             MockBox(width: 440) {
@@ -143,7 +146,7 @@ struct GuidePicture: View {
                             Text("\(p.name) · \(p.dir)").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Label("Logged in", systemImage: "checkmark.circle.fill").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.green)
+                        Label("Logged in", systemImage: "checkmark.circle.fill").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Look.good)
                         MockPopUp("Default (1)")
                     }
                     .padding(.vertical, 4)
@@ -169,26 +172,8 @@ struct GuidePicture: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(Color(white: 0.12)))
             .environment(\.colorScheme, .dark)
         case .confirm:
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Self.prompt).fixedSize(horizontal: false, vertical: true)
-                    Text("~/Code/app · working").font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Button("Move to Personal at turn end") {}.buttonStyle(.borderedProminent)
-                        Button("Not now") {}
-                        Button("Hold") {}
-                    }
-                    .controlSize(.small)
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
-                MockRow.three[1]
-            }
-            .padding(14)
-            .frame(width: PopoverView.width)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-            .allowsHitTesting(false)
+            MockPanel(rows: [MockRow.three[1]], title: false, question: Self.prompt)
+                .allowsHitTesting(false)
         case .full:
             HStack(alignment: .top, spacing: 14) {
                 MockBox(width: 250, header: "Extra Usage") {
@@ -209,7 +194,7 @@ struct GuidePicture: View {
                     MockMenu(items: ["Move All 2 To ›", "-", "~/Code/app · working · 1a2b3c4d ›", "~/Code/api · idle · 3c4d5e6f ›"], selected: 2)
                     MockMenu(items: ["Move to Personal (42%)", "Move to Team (12%)", "-", "Hold"], selected: nil).padding(.top, 38)
                 }
-                .padding(.leading, 40).padding(.top, 84)
+                .padding(.leading, 60).padding(.top, 98)
             }
             .frame(width: 480, height: 240, alignment: .topLeading)
         case .styleTrio:  // the same question: Handoff large, then the three smaller looks as they first appear
@@ -218,7 +203,7 @@ struct GuidePicture: View {
                     Self.popup(Popups.sample(.usageWarning), .handoff, scale: 0.47)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach([(AlertStyle.island, "a dark tab", 0.46), (.capsule, "a pill that opens", 0.37), (.hairline, "a flat card", 0.38)],
+                    ForEach([(AlertStyle.island, "a small tab", 0.46), (.capsule, "a pill that opens", 0.37), (.hairline, "a flat card", 0.38)],
                             id: \.0) { style, line, scale in
                         Self.labeled(PopupStyleSection.name(style), line) { Self.popup(Popups.sample(.usageWarning), style, scale: scale) }
                     }
@@ -252,12 +237,12 @@ struct GuidePicture: View {
                     Divider()
                     HStack { Text("Hold from").padding(.leading, 16); Spacer(); Text("90%").monospacedDigit(); MockStepper() }
                 }
-                MockPanel(rows: [MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 92, window: "7d",
+                MockPanel(rows: [MockRow(name: "Work", role: .turn, pct: 92, window: "7d",
                                          next: "Held: weekly 92% ≥ 90% · resets Tue 01:06", sessions: 0)], title: false)
             }
             .allowsHitTesting(false)
         case .limitResets:
-            MockPanel(rows: [MockRow(name: "Work", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h",
+            MockPanel(rows: [MockRow(name: "Work", role: .ready, pct: 42, window: "5h",
                                      next: "Lasts until reset at 18:00 (~3H)", sessions: 1,
                                      resets: "1 limit reset · use by Dec 20", hint: "Run /limit-reset in Claude Code on this profile")])
         case .styleLadder:
@@ -349,39 +334,28 @@ private struct MockProfile {
                       MockProfile(label: "Team", name: "team", dir: "~/.claude-team")]
 }
 
-/// A copy of `ProfileRow`'s layout with fixed values (the real row reads the state directory and the clock).
+/// A profile's row with fixed values (the real one reads the state directory and the clock).
 private struct MockRow: View {
-    let name: String, symbol: String, color: Color, pct: Double, window: String, next: String, sessions: Int
+    let name: String, role: PDRole, pct: Double, window: String, next: String, sessions: Int
     var resets: String?, hint: String?
 
     static let three = [
-        MockRow(name: "Personal", symbol: "checkmark.circle.fill", color: .green, pct: 42, window: "5h", next: "Lasts until reset at 18:00 (~3H)", sessions: 1),
-        MockRow(name: "Work", symbol: "exclamationmark.triangle.fill", color: .orange, pct: 88, window: "5h", next: "At this pace: full ≈ 16:40", sessions: 2),
-        MockRow(name: "Team", symbol: "checkmark.circle.fill", color: .green, pct: 12, window: "7d", next: "Ready", sessions: 0)
+        MockRow(name: "Personal", role: .ready, pct: 42, window: "5h", next: "Lasts until reset at 18:00 (~3H)", sessions: 1),
+        MockRow(name: "Work", role: .turn, pct: 88, window: "5h", next: "At this pace: full ≈ 16:40", sessions: 2),
+        MockRow(name: "Team", role: .ready, pct: 12, window: "7d", next: "Ready", sessions: 0)
     ]
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Image(systemName: symbol).foregroundStyle(color).frame(width: 14)
-                    Text(name).lineLimit(1).frame(width: ProfileRow.nameWidth, alignment: .leading)
-                    Gauge(value: pct, in: 0...100) { EmptyView() }.gaugeStyle(.linearCapacity).tint(color)
-                    Text("\(window) \(Int(pct))%").monospacedDigit().foregroundStyle(.secondary).frame(width: ProfileRow.usageWidth, alignment: .trailing)
-                }
-                Text(next).font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
-                if let resets {
-                    Label(resets, systemImage: "arrow.counterclockwise").font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
-                }
-                if let hint { Text(hint).font(.caption).foregroundStyle(.secondary).padding(.leading, 44) }
-            }
-            HStack(spacing: 2) {
-                Text("\(sessions) session\(sessions == 1 ? "" : "s")")
-                Image(systemName: "chevron.down").font(.caption2)
-            }
-            .frame(width: 84, alignment: .trailing)
-            .opacity(sessions == 0 ? 0 : 1)
+            UsageRow(name: name, role: role, symbol: role == .turn ? AppModel.Severity.near.symbol : AppModel.Severity.ok.symbol,
+                     percent: pct, usage: "\(window) \(Int(pct))%", next: next, resets: resets, hint: hint)
+            Button {} label: { SessionsLabel(count: sessions) }
+                .buttonStyle(PDButtonStyle(small: true))
+                .fixedSize()
+                .frame(width: UsageRow.sessionsWidth, alignment: .trailing)
+                .opacity(sessions == 0 ? 0 : 1)
         }
+        .usageCard()
     }
 }
 
@@ -389,24 +363,29 @@ private struct MockRow: View {
 private struct MockPanel: View {
     let rows: [MockRow]
     var title = true
+    var question: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if title { HStack(spacing: 8) {
-                Text("AgentsSessionHopper").font(.headline)
-                Spacer()
-                Image(systemName: "arrow.clockwise")
-                Image(systemName: "gearshape")
-                Image(systemName: "ellipsis.circle")
-            } }
-            VStack(alignment: .leading, spacing: 10) {
+        let box = RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            if title {
+                PanelBar(counts: [PDCount(.turn, rows.filter { $0.role == .turn }.count), PDCount(.ready, rows.filter { $0.role == .ready }.count)]) {
+                    ForEach(["arrow.clockwise", "gearshape", "ellipsis.circle"], id: \.self) { PanelIcon($0) }
+                }
+            }
+            VStack(alignment: .leading, spacing: PDSpace.gap) {
+                if let question {
+                    QuestionCard(text: question, detail: "~/Code/app · working", move: "Move to Personal at turn end", holdTip: "") { _ in }
+                }
                 ForEach(rows, id: \.name) { $0 }
             }
+            .padding(10)
         }
-        .padding(14)
         .frame(width: PopoverView.width)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator))
+        .background(Look.theme.window)
+        .clipShape(box)
+        .overlay(box.strokeBorder(Look.theme.stroke))
+        .environment(\.pdTheme, Look.theme)
     }
 }
 
@@ -431,7 +410,7 @@ private struct MockBox<Content: View>: View {
 /// An enabled macOS switch, drawn on (the real one greys out in an inactive render window).
 private struct MockSwitch: View {
     var body: some View {
-        Capsule().fill(Color.accentColor).frame(width: 38, height: 22)
+        Capsule().fill(Look.theme.accent).frame(width: 38, height: 22)
             .overlay(alignment: .trailing) { Circle().fill(.white).frame(width: 18, height: 18).padding(2).shadow(radius: 0.5) }
     }
 }
@@ -477,10 +456,10 @@ private struct MockMenu: View {
                     Divider().padding(.vertical, 4)
                 } else {
                     Text(item)
-                        .foregroundStyle(i == selected ? .white : .primary)
+                        .foregroundStyle(i == selected ? Look.theme.onAccent : .primary)
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(i == selected ? Color.accentColor : .clear))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(i == selected ? Look.theme.accent : .clear))
                 }
             }
         }

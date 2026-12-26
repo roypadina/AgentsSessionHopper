@@ -46,7 +46,7 @@ warm-up, test) closes by itself after 12 seconds, unless you point at it or clic
 | Style | Looks like | Default for |
 |---|---|---|
 | Handoff | The session, the account it leaves and the one it goes to, each with its usage bar; with no room, every account's reset time | moved, usage warning or move question, limit hit or login expired, no room |
-| Island | A dark tab under the menu bar | warm-up |
+| Island | A small tab under the menu bar | warm-up |
 | Capsule | A one-line pill | paid usage, session may be stuck, high memory use |
 | Hairline | A flat card | — |
 

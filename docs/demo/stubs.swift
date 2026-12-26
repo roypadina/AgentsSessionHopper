@@ -14,3 +14,4 @@ enum FeedbackKind { case bug, feature }                                     // F
 @MainActor enum FeedbackWindow { static func show(_ kind: FeedbackKind) {} }
 @MainActor enum GuideWindow { static func showTour() {}; static func showNews() {} }  // GuideWindow.swift: the ⋯ menu's guide items
 @MainActor enum GuideLauncher { static let hasNews = false, hasPendingNews = false }  // GuideWindow.swift; the demo never opens the menu
+@MainActor enum UsageData { static func count(_ key: String, _ n: Int = 1) {} }       // UsageData.swift: counts for the daily report; the demo sends none

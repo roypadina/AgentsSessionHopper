@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -5,48 +6,83 @@ import SwiftUI
 /// row and the hand-off history in Settings > Log, so the window stays the same short size.
 struct PopoverView: View {
     /// Room for the widest row: "7d 100%" and a name like "second-team" (PopoverFitTests checks both).
-    static let width: CGFloat = 373
+    static let width: CGFloat = 400
     @ObservedObject var model: AppModel
     var openSettings: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("AgentsSessionHopper").font(.headline)
-                Spacer()
-                Button { model.refreshUsage() } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.borderless)
+        VStack(alignment: .leading, spacing: 0) {
+            PanelBar(counts: counts) {
+                Button { model.refreshUsage() } label: { PanelIcon("arrow.clockwise") }
+                    .buttonStyle(.plain)
                     .disabled(model.refreshing)
                     .keyboardShortcut("r")
                     .help(model.refreshing ? "Refreshing usage…" : "Refresh usage now (one tiny request per profile)")
                     .accessibilityLabel("Refresh usage")
-                Button(action: openSettings) { Image(systemName: "gearshape") }
-                    .buttonStyle(.borderless)
+                Button(action: openSettings) { PanelIcon("gearshape") }
+                    .buttonStyle(.plain)
                     .keyboardShortcut(",")
                     .help("Settings")
                     .accessibilityLabel("Settings")
                 MoreMenu(model: model)
             }
 
-            ForEach(model.snapshot.attentionGroups) { SuggestionCard(model: model, group: $0) }
-            #if DEBUG
-            ForEach(model.debugGroups) { SuggestionCard(model: model, group: $0) }
-            #endif
-
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: PDSpace.gap) {
+                if let err = model.lastError { PDBanner(err, lines: nil) { EmptyView() } }
+                ForEach(model.snapshot.attentionGroups) { SuggestionCard(model: model, group: $0) }
+                #if DEBUG
+                ForEach(model.debugGroups) { SuggestionCard(model: model, group: $0) }
+                #endif
                 if model.config.profiles.isEmpty {
-                    Text("No profiles yet.").font(.callout).foregroundStyle(.secondary)
-                    Button("Set Up Profiles…") { OnboardingWindow.show(model: model) }
+                    PDEmpty("No profiles yet", icon: "person.2.fill", role: .news) {
+                        Button("Set Up Profiles…") { OnboardingWindow.show(model: model) }
+                            .pdButton(.filled, tip: "Add your Claude accounts")
+                    }
                 }
                 ForEach(model.config.profiles) { ProfileRow(model: model, profile: $0) }
             }
-
-            if let err = model.lastError {
-                Text(err).font(.caption).foregroundStyle(.red)
-            }
+            .padding(10)
         }
-        .padding(14)
         .frame(width: Self.width)
+        .windowLook()
+        .clipShape(RoundedRectangle(cornerRadius: PDRadius.island, style: .continuous))  // the window's own corners are round
+    }
+
+    /// The ring: the profiles by state, the ones that want a look first.
+    private var counts: [PDCount] {
+        let all = model.config.profiles.map { $0.isGateway ? .quiet : model.severity($0.name).role }
+        return [(PDRole.fix, "at the limit"), (.turn, "near the limit"), (.ready, "with room"), (.quiet, "other")]
+            .map { role, words in PDCount(role, all.filter { $0 == role }.count, words: words) }
+    }
+}
+
+/// The top of the menu-bar window: a ring around the app's icon with the profiles' states, the name, the buttons.
+struct PanelBar<Buttons: View>: View {
+    let counts: [PDCount]
+    @ViewBuilder let buttons: Buttons
+    @Environment(\.pdTheme) private var theme
+
+    var body: some View {
+        HStack(spacing: 10) {
+            PDRing(counts, size: 32)
+                .pdTip("Profiles: " + counts.filter { $0.count > 0 }.map { "\($0.count) \($0.words)" }.joined(separator: " · "))
+            Text("AgentsSessionHopper").font(PDType.sentenceSmall).foregroundStyle(theme.ink).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            HStack(spacing: 4) { buttons }
+        }
+        .padding(.horizontal, PDSpace.edge)
+        .frame(height: PDHeaderHeight.compact)
+        .background(theme.hero)
+    }
+}
+
+struct PanelIcon: View {
+    let symbol: String
+    init(_ symbol: String) { self.symbol = symbol }
+
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(Look.theme.accent)
+            .frame(width: 24, height: 24).contentShape(Rectangle())
     }
 }
 
@@ -74,9 +110,10 @@ struct MoreMenu: View {
             Divider()
             Button("Quit AgentsSessionHopper") { NSApplication.shared.terminate(nil) }.keyboardShortcut("q")
         } label: {
-            Image(systemName: "ellipsis.circle")
+            PanelIcon("ellipsis.circle")
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help("More")
@@ -87,7 +124,6 @@ struct MoreMenu: View {
 /// One profile: state, the fullest window, and the one fact that matters next (when it switches at this pace,
 /// when it is free again, or that it is ready). Both windows and the reset are in the tooltip.
 struct ProfileRow: View {
-    static let nameWidth: CGFloat = 83, usageWidth: CGFloat = 58
     @ObservedObject var model: AppModel
     let profile: Profile
 
@@ -106,38 +142,10 @@ struct ProfileRow: View {
         // An API-key profile has no plan windows: no gauge; its name takes that room and the spend sits where usage does.
         let spend = profile.isGateway ? model.spend[profile.name] : nil
         HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    if profile.isGateway, severity != .paused {
-                        Image(systemName: "dollarsign.circle").foregroundStyle(.secondary).frame(width: 14)
-                    } else {
-                        Image(systemName: severity.symbol).foregroundStyle(severity.color).frame(width: 14)
-                    }
-                    if profile.isGateway {
-                        Text(profile.displayName).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
-                        if let spend { Text(spend.amount).monospacedDigit().foregroundStyle(.secondary).fixedSize() }
-                    } else {
-                        Text(profile.displayName).lineLimit(1).frame(width: Self.nameWidth, alignment: .leading)
-                        Gauge(value: min(w?.window.usedPercentage ?? 0, 100), in: 0...100) { EmptyView() }
-                            .gaugeStyle(.linearCapacity)
-                            .tint(severity.color)
-                            .opacity(w == nil ? 0 : 1)
-                        Text(w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–")
-                            .monospacedDigit().foregroundStyle(.secondary).frame(width: Self.usageWidth, alignment: .trailing)
-                    }
-                }
-                if let email = s.emails[profile.name] {
-                    Text(email).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).padding(.leading, 22)
-                }
-                Text(next).font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
-                if let resets {
-                    Label(resets, systemImage: "arrow.counterclockwise").font(.caption).foregroundStyle(.secondary).padding(.leading, 22)
-                        .help("claude.ai limit resets on this account (Settings › Usage), read from Agents Monitor. Use one with /limit-reset in Claude Code.")
-                }
-                if let resetHint {
-                    Text(resetHint).font(.caption).foregroundStyle(.secondary).padding(.leading, 44)
-                }
-            }
+            UsageRow(name: profile.displayName, role: profile.isGateway ? .quiet : severity.role,
+                     symbol: profile.isGateway && severity != .paused ? "dollarsign" : severity.symbol,
+                     percent: w?.window.usedPercentage, usage: w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–",
+                     payPerUse: profile.isGateway, spent: spend?.amount, email: s.emails[profile.name], next: next, resets: resets, hint: resetHint)
             .help([profile.displayName == profile.name ? profile.name : "\(profile.displayName) (\(profile.name))", five.map { "5h \(percentText($0))" }, week.map { "7d \(percentText($0))" }, l?.note(now: s.now)]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
             .accessibilityElement(children: .ignore)
@@ -147,12 +155,12 @@ struct ProfileRow: View {
             .accessibilityValue([next, resets, resetHint].compactMap { $0 }.joined(separator: ", "))
 
             SessionsMenu(model: model, sessions: sessions)
-                .frame(width: 84, alignment: .trailing)
+                .frame(width: UsageRow.sessionsWidth, alignment: .trailing)
                 .opacity(sessions.isEmpty ? 0 : 1)
                 .disabled(sessions.isEmpty)
                 .accessibilityHidden(sessions.isEmpty)
         }
-        .contentShape(Rectangle())
+        .usageCard()
         .contextMenu { PauseMenu(model: model, profile: profile) }
     }
 
@@ -188,6 +196,61 @@ struct ProfileRow: View {
         }
         if now - l.sampledAt >= ProfileLimits.staleAfter { text += " · seen \(ProfileLimits.age(now - l.sampledAt)) ago" }
         return text
+    }
+}
+
+/// What a profile's row draws, from plain values (the Guide's pictures use it too).
+struct UsageRow: View {
+    static let nameWidth: CGFloat = 83, usageWidth: CGFloat = 58, sessionsWidth: CGFloat = 96
+    static let nameFont = PDType.rowTitle, usageFont = PDType.font(13).monospacedDigit()
+
+    let name: String, role: PDRole, symbol: String
+    var percent: Double?
+    var usage = "–"
+    var payPerUse = false
+    var spent: String?
+    var email: String?
+    let next: String
+    var resets: String?
+    var hint: String?
+    @Environment(\.pdTheme) private var theme
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            PDCircle(role, icon: PDIcon(symbol), size: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    if payPerUse {
+                        Text(name).font(Self.nameFont).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
+                        if let spent { Text(spent).font(Self.usageFont).foregroundStyle(theme.secondaryInk).fixedSize() }
+                    } else {
+                        Text(name).font(Self.nameFont).foregroundStyle(theme.ink).lineLimit(1).frame(width: Self.nameWidth, alignment: .leading)
+                        UsageBar(percent: percent ?? 0, role: role).opacity(percent == nil ? 0 : 1)
+                        Text(usage).font(Self.usageFont).foregroundStyle(theme.secondaryInk).frame(width: Self.usageWidth, alignment: .trailing)
+                    }
+                }
+                Group {
+                    if let email { Text(email).lineLimit(1).truncationMode(.middle) }
+                    Text(next)
+                    if let resets {
+                        Label(resets, systemImage: "arrow.counterclockwise")
+                            .help("claude.ai limit resets on this account (Settings › Usage), read from Agents Monitor. Use one with /limit-reset in Claude Code.")
+                    }
+                    if let hint { Text(hint).padding(.leading, 22) }
+                }
+                .font(PDType.small).foregroundStyle(theme.secondaryInk)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.trailing, -(Self.sessionsWidth + 8))  // these lines run on below the sessions button
+            }
+            .padding(.top, 3)
+        }
+    }
+}
+
+extension View {
+    /// The card a profile's row sits on.
+    func usageCard() -> some View {
+        padding(.leading, 10).padding(.trailing, 9).padding(.vertical, 8).contentShape(Rectangle()).pdCard()
     }
 }
 
@@ -238,7 +301,7 @@ struct SessionsMenu: View {
     let sessions: [LiveSession]
 
     var body: some View {
-        Menu("\(sessions.count) session\(sessions.count == 1 ? "" : "s")") {
+        Menu {
             if let from = sessions.first?.record.profile {
                 Menu(sessions.count == 1 ? "Move It To" : "Move All \(sessions.count) To") {
                     ForEach(model.config.profiles.filter { $0.name != from }) { p in
@@ -262,8 +325,12 @@ struct SessionsMenu: View {
                         .help(session.held && model.holdAll ? "Hold every session is on. Turn it off in Settings > Hand-off." : "")
                 }
             }
+        } label: {
+            SessionsLabel(count: sessions.count)
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(PDButtonStyle(small: true))
         .fixedSize()
     }
 
@@ -280,6 +347,17 @@ struct SessionsMenu: View {
     }
 }
 
+struct SessionsLabel: View {
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Text("\(count) session\(count == 1 ? "" : "s")")
+            Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).accessibilityHidden(true)
+        }
+    }
+}
+
 /// The confirm prompt: nothing moves until the user says so (unless they opted in to moving without asking).
 /// One card per profile and question, however many sessions it covers.
 struct SuggestionCard: View {
@@ -288,24 +366,17 @@ struct SuggestionCard: View {
 
     var body: some View {
         let sug = group.suggestion
-        VStack(alignment: .leading, spacing: 8) {
-            Text(SuggestionCard.headline(sug, count: group.sessions.count, config: model.config)).fixedSize(horizontal: false, vertical: true)
-            Text(SuggestionCard.detail(group.sessions, tilde: model.tilde)).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.tail)
-            HStack {
-                Button(sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end") { model.confirmMove(group) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(sug.to == nil)
-                Button("Not now") { model.notNow(group) }
-                Button("Hold") { model.hold(group) }
-                    .help(group.sessions.count == 1 ? "Keep this session on its profile: no park, no automatic move."
-                          : "Keep these \(group.sessions.count) sessions on their profile: no park, no automatic move.")
+        QuestionCard(text: SuggestionCard.headline(sug, count: group.sessions.count, config: model.config),
+                     detail: SuggestionCard.detail(group.sessions, tilde: model.tilde),
+                     move: sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end", canMove: sug.to != nil,
+                     holdTip: group.sessions.count == 1 ? "Keep this session on its profile: no park, no automatic move."
+                         : "Keep these \(group.sessions.count) sessions on their profile: no park, no automatic move.") { answer in
+            switch answer {
+            case .move: model.confirmMove(group)
+            case .hold: model.hold(group)
+            case .notNow: model.notNow(group)
             }
-            .controlSize(.small)
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.12)))
-        .accessibilityElement(children: .contain)
     }
 
     /// One session: its folder and state. Several: how many work, then their folders. (Also the pop-up's meta line.)
@@ -326,5 +397,31 @@ struct SuggestionCard: View {
             : s.reason == "paused" ? "\(from) is paused." : "\(from) is near its usage limit\(pct)."
         let what = count == 1 ? "this conversation" : "these \(count) conversations"
         return head + (s.to.map { " Continue \(what) on \(config.display($0))?" } ?? " No other profile has room right now.")
+    }
+}
+
+/// What the question draws, from plain values (the Guide's picture uses it too).
+struct QuestionCard: View {
+    enum Answer { case move, notNow, hold }
+    let text: String, detail: String, move: String
+    var canMove = true
+    let holdTip: String
+    let answer: (Answer) -> Void
+    @Environment(\.pdTheme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text).font(PDType.rowTitle).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(PDType.small).foregroundStyle(theme.secondaryInk).lineLimit(2).truncationMode(.tail)
+            HStack(spacing: PDSpace.gap) {
+                Button(move) { answer(.move) }.pdButton(.filled, tip: "Continue there when the turn ends").disabled(!canMove)
+                Button("Not now") { answer(.notNow) }.pdButton(tip: "Ask again later").fixedSize()
+                Button("Hold") { answer(.hold) }.pdButton(tip: holdTip).fixedSize()
+            }
+        }
+        .padding(PDSpace.inner)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: PDRadius.card, style: .continuous).fill(theme.tone(.turn).pill))
+        .accessibilityElement(children: .contain)
     }
 }

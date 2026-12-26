@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -454,14 +455,14 @@ final class AppModel: ObservableObject {
 }
 
 extension AppModel.Severity {
-    /// Shape plus color, so the state never rests on color alone (CLR-4).
+    /// The icon in the profile's circle: shape plus color, so the state never rests on color alone (CLR-4).
     var symbol: String {
         switch self {
-        case .unknown: "circle.dashed"
-        case .ok: "checkmark.circle.fill"
-        case .near: "exclamationmark.triangle.fill"
-        case .full: "xmark.octagon.fill"
-        case .paused: "pause.circle.fill"
+        case .unknown: "questionmark"
+        case .ok: "checkmark"
+        case .near: "exclamationmark"
+        case .full: "xmark"
+        case .paused: "pause.fill"
         }
     }
 
@@ -475,13 +476,12 @@ extension AppModel.Severity {
         }
     }
 
-    var color: Color {
+    var role: PDRole {
         switch self {
-        case .unknown: .secondary
-        case .ok: .green
-        case .near: .orange
-        case .full: .red
-        case .paused: .secondary
+        case .unknown, .paused: .quiet
+        case .ok: .ready
+        case .near: .turn
+        case .full: .fix
         }
     }
 }

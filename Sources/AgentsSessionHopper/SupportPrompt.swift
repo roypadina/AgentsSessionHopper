@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import CoreAudio
 import OSLog
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -292,7 +293,7 @@ final class SupportPrompt {
                                onClosed: { [weak self] in self?.feedbackShowing = false })
     }
 
-    static var feedbackColors: (accent: Color, onAccent: Color) { (Theme.calm, Theme.onSignal) }
+    static var feedbackColors: (accent: Color, onAccent: Color) { (Look.theme.accent, Look.theme.onAccent) }
 
     func recordBugSent() { feedbackState.recordBugSent(now: Date(), appVersion: HopperInfo.version) }
 
@@ -423,20 +424,12 @@ private func dyn(light: NSColor, dark: NSColor, hcLight: NSColor? = nil, hcDark:
     })
 }
 
-/// The card's colours (MeetAlert's Theme values; AgentsSessionHopper has no theme file).
+/// The Ko-fi red of the tip card; everything else is `Look.theme`.
 private enum Theme {
-    /// Card base tint over .regularMaterial. Navy-ink, not neutral black.
-    static let ink = dyn(light: NSColor(red: 1.00, green: 1.00, blue: 1.00, alpha: 0.45),
-                         dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 0.55))
     static let kofi = dyn(light: NSColor(red: 0.78, green: 0.19, blue: 0.18, alpha: 1),   // #C8302D
                           dark: NSColor(red: 1.00, green: 0.37, blue: 0.36, alpha: 1),    // #FF5E5B
                           hcLight: NSColor(red: 0.64, green: 0.14, blue: 0.13, alpha: 1), // #A32320
                           hcDark: NSColor(red: 1.00, green: 0.53, blue: 0.51, alpha: 1))  // #FF8783
-    /// Feedback card's accent (calm blue); `onSignal` is the text on it.
-    static let calm = dyn(light: NSColor(red: 0.12, green: 0.37, blue: 0.75, alpha: 1),   // #1F5FBF
-                          dark: NSColor(red: 0.50, green: 0.69, blue: 1.00, alpha: 1),    // #80B0FF
-                          hcLight: NSColor(red: 0.08, green: 0.27, blue: 0.58, alpha: 1),
-                          hcDark: NSColor(red: 0.66, green: 0.79, blue: 1.00, alpha: 1))
     /// Ink text on the bright dark-mode fill, white on the deep light-mode fill.
     static let onSignal = dyn(light: .white, dark: NSColor(red: 0.05, green: 0.07, blue: 0.13, alpha: 1))
 }
@@ -632,17 +625,10 @@ struct SupportPromptView: View {
         .padding(14)
         .frame(width: Self.width)
         .background {
-            ZStack {
-                if contrast == .increased {
-                    shape.fill(Color(nsColor: .windowBackgroundColor))
-                } else {
-                    shape.fill(.regularMaterial)
-                    shape.fill(Theme.ink)
-                }
-            }
-            .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
+            shape.fill(Look.theme.hero)  // the paper stands out on it
+                .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
         }
-        .overlay(shape.strokeBorder(contrast == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(0.12)),
+        .overlay(shape.strokeBorder(contrast == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(Look.theme.stroke),
                                     lineWidth: contrast == .increased ? 2 : 1))
         .overlay { if bursting { CoffeeBurst() } }
     }
@@ -722,7 +708,7 @@ struct SupportPromptView: View {
                 Button("Nope, don't ask again") { answer(.never) }.buttonStyle(SupportButtonStyle())
             }
             Text("I only ask after a successful hop — at most 3× a year.")
-                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                .font(.system(size: 10.5)).foregroundStyle(Look.theme.secondaryInk)
                 .padding(.top, 3)
         }
         .padding(.top, 4)
@@ -744,7 +730,7 @@ struct SupportPromptView: View {
         VStack(spacing: 6) {
             Text("♥").font(.system(size: 40)).foregroundStyle(Theme.kofi)
             Text("Thank you!").font(.system(size: 16, weight: .semibold))
-            Text("Opening Ko-fi…").font(.system(size: 12.5)).foregroundStyle(.secondary)
+            Text("Opening Ko-fi…").font(.system(size: 12.5)).foregroundStyle(Look.theme.secondaryInk)
         }
         .transition(.opacity)
         .accessibilityElement(children: .combine)

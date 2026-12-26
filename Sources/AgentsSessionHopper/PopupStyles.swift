@@ -1,11 +1,25 @@
+import PadinaDesignSystem
 import SwiftUI
 
-// Pop-up kit, part 2 of 2 (with PopupTheme.swift): app-neutral, meant to be copied unchanged into other apps.
-// A shape is layout only: every colour, material, font and radius comes from `@Environment(\.popupTheme)`.
+// The pop-up shapes, drawn with the design system's colours, type and buttons (`pdTheme`). The package's own notifications have no
+// place for two accounts with their usage (Handoff), so the shapes stay here, at their own size.
 // Adding a shape = one `PopupShape` case, its `geometry` entry, and one view in `PopupCard` plus its line in `body`.
 // Two or more pop-ups at once are one group block (`PopupBlockView`): a header, a row per pop-up, "+N more".
 
-/// One button. `id` comes back through `onAction`; the first button is the one filled with the level's hue.
+/// How much a pop-up asks for attention: whose turn it is, in the design system's words. Always with a symbol and a word.
+enum PopupLevel: CaseIterable, Sendable {
+    case info, warn, critical
+
+    var role: PDRole {
+        switch self {
+        case .info: .news
+        case .warn: .turn
+        case .critical: .fix
+        }
+    }
+}
+
+/// One button. `id` comes back through `onAction`; the first button is the filled one.
 struct PopupButton: Equatable, Sendable {
     var id: String
     var title: String
@@ -50,6 +64,8 @@ struct PopupContent: Equatable, Sendable {
     var badge: PopupBadge?
     var actions: [PopupButton]
     var flow: PopupFlow?  // Handoff only; the other shapes show the text
+    /// "NEAR LIMIT" as it is shown and spoken: "Near limit".
+    var state: String { word.prefix(1) + word.dropFirst().lowercased() }
     var close: PopupButton?  // the one button that dismisses without deciding: a group block's ✕ and "Dismiss All" run it; nil = not dismissable
 }
 
@@ -94,10 +110,12 @@ struct PopupView: View {
     var expanded = false
     var onHover: (Bool) -> Void = { _ in }
     let onAction: (String) -> Void
+    @Environment(\.pdTheme) private var theme
 
     var body: some View {
         let g = shape.geometry(content)
         PopupCard(c: content, shape: shape, g: g, expanded: expanded || g.collapsed == nil, onHover: onHover, onAction: onAction)
+            .foregroundStyle(theme.ink)
             .frame(width: g.open.width + 2 * g.inset, height: g.open.height + g.inset, alignment: .top)
     }
 }
@@ -114,11 +132,8 @@ private struct PopupCard: View {
 
     struct BlockRow { var toggle: (() -> Void)? }
 
-    @Environment(\.popupTheme) var theme
+    @Environment(\.pdTheme) var theme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
-    @Environment(\.colorSchemeContrast) var contrast
-    @Environment(\.accessibilityReduceTransparency) var reduceTransparency
-    @Environment(\.self) var environment  // Island resolves its hue as dark
 
     var body: some View {
         if let row {
@@ -134,35 +149,34 @@ private struct PopupCard: View {
     }
 
     var size: CGSize { expanded ? g.open : g.collapsed ?? g.open }
-    var opaque: Bool { contrast == .increased || reduceTransparency }
     var openAnimation: Animation? { reduceMotion ? nil : .spring(duration: 0.3) }
-    var signal: Color { theme.signal(c.level) }
+    var signal: Color { theme.tone(c.level.role).ink }
     /// VoiceOver text for a compact row, e.g. "Near limit, 88 percent used: Work is near its usage limit".
-    var spoken: String { "\(c.word.capitalized)\(c.badge.map { ", \($0.spoken)" } ?? ""): \(c.title)" }
+    var spoken: String { "\(c.state)\(c.badge.map { ", \($0.spoken)" } ?? ""): \(c.title)" }
 }
 
 // MARK: Hairline: a flat card, always open
 
 extension PopupCard {
     var hairline: some View {
-        let outline = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
                     sourceRow
-                    Text(c.title).font(theme.title).lineLimit(2)
+                    Text(c.title).font(PDType.font(15, .bold)).lineLimit(2)
                         .padding(.top, 7).padding(.bottom, 3)
-                    Text(c.detail).font(theme.body).foregroundStyle(theme.secondaryText).lineLimit(2)
+                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1).padding(.top, 4)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 4)
                     }
                 }
                 Spacer(minLength: 0)
                 if let badge = c.badge {
                     VStack(alignment: .trailing, spacing: 3) {
-                        Text(badge.value).font(opaque ? theme.badgeLargeOpaque : theme.badgeLarge)
-                        Text("\(badge.unit) \(badge.caption)".uppercased()).font(theme.caption).tracking(0.9).foregroundStyle(signal)
+                        Text(badge.value).font(PDType.font(36, .heavy)).monospacedDigit().foregroundStyle(theme.ink)
+                        Text("\(badge.unit) \(badge.caption)").font(PDType.meta.weight(.bold)).foregroundStyle(signal)
                     }
                     .fixedSize()
                     .accessibilityElement(children: .ignore)
@@ -170,11 +184,11 @@ extension PopupCard {
                 }
             }
             Spacer(minLength: 8)
-            actions(plain: true).padding(.leading, -8)
+            actions()
         }
         .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background(surface(outline, edge: theme.stroke))
+        .background(PopupSurface(outline: outline))
         .clipShape(outline)
         .modifier(PopupHover(outline: outline, onHover: onHover))
     }
@@ -184,7 +198,7 @@ extension PopupCard {
 
 extension PopupCard {
     var capsule: some View {
-        let outline = RoundedRectangle(cornerRadius: theme.capsuleRadius, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: PDRadius.capsule, style: .continuous)
         return VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {  // the name goes first when a long title would be squeezed
                 capsuleRow(iconOnly: false)
@@ -193,9 +207,9 @@ extension PopupCard {
             .frame(height: 56)
             if expanded {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(c.detail).font(theme.body).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(c.detail).font(PDType.font(13)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
                     }
                     if c.actions.count > 1 { actions(skipPrimary: true).padding(.top, 4) }
                 }
@@ -206,7 +220,7 @@ extension PopupCard {
         }
         .padding(.leading, 18).padding(.trailing, 10)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background(surface(outline, edge: theme.softStroke))  // neutral hairline, never the signal hue
+        .background(PopupSurface(outline: outline))
         .clipShape(outline)
         .shadow(color: theme.shadow, radius: 14, y: 8)
         .modifier(PopupHover(outline: outline, onHover: onHover))
@@ -218,20 +232,12 @@ extension PopupCard {
             PopupSourceTag(iconOnly: iconOnly)
             PopupSourceTag.divider(22)
             HStack(spacing: 8) {
-                Image(systemName: c.symbol).font(theme.symbol)
-                Text(c.word).font(theme.compactWord).tracking(0.9).fixedSize()
-                if let badge = c.badge {
-                    HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(badge.value).font(theme.badgeMedium)
-                        Text(badge.unit).font(theme.badgeUnit)
-                    }
-                    .fixedSize()
-                }
+                statePill
+                badgeText(20)
             }
-            .foregroundStyle(signal)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
-            Text(c.title).font(theme.titleCompact).lineLimit(1)
+            Text(c.title).font(PDType.heading).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
             capsuleButtons
@@ -244,8 +250,7 @@ extension PopupCard {
         HStack(spacing: 6) {
             if let first = c.actions.first {
                 Button(first.short) { onAction(first.id) }
-                    .buttonStyle(PopupButtonStyle(signal: signal, prominent: true))
-                    .help(first.help)
+                    .pdButton(.filled, tip: first.help)
             }
             if c.actions.count > 1 {
                 Menu {
@@ -257,10 +262,9 @@ extension PopupCard {
                 }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
-                .buttonStyle(PopupButtonStyle(signal: signal))
+                .pdButton(tip: "More actions")
                 .fixedSize()
                 .accessibilityLabel("More Actions")
-                .help("More actions")
                 .opacity(expanded ? 0 : 1)
                 .disabled(expanded)
                 .accessibilityHidden(expanded)
@@ -270,33 +274,28 @@ extension PopupCard {
     }
 }
 
-// MARK: Island: a dark tab under the menu bar
+// MARK: Island: a small tab under the menu bar
 
 extension PopupCard {
     var island: some View {
-        let radius = expanded ? theme.islandRadius : theme.islandRadiusCollapsed
+        let radius = PDRadius.island
         let outline = UnevenRoundedRectangle(topLeadingRadius: 0, bottomLeadingRadius: radius,
                                              bottomTrailingRadius: radius, topTrailingRadius: 0, style: .continuous)
-        // SF Symbols tint with the window's appearance, not the view's dark override: resolve the hue as dark.
-        var dark = environment
-        dark.colorScheme = .dark
-        let darkSignal = Color(signal.resolve(in: dark))
         return VStack(alignment: .leading, spacing: 0) {
             ViewThatFits(in: .horizontal) {
                 islandRow(iconOnly: false)
                 islandRow(iconOnly: true)
             }
-            .foregroundStyle(darkSignal)
             .frame(minHeight: 22)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(PopupSourceTag.name), \(spoken)")
             if expanded {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(c.title).font(theme.titleStrong).lineLimit(1).padding(.bottom, 3)
-                    Text(c.detail).font(theme.body).foregroundStyle(theme.secondaryText).lineLimit(2)
+                    Text(c.title).font(PDType.font(15, .bold)).lineLimit(1).padding(.bottom, 3)
+                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1).padding(.top, 3)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 3)
                     }
                     Spacer(minLength: 10)
                     actions(short: true)
@@ -309,15 +308,9 @@ extension PopupCard {
         .padding(.top, expanded ? 12 : 9)
         .padding(.bottom, expanded ? 16 : 9)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .foregroundStyle(theme.islandText)
-        .background(outline.fill(theme.islandFill))
+        .background(PopupSurface(outline: outline, hero: true))
         .clipShape(outline)
-        .overlay {
-            if contrast == .increased { outline.strokeBorder(theme.islandText, lineWidth: theme.contrastStrokeWidth) }
-        }
-        .shadow(color: theme.islandShadow, radius: 14, y: 8)
-        // Always dark, set in the view (not the window) so offscreen renders match too.
-        .environment(\.colorScheme, .dark)
+        .shadow(color: theme.shadow, radius: 14, y: 8)
         .modifier(PopupHover(outline: outline, onHover: onHover))
         .animation(openAnimation, value: expanded)
     }
@@ -328,21 +321,13 @@ extension PopupCard {
         HStack(spacing: 8) {
             PopupSourceTag(iconOnly: iconOnly)
             PopupSourceTag.dot(13)
-            // Inside Text: a bare Image tints with the window's appearance, not the dark override.
-            Text(Image(systemName: c.symbol)).font(theme.islandSymbol)
-            Text(c.word).font(theme.stateWord).tracking(0.6).fixedSize()
+            statePill
             if !expanded {  // open, the title has its own line below
-                Text(c.title).font(theme.titleCompact).lineLimit(1)
-                    .foregroundStyle(theme.islandText)
+                Text(c.title).font(PDType.heading).lineLimit(1)
+                    .foregroundStyle(theme.ink)
             }
             Spacer(minLength: 8)
-            if let badge = c.badge {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(badge.value).font(theme.badgeSmall)
-                    Text(badge.unit).font(theme.badgeUnit).foregroundStyle(theme.secondaryText)
-                }
-                .fixedSize()
-            }
+            badgeText(17)
         }
     }
 }
@@ -351,26 +336,26 @@ extension PopupCard {
 
 extension PopupCard {
     var handoff: some View {
-        let outline = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous)
         let flow = c.flow
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 sourceRow.fixedSize()
                 if flow?.subject != nil {
-                    Text("· \(c.title)").font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
+                    Text("· \(c.title)").font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
                 }
             }
-            Text(flow?.subject ?? c.title).font(theme.titleStrong).lineLimit(1).padding(.top, 6).padding(.bottom, 2)
-            Text(c.detail).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(2)
+            Text(flow?.subject ?? c.title).font(PDType.font(15, .bold)).lineLimit(1).padding(.top, 6).padding(.bottom, 2)
+            Text(c.detail).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let flow {
                 HStack(spacing: 8) {
                     tile(flow.from)
                     VStack(spacing: 1) {
-                        Image(systemName: flow.verbSymbol).font(theme.symbol)
-                        Text(flow.verb).font(theme.caption)
+                        Image(systemName: flow.verbSymbol).font(.system(size: 15, weight: .semibold))
+                        Text(flow.verb).font(PDType.small)
                     }
-                    .foregroundStyle(theme.secondaryText)
+                    .foregroundStyle(theme.secondaryInk)
                     .fixedSize()
                     tile(flow.to)
                 }
@@ -382,14 +367,14 @@ extension PopupCard {
                     .padding(.top, 10)
                 }
             } else if let meta = c.meta {
-                Text(meta).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1).padding(.top, 4)
+                Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 4)
             }
             Spacer(minLength: 0)
             if !c.actions.isEmpty { actions(short: true) }
         }
         .padding(.horizontal, 15).padding(.top, 12).padding(.bottom, 12)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .background(surface(outline, edge: theme.stroke))
+        .background(PopupSurface(outline: outline))
         .clipShape(outline)
         .modifier(PopupHover(outline: outline, onHover: onHover))
     }
@@ -397,8 +382,8 @@ extension PopupCard {
     func tile(_ a: PopupFlow.Account) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
-                Image(systemName: a.symbol).font(theme.stateSymbol).foregroundStyle(a.percent == nil ? signal : theme.secondaryText)
-                Text(a.name).font(theme.titleCompact).lineLimit(1)
+                Image(systemName: a.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(a.percent == nil ? signal : theme.secondaryInk)
+                Text(a.name).font(PDType.heading).lineLimit(1)
             }
             .frame(height: 16)
             usageBar(a.percent)
@@ -407,40 +392,40 @@ extension PopupCard {
                 Spacer(minLength: 4)
                 if let p = a.percent { Text(p >= 100 ? "at limit" : "\(Int(p.rounded()))% used").fixedSize() }
             }
-            .font(theme.caption).foregroundStyle(theme.secondaryText)
+            .font(PDType.small).foregroundStyle(theme.secondaryInk)
         }
         .padding(.horizontal, 9).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous).fill(theme.softFill))
+        .background(RoundedRectangle(cornerRadius: PDRadius.quote, style: .continuous).fill(theme.soft).strokeBorder(theme.stroke))
         .accessibilityElement(children: .combine)
+    }
+
+    private func miniLine(_ name: String, _ caption: String) -> some View {
+        HStack {
+            Text(name).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(caption).foregroundStyle(theme.secondaryInk).fixedSize()
+        }
     }
 
     private func miniTile(_ a: PopupFlow.Account) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(a.name).lineLimit(1)
-                Spacer(minLength: 4)
-                Text(a.caption).foregroundStyle(theme.secondaryText).fixedSize()
+            ViewThatFits(in: .horizontal) {  // "(~2H)" goes before the name does
+                miniLine(a.name, a.caption)
+                miniLine(a.name, a.caption.components(separatedBy: " (")[0])
             }
-            .font(theme.caption)
+            .font(PDType.small)
             usageBar(a.percent)
         }
         .padding(.horizontal, 7).padding(.vertical, 5)
-        .background(RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous).fill(theme.softFill))
+        .background(RoundedRectangle(cornerRadius: PDRadius.quote, style: .continuous).fill(theme.soft).strokeBorder(theme.stroke))
         .accessibilityElement(children: .combine)
         .accessibilityValue(a.percent.map { "\(Int($0.rounded())) percent used" } ?? "")
     }
 
-    /// Usage as a bar; the hue only repeats what the words next to it say.
     @ViewBuilder private func usageBar(_ percent: Double?) -> some View {
         if let p = percent {
-            let fill = p >= 95 ? theme.critical : p >= 80 ? theme.warn : theme.good
-            GeometryReader { geo in
-                Capsule().fill(theme.softFill)
-                    .overlay(alignment: .leading) { Capsule().fill(fill).frame(width: geo.size.width * min(max(p, 0), 100) / 100) }
-            }
-            .frame(height: 5)
-            .accessibilityHidden(true)
+            UsageBar(percent: p, role: p >= 95 ? .fix : p >= 80 ? .turn : .ready, height: 5)
         } else {
             Spacer().frame(height: 5)
         }
@@ -490,6 +475,7 @@ enum PopupBlockLayout {
     static let divider: CGFloat = 1
     static let maxRows = 5
     static let margin: CGFloat = 12
+    static let foot: CGFloat = 6  // under the last row's card
     // An open row's parts under its 56 pt line.
     static let detail: CGFloat = 34, meta: CGFloat = 18, flow: CGFloat = 68, actions: CGFloat = 42, bottom: CGFloat = 12
 
@@ -508,7 +494,7 @@ enum PopupBlockLayout {
 
     /// The card's height with the first `shown` rows (open or not) and "+N more" when rows are left out.
     static func height(_ rows: [(PopupContent, Bool)], shown: Int) -> CGFloat {
-        header + rows.prefix(shown).reduce(0) { $0 + divider + rowHeight($1.0, open: $1.1) } + (shown < rows.count ? divider + more : 0)
+        header + rows.prefix(shown).reduce(0) { $0 + divider + rowHeight($1.0, open: $1.1) } + (shown < rows.count ? divider + more : foot)
     }
 
     /// Centred at the top of `visible`, the top edge `margin` under it whatever the height; the height capped to fit.
@@ -518,7 +504,7 @@ enum PopupBlockLayout {
     }
 }
 
-/// Several pop-ups as one card: a header ("3 alerts"), a row per pop-up (newest first) divided by hairlines, then
+/// Several pop-ups as one card: a header ("3 alerts"), a row per pop-up (newest first), each on its own card, then
 /// "+N more" with one button. Rows open in place on a click; hover never changes the size or position of anything.
 /// `onAction`: the row's id (nil for "+N more") and the button's id.
 struct PopupBlockView: View {
@@ -530,61 +516,55 @@ struct PopupBlockView: View {
     var onHover: (Bool) -> Void = { _ in }
     let onAction: (String?, String) -> Void
 
-    @Environment(\.popupTheme) private var theme
+    @Environment(\.pdTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    /// The highest level among the rows: the header's and "+N more"'s hue.
-    var level: PopupLevel { rows.map(\.content.level).max { PopupLevel.allCases.firstIndex(of: $0)! < PopupLevel.allCases.firstIndex(of: $1)! } ?? .info }
 
     var body: some View {
-        let outline = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let outline = RoundedRectangle(cornerRadius: PDRadius.island, style: .continuous)
         let shown = PopupBlockLayout.shown(rows.map(\.content), room: room)
-        let opaque = contrast == .increased || reduceTransparency
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 HStack(spacing: 6) {
                     PopupSourceTag().accessibilityHidden(true)  // the block's label names the app
                     PopupSourceTag.dot(13)
-                    Image(systemName: "rectangle.stack").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
+                    Image(systemName: "rectangle.stack").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.secondaryInk)
                         .accessibilityHidden(true)
-                    Text(title).font(theme.titleCompact).fixedSize()
+                    Text(title).font(PDType.heading).fixedSize()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 4)
                 Button("Dismiss All") { Self.dismissAll(rows, onAction) }
-                    .buttonStyle(PopupButtonStyle(signal: theme.signal(level), plain: true))
-                    .help("Dismiss every alert")
+                    .pdButton(small: true, tip: "Dismiss every alert")
             }
-            .padding(.leading, 15).padding(.trailing, 7)
+            .padding(.leading, 15).padding(.trailing, 12)
             .frame(height: PopupBlockLayout.header)
             ForEach(rows.prefix(shown)) { row in
-                divider
                 let open = block.isOpen(row)
                 PopupCard(c: row.content, shape: .handoff, g: PopupShape.handoff.geometry(row.content), expanded: open,
                           onHover: { _ in }, onAction: { onAction(row.id, $0) },
                           row: .init(toggle: block.always ? nil : { block.toggle(row) }))
                     .frame(height: PopupBlockLayout.rowHeight(row.content, open: open), alignment: .top)
                     .clipped()
+                    .background(Color.clear.pdCard().padding(.horizontal, 8).padding(.vertical, 1.5))
+                    .padding(.top, PopupBlockLayout.divider)
             }
             if shown < rows.count {
-                divider
                 HStack {
-                    Text("+\(rows.count - shown) more").font(theme.body).foregroundStyle(theme.secondaryText)
+                    Text("+\(rows.count - shown) more").font(PDType.font(13)).foregroundStyle(theme.secondaryInk)
                     Spacer()
                     Button(more.title) { onAction(nil, more.id) }
-                        .buttonStyle(PopupButtonStyle(signal: theme.signal(level)))
-                        .help(more.help)
+                        .pdButton(tip: more.help)
                 }
                 .padding(.horizontal, 15)
+                .padding(.top, PopupBlockLayout.divider)
                 .frame(height: PopupBlockLayout.more)
             }
         }
+        .foregroundStyle(theme.ink)
         .frame(width: PopupBlockLayout.width)
         .frame(maxHeight: .infinity, alignment: .top)  // the window's height: the card's edge follows it
-        .background(PopupSurface(outline: outline, opaque: opaque, edge: theme.stroke))
+        .background(PopupSurface(outline: outline, hero: true))
         .clipShape(outline)
         .modifier(PopupHover(outline: outline, onHover: onHover))
         .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: rows.map(block.isOpen))
@@ -596,29 +576,19 @@ struct PopupBlockView: View {
     static func dismissAll(_ rows: [PopupBlockRow], _ onAction: (String?, String) -> Void) {
         for row in rows { if let close = row.content.close { onAction(row.id, close.id) } }
     }
-
-    private var divider: some View {
-        Rectangle().fill(contrast == .increased ? theme.primaryText : theme.stroke).frame(height: PopupBlockLayout.divider).accessibilityHidden(true)
-    }
 }
 
-/// Glass surface (ink over material); opaque with a thicker edge under Increase Contrast or Reduce Transparency.
+/// A plain card, or the header's gradient (`hero`), with a soft edge: 2 pt of ink under Increase Contrast.
 private struct PopupSurface<S: InsettableShape>: View {
     let outline: S
-    let opaque: Bool
-    let edge: Color
-    @Environment(\.popupTheme) private var theme
+    var hero = false
+    @Environment(\.pdTheme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        ZStack {
-            if opaque {
-                outline.fill(theme.opaqueSurface)
-            } else {
-                outline.fill(theme.material)
-                outline.fill(theme.ink)
-            }
-        }
-        .overlay(outline.strokeBorder(opaque ? theme.primaryText : edge, lineWidth: opaque ? theme.contrastStrokeWidth : theme.strokeWidth))
+        let strong = contrast == .increased
+        outline.fill(hero ? AnyShapeStyle(theme.hero) : AnyShapeStyle(theme.surface))
+            .overlay(outline.strokeBorder(strong ? theme.ink : theme.stroke, lineWidth: strong ? 2 : 1))
     }
 }
 
@@ -632,14 +602,14 @@ extension PopupCard {
         let line = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    stateRow.fixedSize()
-                    Text(c.title).font(theme.titleCompact).lineLimit(1)
+                    statePill.fixedSize()
+                    Text(c.title).font(PDType.heading).lineLimit(1)
                 }
-                Text(summary).font(theme.meta).foregroundStyle(theme.secondaryText).lineLimit(1)
+                Text(summary).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if toggle != nil {
-                Image(systemName: "chevron.down").font(theme.stateSymbol).foregroundStyle(theme.secondaryText)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.secondaryInk)
                     .rotationEffect(.degrees(expanded ? 180 : 0))
             }
         }
@@ -652,22 +622,23 @@ extension PopupCard {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(spoken). \(summary)")
                         .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-                        .accessibilityHint(expanded ? "Click to collapse" : "Click to expand")
-                        .help(expanded ? "Click to collapse" : "Click to expand")
+                        .pdTip(expanded ? "Click to collapse" : "Click to expand")
                 } else {
                     line.accessibilityElement(children: .ignore).accessibilityLabel("\(spoken). \(summary)")
                 }
                 if let first = c.actions.first {
                     Button(first.short) { onAction(first.id) }
-                        .buttonStyle(PopupButtonStyle(signal: signal, prominent: true))
-                        .help(first.help)
+                        .pdButton(.tinted, tip: first.help)  // one row is not the whole card: nothing is filled
                         .fixedSize()
                 }
                 if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
-                    Button { onAction(close.id) } label: { Label("Dismiss \(c.title)", systemImage: "xmark") }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(PopupButtonStyle(signal: signal, plain: true))
-                        .help(close.help)
+                    Button { onAction(close.id) } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk)
+                            .frame(width: 26, height: 26).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .pdTip(close.help)
+                    .accessibilityLabel("Dismiss \(c.title)")
                 }
             }
             .frame(height: PopupBlockLayout.row)
@@ -677,17 +648,17 @@ extension PopupCard {
                         Text(c.detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)  // whole, even when line 2 repeats it cut
                         if let meta = c.meta { Text(meta).lineLimit(1) }
                     }
-                    .font(theme.meta).foregroundStyle(theme.secondaryText)
+                    .font(PDType.meta).foregroundStyle(theme.secondaryInk)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     .frame(height: PopupBlockLayout.detail + (c.meta != nil ? PopupBlockLayout.meta : 0), alignment: .topLeading)
                     if let flow = c.flow {
                         HStack(spacing: 8) {
                             tile(flow.from)
                             VStack(spacing: 1) {
-                                Image(systemName: flow.verbSymbol).font(theme.symbol)
-                                Text(flow.verb).font(theme.caption)
+                                Image(systemName: flow.verbSymbol).font(.system(size: 15, weight: .semibold))
+                                Text(flow.verb).font(PDType.small)
                             }
-                            .foregroundStyle(theme.secondaryText)
+                            .foregroundStyle(theme.secondaryInk)
                             .fixedSize()
                             tile(flow.to)
                         }
@@ -700,10 +671,11 @@ extension PopupCard {
                             .frame(height: PopupBlockLayout.actions, alignment: .top)
                     }
                 }
+                .padding(.trailing, 6)
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 15)
+        .padding(.leading, 20).padding(.trailing, 14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
     }
@@ -717,35 +689,36 @@ extension PopupCard {
         HStack(spacing: 5) {
             PopupSourceTag()
             PopupSourceTag.dot(12)
-            stateRow
+            statePill
         }
     }
 
-    var stateRow: some View {
-        HStack(spacing: 5) {
-            Image(systemName: c.symbol).font(theme.stateSymbol)
-            Text(c.word).font(theme.stateWord).tracking(0.6)
+    /// The state in its symbol and word, filled in its role's colour.
+    var statePill: some View { PDPill(c.state, symbol: c.symbol, role: c.level.role, filled: true).fixedSize() }
+
+    /// The usage number in a compact row: "88%".
+    @ViewBuilder func badgeText(_ size: CGFloat) -> some View {
+        if let badge = c.badge {
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(badge.value).font(PDType.font(size, .heavy)).monospacedDigit()
+                Text(badge.unit).font(PDType.small.weight(.bold))
+            }
+            .foregroundStyle(signal)
+            .fixedSize()
         }
-        .foregroundStyle(signal)
     }
 
     /// `skipPrimary`: Capsule keeps its filled button in the top row instead.
-    func actions(plain: Bool = false, short: Bool = false, skipPrimary: Bool = false) -> some View {
-        HStack(spacing: 8) {
+    func actions(short: Bool = false, skipPrimary: Bool = false) -> some View {
+        HStack(spacing: PDSpace.gap) {
             ForEach(Array(c.actions.enumerated()), id: \.offset) { i, a in
                 if !(skipPrimary && i == 0) {
                     Button(short ? a.short : a.title) { onAction(a.id) }
-                        .buttonStyle(PopupButtonStyle(signal: signal, prominent: i == 0, plain: plain))
-                        .help(a.help)
+                        .pdButton(i == 0 ? .filled : .quiet, tip: a.help)
                 }
             }
             Spacer(minLength: 0)
         }
-    }
-
-    /// Glass surface (ink over material); opaque with a thicker edge under Increase Contrast or Reduce Transparency.
-    func surface<S: InsettableShape>(_ outline: S, edge: Color) -> some View {
-        PopupSurface(outline: outline, opaque: opaque, edge: edge)
     }
 }
 
@@ -766,48 +739,5 @@ private struct PopupHover<S: Shape>: ViewModifier {
                     if generation == mine { onHover(false) }
                 }
             }
-    }
-}
-
-/// One button look for every shape: hover highlight, press shrink. `prominent` fills with the level's hue (exactly
-/// one per pop-up); the rest have a soft fill and no outline (an edge only under Increase Contrast). Custom on
-/// purpose: a pop-up app is rarely active and the panel is not key until clicked, so system `.borderedProminent`
-/// buttons would render gray and lose the hue.
-struct PopupButtonStyle: ButtonStyle {
-    var signal: Color
-    var prominent = false
-    var plain = false  // flat text buttons; the prominent one a filled rounded rectangle
-
-    func makeBody(configuration: Configuration) -> some View {
-        ButtonBody(cfg: configuration, signal: signal, prominent: prominent, plain: plain)
-    }
-
-    private struct ButtonBody: View {
-        let cfg: Configuration
-        let signal: Color
-        let prominent: Bool
-        let plain: Bool
-        @State private var hover = false
-        @Environment(\.colorSchemeContrast) private var contrast
-        @Environment(\.popupTheme) private var theme
-
-        var body: some View {
-            let outline = plain ? AnyShape(RoundedRectangle(cornerRadius: theme.controlRadius, style: .continuous)) : AnyShape(Capsule())
-            let rest = plain ? theme.plainHover.opacity(hover ? 1 : 0) : hover ? theme.buttonHover : theme.softFill
-            cfg.label
-                .font(plain && !prominent ? theme.plainButton : theme.button)
-                .lineLimit(1)
-                .padding(.horizontal, plain ? (prominent ? 12 : 8) : 14)
-                .frame(height: plain ? 28 : 32)
-                .foregroundStyle(prominent ? theme.onSignal : theme.primaryText)
-                .background(outline.fill(prominent ? signal : rest))
-                .overlay(outline.stroke(contrast == .increased && !prominent ? theme.primaryText : .clear, lineWidth: 1.5))
-                // Hover never brightens the filled button: white on a lighter fill fell to ~4.1:1.
-                .opacity(prominent && hover ? 0.92 : 1)
-                .scaleEffect(cfg.isPressed ? 0.97 : 1)
-                .animation(.easeOut(duration: 0.12), value: hover)
-                .contentShape(outline)
-                .onHover { hover = $0 }
-        }
     }
 }

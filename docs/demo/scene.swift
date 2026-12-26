@@ -2,6 +2,7 @@
 // over the real SessionHopperCore engine types, filled with a fake snapshot. The clock is fake: every time in the snapshot is
 // "today" at a fixed hour, so the panel's "resets 12:30" / "09:54" texts never depend on when the demo is rendered.
 import AppKit
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -73,7 +74,7 @@ private struct PanelContent: View {
 
 /// Same look as the kit's renderView (transparent, dark, 2x), but drawn by a real NSHostingView in a window that is never shown (the way
 /// the app's own ScreenshotRenderTests render PopoverView): ImageRenderer draws a placeholder for AppKit-backed controls (the borderless
-/// buttons and the "Move…" menu). The tint pins the system-blue default, so the render does not depend on this Mac's accent colour setting.
+/// buttons and the "Move…" menu).
 @MainActor private func renderHosted<V: View>(_ view: V) -> CGImage {
     let host = NSHostingView(rootView: view.environment(\.colorScheme, .dark).environment(\.controlActiveState, .key))
     host.appearance = NSAppearance(named: .darkAqua)
@@ -145,7 +146,8 @@ private func accentButtonCenter(_ img: CGImage) -> CGPoint {
     var minX = w, maxX = -1, minY = h, maxY = -1
     for y in 0..<h { for x in 0..<w {
         let i = (y * w + x) * 4
-        if px[i + 3] > 250, px[i + 2] > 220, px[i] < 70, px[i + 1] > 90, px[i + 1] < 170 { minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y) }
+        // Look.theme.accent in dark mode = #C4B5FB; the button is far wider than the header's icons
+        if y > h / 6, px[i + 3] > 250, px[i + 2] > 240, px[i] > 185, px[i] < 206, px[i + 1] > 170, px[i + 1] < 192 { minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y) }
     } }
     precondition(maxX >= 0, "no accent button found in the rendered panel")
     return CGPoint(x: CGFloat(minX + maxX) / 2 / Demo.scale, y: CGFloat(minY + maxY) / 2 / Demo.scale)
@@ -234,5 +236,8 @@ private let W = Demo.size.width, H = Demo.size.height
 }
 
 @main struct AgentsSessionHopperDemo {
-    @MainActor static func main() { Demo.run(scenes: ashScenes()) }
+    @MainActor static func main() {
+        PDApp.icon = NSImage(contentsOfFile: ProcessInfo.processInfo.environment["ASH_ICONS"]! + "/AppIcon.icns")  // the demo has no bundle icon
+        Demo.run(scenes: ashScenes())
+    }
 }

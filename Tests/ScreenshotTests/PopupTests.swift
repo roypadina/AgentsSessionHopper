@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SwiftUI
 import XCTest
 @testable import AgentsSessionHopper
@@ -138,7 +139,7 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(PopupBlockLayout.shown(content, room: 100), 1, "the first always shows")
         let closed = content.map { ($0, false) }
         XCTAssertEqual(PopupBlockLayout.height(closed, shown: 5), 40 + 5 * 57 + 45, "header, 5 rows, +N more")
-        XCTAssertEqual(PopupBlockLayout.height(Array(closed.prefix(2)), shown: 2), 40 + 2 * 57, "no +N more when all show")
+        XCTAssertEqual(PopupBlockLayout.height(Array(closed.prefix(2)), shown: 2), 40 + 2 * 57 + 6, "no +N more when all show")
 
         let model = BlockModel()
         model.rows = Self.rows(7)
@@ -256,67 +257,13 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(AlertStyle.allCases.map(\.shape), PopupShape.allCases)
     }
 
-    /// Every text token of every theme reaches 4.5:1 on what it is drawn on, light and dark, on glass (measured on the
-    /// theme's `contrastBackground`, the solid colour it reads as) and on the opaque Increase Contrast surface.
-    /// shortcut: the Increase Contrast hue variants are not checked: `NSAppearance(named:)` returns plain Aqua for the
-    /// high-contrast names offscreen. They are deeper (light) or brighter (dark) than the checked hues.
-    func test_themeContrast() {
-        let looks: [(NSAppearance.Name, island: NSAppearance.Name)] = [(.aqua, .darkAqua), (.darkAqua, .darkAqua)]
-        for theme in PopupTheme.all {
-            for (env, islandEnv) in looks {
-                let look = "\(theme.id) \(env.rawValue)"
-                let signals = PopupLevel.allCases.map(theme.signal)
-                let texts = [("primary", theme.primaryText), ("secondary", theme.secondaryText)] + zip(["info", "warn", "critical"], signals).map { ($0, $1) }
-                for (where_, base) in [("glass", theme.contrastBackground), ("opaque", theme.opaqueSurface)] {
-                    let bg = Self.rgb(base, env)
-                    let button = Self.over(Self.rgb(theme.softFill, env), bg)  // a soft-fill button or tile on it
-                    for (name, ink) in texts {
-                        Self.check(Self.rgb(ink, env), on: bg, "\(look): \(name) text on \(where_)")
-                    }
-                    Self.check(Self.rgb(theme.primaryText, env), on: button, "\(look): button text on \(where_)")
-                }
-                for (level, fill) in zip(PopupLevel.allCases, signals) {
-                    Self.check(Self.rgb(theme.onSignal, env), on: Self.rgb(fill, env), "\(look): text on the filled \(level) button")
-                }
-                let island = Self.rgb(theme.islandFill, islandEnv)
-                for (name, ink) in [("text", theme.islandText)] + texts.dropFirst() {
-                    Self.check(Self.rgb(ink, islandEnv), on: island, "\(look): Island \(name)")
-                }
-            }
-        }
+    /// The app's accent is readable wherever the parts draw it, light, dark and Increase Contrast. The package tests the rest.
+    func test_accentContrast() {
+        XCTAssertEqual(Look.theme.contrastProblems(), [])
     }
 
-    /// The contrast test sees what the screen sees: dynamic tokens resolve per appearance.
-    func test_themeResolvesPerAppearance() {
-        let info = PopupTheme.nativeGlass.info
-        XCTAssertNotEqual(Self.rgb(info, .aqua).r, Self.rgb(info, .darkAqua).r)
-        XCTAssertEqual(Self.rgb(PopupTheme.nativeGlass.primaryText, .darkAqua).r, 1, accuracy: 0.01)
-        XCTAssertEqual(Self.rgb(PopupTheme.nativeGlass.primaryText, .aqua).r, 0, accuracy: 0.01)
-    }
-
-    typealias RGBA = (r: Double, g: Double, b: Double, a: Double)
-
-    private static func rgb(_ color: Color, _ look: NSAppearance.Name) -> RGBA {
-        var out: RGBA = (0, 0, 0, 0)
-        NSAppearance(named: look)!.performAsCurrentDrawingAppearance {
-            let c = NSColor(color).usingColorSpace(.sRGB)!
-            out = (c.redComponent, c.greenComponent, c.blueComponent, c.alphaComponent)
-        }
-        return out
-    }
-
-    /// `top` composited over an opaque `bottom` (sRGB, as the screen blends).
-    private static func over(_ top: RGBA, _ bottom: RGBA) -> RGBA {
-        (top.r * top.a + bottom.r * (1 - top.a), top.g * top.a + bottom.g * (1 - top.a), top.b * top.a + bottom.b * (1 - top.a), 1)
-    }
-
-    private static func check(_ ink: RGBA, on bg: RGBA, _ what: String) {
-        func lum(_ c: RGBA) -> Double {
-            func lin(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-            return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
-        }
-        let a = lum(over(ink, bg)), b = lum(bg)
-        let ratio = (max(a, b) + 0.05) / (min(a, b) + 0.05)
-        XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(what): \(String(format: "%.2f", ratio)):1")
+    /// The states in words, as shown and spoken.
+    func test_stateWords() {
+        XCTAssertEqual([AlertKind.usageWarning, .warmup, .guardStuck].map { Popups.sample($0).content.state }, ["Near limit", "Warm-up", "Stuck?"])
     }
 }

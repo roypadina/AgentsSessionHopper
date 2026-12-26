@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -69,7 +70,7 @@ enum AlertPanel {
 
     private static var entries: [Entry] = []  // oldest first; the block shows them newest first
     private static var waitingForScreen: Set<String> = []  // keys whose show() retries until a display returns
-    private static var window: (mode: Mode, panel: NSPanel, observers: [NSObjectProtocol])?
+    private static var window: (mode: Mode, panel: NSPanel, observers: [NSObjectProtocol], floats: PDFloatPanels)?
     private static var single: PanelState?
     private static let block = BlockModel()
     private static var visibleKeys: Set<String> = []
@@ -137,7 +138,7 @@ enum AlertPanel {
         scheduleRender()
 
         // The panel never takes VoiceOver focus (non-activating, app never active): speak it.
-        AccessibilityNotification.Announcement("\(item.word.capitalized): \(item.title). \(item.detail)").post()
+        AccessibilityNotification.Announcement("\(item.state): \(item.title). \(item.detail)").post()
         if sound, item.level != .info { NSSound(named: "Funk")?.play() }
     }
 
@@ -209,6 +210,7 @@ enum AlertPanel {
     private static func open(_ mode: Mode, screen: NSScreen) {
         let panel: NSPanel
         let observers: [NSObjectProtocol]
+        let floats = PDFloatPanels(theme: Look.theme)  // the buttons' tooltips: the system shows none in a window that is not key
         switch mode {
         case .single(let key):
             guard let e = entries.first(where: { $0.key == key }) else { return }
@@ -216,7 +218,8 @@ enum AlertPanel {
             state.onPointerChange = { scheduleRender() }
             single = state
             panel = makePanel(size: state.panelSize, shadow: state.geometry.inset == 0)  // inset shapes draw their own
-            panel.contentView = NSHostingView(rootView: AlertContent(state: state) { role in act(key: key, role: role.rawValue) })
+            panel.contentView = NSHostingView(rootView: AlertContent(state: state) { role in act(key: key, role: role.rawValue) }
+                .environment(\.pdFloats, floats.floats))
             observers = keyObservers(panel) { state.isKey = $0 }
         case .block:
             block.onPointerChange = { scheduleRender() }
@@ -224,10 +227,11 @@ enum AlertPanel {
             panel = makePanel(size: CGSize(width: PopupBlockLayout.width, height: PopupBlockLayout.header), shadow: true)
             panel.contentView = NSHostingView(rootView: AlertBlockContent(model: block) { id, button in
                 if let id { act(key: id, role: button) } else { openMenu() }
-            })
+            }.environment(\.pdFloats, floats.floats))
             observers = keyObservers(panel) { block.isKey = $0 }
         }
-        window = (mode, panel, observers)
+        window = (mode, panel, observers, floats)
+        floats.attach(panel)
         let frame = frame(for: mode, screen: screen)
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         panel.alphaValue = 0
@@ -326,7 +330,8 @@ enum AlertPanel {
     }
 
     private static func closeWindow() {
-        guard let (_, panel, observers) = window else { return }
+        guard let (_, panel, observers, floats) = window else { return }
+        floats.detach(panel)
         observers.forEach(NotificationCenter.default.removeObserver)
         window = nil
         single = nil
@@ -375,6 +380,7 @@ struct AlertBlockContent: View {
     var body: some View {
         PopupBlockView(title: model.title, rows: model.rows, more: BlockModel.more, block: model.state, room: model.room,
                        onHover: { model.pointerInside = $0 }, onAction: onAction)
+            .environment(\.pdTheme, Look.theme)
     }
 }
 
@@ -394,5 +400,6 @@ struct AlertContent: View {
                       state.pointerInside = inside
                   },
                   onAction: { onAction(PopupRole(rawValue: $0) ?? .ok) })
+            .environment(\.pdTheme, Look.theme)
     }
 }

@@ -1,3 +1,4 @@
+import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
@@ -109,6 +110,7 @@ struct SettingsView: View {
             }
         }
         .frame(width: SettingsView.width, height: min(nav.tab.height, (NSScreen.main?.visibleFrame.height ?? 800) - 90))  // one width, height per pane (SET-8): grouped Forms have no ideal height; capped so a small screen scrolls
+        .fontDesign(.rounded).tint(Look.theme.accent)  // the rest of Settings stays the system's
     }
 }
 
@@ -138,7 +140,7 @@ extension SettingsView.Tab {
 extension View {
     /// System Settings look for a Section footer (mac-design SET-6).
     func formFooter() -> some View {
-        font(.subheadline).foregroundStyle(.secondary)
+        font(.subheadline).fontDesign(nil).foregroundStyle(.secondary)  // nil: `commands` stay monospaced
             .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
     }
@@ -528,7 +530,7 @@ private struct SessionRulesSection: View {
 
     var body: some View {
         Section {
-            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(height: 90)
+            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).frame(height: 90)
                 .accessibilityLabel("Session rules")
                 .onChange(of: text) { _, new in
                     let v = new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : new
@@ -553,7 +555,7 @@ private struct ContinuePromptSection: View {
 
     var body: some View {
         Section {
-            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).frame(height: 110)
+            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).frame(height: 110)
                 .accessibilityLabel("Continue prompt")
             HStack {
                 Text(model.config.continuePrompt == nil ? "Built-in" : "Your own").foregroundStyle(.secondary)
@@ -686,26 +688,23 @@ struct RenameProfileSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Rename \(profile.displayName)").font(.headline)
+        PDSheet("Rename \(profile.displayName)", icon: "pencil") {
             TextField("Display name", text: $draft, prompt: Text(profile.name))
                 .focused($focused)
                 .onSubmit(save)
                 .onChange(of: draft) { clash = false }
             if clash {
-                Text("\"\(draft.trimmingCharacters(in: .whitespaces))\" is already another profile's name or label.").font(.caption).foregroundStyle(.red)
+                Text("\"\(draft.trimmingCharacters(in: .whitespaces))\" is already another profile's name or label.").font(.caption).foregroundStyle(Look.bad)
             } else {
                 Text("Shown instead of \(profile.name) everywhere. Leave it empty to show \(profile.name). The profile name itself, used by aliases and -P, doesn't change.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Rename", action: save).keyboardShortcut(.defaultAction)
-            }
+        } buttons: {
+            Button("Cancel") { dismiss() }.pdButton(tip: "Keep the name (Esc)").keyboardShortcut(.cancelAction)
+            Button("Rename", action: save).pdButton(.filled, tip: "Save the name (↩)").keyboardShortcut(.defaultAction)
         }
-        .padding(20)
         .frame(width: 380)
+        .windowLook()
         .defaultFocus($focused, true)
         .onAppear { focused = true }
     }
@@ -721,9 +720,9 @@ struct LoginBadge: View {
         switch model.loggedIn[profile.name] {
         case true?:
             Label(profile.isGateway ? "Key found" : "Logged in", systemImage: "checkmark.circle.fill")
-                .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.green)
+                .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Look.good)
         case false? where profile.isGateway:
-            Label("No key", systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.orange)
+            Label("No key", systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Look.warn)
                 .help("Remove it and add it again with its key, or run: sessionhopper profiles key \(profile.name)")
         case false?:
             Menu("Log in…") {
@@ -765,8 +764,7 @@ struct AddProfileSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Add a profile").font(.headline)
+        PDSheet("Add a profile", icon: "person.badge.plus") {
             if created == nil {
                 Picker("Kind", selection: $kind) {
                     Text("Claude account").tag(Kind.claude)
@@ -785,31 +783,38 @@ struct AddProfileSheet: View {
             } else if let p = created {
                 Text("Created \(model.tilde(p.dir)). Now log it in with the Claude account you want here. Login happens in Claude Code's own flow; this app never sees it.")
                     .fixedSize(horizontal: false, vertical: true)
-                Text(model.loginCommand(p)).font(.system(.body, design: .monospaced)).textSelection(.enabled)
-                HStack {
-                    Button("Open in Terminal") { model.openLoginInTerminal(p) }
-                    Button("Copy command") { model.copyLoginCommand(p) }
-                    Spacer()
-                    Button("Done") { isPresented = false; model.checkLogins() }.keyboardShortcut(.defaultAction)
-                }
+                Text(model.loginCommand(p)).font(.body.monospaced()).fontDesign(nil).textSelection(.enabled)
             } else {
                 TextField("Name (e.g. work)", text: $name)
-                Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(.secondary)
+                Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
                 Toggle("Share my setup (CLAUDE.md, agents, commands, skills; settings are copied)", isOn: $share)
                 Text("Conversation history (projects/) is always shared, so sessions can move between profiles.")
-                    .font(.caption).foregroundStyle(.secondary)
-                if let err = model.lastError { Text(err).font(.caption).foregroundStyle(.red) }
-                HStack {
-                    Spacer()
-                    Button("Cancel") { isPresented = false }.keyboardShortcut(.cancelAction)
+                    .font(.caption).foregroundStyle(Look.theme.secondaryInk)
+                if let err = model.lastError { Text(err).font(.caption).foregroundStyle(Look.bad) }
+            }
+        } buttons: {
+            if let p = created {
+                Button("Open in Terminal") { model.openLoginInTerminal(p) }.pdButton(tip: "Run the login in Terminal")
+                Button("Copy command") { model.copyLoginCommand(p) }.pdButton(tip: "Copy the login command")
+                Button("Done") { isPresented = false; model.checkLogins() }.pdButton(.filled, tip: "Close and check the login (↩)").keyboardShortcut(.defaultAction)
+            } else {
+                Button("Cancel") { isPresented = false }.pdButton(tip: "Add nothing (Esc)").keyboardShortcut(.cancelAction)
+                if kind == .claude {
                     Button("Create") { created = model.addProfile(name: name, shareSetup: share) }
+                        .pdButton(.filled, tip: "Make the profile's folder (↩)")
                         .keyboardShortcut(.defaultAction)
                         .disabled(!Profiles.isValidName(name))
+                } else {
+                    Button("Add", action: addGateway)
+                        .pdButton(.filled, tip: "Add the profile (↩)")
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(!Profiles.isValidName(name) || key.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || (kind == .gateway && !Gateway.validURL(url.trimmingCharacters(in: .whitespaces))))
                 }
             }
         }
-        .padding(20)
         .frame(width: 460)
+        .windowLook()
         .onAppear { model.lastError = nil }
     }
 
@@ -831,22 +836,17 @@ struct AddProfileSheet: View {
         }
         .formStyle(.grouped).frame(height: kind == .gateway ? 340 : 300)
         Text("Used only when no Claude profile has room (priority 10). The key is stored in your Keychain and handed only to Claude Code runs on this profile (and, with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint).")
-            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        if let err = model.lastError { Text(err).font(.caption).foregroundStyle(.red) }
-        HStack {
-            if kind != .gateway {
-                Link("Get a key", destination: URL(string: kind == .anthropic ? "https://platform.claude.com/settings/keys" : "https://openrouter.ai/keys")!)
-            }
-            Spacer()
-            Button("Cancel") { isPresented = false }.keyboardShortcut(.cancelAction)
-            Button("Add") {
-                let models = ["opus": opus, "sonnet": sonnet, "haiku": haiku].filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
-                if model.addGateway(name: name, kind: kind.id, baseURL: url, key: key, models: kind == .anthropic ? [:] : models, resets: resets) { isPresented = false }
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(!Profiles.isValidName(name) || key.trimmingCharacters(in: .whitespaces).isEmpty
-                      || (kind == .gateway && !Gateway.validURL(url.trimmingCharacters(in: .whitespaces))))
+            .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
+        if let err = model.lastError { Text(err).font(.caption).foregroundStyle(Look.bad) }
+        if kind != .gateway {
+            Link("Get a key", destination: URL(string: kind == .anthropic ? "https://platform.claude.com/settings/keys" : "https://openrouter.ai/keys")!)
+                .foregroundStyle(Look.theme.accent)
         }
+    }
+
+    private func addGateway() {
+        let models = ["opus": opus, "sonnet": sonnet, "haiku": haiku].filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
+        if model.addGateway(name: name, kind: kind.id, baseURL: url, key: key, models: kind == .anthropic ? [:] : models, resets: resets) { isPresented = false }
     }
 }
 
@@ -1106,7 +1106,7 @@ struct PopupStyleSection: View {
                     .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
             }
         } header: { Text("Pop-up Style") } footer: {
-            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a dark tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Two or more alerts at once arrive as one group: click a row to open it (or keep every row open), and at-limit and no-room rows start open. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
+            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a small tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Two or more alerts at once arrive as one group: click a row to open it (or keep every row open), and at-limit and no-room rows start open. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
         }
         // Re-show an open preview with the new choice, silently.
         .onChange(of: config.alertStyles) { _, _ in
@@ -1173,7 +1173,7 @@ struct CopyRow: View {
     let text: String
     var body: some View {
         HStack {
-            Text(text).font(.system(.callout, design: .monospaced)).textSelection(.enabled).lineLimit(2)
+            Text(text).font(.system(.callout, design: .monospaced)).fontDesign(nil).textSelection(.enabled).lineLimit(2)
             Spacer()
             Button("Copy") {
                 NSPasteboard.general.clearContents()
@@ -1220,7 +1220,7 @@ private struct AboutSettings: View {
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: AboutView.icon).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
-            Text("AgentsSessionHopper").font(.title2.bold())
+            Text("AgentsSessionHopper").font(PDType.sentence)
             Text("Version \(HopperInfo.version)").font(.caption).foregroundStyle(.secondary)
             Button("Check for Updates…") { Updates.check() }  // own row: the button row below is full at 600 pt
             HStack {
