@@ -660,17 +660,12 @@ struct AddProfileSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(model.loginCommand(p)).font(.body.monospaced()).fontDesign(nil).textSelection(.enabled)
             } else {
-                PDGroup {
-                    PDField("Name (e.g. work)", text: $name)
-                    PDBlock {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
-                            Toggle(isOn: $share) { Text("Share my setup (CLAUDE.md, agents, commands, skills; settings are copied)").fixedSize(horizontal: false, vertical: true) }
-                            Text("Conversation history (projects/) is always shared, so sessions can move between profiles.")
-                                .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                }
+                PDGroup { PDField("Name (e.g. work)", text: $name) }
+                // Outside the group: a group clips, and these lines wrap.
+                Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
+                Toggle(isOn: $share) { Text("Share my setup (CLAUDE.md, agents, commands, skills; settings are copied)").fixedSize(horizontal: false, vertical: true) }
+                Text("Conversation history (projects/) is always shared, so sessions can move between profiles.")
+                    .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 if let err = model.lastError { PDProblem(err) }
             }
         } buttons: {
@@ -831,7 +826,7 @@ private struct SpendSection: View {
                 if let at = model.spendCheckedAt {
                     PDBlock {
                         Text("Checked \(at.formatted(date: .omitted, time: .shortened))" + (model.spendErrors.isEmpty ? "" : ": " + model.spendErrors.joined(separator: "; ")))
-                            .font(.caption).foregroundStyle(model.spendErrors.isEmpty ? Look.theme.secondaryInk : Look.warn)
+                            .font(.caption).foregroundStyle(model.spendErrors.isEmpty ? Look.theme.secondaryInk : Look.warn).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
