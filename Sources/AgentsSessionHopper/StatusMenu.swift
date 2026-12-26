@@ -175,9 +175,7 @@ import SessionHopperCore
     }
     @objc private func settings() { AgentsSessionHopperApp.openSettings() }
     @objc func switchLog() {
-        SettingsView.pendingTab = .log
-        NotificationCenter.default.post(name: SettingsView.selectTab, object: nil)
-        AgentsSessionHopperApp.openSettings()
+        SettingsWindow.show(.log)
     }
     @objc private func reportBug() { FeedbackWindow.show(.bug) }
     @objc private func feature() { FeedbackWindow.show(.feature) }

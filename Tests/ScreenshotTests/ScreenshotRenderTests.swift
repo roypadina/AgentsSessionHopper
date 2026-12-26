@@ -5,29 +5,52 @@ import XCTest
 @testable import AgentsSessionHopper
 @testable import SessionHopperCore
 
+/// Draws as the front window (tinted switches), though it is never shown.
+private final class KeyLookWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
+    override var isMainWindow: Bool { true }
+    @objc func _hasActiveAppearance() -> Bool { true }
+    @objc func _hasKeyAppearance() -> Bool { true }
+    @objc func _hasMainAppearance() -> Bool { true }
+    @objc func _hasActiveAppearanceIgnoringKeyFocus() -> Bool { true }
+    @objc func hasKeyAppearance() -> Bool { true }
+    @objc func hasMainAppearance() -> Bool { true }
+    override var backingScaleFactor: CGFloat { 2 }
+}
+
 /// Renders the app's views offscreen (a window that is never shown) into PNGs, from sample data in a
 /// temp state dir. Dev-only, skipped unless RENDER_SCREENSHOTS=<output dir>:
 ///   RENDER_SCREENSHOTS=$PWD/docs/screenshots swift test --filter ScreenshotRenderTests
 ///   Scripts/strip_png_metadata.py docs/screenshots/*.png
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
-    private func render<V: View>(_ view: V, name: String, dir: String, cropTop: Int = 0) throws {
+    /// `titleBar`: a Settings window as it looks, its buttons over the sidebar.
+    private func render<V: View>(_ view: V, name: String, dir: String, cropTop: Int = 0, titleBar: Bool = false) throws {
         let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
-        let win = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        let win = KeyLookWindow(contentRect: host.frame, styleMask: titleBar ? [.titled, .closable, .miniaturizable, .fullSizeContentView] : [.titled],
+                                backing: .buffered, defer: false)
+        if titleBar {
+            (win.titlebarAppearsTransparent, win.titleVisibility) = (true, .hidden)
+            host.sizingOptions = []
+            win.standardWindowButton(.miniaturizeButton)?.isEnabled = false
+            win.standardWindowButton(.zoomButton)?.isEnabled = false
+        }
         // RENDER_DARK=1: the same renders in dark mode (a contrast check, not README images).
         win.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["RENDER_DARK"] == nil ? .aqua : .darkAqua)
         win.contentView = host
+        if titleBar { win.setContentSize(size) }
         host.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        let shot: NSView = titleBar ? host.superview ?? host : host
         let scale = 2
         let rep = try XCTUnwrap(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         rep.size = size
-        host.cacheDisplay(in: host.bounds, to: rep)
+        shot.cacheDisplay(in: shot.bounds, to: rep)
         let cg = try XCTUnwrap(rep.cgImage)
         let crop = try XCTUnwrap(cg.cropping(to: CGRect(x: 0, y: cropTop * scale, width: cg.width, height: cg.height - cropTop * scale)))
         let png = try XCTUnwrap(NSBitmapImageRep(cgImage: crop).representation(using: .png, properties: [:]))
@@ -81,6 +104,12 @@ final class ScreenshotRenderTests: XCTestCase {
         return (AppModel(env: env, autoRefresh: false), root)
     }
 
+    private static func page(_ model: AppModel, _ tab: SettingsView.Tab, height: CGFloat) -> some View {
+        let nav = SettingsNav()
+        nav.tab = tab
+        return SettingsView(model: model, nav: nav).frame(width: SettingsView.width, height: height)
+    }
+
     func test_renderScreenshots() throws {
         guard let dir = ProcessInfo.processInfo.environment["RENDER_SCREENSHOTS"] else {
             throw XCTSkip("set RENDER_SCREENSHOTS=<dir> to render")
@@ -89,11 +118,12 @@ final class ScreenshotRenderTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         PDApp.icon = NSImage(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().appendingPathComponent("../../Assets/icons/AppIcon-1024.png").standardizedFileURL)
+        NSApplication.shared.applicationIconImage = PDApp.icon
         try render(WelcomeView(onSetUp: {}, onDone: {}).background(Color(nsColor: .windowBackgroundColor)), name: "welcome.png", dir: dir)
         try render(PopoverView(model: model).background(Color(nsColor: .windowBackgroundColor)), name: "popover.png", dir: dir)
         // Only the images the README shows: an unshown render is an orphan file.
         for (tab, name) in [(SettingsView.Tab.handOff, "settings-handoff.png"), (.extraUsage, "settings-extra-usage.png"), (.alerts, "settings-alerts.png"), (.about, "settings-about.png")] {
-            try render(SettingsView(model: model, nav: { let n = SettingsNav(); n.tab = tab; return n }()).background(Color(nsColor: .windowBackgroundColor)), name: name, dir: dir)
+            try render(Self.page(model, tab, height: 660), name: name, dir: dir, titleBar: true)
         }
         // The default move pop-up on an opaque backdrop (transparent corners lose their edge in GitHub dark mode).
         let handoff = PanelState(item: Popups.sample(.usageWarning), style: .handoff)
@@ -101,8 +131,8 @@ final class ScreenshotRenderTests: XCTestCase {
         // Several pop-ups at once: the group block, one row clicked open (the Guide's picture, full size).
         let group = PopupRenderTests.block(rows: 3, clickFirst: true)
         try render(group.view.frame(height: group.height).padding(24).background(Color(white: 0.88)), name: "popup-group.png", dir: dir)
-        // Warm-up is taller than SettingsView's screen cap: render the pane whole.
-        try render(WarmupSettingsPane(model: model).frame(width: SettingsView.width, height: 1180).background(Color(nsColor: .windowBackgroundColor)), name: "settings-warmup.png", dir: dir)
+        // Warm-up is taller than the window: render the page whole.
+        try render(Self.page(model, .warmup, height: 1010), name: "settings-warmup.png", dir: dir, titleBar: true)
         try render(RenameProfileSheet(model: model, profile: model.config.profiles[1]).background(Color(nsColor: .windowBackgroundColor)), name: "settings-rename.png", dir: dir)
         try render(AddProfileSheet(model: model, isPresented: .constant(true), kind: .openRouter).background(Color(nsColor: .windowBackgroundColor)), name: "add-openrouter.png", dir: dir)
         try render(AddProfileSheet(model: model, isPresented: .constant(true)).background(Color(nsColor: .windowBackgroundColor)), name: "add-claude.png", dir: dir)
@@ -200,21 +230,20 @@ final class ScreenshotRenderTests: XCTestCase {
         XCTAssertEqual(model.config.profile(named: "work")?.label, "Main account")
     }
 
-    /// The Settings window follows each pane's height (one width for all).
-    func test_settingsWindowSizesPerTab() throws {
+    /// One window size for every page, and the window title follows the page.
+    func test_settingsWindowKeepsSizeAcrossPages() throws {
         let (model, root) = try sampleModel()
         defer { try? FileManager.default.removeItem(at: root) }
         let nav = SettingsNav()
-        let win = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, nav: nav)))
+        let win = PDSettingsWindow.make(SettingsView(model: model, nav: nav))
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        // The pane is capped to the screen (SettingsView): a CI runner's small screen gets less than the pane asks for.
-        let cap = (NSScreen.main?.visibleFrame.height ?? 800) - 90
-        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.general.height, cap)))
-        nav.tab = .about
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.about.height, cap)))
-        nav.tab = .warmup
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
-        XCTAssertEqual(win.contentLayoutRect.size, CGSize(width: SettingsView.width, height: min(SettingsView.Tab.warmup.height, cap)))
+        let size = win.contentLayoutRect.size
+        XCTAssertEqual(size.width, SettingsView.width)
+        for tab in SettingsView.Tab.allCases {
+            nav.tab = tab
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            XCTAssertEqual(win.title, tab.rawValue)
+            XCTAssertEqual(win.contentLayoutRect.size, size, tab.rawValue)
+        }
     }
 }

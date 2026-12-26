@@ -1,4 +1,5 @@
 import AppKit
+import PadinaDesignSystem
 import Carbon.HIToolbox
 import SwiftUI
 
@@ -85,11 +86,12 @@ struct HotkeyRecorder: View {
     static let taken = "Another app or macOS already uses this shortcut. Record a different one."
 
     var body: some View {
-        LabeledContent("Open the menu-bar window") {
+        PDLine("Open the menu-bar window", caption: "Esc cancels, Delete removes. Works from any app.", problem: problem ?? "") {
             HStack(spacing: 4) {
                 Button(monitor != nil ? "Type shortcut…" : hotkey?.display ?? "Record Shortcut") {
                     monitor != nil ? finish(hotkey) : start()
                 }
+                .pdButton(small: true, tip: "Click, then press the keys")
                 .accessibilityLabel("Shortcut to open the menu-bar window")
                 .accessibilityValue(hotkey?.display ?? "none")
                 if hotkey != nil, monitor == nil {
@@ -101,12 +103,10 @@ struct HotkeyRecorder: View {
                 }
             }
         }
-        if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
-        Text("Esc cancels, Delete removes. Works from any app.").font(.caption).foregroundStyle(.secondary)
-            .onDisappear { if monitor != nil { finish(hotkey) } }
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-                if monitor != nil { finish(hotkey) }
-            }
+        .onDisappear { if monitor != nil { finish(hotkey) } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            if monitor != nil { finish(hotkey) }
+        }
     }
 
     private func start() {

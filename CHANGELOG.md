@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Settings has its pages in a sidebar, in the new look, with long explanations folded behind More; Setup and the Add a profile sheet match it. Switches, pop-ups and buttons are the current macOS ones, also in the other windows.
 - A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, a card for each profile with a ring of their states in the header, and each alert of a group on its own card. The pop-ups keep their shapes and sizes, Handoff's two accounts included; Island is now a small tab in those colours instead of a black one.
 
 ### Fixed

@@ -160,10 +160,10 @@ final class PopupRenderTests: XCTestCase {
         let model = AppModel(env: HopperEnvironment(home: root.appendingPathComponent("home"), stateDir: root, selfPath: "/nonexistent/sessionhopper"),
                              autoRefresh: false)
         var settings: [String] = []
-        let settingsSize = CGSize(width: SettingsView.width, height: 420)
+        let settingsSize = CGSize(width: SettingsView.pageWidth, height: 520)
         for dark in [false, true] {
             let name = "settings-popup-style-\(dark ? "dark" : "light")"
-            try Self.png(Form { PopupStyleSection(config: model.config, update: model.update) }.formStyle(.grouped).background(Color(nsColor: .windowBackgroundColor)),
+            try Self.png(PDPane(scrolls: false) { PopupStyleSection(config: model.config, update: model.update) }.environment(\.pdTheme, Look.theme),
                          size: settingsSize, to: dir.appendingPathComponent("\(name).png"), dark: dark)
             settings.append(figure(name, settingsSize.width, dark: dark))
         }

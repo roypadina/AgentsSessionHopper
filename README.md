@@ -119,11 +119,11 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **A CLI** (`sessionhopper`) that does all of it from the terminal, plus a shim for cmux and IDEs.
 
 <div align="center">
-<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off tab: move without asking (off), hold every session, suggest at 85%, plan counts as full at 97%, Weekly Hold (off, with a choice per account), per-account thresholds" width="520">
+<img src="docs/screenshots/settings-handoff.png" alt="Settings, Hand-off page: move without asking (off), hold every session, suggest at 85%, plan counts as full at 97%, Weekly Hold (off, with a choice per account), per-account thresholds" width="520">
 </div>
 
 <div align="center">
-<img src="docs/screenshots/settings-extra-usage.png" alt="Settings, Extra Usage tab: per account Not allowed or Allowed with a priority, and the order of use: plans first, then extra usage, then API keys" width="520">
+<img src="docs/screenshots/settings-extra-usage.png" alt="Settings, Extra Usage page: per account Not allowed or Allowed with a priority, and the order of use: plans first, then extra usage, then API keys" width="520">
 </div>
 
 <div align="center">
@@ -135,7 +135,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 </div>
 
 <div align="center">
-<img src="docs/screenshots/settings-alerts.png" alt="Settings, Alerts tab: ntfy server and topic, Alerts in a group with Preview, the Pop-up Style per case with Preview and Restore Defaults, then per profile which alerts go to the Mac and to ntfy" width="520">
+<img src="docs/screenshots/settings-alerts.png" alt="Settings, Alerts page: ntfy server and topic, Alerts in a group with Preview, the Pop-up Style per case with Preview and Restore Defaults, then per profile which alerts go to the Mac and to ntfy" width="520">
 </div>
 
 ## Idle guard
@@ -449,7 +449,7 @@ next window starts before you do. A window's start is rounded down to 10 minutes
   except the ping itself (the daily usage report holds only warm-up on/off and a send count). Full reference: [wiki: Warm-up](https://github.com/roypadina/AgentsSessionHopper/wiki/Warm-up).
 
 <div align="center">
-<img src="docs/screenshots/settings-warmup.png" alt="Settings, Warm-up tab: the switch, when to send (smart or fixed, lead, scheduled job), per-account Default/On/Off with status, and safety limits" width="520">
+<img src="docs/screenshots/settings-warmup.png" alt="Settings, Warm-up page: the switch, when to send (smart or fixed, lead, scheduled job), per-account Default/On/Off with status, and safety limits" width="520">
 </div>
 
 ### Cloud backup: a scheduled job on the account

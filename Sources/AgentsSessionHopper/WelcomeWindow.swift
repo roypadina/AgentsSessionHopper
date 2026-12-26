@@ -85,24 +85,38 @@ struct WelcomeView: View {
 
 /// Settings > General and the welcome window (MBX-17): user action only, status re-read on activation.
 struct LaunchAtLoginToggle: View {
+    /// A line of a Settings group, not the welcome window's own switch.
+    var line = false
     @State private var status = SMAppService.mainApp.status
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Toggle("Open at Login", isOn: Binding(
-                get: { status == .enabled },
-                set: { on in
-                    try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
-                    status = SMAppService.mainApp.status
-                }))
-            if status == .requiresApproval {
-                Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }
-            } else if status == .notFound {
-                Text("Move AgentsSessionHopper to Applications to open it at login.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
+        VStack(alignment: .leading, spacing: line ? 0 : 4) {
+            if line {
+                PDToggle("Open at Login", isOn: isOn)
+                if status == .requiresApproval || status == .notFound { PDBlock { hint } }
+            } else {
+                Toggle("Open at Login", isOn: isOn)
+                hint
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             status = SMAppService.mainApp.status  // the user may change it in System Settings
+        }
+    }
+
+    private var isOn: Binding<Bool> {
+        Binding(get: { status == .enabled },
+                set: { on in
+                    try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
+                    status = SMAppService.mainApp.status
+                })
+    }
+
+    @ViewBuilder private var hint: some View {
+        if status == .requiresApproval {
+            Button("Allow in Login Items…") { SMAppService.openSystemSettingsLoginItems() }.pdButton(small: true, tip: "Open System Settings")
+        } else if status == .notFound {
+            Text("Move AgentsSessionHopper to Applications to open it at login.").font(.callout).foregroundStyle(Look.theme.secondaryInk)
         }
     }
 }

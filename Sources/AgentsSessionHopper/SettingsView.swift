@@ -6,24 +6,17 @@ import SwiftUI
 /// needs a SwiftUI view, so neither works from the NSMenu or the MenuBarExtra panel.
 @MainActor enum SettingsWindow {
     static var model: AppModel?
+    static let nav = SettingsNav()
     private static var window: NSWindow?
-    private static var toolbar: SettingsToolbar?
 
-    static func show() {
+    /// `page`: open there (the status-item menu's Switch log…); nil keeps the page it was left on.
+    static func show(_ page: SettingsView.Tab? = nil) {
         guard let model else { return }
         if window?.isVisible != true { UsageData.count("settingsOpened") }  // a re-show of an open window is not an open
-        if window == nil {
-            let nav = SettingsNav()
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, nav: nav)))
-            w.styleMask = [.titled, .closable]
-            w.isReleasedWhenClosed = false
-            let tb = SettingsToolbar(nav: nav, window: w)
-            toolbar = tb
-            w.center()
-            window = w
-        }
+        if let page { nav.tab = page }
+        if window == nil { window = PDSettingsWindow.make(SettingsView(model: model, nav: nav), autosave: "SettingsWindow") }
+        window?.title = nav.tab.rawValue  // at once; the view keeps it in step from its next pass
         if let window { AccessoryWindows.shared.show(window) }
-        toolbar?.applyPending()
     }
 }
 
@@ -31,118 +24,37 @@ final class SettingsNav: ObservableObject {
     @Published var tab: SettingsView.Tab = .general
 }
 
-/// Classic preferences toolbar: icon + label per tab, selected one highlighted, window title follows the tab.
-@MainActor final class SettingsToolbar: NSObject, NSToolbarDelegate {
-    private static let tabs: [(SettingsView.Tab, String, String)] = [
-        (.general, "General", "gearshape"), (.handOff, "Hand-off", "arrow.triangle.swap"), (.extraUsage, "Extra Usage", "creditcard"), (.warmup, "Warm-up", "sunrise"), (.prompts, "Prompts", "text.bubble"), (.alerts, "Alerts", "bell"),
-        (.profiles, "Profiles", "person.2"), (.commandLine, "Command line", "terminal"),
-        (.log, "Log", "list.bullet.rectangle"), (.about, "About", "info.circle"),
-    ]
-    private let nav: SettingsNav
-    private let window: NSWindow
-    private let toolbar = NSToolbar(identifier: "SettingsToolbar")
-
-    init(nav: SettingsNav, window: NSWindow) {
-        self.nav = nav
-        self.window = window
-        super.init()
-        toolbar.delegate = self
-        toolbar.allowsUserCustomization = false
-        window.toolbarStyle = .preference
-        window.toolbar = toolbar
-        select(.general)
-        NotificationCenter.default.addObserver(forName: SettingsView.selectTab, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.applyPending() }
-        }
-    }
-
-    func applyPending() {
-        if let t = SettingsView.pendingTab { select(t); SettingsView.pendingTab = nil }
-    }
-
-    private func select(_ t: SettingsView.Tab) {
-        nav.tab = t
-        toolbar.selectedItemIdentifier = NSToolbarItem.Identifier(String(describing: t))
-        window.title = Self.tabs.first { $0.0 == t }!.1
-    }
-
-    @objc private func clicked(_ sender: NSToolbarItem) {
-        if let t = Self.tabs.first(where: { NSToolbarItem.Identifier(String(describing: $0.0)) == sender.itemIdentifier })?.0 { select(t) }
-    }
-
-    private var ids: [NSToolbarItem.Identifier] { Self.tabs.map { NSToolbarItem.Identifier(String(describing: $0.0)) } }
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { ids }
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace] + ids + [.flexibleSpace] }
-    func toolbarSelectableItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { ids }
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar: Bool) -> NSToolbarItem? {
-        guard let t = Self.tabs.first(where: { NSToolbarItem.Identifier(String(describing: $0.0)) == id }) else { return nil }
-        let item = NSToolbarItem(itemIdentifier: id)
-        item.label = t.1
-        item.image = NSImage(systemSymbolName: t.2, accessibilityDescription: t.1)
-        item.target = self
-        item.action = #selector(clicked)
-        return item
-    }
-}
-
+/// The pages beside a sidebar; the window title follows the page.
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var nav: SettingsNav
 
-    enum Tab: Hashable { case general, handOff, extraUsage, warmup, prompts, alerts, profiles, commandLine, log, about }
-    /// Set by the status-item menu; SettingsToolbar applies it (window already open → notification, else on show).
-    static var pendingTab: Tab?
-    static let selectTab = Notification.Name("SettingsView.selectTab")
+    enum Tab: String, CaseIterable {
+        case general = "General", handOff = "Hand-off", extraUsage = "Extra Usage", warmup = "Warm-up", prompts = "Prompts"
+        case alerts = "Alerts", profiles = "Profiles", commandLine = "Command line", log = "Log", about = "About"
+    }
+
+    /// The window's width, and the page's beside the sidebar.
+    static let width: CGFloat = 780, pageWidth: CGFloat = 583
 
     var body: some View {
-        Group {
-            switch nav.tab {
-            case .general: GeneralSettings(model: model)
-            case .handOff: HandOffSettings(model: model)
-            case .extraUsage: ExtraUsageSettings(model: model)
-            case .warmup: WarmupSettingsPane(model: model)
-            case .prompts: PromptsSettings(model: model)
-            case .alerts: AlertsSettings(model: model)
-            case .profiles: ProfilesSettings(model: model)
-            case .commandLine: CommandLineSettings(model: model)
-            case .log: LogSettings(model: model)
-            case .about: AboutSettings(model: model)
-            }
-        }
-        .frame(width: SettingsView.width, height: min(nav.tab.height, (NSScreen.main?.visibleFrame.height ?? 800) - 90))  // one width, height per pane (SET-8): grouped Forms have no ideal height; capped so a small screen scrolls
-        .fontDesign(.rounded).tint(Look.theme.accent)  // the rest of Settings stays the system's
+        PDSettings([
+            page(.general, "gearshape") { GeneralSettings(model: model) },
+            page(.handOff, "arrow.triangle.swap") { HandOffSettings(model: model) },
+            page(.extraUsage, "creditcard") { ExtraUsageSettings(model: model) },
+            page(.warmup, "sunrise") { WarmupSettingsPane(model: model) },
+            page(.prompts, "text.bubble") { PromptsSettings(model: model) },
+            page(.alerts, "bell") { AlertsSettings(model: model) },
+            page(.profiles, "person.2") { ProfilesSettings(model: model) },
+            page(.commandLine, "terminal") { CommandLineSettings(model: model) },
+            page(.log, "list.bullet.rectangle") { LogSettings(model: model) },
+            page(.about, "info.circle") { AboutSettings(model: model) },
+        ], selection: Binding(get: { nav.tab.rawValue }, set: { nav.tab = Tab(rawValue: $0) ?? .general }))
+        .fontDesign(.rounded).environment(\.pdTheme, Look.theme)
     }
-}
 
-extension SettingsView {
-    /// Ten toolbar tabs with their labels need more than the old 600 points.
-    static let width: CGFloat = 680
-}
-
-extension SettingsView.Tab {
-    /// Chosen from each pane's rows; re-pick when rows change.
-    @MainActor var height: CGFloat {
-        switch self {
-        case .general: UsageData.endpoint().isEmpty ? 980 : 1090  // +Usage Data section
-        case .handOff: 890  // +Weekly Hold section
-        case .extraUsage: 780
-        case .warmup: 900
-        case .prompts: 560
-        case .alerts: 900
-        case .profiles: 460
-        case .commandLine: 470
-        case .log: 480
-        case .about: 330
-        }
-    }
-}
-
-extension View {
-    /// System Settings look for a Section footer (mac-design SET-6).
-    func formFooter() -> some View {
-        font(.subheadline).fontDesign(nil).foregroundStyle(.secondary)  // nil: `commands` stay monospaced
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
+    private func page(_ tab: Tab, _ symbol: String, @ViewBuilder content: () -> some View) -> PDSettingsPage {
+        PDSettingsPage(tab.rawValue, symbol: symbol, content: content)
     }
 }
 
@@ -150,21 +62,16 @@ private struct HandOffSettings: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Move without asking", isOn: binding(\.autoMove))
-            } footer: {
-                Text("Off by default. When on, a session past the threshold moves to the next profile with room at the end of its current turn, without a prompt. Every move is still written to the log. Use it only with accounts that are all yours.").formFooter()
+        PDPane {
+            PDGroup(caption: "Off by default. When on, a session past the threshold moves to the next profile with room at the end of its current turn, without a prompt. Every move is still written to the log. Use it only with accounts that are all yours.") {
+                PDToggle("Move without asking", isOn: binding(\.autoMove))
             }
-            Section {
-                Toggle("Hold every session", isOn: Binding(get: { model.holdAll }, set: { model.setHoldAll($0) }))
-            } footer: {
-                Text("A held session stays on its profile: no park, no automatic move.").formFooter()
+            PDGroup(caption: "A held session stays on its profile: no park, no automatic move.") {
+                PDToggle("Hold every session", isOn: Binding(get: { model.holdAll }, set: { model.setHoldAll($0) }))
             }
             ThresholdSections(model: model)
-            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+            if let err = model.lastError { PDProblem(err) }
         }
-        .formStyle(.grouped)
     }
 
     private func binding<T>(_ key: WritableKeyPath<HopperConfig, T>) -> Binding<T> {
@@ -177,11 +84,10 @@ private struct PromptsSettings: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        Form {
+        PDPane {
             ContinuePromptSection(model: model)
             SessionRulesSection(model: model)
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -191,44 +97,36 @@ private struct ThresholdSections: View {
     private var claude: [Profile] { model.config.profiles.filter { !$0.isGateway } }
 
     var body: some View {
-            Section {
-                PercentStepper(title: "Suggest a move at", value: binding(\.suggestThreshold), range: 50...95)
-                PercentStepper(title: "Plan counts as full at", value: binding(\.hardThreshold), range: 80...100)
-            } header: { Text("Thresholds") } footer: {
-                Text("Share of an account's 5-hour or weekly limit. From the first one you are asked to move to an account with room. Past the second the plan counts as full: the session moves on, uses the account's extra usage if allowed, or ends at its next turn end.").formFooter()
+        PDGroup("Thresholds", caption: "Share of an account's 5-hour or weekly limit. From the first one you are asked to move to an account with room. Past the second the plan counts as full: the session moves on, uses the account's extra usage if allowed, or ends at its next turn end.") {
+            PercentStepper(title: "Suggest a move at", value: binding(\.suggestThreshold), range: 50...95)
+            PercentStepper(title: "Plan counts as full at", value: binding(\.hardThreshold), range: 80...100)
+        }
+        PDGroup("Weekly Hold", caption: "An account whose weekly usage is at or above this is held: no move, new session or hop picks it until its weekly window resets. A move you choose yourself still goes ahead, with a warning. Sessions already running there keep running.") {
+            PDToggle("Hold accounts at a weekly limit", isOn: weeklyHoldOn)
+            if model.config.weeklyBlockThreshold < 100 {
+                PercentStepper(title: "Hold from", value: binding(\.weeklyBlockThreshold), range: 50...99)
+                    .padding(.leading, 16)
             }
-            Section {
-                Toggle("Hold accounts at a weekly limit", isOn: weeklyHoldOn)
-                    .toggleStyle(.switch).controlSize(.mini)
-                if model.config.weeklyBlockThreshold < 100 {
-                    PercentStepper(title: "Hold from", value: binding(\.weeklyBlockThreshold), range: 50...99)
+            ForEach(claude) { p in
+                PDPicker("\(p.displayName): weekly hold", selection: weeklyHoldChoice(p.name)) {
+                    Text("Same as above").tag(0)
+                    Text("Never hold").tag(100)
+                    Divider()
+                    ForEach([70, 75, 80, 85, 90, 95], id: \.self) { Text("From \($0)%").tag($0) }
+                }
+            }
+        }
+        PDGroup("Per Account", caption: "An account with its own thresholds is measured against them; the others use the values above.") {
+            ForEach(claude) { p in
+                PDToggle("\(p.displayName): own thresholds", isOn: ownThresholds(p.name))
+                if p.suggestThreshold != nil || p.hardThreshold != nil {
+                    PercentStepper(title: "Suggest a move at", value: profileValue(p.name, \.suggestThreshold, global: model.config.suggestThreshold), range: 50...95)
+                        .padding(.leading, 16)
+                    PercentStepper(title: "Plan counts as full at", value: profileValue(p.name, \.hardThreshold, global: model.config.hardThreshold), range: 80...100)
                         .padding(.leading, 16)
                 }
-                ForEach(claude) { p in
-                    Picker("\(p.displayName): weekly hold", selection: weeklyHoldChoice(p.name)) {
-                        Text("Same as above").tag(0)
-                        Text("Never hold").tag(100)
-                        Divider()
-                        ForEach([70, 75, 80, 85, 90, 95], id: \.self) { Text("From \($0)%").tag($0) }
-                    }
-                }
-            } header: { Text("Weekly Hold") } footer: {
-                Text("An account whose weekly usage is at or above this is held: no move, new session or hop picks it until its weekly window resets. A move you choose yourself still goes ahead, with a warning. Sessions already running there keep running.").formFooter()
             }
-            Section {
-                ForEach(claude) { p in
-                    Toggle("\(p.displayName): own thresholds", isOn: ownThresholds(p.name))
-                        .toggleStyle(.switch).controlSize(.mini)
-                    if p.suggestThreshold != nil || p.hardThreshold != nil {
-                        PercentStepper(title: "Suggest a move at", value: profileValue(p.name, \.suggestThreshold, global: model.config.suggestThreshold), range: 50...95)
-                            .padding(.leading, 16)
-                        PercentStepper(title: "Plan counts as full at", value: profileValue(p.name, \.hardThreshold, global: model.config.hardThreshold), range: 80...100)
-                            .padding(.leading, 16)
-                    }
-                }
-            } header: { Text("Per Account") } footer: {
-                Text("An account with its own thresholds is measured against them; the others use the values above.").formFooter()
-            }
+        }
     }
 
     private func binding<T>(_ key: WritableKeyPath<HopperConfig, T>) -> Binding<T> {
@@ -273,32 +171,30 @@ private struct ExtraUsageSettings: View {
     private var policy: Policy { Policy(config: model.config, limits: [:], now: 0) }
 
     var body: some View {
-        Form {
-            Section {
+        PDPane {
+            PDGroup("Extra Usage", caption: "Allowed: once the account's plan is full, sessions may go on with its paid extra usage. Turn extra usage on in that account's Claude settings too. Lower priority numbers are used first; plans are 1 and API keys 10 by default. Not allowed: the session moves on or ends at its next turn end. A usage-limit stop marks extra usage used up until the plan resets.") {
                 ForEach(claude) { p in
-                    Picker(p.displayName, selection: extra(p)) {
-                        Text("Not allowed").tag(0)
-                        Divider()
-                        ForEach(1...10, id: \.self) { Text("Allowed, priority \($0)").tag($0) }
+                    PDLine(p.displayName) {
+                        Picker(p.displayName, selection: extra(p)) {
+                            Text("Not allowed").tag(0)
+                            Divider()
+                            ForEach(1...10, id: \.self) { Text("Allowed, priority \($0)").tag($0) }
+                        }
+                        .labelsHidden()
+                        .accessibilityLabel("Extra usage of \(p.displayName)")
                     }
-                    .accessibilityLabel("Extra usage of \(p.displayName)")
                 }
-            } header: { Text("Extra Usage") } footer: {
-                Text("Allowed: once the account's plan is full, sessions may go on with its paid extra usage. Turn extra usage on in that account's Claude settings too. Lower priority numbers are used first; plans are 1 and API keys 10 by default. Not allowed: the session moves on or ends at its next turn end. A usage-limit stop marks extra usage used up until the plan resets.").formFooter()
             }
-            Section {
+            PDGroup("Order of Use", caption: model.config.gatewayUse == "manual" && model.config.profiles.contains(where: \.isGateway)
+                    ? "Sessions use the first entry with room. API-key profiles are used only when you choose them." : "Sessions use the first entry with room.") {
                 ForEach(Array(policy.useOrder(model.config.profiles).enumerated()), id: \.offset) { i, u in
-                    LabeledContent("\(i + 1). \(u.slot.profile.displayName)") {
-                        Text(u.slot.extra ? "extra usage" : u.slot.profile.isGateway ? "API key" : "plan").foregroundStyle(.secondary)
+                    PDLine("\(i + 1). \(u.slot.profile.displayName)") {
+                        Text(u.slot.extra ? "extra usage" : u.slot.profile.isGateway ? "API key" : "plan").foregroundStyle(Look.theme.secondaryInk)
                     }
                 }
-            } header: { Text("Order of Use") } footer: {
-                Text(model.config.gatewayUse == "manual" && model.config.profiles.contains(where: \.isGateway)
-                     ? "Sessions use the first entry with room. API-key profiles are used only when you choose them." : "Sessions use the first entry with room.").formFooter()
             }
-            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+            if let err = model.lastError { PDProblem(err) }
         }
-        .formStyle(.grouped)
     }
 
     /// 0 = not allowed, else allowed at that priority. Choosing writes the profile's own value.
@@ -326,39 +222,31 @@ struct WarmupSettingsPane: View {
 
     var body: some View {
         let ctx = Warmup.Context.load(model.env, now: model.snapshot.now)
-        Form {
-            Section {
-                Toggle("Start 5-hour windows early", isOn: bind(\.enabled, false))
-            } header: { Text("Warm-up") } footer: {
-                Text("Experimental, off by default. On an account whose 5-hour window has ended, it sends one small request (\"reply ok\" on Haiku, no tools, nothing saved) so the next window starts before you do. Each window keeps the same allowance; nothing raises a limit. It uses Claude Code's own headless mode, but timing the window this way is not ordinary use and Anthropic has not spoken to it: use it at your own judgment.").formFooter()
+        PDPane {
+            PDGroup("Warm-up", caption: "Experimental, off by default. On an account whose 5-hour window has ended, it sends one small request (\"reply ok\" on Haiku, no tools, nothing saved) so the next window starts before you do. Each window keeps the same allowance; nothing raises a limit. It uses Claude Code's own headless mode, but timing the window this way is not ordinary use and Anthropic has not spoken to it: use it at your own judgment.") {
+                PDToggle("Start 5-hour windows early", isOn: bind(\.enabled, false))
             }
-            Section {
-                Picker("Planned start", selection: bind(\.delivery, "local")) {
+            PDGroup("When", caption: "Before I usually start: it learns the time of your first prompt on each weekday (a few weeks) and sends the lead time before it. A window that resets while you work is started again at once, unless the new window would still be open at the next planned start. My scheduled job: a claude.ai scheduled task on that account, made with Create cloud job… below or by you (claude.ai/code/routines or /schedule); AgentsSessionHopper sends no planned request then and keeps its own clear of that time. Not yet verified: that a scheduled run starts the window.") {
+                PDPicker("Planned start", selection: bind(\.delivery, "local")) {
                     Text("Sent by AgentsSessionHopper").tag("local")
                     Text("By my scheduled job").tag("scheduled")
                     Text("Both").tag("both")
                 }
                 if e.local {
-                    Picker("When", selection: bind(\.mode, "smart")) {
+                    PDPicker("When", selection: bind(\.mode, "smart")) {
                         Text("Before I usually start").tag("smart")
                         Text("At a fixed time").tag("fixed")
                     }
                     if e.mode == "smart" {
-                        LabeledContent("Lead time") {
-                            HStack(spacing: 6) {
-                                Text(lead(e.lead)).monospacedDigit()
-                                Stepper("Lead time", value: bind(\.leadMinutes, 120), in: Warmup.leadRange, step: 15).labelsHidden()
-                                    .accessibilityValue(lead(e.lead))
-                            }
-                        }
-                        Toggle("Until a day is learned, send at a set time", isOn: Binding(
+                        PDStepper("Lead time", lead(e.lead), value: bind(\.leadMinutes, 120), in: Warmup.leadRange, step: 15)
+                        PDToggle("Until a day is learned, send at a set time", isOn: Binding(
                             get: { model.config.warmup.time != nil }, set: { on in model.update { $0.warmup.time = on ? "07:00" : nil } }))
                         if e.time != nil { timePicker("Send at", \.time) }
-                        LabeledContent("Learned") {
+                        PDLine("Learned") {
                             Text(ctx.learned.values.allSatisfy { if case .learning = $0 { return true }; return false }
                                  ? "Still learning" + (e.time.map { ", sending at \(Warmup.hhmm($0))" } ?? ", nothing sent yet")
                                  : Warmup.describe(ctx.learned, fallback: e.time).joined(separator: "\n"))
-                                .foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                                .foregroundStyle(Look.theme.secondaryInk).multilineTextAlignment(.trailing)
                         }
                     } else {
                         timePicker("Send at", \.time)
@@ -369,60 +257,44 @@ struct WarmupSettingsPane: View {
                     timePicker("My scheduled job runs at", \.scheduledTime)
                     dayToggles("On", \.scheduledDays)
                 }
-                Toggle("Also when a window resets while I work", isOn: bind(\.followResets, true))
+                PDToggle("Also when a window resets while I work", isOn: bind(\.followResets, true))
                 if e.delivery == "scheduled", e.followResets {
-                    Toggle("Keep doing that with my scheduled job", isOn: bind(\.followResetsWhenScheduled, true))
+                    PDToggle("Keep doing that with my scheduled job", isOn: bind(\.followResetsWhenScheduled, true))
                 }
-            } header: { Text("When") } footer: {
-                Text("Before I usually start: it learns the time of your first prompt on each weekday (a few weeks) and sends the lead time before it. A window that resets while you work is started again at once, unless the new window would still be open at the next planned start. My scheduled job: a claude.ai scheduled task on that account, made with Create cloud job… below or by you (claude.ai/code/routines or /schedule); AgentsSessionHopper sends no planned request then and keeps its own clear of that time. Not yet verified: that a scheduled run starts the window.").formFooter()
             }
-            Section {
+            PDGroup("Accounts", caption: "Default follows the switch above. Paused accounts, accounts at their weekly park threshold and API-key profiles never get one, nor does an account a session is using right now. A cloud job is a claude.ai scheduled task that does the planned start while the Mac sleeps: making or turning one off runs one small request on that account through Claude Code's own RemoteTrigger tool, which Anthropic does not document and may change. Turn off only disables it; delete it at claude.ai/code/routines.") {
                 ForEach(claude) { p in
-                    LabeledContent {
-                        HStack(spacing: 8) {
-                            Text(status(ctx, p)).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.trailing)
-                            Picker("Warm-up for \(p.displayName)", selection: account(p)) {
-                                Text("Default").tag(0)
-                                Text("On").tag(1)
-                                Text("Off").tag(2)
-                            }
-                            .labelsHidden().fixedSize()
+                    PDLine(p.displayName, caption: status(ctx, p)) {
+                        Picker("Warm-up for \(p.displayName)", selection: account(p)) {
+                            Text("Default").tag(0)
+                            Text("On").tag(1)
+                            Text("Off").tag(2)
                         }
-                    } label: { Text(p.displayName) }
+                        .labelsHidden().fixedSize()
+                    }
                     cloudRow(p)
                 }
-            } header: { Text("Accounts") } footer: {
-                Text("Default follows the switch above. Paused accounts, accounts at their weekly park threshold and API-key profiles never get one, nor does an account a session is using right now. A cloud job is a claude.ai scheduled task that does the planned start while the Mac sleeps: making or turning one off runs one small request on that account through Claude Code's own RemoteTrigger tool, which Anthropic does not document and may change. Turn off only disables it; delete it at claude.ai/code/routines.").formFooter()
             }
-            Section {
-                LabeledContent("At most per account per day") {
-                    HStack(spacing: 6) {
-                        Text("\(e.maxPerDay)").monospacedDigit()
-                        Stepper("At most per account per day", value: bind(\.maxPerDay, 4), in: 1...Warmup.hardCap).labelsHidden()
-                            .accessibilityValue("\(e.maxPerDay)")
-                    }
-                }
-                Toggle("Preview only", isOn: bind(\.dryRun, false))
-                Toggle("Keep the Mac awake up to 30 minutes for a send that is due", isOn: bind(\.keepAwake, true))
-            } header: { Text("Safety") } footer: {
-                Text("Preview writes \"would send\" to the Log and sends nothing. A sleeping Mac cannot send: a send missed in sleep goes out after wake while its time still applies, and a closed lid always sleeps. sessionhopper warmup status shows the same plan in the terminal.").formFooter()
+            PDGroup("Safety", caption: "Preview writes \"would send\" to the Log and sends nothing. A sleeping Mac cannot send: a send missed in sleep goes out after wake while its time still applies, and a closed lid always sleeps. sessionhopper warmup status shows the same plan in the terminal.") {
+                PDStepper("At most per account per day", "\(e.maxPerDay)", value: bind(\.maxPerDay, 4), in: 1...Warmup.hardCap)
+                PDToggle("Preview only", isOn: bind(\.dryRun, false))
+                PDToggle("Keep the Mac awake up to 30 minutes for a send that is due", isOn: bind(\.keepAwake, true))
             }
-            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+            if let err = model.lastError { PDProblem(err) }
         }
-        .formStyle(.grouped)
     }
 
     /// "Create cloud job…" (then a time and Create), or "Cloud job HH:MM · Turn off"; progress and errors inline.
     @ViewBuilder private func cloudRow(_ p: Profile) -> some View {
         let name = p.name
-        LabeledContent {
+        PDLine("Cloud job") {
             HStack(spacing: 8) {
                 if model.cloudBusy.contains(name) {
                     ProgressView().controlSize(.small)
-                    Text("Working…").foregroundStyle(.secondary)
+                    Text("Working…").foregroundStyle(Look.theme.secondaryInk)
                 } else if p.warmup?.cloudJobId != nil {
-                    Text("Cloud job \(p.warmup?.scheduledTime ?? "")").foregroundStyle(.secondary)
-                    Button("Turn off") { model.cloudJob(name, time: nil) }
+                    Text("Cloud job \(p.warmup?.scheduledTime ?? "")").foregroundStyle(Look.theme.secondaryInk)
+                    Button("Turn off") { model.cloudJob(name, time: nil) }.pdButton(small: true, tip: "Disable the scheduled task")
                 } else if cloudFor == name {
                     DatePicker("Cloud job time", selection: $cloudTime, displayedComponents: .hourAndMinute).labelsHidden()
                     Button("Create") {
@@ -430,19 +302,21 @@ struct WarmupSettingsPane: View {
                         model.cloudJob(name, time: (c.hour ?? 6) * 60 + (c.minute ?? 0))
                         cloudFor = nil
                     }
-                    Button("Cancel") { cloudFor = nil }
+                    .pdButton(small: true, tip: "Make the scheduled task")
+                    Button("Cancel") { cloudFor = nil }.pdButton(small: true, tip: "Make nothing")
                 } else {
                     Button("Create cloud job…") {
                         let m = model.config.warmup(for: p).time ?? 6 * 60
                         cloudTime = Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
                         cloudFor = name
                     }
+                    .pdButton(small: true, tip: "Choose a time for it")
                 }
             }
-        } label: {
-            Text("Cloud job").foregroundStyle(.secondary).padding(.leading, 12).accessibilityLabel("Cloud job for \(p.displayName)")
         }
-        if let err = model.cloudErrors[name] { Text(err).foregroundStyle(.red).font(.callout) }
+        .padding(.leading, 12)
+        .accessibilityElement(children: .contain).accessibilityLabel("Cloud job for \(p.displayName)")
+        if let err = model.cloudErrors[name] { PDBlock { PDProblem(err) } }
     }
 
     private func lead(_ m: Int) -> String { m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60) min" }
@@ -452,19 +326,22 @@ struct WarmupSettingsPane: View {
     }
 
     private func timePicker(_ title: String, _ kp: WritableKeyPath<WarmupSettings, String?>) -> some View {
-        DatePicker(title, selection: Binding(
-            get: {
-                let m = model.config.warmup[keyPath: kp].flatMap(Warmup.minutes) ?? 7 * 60
-                return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
-            },
-            set: { d in
-                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                model.update { $0.warmup[keyPath: kp] = Warmup.hhmm((c.hour ?? 0) * 60 + (c.minute ?? 0)) }
-            }), displayedComponents: .hourAndMinute)
+        PDLine(title) {
+            DatePicker(title, selection: Binding(
+                get: {
+                    let m = model.config.warmup[keyPath: kp].flatMap(Warmup.minutes) ?? 7 * 60
+                    return Calendar.current.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: Date()) ?? Date()
+                },
+                set: { d in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                    model.update { $0.warmup[keyPath: kp] = Warmup.hhmm((c.hour ?? 0) * 60 + (c.minute ?? 0)) }
+                }), displayedComponents: .hourAndMinute)
+            .labelsHidden()
+        }
     }
 
     private func dayToggles(_ title: String, _ kp: WritableKeyPath<WarmupSettings, [Int]?>) -> some View {
-        LabeledContent(title) {
+        PDLine(title) {
             HStack(spacing: 4) {
                 ForEach(1...7, id: \.self) { d in
                     let name = Calendar.current.shortWeekdaySymbols[d - 1]
@@ -512,13 +389,7 @@ private struct PercentStepper: View {
     let range: ClosedRange<Double>
 
     var body: some View {
-        LabeledContent(title) {
-            HStack(spacing: 6) {
-                Text("\(Int(value))%").monospacedDigit()
-                Stepper(title, value: $value, in: range, step: 1).labelsHidden()
-                    .accessibilityValue("\(Int(value)) percent")
-            }
-        }
+        PDStepper(title, "\(Int(value))%", value: $value, in: range, step: 1)
     }
 }
 
@@ -529,20 +400,22 @@ private struct SessionRulesSection: View {
     static let example = "When you need Fable for a subagent and this account's Fable or Opus limit is spent, run the task on another account instead: `sessionhopper delegate --model fable \"<a self-contained task>\"` (add `-- --permission-mode acceptEdits` if it must edit files) and use its answer."
 
     var body: some View {
-        Section {
-            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).frame(height: 90)
-                .accessibilityLabel("Session rules")
-                .onChange(of: text) { _, new in
-                    let v = new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : new
-                    if v != model.config.sessionRules { model.update { $0.sessionRules = v } }
+        PDGroup("Session Rules", caption: "Your own instructions, given to every session started or resumed through AgentsSessionHopper. `sessionhopper delegate` hands one self-contained task to another of your accounts that still has that model and prints the answer; it counts against that account's own limits, and a spent account stays spent until its reset.") {
+            PDBlock {
+                VStack(spacing: 8) {
+                    TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).pdField(height: 90)
+                        .accessibilityLabel("Session rules")
+                        .onChange(of: text) { _, new in
+                            let v = new.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : new
+                            if v != model.config.sessionRules { model.update { $0.sessionRules = v } }
+                        }
+                    HStack {
+                        Spacer()
+                        Button("Insert Example") { text = text.isEmpty ? Self.example : text + "\n" + Self.example }.pdButton(small: true, tip: "Add an example rule")
+                        Button("Clear") { text = "" }.pdButton(small: true, tip: "Remove your rules").disabled(text.isEmpty)
+                    }
                 }
-            HStack {
-                Spacer()
-                Button("Insert Example") { text = text.isEmpty ? Self.example : text + "\n" + Self.example }
-                Button("Clear") { text = "" }.disabled(text.isEmpty)
             }
-        } header: { Text("Session Rules") } footer: {
-            Text("Your own instructions, given to every session started or resumed through AgentsSessionHopper. `sessionhopper delegate` hands one self-contained task to another of your accounts that still has that model and prints the answer; it counts against that account's own limits, and a spent account stays spent until its reset.").formFooter()
         }
         .onAppear { text = model.config.sessionRules ?? "" }
     }
@@ -554,18 +427,21 @@ private struct ContinuePromptSection: View {
     @State private var text = ""
 
     var body: some View {
-        Section {
-            TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).frame(height: 110)
-                .accessibilityLabel("Continue prompt")
-            HStack {
-                Text(model.config.continuePrompt == nil ? "Built-in" : "Your own").foregroundStyle(.secondary)
-                Spacer()
-                Button("Reset to Built-in") { model.update { $0.continuePrompt = nil }; text = LaunchPlan.defaultContinuePrompt }
-                Button("Save") { model.update { $0.continuePrompt = text == LaunchPlan.defaultContinuePrompt ? nil : text } }
-                    .disabled(text == (model.config.continuePrompt ?? LaunchPlan.defaultContinuePrompt))
+        PDGroup("Continue Prompt", caption: "Sent when a move cut work off. Placeholders: {reason} why it stopped, {jobs} and {crons} what was running, {from} and {to} profile names. \"[sessionhopper] \" is always put in front.") {
+            PDBlock {
+                VStack(spacing: 8) {
+                    TextEditor(text: $text).font(.system(.caption, design: .monospaced)).fontDesign(nil).pdField(height: 110)
+                        .accessibilityLabel("Continue prompt")
+                    HStack {
+                        Text(model.config.continuePrompt == nil ? "Built-in" : "Your own").foregroundStyle(Look.theme.secondaryInk)
+                        Spacer()
+                        Button("Reset to Built-in") { model.update { $0.continuePrompt = nil }; text = LaunchPlan.defaultContinuePrompt }.pdButton(small: true, tip: "Use the app's own prompt")
+                        Button("Save") { model.update { $0.continuePrompt = text == LaunchPlan.defaultContinuePrompt ? nil : text } }
+                            .pdButton(small: true, tip: "Keep your prompt")
+                            .disabled(text == (model.config.continuePrompt ?? LaunchPlan.defaultContinuePrompt))
+                    }
+                }
             }
-        } header: { Text("Continue Prompt") } footer: {
-            Text("Sent when a move cut work off. Placeholders: {reason} why it stopped, {jobs} and {crons} what was running, {from} and {to} profile names. \"[sessionhopper] \" is always put in front.").formFooter()
         }
         .onAppear { text = model.config.continuePrompt ?? LaunchPlan.defaultContinuePrompt }
     }
@@ -578,49 +454,44 @@ private struct ProfilesSettings: View {
     @State private var removing: Profile?
     @State private var renaming: Profile?
 
+    /// Three lines of text each.
+    private static let rowHeight: CGFloat = 60
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            List(selection: $selection) {
-                ForEach(model.config.profiles) { p in
-                    ProfileSettingsRow(model: model, profile: p)
-                        .accessibilityAction(named: "Rename") { renaming = p }
-                        .accessibilityAction(named: "Move Up") { model.moveProfile(p.name, by: -1) }
-                        .accessibilityAction(named: "Move Down") { model.moveProfile(p.name, by: 1) }
+        PDPane {
+            PDGroup(caption: "The list order is also the fallback order: drag to reorder. Lower priority numbers are preferred: Claude accounts default to 1, API-key profiles to 10. Profiles of equal priority are used in list order and don't trade places before one reaches its limit; a session moves back to a better priority as soon as one has room. Moving needs every profile to share one projects/ folder; profiles added here do.") {
+                List(selection: $selection) {
+                    ForEach(model.config.profiles) { p in
+                        ProfileSettingsRow(model: model, profile: p)
+                            .pdItem(selected: selection == p.name, rowHeight: Self.rowHeight)
+                            .accessibilityAction(named: "Rename") { renaming = p }
+                            .accessibilityAction(named: "Move Up") { model.moveProfile(p.name, by: -1) }
+                            .accessibilityAction(named: "Move Down") { model.moveProfile(p.name, by: 1) }
+                    }
+                    .onMove { model.moveProfiles(from: $0, to: $1) }
                 }
-                .onMove { model.moveProfiles(from: $0, to: $1) }
-            }
-            .listStyle(.bordered(alternatesRowBackgrounds: true))
-            .contextMenu(forSelectionType: String.self) { names in
-                if let p = names.first.flatMap(model.config.profile(named:)) { menu(p) }
-            } primaryAction: { names in
-                renaming = names.first.flatMap(model.config.profile(named:))  // double-click or Return
-            }
-            HStack(spacing: 8) {
-                HStack(spacing: 0) {  // +/− under the list, like System Settings
-                    Button { adding = true } label: { Image(systemName: "plus").frame(width: 24, height: 22) }
-                        .help("Add Profile…").accessibilityLabel("Add Profile")
-                    Divider().frame(height: 14)
-                    Button { removing = selection.flatMap(model.config.profile(named:)) } label: { Image(systemName: "minus").frame(width: 24, height: 22) }
-                        .help("Remove from List…").accessibilityLabel("Remove Profile from List")
-                        .disabled(selection.flatMap(model.config.profile(named:)) == nil)  // a removed row may stay selected
+                .pdItems(count: model.config.profiles.count, rowHeight: Self.rowHeight, most: 8)
+                .contextMenu(forSelectionType: String.self) { names in
+                    if let p = names.first.flatMap(model.config.profile(named:)) { menu(p) }
+                } primaryAction: { names in
+                    renaming = names.first.flatMap(model.config.profile(named:))  // double-click or Return
                 }
-                .buttonStyle(.borderless)
-                Spacer()
-                let found = model.discovered
-                if !found.isEmpty {
-                    Button("Import \(found.count) Found (\(found.map(\.name).joined(separator: ", ")))") { model.importDiscovered() }
-                        .help("Profiles on disk that are not in the list yet")
+                let selected = selection.flatMap(model.config.profile(named:))  // a removed row may stay selected
+                PDAddRemove(addTip: "Add Profile…", removeTip: "Remove from List…", add: { adding = true },
+                            remove: selected == nil ? nil : { removing = selected }) {
+                    Spacer()
+                    let found = model.discovered
+                    if !found.isEmpty {
+                        Button("Import \(found.count) Found (\(found.map(\.name).joined(separator: ", ")))") { model.importDiscovered() }
+                            .pdButton(small: true, tip: "Profiles on disk that are not in the list yet")
+                    }
+                    Button(model.checkingLogins ? "Checking…" : "Check Logins") { model.checkLogins() }
+                        .pdButton(small: true, tip: "Ask Claude Code which profiles are logged in")
+                        .disabled(model.checkingLogins)
                 }
-                Button(model.checkingLogins ? "Checking…" : "Check Logins") { model.checkLogins() }
-                    .disabled(model.checkingLogins)
             }
-            .padding(.top, 6)
-            Text("The list order is also the fallback order: drag to reorder. Lower priority numbers are preferred: Claude accounts default to 1, API-key profiles to 10. Profiles of equal priority are used in list order and don't trade places before one reaches its limit; a session moves back to a better priority as soon as one has room. Moving needs every profile to share one projects/ folder; profiles added here do.")
-                .formFooter().fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            if let err = model.lastError { Text(err).foregroundStyle(.red).padding(.top, 6) }
+            if let err = model.lastError { PDProblem(err) }
         }
-        .padding(20)
         .sheet(isPresented: $adding) { AddProfileSheet(model: model, isPresented: $adding) }
         .sheet(item: $renaming) { RenameProfileSheet(model: model, profile: $0) }
         .confirmationDialog("Remove \(removing?.displayName ?? "") from the list?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -689,7 +560,8 @@ struct RenameProfileSheet: View {
 
     var body: some View {
         PDSheet("Rename \(profile.displayName)", icon: "pencil") {
-            TextField("Display name", text: $draft, prompt: Text(profile.name))
+            TextField("Display name", text: $draft, prompt: Look.theme.example(profile.name))
+                .labelsHidden().accessibilityLabel("Display name").pdField()
                 .focused($focused)
                 .onSubmit(save)
                 .onChange(of: draft) { clash = false }
@@ -763,19 +635,22 @@ struct AddProfileSheet: View {
         _name = State(initialValue: kind == .claude ? "" : kind.id)
     }
 
+    /// The forms with model names are long: the sheet then has a height and scrolls, with the title and buttons in place.
+    private var long: Bool { kind != .claude && kind != .anthropic && created == nil }
+
     var body: some View {
-        PDSheet("Add a profile", icon: "person.badge.plus") {
+        PDSetupSheet("Add a profile", scrolls: long) {
             if created == nil {
-                Picker("Kind", selection: $kind) {
-                    Text("Claude account").tag(Kind.claude)
-                    Text("OpenRouter key (pay per use)").tag(Kind.openRouter)
-                    Text("Anthropic API key (pay per use)").tag(Kind.anthropic)
-                    Text("Other gateway, e.g. LiteLLM for an OpenAI key (pay per use)").tag(Kind.gateway)
-                }
-                .pickerStyle(.radioGroup).labelsHidden()
-                .onChange(of: kind) { old, k in
-                    if k != .claude, name.isEmpty || name == old.id { name = k.id }
-                    (opus, sonnet, haiku) = k == .openRouter ? ("anthropic/claude-opus-5", "anthropic/claude-sonnet-5", "anthropic/claude-haiku-4.5") : ("", "", "")
+                PDGroup {
+                    PDBlock {
+                        Picker("Kind", selection: $kind) {
+                            Text("Claude account").tag(Kind.claude)
+                            Text("OpenRouter key (pay per use)").tag(Kind.openRouter)
+                            Text("Anthropic API key (pay per use)").tag(Kind.anthropic)
+                            Text("Other gateway, e.g. LiteLLM for an OpenAI key (pay per use)").tag(Kind.gateway)
+                        }
+                        .pickerStyle(.radioGroup).labelsHidden()
+                    }
                 }
             }
             if kind != .claude, created == nil {
@@ -785,12 +660,18 @@ struct AddProfileSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(model.loginCommand(p)).font(.body.monospaced()).fontDesign(nil).textSelection(.enabled)
             } else {
-                TextField("Name (e.g. work)", text: $name)
-                Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
-                Toggle("Share my setup (CLAUDE.md, agents, commands, skills; settings are copied)", isOn: $share)
-                Text("Conversation history (projects/) is always shared, so sessions can move between profiles.")
-                    .font(.caption).foregroundStyle(Look.theme.secondaryInk)
-                if let err = model.lastError { Text(err).font(.caption).foregroundStyle(Look.bad) }
+                PDGroup {
+                    PDField("Name (e.g. work)", text: $name)
+                    PDBlock {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Folder: ~/.claude-\(name.isEmpty ? "<name>" : name)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
+                            Toggle(isOn: $share) { Text("Share my setup (CLAUDE.md, agents, commands, skills; settings are copied)").fixedSize(horizontal: false, vertical: true) }
+                            Text("Conversation history (projects/) is always shared, so sessions can move between profiles.")
+                                .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if let err = model.lastError { PDProblem(err) }
             }
         } buttons: {
             if let p = created {
@@ -813,31 +694,35 @@ struct AddProfileSheet: View {
                 }
             }
         }
-        .frame(width: 460)
+        // On the sheet, not the picker: the picker is rebuilt when the sheet starts to scroll, and would miss the change.
+        .onChange(of: kind) { old, k in
+            if k != .claude, name.isEmpty || name == old.id { name = k.id }
+            (opus, sonnet, haiku) = k == .openRouter ? ("anthropic/claude-opus-5", "anthropic/claude-sonnet-5", "anthropic/claude-haiku-4.5") : ("", "", "")
+        }
+        .frame(width: 460, height: long ? 620 : nil)
         .windowLook()
         .onAppear { model.lastError = nil }
     }
 
     @ViewBuilder private var openRouterForm: some View {
-        Form {
-            TextField("Name", text: $name)
-            if kind == .gateway { TextField("Gateway URL", text: $url, prompt: Text("http://localhost:4000")) }
-            SecureField("API key", text: $key, prompt: Text(kind == .openRouter ? "sk-or-v1-…" : kind == .anthropic ? "sk-ant-api03-…" : "gateway key"))
-            Picker("Credit resets", selection: $resets) {
+        PDGroup {
+            PDField("Name", text: $name)
+            if kind == .gateway { PDField("Gateway URL", text: $url, prompt: "http://localhost:4000") }
+            PDField("API key", text: $key, prompt: kind == .openRouter ? "sk-or-v1-…" : kind == .anthropic ? "sk-ant-api03-…" : "gateway key", secret: true)
+            PDPicker("Credit resets", selection: $resets) {
                 Text("Daily").tag("daily"); Text("Weekly").tag("weekly"); Text("Monthly").tag("monthly")
             }
-            if kind != .anthropic {
-                Section {
-                    TextField("Opus", text: $opus)
-                    TextField("Sonnet", text: $sonnet)
-                    TextField("Haiku", text: $haiku)
-                } header: { Text(kind == .openRouter ? "Model names on OpenRouter" : "Model names on the gateway (empty = Claude's own)") }
+        }
+        if kind != .anthropic {
+            PDGroup(kind == .openRouter ? "Model names on OpenRouter" : "Model names on the gateway (empty = Claude's own)") {
+                PDField("Opus", text: $opus)
+                PDField("Sonnet", text: $sonnet)
+                PDField("Haiku", text: $haiku)
             }
         }
-        .formStyle(.grouped).frame(height: kind == .gateway ? 340 : 300)
         Text("Used only when no Claude profile has room (priority 10). The key is stored in your Keychain and handed only to Claude Code runs on this profile (and, with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint).")
             .font(.caption).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
-        if let err = model.lastError { Text(err).font(.caption).foregroundStyle(Look.bad) }
+        if let err = model.lastError { PDProblem(err) }
         if kind != .gateway {
             Link("Get a key", destination: URL(string: kind == .anthropic ? "https://platform.claude.com/settings/keys" : "https://openrouter.ai/keys")!)
                 .foregroundStyle(Look.theme.accent)
@@ -871,60 +756,52 @@ private struct GeneralSettings: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                LaunchAtLoginToggle()
-                Toggle("Notify me when a session should move", isOn: $notifications)
+        PDPane {
+            PDGroup {
+                LaunchAtLoginToggle(line: true)
+                PDToggle("Notify me when a session should move", isOn: $notifications)
             }
-            Section {
-                Toggle("Idle guard", isOn: Binding(get: { model.config.idleGuard }, set: { v in model.update { $0.idleGuard = v } }))
-                Stepper(value: Binding(get: { model.config.guardIdleMinutes }, set: { v in model.update { $0.guardIdleMinutes = v } }),
-                        in: HopperConfig.minGuardIdleMinutes...HopperConfig.maxGuardIdleMinutes, step: 1) {
-                    Text("Check an idle session after \(Int(model.config.guardIdleMinutes)) min")
-                }
-                .disabled(!model.config.idleGuard)
-            } header: { Text("Idle Guard") } footer: {
-                Text("Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Turning it off and the idle time apply at once, turning it on from a session's next start or move; each check is one turn.").formFooter()
+            PDGroup("Idle Guard", caption: "Wakes a session that sits idle with unfinished work. The agent ends it with `sessionhopper guard done`. Turning it off and the idle time apply at once, turning it on from a session's next start or move; each check is one turn.") {
+                PDToggle("Idle guard", isOn: Binding(get: { model.config.idleGuard }, set: { v in model.update { $0.idleGuard = v } }))
+                PDStepper("Check an idle session after", "\(Int(model.config.guardIdleMinutes)) min",
+                          value: Binding(get: { model.config.guardIdleMinutes }, set: { v in model.update { $0.guardIdleMinutes = v } }),
+                          in: HopperConfig.minGuardIdleMinutes...HopperConfig.maxGuardIdleMinutes, step: 1)
+                    .disabled(!model.config.idleGuard)
             }
-            Section {
-                Picker("Usage next to the icon", selection: mode) {
-                    ForEach(MenuBarLabel.Mode.allCases, id: \.self) { Text($0.title).tag($0) }
+            PDGroup("Menu Bar", caption: "\"In use\" means a session runs on it now. Each profile shows the shortest start of its name that tells it apart; give a profile a short label in Profiles to choose it.") {
+                PDLine("Usage next to the icon") {
+                    Picker("Usage next to the icon", selection: mode) {
+                        ForEach(MenuBarLabel.Mode.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.radioGroup).labelsHidden()
                 }
-                .pickerStyle(.radioGroup)
                 if mode.wrappedValue == .chosen {
                     ForEach(model.config.profiles) { p in
-                        Toggle(p.displayName, isOn: picked(p.name)).toggleStyle(.switch).controlSize(.mini)
+                        PDToggle(p.displayName, isOn: picked(p.name))
                     }
                 }
-            } header: { Text("Menu Bar") } footer: {
-                Text("\"In use\" means a session runs on it now. Each profile shows the shortest start of its name that tells it apart; give a profile a short label in Profiles to choose it.").formFooter()
             }
-            Section("Keyboard Shortcut") { HotkeyRecorder() }
+            PDGroup("Keyboard Shortcut") { HotkeyRecorder() }
             SpendSection(model: model)
-            Section("Guide") {
-                LabeledContent("A short tour of the app") {
+            PDGroup("Guide") {
+                PDLine("A short tour of the app") {
                     Button("AgentsSessionHopper Guide") { GuideWindow.showTour() }
-                        .help("A short tour of profiles, starting sessions, moves and full plans")
+                        .pdButton(small: true, tip: "A short tour of profiles, starting sessions, moves and full plans")
                 }
             }
             if !UsageData.endpoint().isEmpty {  // builds without a relay send nothing, so no switch either
-                Section {
-                    Toggle("Share anonymous usage data", isOn: $usageData)
+                PDGroup("Usage Data", caption: "Once a day: app version, macOS version, how the app was installed, its update settings, which features are on and counts such as moves and pop-ups shown, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never profile names, folders, keys, prompts or ntfy topics. Turning this off deletes the ID.") {
+                    PDToggle("Share anonymous usage data", isOn: $usageData)
                         .onChange(of: usageData) { _, on in UsageData.enabled = on }
-                } header: {
-                    Text("Usage Data")
-                } footer: {
-                    Text("Once a day: app version, macOS version, how the app was installed, its update settings, which features are on and counts such as moves and pop-ups shown, launches and Settings opened, with a random ID that isn't tied to you or your Mac. Never profile names, folders, keys, prompts or ntfy topics. Turning this off deletes the ID.").formFooter()
                 }
             }
-            Section {
-                LabeledContent("Profiles, logins and shell") { Button("Run Setup Again…") { OnboardingWindow.show(model: model) } }
-            } header: { Text("Setup") } footer: {
-                Text("AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on, the update check you allow, and anonymous usage data you can switch off above, and the bug reports you send) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.").formFooter()
+            PDGroup("Setup", caption: "AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on, the update check you allow, and anonymous usage data you can switch off above, and the bug reports you send) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.") {
+                PDLine("Profiles, logins and shell") {
+                    Button("Run Setup Again…") { OnboardingWindow.show(model: model) }.pdButton(small: true, tip: "Open the setup window")
+                }
             }
-            if let err = model.lastError { Text(err).foregroundStyle(.red) }
+            if let err = model.lastError { PDProblem(err) }
         }
-        .formStyle(.grouped)
         .onAppear { usageData = UsageData.enabled }
     }
 }
@@ -937,31 +814,29 @@ private struct SpendSection: View {
     @State private var adminKey = ""
 
     var body: some View {
-        Section {
-            Toggle("Show what API-key profiles spent", isOn: $show)
-                .onChange(of: show) { model.refreshSpend(force: true) }
+        PDGroup("API-Key Spend", caption: "Every 15 minutes, on the profile's row in the menu-bar window. OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.") {
+            PDToggle("Show what API-key profiles spent", isOn: $show)
             if show {
                 if hasAdmin {
-                    LabeledContent("Anthropic Admin key") {
-                        Button("Remove") { model.setAdminKey(nil); hasAdmin = Spend.adminKey() != nil }
+                    PDLine("Anthropic Admin key") {
+                        Button("Remove") { model.setAdminKey(nil); hasAdmin = Spend.adminKey() != nil }.pdButton(small: true, tip: "Delete the key from the Keychain")
                     }
                 } else {
-                    LabeledContent("Anthropic Admin key") {
-                        HStack {
-                            SecureField("sk-ant-admin…", text: $adminKey).labelsHidden().frame(width: 200)
-                            Button("Save") { model.setAdminKey(adminKey); adminKey = ""; hasAdmin = Spend.adminKey() != nil }
-                                .disabled(adminKey.isEmpty)
-                        }
+                    PDField("Anthropic Admin key", text: $adminKey, prompt: "sk-ant-admin…", secret: true, width: 200) {
+                        Button("Save") { model.setAdminKey(adminKey); adminKey = ""; hasAdmin = Spend.adminKey() != nil }
+                            .pdButton(small: true, tip: "Keep the key in the Keychain")
+                            .disabled(adminKey.isEmpty)
                     }
                 }
                 if let at = model.spendCheckedAt {
-                    Text("Checked \(at.formatted(date: .omitted, time: .shortened))" + (model.spendErrors.isEmpty ? "" : ": " + model.spendErrors.joined(separator: "; ")))
-                        .font(.caption).foregroundStyle(model.spendErrors.isEmpty ? Color.secondary : Color.orange)
+                    PDBlock {
+                        Text("Checked \(at.formatted(date: .omitted, time: .shortened))" + (model.spendErrors.isEmpty ? "" : ": " + model.spendErrors.joined(separator: "; ")))
+                            .font(.caption).foregroundStyle(model.spendErrors.isEmpty ? Look.theme.secondaryInk : Look.warn)
+                    }
                 }
             }
-        } header: { Text("API-Key Spend") } footer: {
-            Text("Every 15 minutes, on the profile's row in the menu-bar window. OpenRouter: today and this month (UTC), read with the profile's own key. Anthropic API: the last 30 days, actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Admin key of the key's organization (Claude Console → Settings → Admin keys), kept in the Keychain and sent only to api.anthropic.com.").formFooter()
         }
+        .onChange(of: show) { model.refreshSpend(force: true) }
         .onAppear { hasAdmin = Spend.adminKey() != nil }
     }
 }
@@ -977,37 +852,29 @@ private struct AlertsSettings: View {
 
     var body: some View {
         let s = model.config.alerts
-        Form {
-            Section {
-                TextField("Server", text: $server, prompt: Text("https://ntfy.sh"))
+        PDPane {
+            PDGroup("ntfy", caption: "Alerts can also go to your phone through ntfy (ntfy.sh or your own server): the only requests the app sends besides the update check, and only while a topic is set. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.") {
+                PDField("Server", text: $server, prompt: "https://ntfy.sh")
                     .onChange(of: server) { _, _ in apply() }
-                TextField("Topic", text: $topic, prompt: Text("none: ntfy off"))
+                PDField("Topic", text: $topic, prompt: "none: ntfy off")
                     .onChange(of: topic) { _, _ in apply() }
-                SecureField("Access token", text: $token, prompt: Text(hasToken ? "stored in the Keychain" : "optional"))
+                PDField("Access token", text: $token, prompt: hasToken ? "stored in the Keychain" : "optional", secret: true)
                     .onSubmit(storeToken)
-                LabeledContent("Test") {
+                PDLine("Test") {
                     HStack {
-                        if let note { Text(note).foregroundStyle(.secondary) }
-                        Button("Send Test Alert") { test() }
+                        if let note { Text(note).foregroundStyle(Look.theme.secondaryInk) }
+                        Button("Send Test Alert") { test() }.pdButton(small: true, tip: "One alert to the Mac and to ntfy")
                     }
                 }
-            } header: { Text("ntfy") } footer: {
-                Text("Alerts can also go to your phone through ntfy (ntfy.sh or your own server): the only requests the app sends besides the update check, and only while a topic is set. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.").formFooter()
             }
             PopupStyleSection(config: model.config, update: model.update)
             ForEach([AlertSettings.everyProfile] + model.config.profiles.map(\.name), id: \.self) { name in
-                Section {
+                PDGroup(name == AlertSettings.everyProfile ? "All Profiles" : model.config.display(name),
+                        caption: name == AlertSettings.everyProfile ? "Changing a box here sets it for every profile; a profile's own box overrides it. ntfy boxes are off until a topic is set above. Many sessions moving off one profile at once give one alert, then it stays quiet until that profile frees up. \"Only with a session here\": usage alerts only while a session on this Mac runs on that profile." : "") {
                     ForEach(AlertKind.kinds(gateway: model.config.profile(named: name)?.isGateway), id: \.self) { kind in row(name, kind, ntfyOn: s.ntfyOn) }
-                } header: {
-                    Text(name == AlertSettings.everyProfile ? "All Profiles" : model.config.display(name))
-                } footer: {
-                    if name == AlertSettings.everyProfile {
-                        Text("Changing a box here sets it for every profile; a profile's own box overrides it. ntfy boxes are off until a topic is set above. Many sessions moving off one profile at once give one alert, then it stays quiet until that profile frees up. \"Only with a session here\": usage alerts only while a session on this Mac runs on that profile.").formFooter()
-                    }
                 }
             }
         }
-        .formStyle(.grouped)
         .onAppear {
             server = s.ntfyServer ?? ""
             topic = s.ntfyTopic ?? ""
@@ -1020,7 +887,7 @@ private struct AlertsSettings: View {
     private func row(_ name: String, _ kind: AlertKind, ntfyOn: Bool) -> some View {
         let e = model.config.alerts.effective(name, kind)
         func bind(_ get: Bool, _ set: @escaping (Bool) -> Void) -> Binding<Bool> { Binding(get: { get }, set: set) }
-        return LabeledContent(kind.label) {
+        return PDLine(kind.label) {
             // Mac and ntfy last, so their boxes line up down the pane.
             HStack(spacing: 14) {
                 if kind == .usageWarning || kind == .usageCritical {
@@ -1073,8 +940,8 @@ struct PopupStyleSection: View {
     @AppStorage(AlertPanel.groupAlwaysKey) private var groupAlways = false
 
     var body: some View {
-        Section {
-            LabeledContent("Alerts in a group") {
+        PDGroup("Pop-up Style", caption: "Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a small tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Two or more alerts at once arrive as one group: click a row to open it (or keep every row open), and at-limit and no-room rows start open. Moved, warm-up and test alerts close by themselves after 12 seconds.") {
+            PDLine("Alerts in a group") {
                 HStack(spacing: 8) {
                     Picker("Alerts in a group", selection: $groupAlways) {
                         Text("Click to expand").tag(false)
@@ -1083,12 +950,12 @@ struct PopupStyleSection: View {
                     .labelsHidden()
                     .fixedSize()
                     Button("Preview") { AlertPanel.showGroupPreview() }
-                        .help("Show three sample alerts as one group")
+                        .pdButton(small: true, tip: "Show three sample alerts as one group")
                 }
             }
             .onChange(of: groupAlways) { _, _ in AlertPanel.groupSettingChanged() }
             ForEach(Self.order, id: \.self) { kind in
-                LabeledContent(Self.label(kind)) {
+                PDLine(Self.label(kind)) {
                     HStack(spacing: 8) {
                         Picker(Self.label(kind), selection: binding(kind)) {
                             ForEach(AlertStyle.allCases, id: \.self) { Text(Self.name($0)).tag($0) }
@@ -1096,17 +963,18 @@ struct PopupStyleSection: View {
                         .labelsHidden()
                         .fixedSize()
                         Button("Preview") { AlertPanel.showPreview(kind: kind, style: config.alertStyle(for: kind.rawValue)) }
-                            .help("Show a sample of this alert in its style")
+                            .pdButton(small: true, tip: "Show a sample of this alert in its style")
                     }
                 }
             }
-            HStack {
-                Spacer()
-                Button("Restore Defaults") { update? { $0.alertStyles = [:] } }
-                    .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
+            PDBlock {
+                HStack {
+                    Spacer()
+                    Button("Restore Defaults") { update? { $0.alertStyles = [:] } }
+                        .pdButton(small: true, tip: "Every case back to its own style")
+                        .disabled(AlertKind.allCases.allSatisfy { config.alertStyle(for: $0.rawValue) == $0.defaultStyle })
+                }
             }
-        } header: { Text("Pop-up Style") } footer: {
-            Text("Handoff shows the session and the accounts it moves between, with their usage; with no room, every reset time. Hairline is a flat card, Capsule a one-line pill and Island a small tab under the menu bar. Capsule and Island stay small until you point at or click them; critical alerts always open fully. The question whether to move a session uses the style of its case. Two or more alerts at once arrive as one group: click a row to open it (or keep every row open), and at-limit and no-room rows start open. Moved, warm-up and test alerts close by themselves after 12 seconds.").formFooter()
         }
         // Re-show an open preview with the new choice, silently.
         .onChange(of: config.alertStyles) { _, _ in
@@ -1145,25 +1013,18 @@ private struct CommandLineSettings: View {
 
     var body: some View {
         let cli = model.env.selfPath
-        Form {
-            Section {
-                LabeledContent("CLI") { Text(model.tilde(cli)).textSelection(.enabled).lineLimit(1).truncationMode(.middle) }
-                CopyRow(text: "ln -s \(FileIOQuote(cli)) /usr/local/bin/sessionhopper")
-            } header: { Text("Command Line") } footer: {
-                Text("Installed with Homebrew, `sessionhopper` is already on your PATH. Otherwise link it yourself with the command above.").formFooter()
+        PDPane {
+            PDGroup("Command Line", caption: "Installed with Homebrew, `sessionhopper` is already on your PATH. Otherwise link it yourself with the command below.") {
+                PDLine("CLI") { Text(model.tilde(cli)).textSelection(.enabled).lineLimit(1).truncationMode(.middle) }
+                PDBlock { CopyRow(text: "ln -s \(FileIOQuote(cli)) /usr/local/bin/sessionhopper") }
             }
-            Section {
-                CopyRow(text: "alias claude='sessionhopper shim'")
-            } header: { Text("Use It by Default (Optional)") } footer: {
-                Text("Start sessions with `sessionhopper` instead of `claude`. To make every interactive `claude` a supervised session, add this line to your shell profile. The app edits your shell file only when you click Add the line in setup.").formFooter()
+            PDGroup("Use It by Default (Optional)", caption: "Start sessions with `sessionhopper` instead of `claude`. To make every interactive `claude` a supervised session, add this line to your shell profile. The app edits your shell file only when you click Add the line in setup.") {
+                PDBlock { CopyRow(text: "alias claude='sessionhopper shim'") }
             }
-            Section {
-                CopyRow(text: "ln -s \(FileIOQuote(cli)) ~/.local/bin/sessionhopper-shim")
-            } header: { Text("cmux or an IDE") } footer: {
-                Text("For cmux or an IDE that asks for a Claude binary path, link the CLI under a name ending in -shim and use that path. Subcommands, -p and --version still go straight to claude.").formFooter()
+            PDGroup("cmux or an IDE", caption: "For cmux or an IDE that asks for a Claude binary path, link the CLI under a name ending in -shim and use that path. Subcommands, -p and --version still go straight to claude.") {
+                PDBlock { CopyRow(text: "ln -s \(FileIOQuote(cli)) ~/.local/bin/sessionhopper-shim") }
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -1179,6 +1040,7 @@ struct CopyRow: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
             }
+            .pdButton(small: true, tip: "Copy the command")
         }
     }
 }
@@ -1188,29 +1050,32 @@ private struct LogSettings: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Table(model.snapshot.events.reversed()) {
-                TableColumn("Time") { Text(eventTime($0.ts)).monospacedDigit() }.width(90)
-                TableColumn("Event") { Text($0.type) }.width(55)
-                TableColumn("From → to") { e in Text([e.from, e.to].compactMap { $0 }.joined(separator: " → ")) }.width(120)
-                TableColumn("Why") { e in Text([e.trigger, e.source].compactMap { $0 }.joined(separator: ", ")) }.width(110)
-                TableColumn("Folder") { e in Text(e.cwd.map(model.tilde) ?? "").lineLimit(1).truncationMode(.head) }
-            }
-            .frame(minHeight: 260)
-            .overlay {
-                if model.snapshot.events.isEmpty {
-                    ContentUnavailableView("No Hand-offs Yet", systemImage: "list.bullet.rectangle",
-                                           description: Text("Suggestions, moves and parked sessions show up here."))
+        PDPane(scrolls: false) {
+            PDGroup {
+                Table(model.snapshot.events.reversed()) {
+                    TableColumn("Time") { Text(eventTime($0.ts)).monospacedDigit() }.width(90)
+                    TableColumn("Event") { Text($0.type) }.width(55)
+                    TableColumn("From → to") { e in Text([e.from, e.to].compactMap { $0 }.joined(separator: " → ")) }.width(120)
+                    TableColumn("Why") { e in Text([e.trigger, e.source].compactMap { $0 }.joined(separator: ", ")) }.width(110)
+                    TableColumn("Folder") { e in Text(e.cwd.map(model.tilde) ?? "").lineLimit(1).truncationMode(.head) }
+                }
+                .frame(minHeight: 260)
+                .overlay {
+                    if model.snapshot.events.isEmpty {
+                        ContentUnavailableView("No Hand-offs Yet", systemImage: "list.bullet.rectangle",
+                                               description: Text("Suggestions, moves and parked sessions show up here."))
+                    }
+                }
+                PDBlock {
+                    HStack {
+                        Text("\(model.snapshot.events.count) entries · \(model.env.paths.events.lastPathComponent)")
+                            .font(.caption).foregroundStyle(Look.theme.secondaryInk).lineLimit(1).truncationMode(.middle)
+                        Spacer()
+                        Button("Reveal in Finder") { model.revealLog() }.pdButton(small: true, tip: "Show the log file")
+                    }
                 }
             }
-            HStack {
-                Text("\(model.snapshot.events.count) entries · \(model.env.paths.events.lastPathComponent)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Spacer()
-                Button("Reveal in Finder") { model.revealLog() }
-            }
         }
-        .padding()
     }
 }
 
@@ -1218,22 +1083,26 @@ private struct AboutSettings: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(spacing: 10) {
-            Image(nsImage: AboutView.icon).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
-            Text("AgentsSessionHopper").font(PDType.sentence)
-            Text("Version \(HopperInfo.version)").font(.caption).foregroundStyle(.secondary)
-            Button("Check for Updates…") { Updates.check() }  // own row: the button row below is full at 600 pt
-            HStack {
-                Button("About…") { AboutWindow.show() }
-                Button("Welcome Guide…") { WelcomeWindow.show(model: model) }
-                Link("Support on Ko-fi ☕", destination: HopperInfo.koFi).buttonStyle(.borderedProminent)
+        PDPane {
+            PDGroup {
+                PDBlock {
+                    VStack(spacing: 10) {
+                        Image(nsImage: AboutView.icon).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
+                        Text("AgentsSessionHopper").font(PDType.sentence)
+                        Text("Version \(HopperInfo.version)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
+                        Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Look for a newer version")
+                        HStack {
+                            Button("About…") { AboutWindow.show() }.pdButton(tip: "Who made it, and the links")
+                            Button("Welcome Guide…") { WelcomeWindow.show(model: model) }.pdButton(tip: "The first-launch window")
+                            Link("Support on Ko-fi ☕", destination: HopperInfo.koFi).pdButton(.filled, tip: "Open Ko-fi in the browser")
+                        }
+                        .padding(.top, 4)
+                        Text(HopperInfo.disclaimer).font(.caption).foregroundStyle(Look.theme.secondaryInk)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                    }
+                    .frame(maxWidth: .infinity).padding(.vertical, 16)
+                }
             }
-            .controlSize(.large)
-            .padding(.top, 4)
-            Text(HopperInfo.disclaimer).font(.caption).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center).padding(.top, 8)
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

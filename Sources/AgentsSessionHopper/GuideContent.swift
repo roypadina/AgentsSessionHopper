@@ -259,13 +259,13 @@ struct GuidePicture: View {
                     }
                 }
                 .frame(width: 160, alignment: .leading)
-                Form { PopupStyleSection(config: HopperConfig()) }
-                    .formStyle(.grouped)
-                    .scrollContentBackground(.hidden)
-                    .scrollDisabled(true)
-                    .frame(width: SettingsView.width, height: 470)
+                .zIndex(1)  // the capsule runs past its column, over the pane's margin
+                PDPane(scrolls: false) { PopupStyleSection(config: HopperConfig()) }
+                    .environment(\.pdTheme, Look.theme)
+                    .frame(width: SettingsView.pageWidth, height: 470)
+                    .clipped()
                     .scaleEffect(0.44, anchor: .topLeading)
-                    .frame(width: SettingsView.width * 0.44, height: 470 * 0.44, alignment: .topLeading)
+                    .frame(width: SettingsView.pageWidth * 0.44, height: 470 * 0.44, alignment: .topLeading)
             }
         }
     }
