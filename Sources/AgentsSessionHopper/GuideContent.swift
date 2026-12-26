@@ -10,6 +10,8 @@ import SwiftUI
 @MainActor
 enum GuideApp {
     static let name = "AgentsSessionHopper"
+    /// The shared look with the app's accent: the guide window's colours.
+    static let theme = Look.theme
     /// The app's site page, else its GitHub releases.
     static let releaseNotes = URL(string: "https://apps.roypadina.synology.me/apps/agents-session-hopper/")!
     /// Marketing version: one source for the app, the CLI and the tests (no bundle under `swift test`).

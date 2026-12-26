@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, a card for each profile with a ring of their states in the header, and each alert of a group on its own card. The pop-ups keep their shapes and sizes, Handoff's two accounts included; Island is now a small tab in those colours instead of a black one.
 
 ### Fixed
+- The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
 - With no room anywhere, Handoff shows every account's name again: a reset time with "(~2H)" behind it could push the name out.
 
 ## [1.32.7] - 2026-12-25
