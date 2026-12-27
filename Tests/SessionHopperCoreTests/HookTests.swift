@@ -248,6 +248,7 @@ final class StatusLineTests: XCTestCase {
     }
 
     func testParallelReportsKeepTheHighest() {
+        let paths = paths, r = r
         DispatchQueue.concurrentPerform(iterations: 40) { i in
             let l = ProfileLimits(fiveHour: LimitWindow(usedPercentage: Double(i + 1), resetsAt: r), sevenDay: nil, sampledAt: FileIO.now(), session: "s\(i)")
             _ = LimitStore.report(l, profile: "work", paths)
