@@ -101,13 +101,14 @@ public enum HookHandler {
             }
         case "StopFailure":
             // The turn is over either way; a limit stop also tells the supervisor to ask (or move).
-            FileIO.remove(f.busy)
             FileIO.touch(f.interrupted)
             if ev["error"] as? String == "rate_limit" {
                 try? FileIO.write((ev["error_details"] as? String) ?? "rate_limit", to: f.limited)
             } else if let e = ev["error"] as? String, loginErrors.contains(e) {
                 try? FileIO.write(e, to: f.loginFailed)
             }
+            // Last: once the session is not busy, the supervisor may run a queued move, and the stop must be known before that.
+            FileIO.remove(f.busy)
         default:
             break
         }

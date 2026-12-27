@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- An idle session that redraws its status line no longer puts old usage numbers over newer ones, which made a full account look free and moved sessions there and back (#88, thanks @Dor-Sarel). After a limit reset on the account's page, the lower number still comes through.
+- A move that was queued automatically is checked again when it is about to run, and dropped if the account has filled up meanwhile. Moves you ask for always run.
+- A session that hits its limit while a move is queued now logs the limit, and an automatic move picks the account again instead of using the old choice.
+
 ## [1.33.0] - 2026-12-27
 
 ### Changed

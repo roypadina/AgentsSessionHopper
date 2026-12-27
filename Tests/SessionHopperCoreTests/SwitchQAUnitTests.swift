@@ -296,24 +296,21 @@ final class SwitchQATablesTests: QACase {
 
     // MARK: L-08
 
-    func test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne() throws {
-        try skipXFailOnLinux()
+    func test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne() {
         let env = sb.env(["SESSIONHOPPER_PROFILE": "work"])
         let r = FileIO.now() + 3600
-        func sample(_ pct: Int, _ resets: Double) {
-            let input = #"{"session_id":"s","rate_limits":{"five_hour":{"used_percentage":\#(pct),"resets_at":\#(resets)}}}"#
+        func sample(_ pct: Int, _ resets: Double, session: String = "idle") {
+            let input = #"{"session_id":"\#(session)","rate_limits":{"five_hour":{"used_percentage":\#(pct),"resets_at":\#(resets)}}}"#
             _ = StatusLineBridge.run(input: Data(input.utf8), env: env, installedProfile: nil)
         }
-        sample(96, r)
+        sample(96, r, session: "busy")
         XCTAssertEqual(LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage, 96, "HARNESS: setup: 96 recorded")
         sample(10, r)
         let same = LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage
         sample(10, r + 18_000)
         let later = LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage
-        knownBug("L-08", "StatusLineBridge.swift:14-15 (PD-8)") {
-            XCTAssertEqual(same, 96, "last writer wins: a lower sample of the same window overwrote it")
-            XCTAssertEqual(later, 10, "a sample with a later resets_at replaces it")
-        }
+        XCTAssertEqual(same, 96, "another session's lower sample of the same window overwrote it")
+        XCTAssertEqual(later, 10, "a sample with a later resets_at replaces it")
     }
 
     // MARK: L-14

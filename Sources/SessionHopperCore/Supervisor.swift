@@ -422,7 +422,9 @@ public final class Supervisor {
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
                 // A wake the waiter just took is a turn about to start (its UserPromptSubmit follows in a few seconds): not a moment to move.
                 let wokeFresh = FileIO.modified(files.woke).map { FileIO.now() - $0 < knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30) } ?? false
-                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), !wokeFresh, FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), !wokeFresh,
+                   // A limit or login stop is handled first (below). Not with a park queued: that one waits for the reset by itself.
+                   p.to == PendingMove.park || ![files.limited, files.loginFailed].contains(where: FileIO.exists), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
                     let jobs = FileIO.hasContent(files.jobs)
                     // An empty list just written by SubagentStop: the main agent's turn on the result may be about to start.
                     let settling = !jobs && (FileIO.modified(files.jobs).map { FileIO.now() - $0 < settle } ?? false)
@@ -435,8 +437,15 @@ public final class Supervisor {
                         logQueue("cancelled", p, from: profile.name, sessionID, detail: "stale")
                     } else if !settling, !jobs || waitedEnough, !relaunch || FileIO.exists(files.started) || Date().timeIntervalSince(launchedAt) >= startDog {
                         // (a kept move waits for the new launch's SessionStart: ending it before it ran loses it)
-                        // A cancel or new switch can land since the read: only take the move that was decided on.
-                        guard let again = FileIO.decode(PendingMove.self, from: files.pending), again.to == p.to, again.trigger == p.trigger else { return .again }
+                        let holds = stillWanted(p, profile: profile, order: order, files: files)
+                        // A cancel or new switch can land since the read: only take (or drop) the move that was decided on.
+                        guard FileIO.decode(PendingMove.self, from: files.pending) == p else { return .again }
+                        guard holds else {
+                            FileIO.remove(files.pending)
+                            FileIO.remove(files.warned)
+                            logQueue("cancelled", p, from: profile.name, sessionID, detail: "recheck")
+                            return .again
+                        }
                         FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
                         end(pid, files: files, sessionID: sessionID)
                         return .out(.handoff(p))
@@ -688,6 +697,17 @@ public final class Supervisor {
 
     private func held(_ f: SessionFiles) -> Bool { FileIO.exists(env.paths.holdAll) || FileIO.exists(f.hold) }
 
+    /// The engine queued this move by itself, maybe long ago, and `evaluate` asks nothing while a move waits: its reason must
+    /// still hold when it is about to run (the target may have filled up). The user's own moves and limit stops always run.
+    private func stillWanted(_ p: PendingMove, profile: Profile, order: [Profile], files f: SessionFiles) -> Bool {
+        guard p.source == "engine", ["auto", "paused"].contains(p.trigger), ![PendingMove.anywhere, PendingMove.park].contains(p.to) else { return true }
+        let config = HopperConfig.load(env.paths)
+        let policy = Policy.load(config, env.paths, now: FileIO.now())
+        guard !userProtected(profile, policy),
+              case .autoMove(let to, _) = policy.evaluate(current: profile, order: open(order, current: profile.name, config), held: held(f)) else { return false }
+        return to == p.to
+    }
+
     private func evaluate(profile: Profile, order: [Profile], files f: SessionFiles, sessionID: String, limitHit: Bool) {
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
@@ -776,13 +796,14 @@ public final class Supervisor {
             .compactMap { $0 }.filter { $0.isLive(now: policy.now) }.compactMap(\.resetsAt)
         blocked[profile.name] = min(resets.min() ?? .infinity, policy.now + knob("SESSIONHOPPER_LIMIT_COOLDOWN", 3600))
         if userTarget == profile.name { userTarget = nil }
-        if var p = FileIO.decode(PendingMove.self, from: f.pending), p.to != PendingMove.park {
+        // Only the user's own move keeps its target: the engine picks again below, with what this stop just showed.
+        if var p = FileIO.decode(PendingMove.self, from: f.pending), p.to != PendingMove.park, p.source != "engine" {
             p.trigger = stop
             try? FileIO.encode(p, to: f.pending)
             logQueue("queued", p, from: profile.name, sessionID, detail: "retagged")
             return
         }
-        // Only a park move is left here (a retag returned above): log its drop so the log has no dangling `queued`.
+        // Only an engine move is left here (a retag returned above): log its drop so the log has no dangling `queued`.
         if let old = FileIO.decode(PendingMove.self, from: f.pending) { logQueue("cancelled", old, from: profile.name, sessionID, detail: "limit") }
         let to = policy.pick(open(order, current: nil, config), excluding: profile.name)
         if config.autoMove, !held(f), let to {

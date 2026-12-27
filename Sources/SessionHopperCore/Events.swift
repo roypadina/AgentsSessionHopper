@@ -15,7 +15,7 @@ public struct HopperEvent: Codable, Equatable, Sendable, Identifiable {
     public var trigger: String?
     /// menu | notification | cli | engine | hook
     public var source: String?
-    /// Free text; for queued/cancelled: retagged | replaced | user | hold | stale | limit
+    /// Free text; for queued/cancelled: retagged | replaced | user | hold | stale | limit | recheck
     public var detail: String?
     /// Every profile's last-known numbers at that moment.
     public var profiles: [String: ProfileSample]?

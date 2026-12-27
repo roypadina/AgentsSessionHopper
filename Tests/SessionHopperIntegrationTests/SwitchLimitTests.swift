@@ -327,9 +327,8 @@ final class SwitchLimitTests: QACase {
         _ = h.wait(run)
     }
 
-    /// L-16 XFAIL-S: a limit stop is logged and handled even when a move was already queued.
+    /// L-16: a limit stop is logged and handled even when a move was already queued.
     func test_L16_limitStopIsLoggedEvenWithAQueuedMove() throws {
-        try skipXFailOnLinux()
         try h.config { $0.profiles[0].extraUsage = true }
         try h.scenario("""
             [ "$SN" -ge 4 ] && exit 0
@@ -345,14 +344,31 @@ final class SwitchLimitTests: QACase {
         guard h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch work failed") else { _ = h.wait(run); return }
         try h.write("", "queued")
         guard h.must(h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }, "launch 2 never started") else { _ = h.wait(run); return }
-        knownBug("L-16", "the queued move hands off before onLimit runs") {
-            let ev = h.events()
-            let limitAt = ev.firstIndex { $0.type == "limit" && $0.from == "default" }
-            let switchAt = ev.firstIndex { $0.type == "switch" }
-            XCTAssertNotNil(limitAt, "no limit event from default: \(ev.map(\.type))")
-            if let l = limitAt, let s = switchAt { XCTAssertLessThan(l, s, "limit event after the switch") }
-            XCTAssertNotNil(ExtraStore.spentUntil("default", h.env.paths, now: FileIO.now()), "extra usage not recorded as spent")
-        }
+        let ev = h.events()
+        let limitAt = ev.firstIndex { $0.type == "limit" && $0.from == "default" }
+        let switchAt = ev.firstIndex { $0.type == "switch" }
+        XCTAssertNotNil(limitAt, "no limit event from default: \(ev.map(\.type))")
+        if let l = limitAt, let s = switchAt { XCTAssertLessThan(l, s, "limit event after the switch") }
+        XCTAssertNotNil(ExtraStore.spentUntil("default", h.env.paths, now: FileIO.now()), "extra usage not recorded as spent")
+        _ = h.wait(run)
+    }
+
+    /// A park queued before the limit stop still waits for the reset and resumes by itself (#88 kept this).
+    func test_aQueuedParkSurvivesALimitStop() throws {
+        try h.config { $0.autoMove = true; $0.moveNowAtHard = false; $0.parkBeforePaid = true }
+        try h.limits("work", five: 100)
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; usage_at 99 $(in_s 7); wait_file "$T/go"; turn_fail; nap 12; exit 0;;
+            *) boot resume; submit_owed && turn_ok; nap 1; exit 0;;
+            esac
+            """)
+        let run = try h.start([], extraEnv: ["SESSIONHOPPER_RESET_SLACK": "0"])
+        guard h.must(h.waitFor("the queued park") { h.events(QA.evQueued).last?.to == PendingMove.park }, "no park was queued") else { return }
+        let sid = h.sid
+        try h.write("", "go")
+        h.waitFor("launch 2 after the reset", timeout: 15) { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.events("park").count, 1)
         _ = h.wait(run)
     }
 }

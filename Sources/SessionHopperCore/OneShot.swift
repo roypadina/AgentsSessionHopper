@@ -213,12 +213,14 @@ public enum OneShot {
         case .credits:
             Gateway.markFull(p, until: Gateway.nextReset(p, now: now), paths: paths, now: now)
         case .limit(let until, let weekly):
-            var l = attempt.limits ?? LimitStore.read(p.name, paths) ?? ProfileLimits(fiveHour: nil, sevenDay: nil, sampledAt: now)
             // shortcut: no reset in the output → assume one hour, as the next run's sample corrects it.
             let full = LimitWindow(usedPercentage: 100, resetsAt: until ?? now + 3600)
-            if p.isGateway { l.spendLimit = full } else if weekly { l.sevenDay = full } else { l.fiveHour = full }
-            l.sampledAt = now
-            try? LimitStore.write(l, profile: p.name, paths)
+            try? LimitStore.update(p.name, paths) { stored in
+                var l = attempt.limits ?? stored ?? ProfileLimits(fiveHour: nil, sevenDay: nil, sampledAt: now)
+                if p.isGateway { l.spendLimit = full } else if weekly { l.sevenDay = full } else { l.fiveHour = full }
+                l.sampledAt = now
+                return l
+            }
         default: break
         }
     }

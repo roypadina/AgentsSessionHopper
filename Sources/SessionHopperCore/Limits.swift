@@ -21,6 +21,12 @@ public struct LimitWindow: Codable, Equatable, Sendable {
     /// A window whose reset time has passed no longer says anything about the account.
     public func isLive(now: Double) -> Bool { resetsAt.map { $0 > now } ?? true }
 
+    /// Reset times of one window can differ a little between reports; an unknown one counts as the same window.
+    func isSameWindow(as other: LimitWindow) -> Bool {
+        guard let a = resetsAt, let b = other.resetsAt else { return true }
+        return abs(a - b) <= 60
+    }
+
     init?(_ any: Any?) {
         guard let obj = any as? [String: Any], let pct = (obj["used_percentage"] as? NSNumber)?.doubleValue else { return nil }
         self.init(usedPercentage: pct, resetsAt: (obj["resets_at"] as? NSNumber)?.doubleValue)
@@ -60,6 +66,33 @@ public struct ProfileLimits: Codable, Equatable, Sendable {
         let five = LimitWindow(rl["five_hour"]), week = LimitWindow(rl["seven_day"]), spend = LimitWindow(rl["spend_limit"])
         guard five != nil || week != nil || spend != nil else { return nil }
         return ProfileLimits(fiveHour: five, sevenDay: week, spendLimit: spend, sampledAt: now, session: json["session_id"] as? String)
+    }
+
+    /// What to store when a session's status line reports `self` over `stored`; nil = nothing new. A status line repeats its
+    /// session's last API response on every redraw, so a report can be older than the stored sample. `last`: what this
+    /// session reported before.
+    func merged(over stored: ProfileLimits?, last: ProfileLimits?, now: Double) -> ProfileLimits? {
+        var out = stored ?? self
+        var took = false
+        func merge(_ window: WritableKeyPath<ProfileLimits, LimitWindow?>) {
+            guard let new = self[keyPath: window], new.isLive(now: now), new != last?[keyPath: window] else { return }
+            if let old = stored?[keyPath: window], old.isLive(now: now), new.isSameWindow(as: old), new.usedPercentage < old.usedPercentage {
+                // Usage only grows inside a window, so lower is older, unless this session itself saw it fall: a limit reset
+                // on the account's page. Best effort: another session's reply from just before the reset can bring the old number back.
+                guard let mine = last?[keyPath: window], mine.isSameWindow(as: new), new.usedPercentage < mine.usedPercentage else { return }
+            }
+            // A live window with an earlier reset than the stored one is taken: the stored reset was a guess (`OneShot.markFull`).
+            out[keyPath: window] = new
+            took = true
+        }
+        merge(\.fiveHour)
+        merge(\.sevenDay)
+        // A spend limit can be raised at any time and its stored reset may be a guess (`Gateway.markFull`): the last report wins.
+        if let new = spendLimit, new != last?.spendLimit { out.spendLimit = new; took = true }
+        guard took else { return nil }
+        out.sampledAt = sampledAt
+        out.session = session
+        return out
     }
 
     private var windows: [(name: String, window: LimitWindow)] {
@@ -183,7 +216,39 @@ public enum LimitStore {
     }
 
     public static func write(_ limits: ProfileLimits, profile: String, _ paths: StatePaths) throws {
-        try FileIO.encode(limits, to: paths.limits(profile))
+        try locked(profile, paths) { try FileIO.encode(limits, to: paths.limits(profile)) }
+    }
+
+    /// Read, change and write as one step, so two processes never lose each other's sample. `change` returns nil to leave it
+    /// alone and must not call `write` (same lock).
+    static func update(_ profile: String, _ paths: StatePaths, _ change: (ProfileLimits?) -> ProfileLimits?) throws {
+        try locked(profile, paths) {
+            if let new = change(read(profile, paths)) { try FileIO.encode(new, to: paths.limits(profile)) }
+        }
+    }
+
+    /// Stores what a session's status line reported unless it is only a redraw of old numbers. True when the sample changed.
+    static func report(_ limits: ProfileLimits, profile: String, _ paths: StatePaths) -> Bool {
+        var stored = false
+        try? update(profile, paths) { old in
+            let id = limits.session ?? ""
+            var seen = (FileIO.decode([String: ProfileLimits].self, from: paths.seenLimits(profile)) ?? [:])
+                .filter { limits.sampledAt - $0.value.sampledAt < 86_400 }
+            let last = seen[id]
+            // An unchanged redraw writes nothing at all.
+            if last?.fiveHour != limits.fiveHour || last?.sevenDay != limits.sevenDay || last?.spendLimit != limits.spendLimit {
+                seen[id] = limits
+                try? FileIO.encode(seen, to: paths.seenLimits(profile))
+            }
+            let new = limits.merged(over: old, last: last, now: limits.sampledAt)
+            stored = new != nil
+            return new
+        }
+        return stored
+    }
+
+    private static func locked<T>(_ profile: String, _ paths: StatePaths, _ body: () throws -> T) throws -> T {
+        try Alerts.locked(paths, lock: ".limits-\(profile).lock") { Result { try body() } }.get()
     }
 
     public static func all(_ config: HopperConfig, _ paths: StatePaths) -> [String: ProfileLimits] {

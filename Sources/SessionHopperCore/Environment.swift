@@ -122,6 +122,8 @@ public struct StatePaths: Sendable {
     public var guardLast: URL { root.appendingPathComponent("guard-last") }
 
     public func limits(_ profile: String) -> URL { profilesDir.appendingPathComponent("\(profile).limits.json") }
+    /// Session id → the limits its status line reported last (`LimitStore.report`).
+    func seenLimits(_ profile: String) -> URL { profilesDir.appendingPathComponent("\(profile).seen.json") }
     /// The user's own status line, kept when `install-hooks` put ours in its place.
     public func savedStatusLine(_ profile: String) -> URL { profilesDir.appendingPathComponent("\(profile).statusline.json") }
     public func session(_ id: String) -> SessionFiles { SessionFiles(dir: sessionsDir, id: id) }

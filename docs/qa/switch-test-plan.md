@@ -608,7 +608,7 @@ Stub vocabulary (`emit`, `emit_sub`, `usage`, `usage_at`, `tx`, `turn_ok`, `subm
 #### L-08 | P1 | unit | DECISION | A lower sample for the same window does not overwrite a higher one (PD-8)
 - Setup: `StatusLineBridge.run` with 96% and `resets_at` R, then with 10% and the same R (an idle sibling session redrawing its status line).
 - Expect: `LimitStore.read` still says 96. A sample with a later `resets_at` replaces it.
-- Today: last writer wins (StatusLineBridge.swift:14-15). Needs LV-12 to see whether Claude Code really repeats old numbers.
+- Fixed for #88 (`LimitStore.report`): an unchanged redraw is ignored; a lower value counts only when the same session saw its own number fall (a limit reset). Field logs show the old numbers coming back.
 
 #### L-09 | P1 | it | XFAIL-S | A profile added mid-session is used by the next decision
 - Setup: auto-move on. `work`: 98% with `extraUsage` on. Launch 1 creates `spare` (with the `projects` link) and runs `profiles import`, then `usage 99`.
@@ -642,7 +642,7 @@ Stub vocabulary (`emit`, `emit_sub`, `usage`, `usage_at`, `tx`, `turn_ok`, `subm
 #### L-16 | P1 | it | XFAIL-S | A limit stop is logged and handled even when a move was already queued
 - Setup: `default` with `extraUsage` on and `usage 100` (it runs on extra usage). Busy turn; `switch work`; `tx api_error`; `StopFailure` rate_limit.
 - Expect: a `limit` event from `default` before the `switch` event; `ExtraStore.spentUntil("default")` is not nil.
-- Today: the queued-move branch runs first in the same tick and hands off; the relaunch wipes `limited`; `onLimit` never runs. No `limit` event, and the spent extra usage is not recorded, so the policy still counts it as available (Supervisor.swift:238-250, :187).
+- Fixed for #88: the stop is handled before a queued move (a queued park still goes first and waits for the reset). Before: the queued-move branch ran first in the same tick and handed off; the relaunch wiped `limited`; `onLimit` never ran. No `limit` event, and the spent extra usage is not recorded, so the policy still counts it as available (Supervisor.swift:238-250, :187).
 
 #### L-17 | P1 | it | GUARD | A park after a limit stop still waits for that profile's reset
 - Setup: auto-move on; `work` logged out; launch 1 on `default` hits `StopFailure` rate_limit with a reset 3 s away.
@@ -1550,7 +1550,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | L-05 | `SwitchLimitTests.test_L05_burstGuardStopsEngineMoves` | it | XFAIL open bug |
 | L-06 | `SwitchLimitTests.test_L06_limitStopHandlingEndsWithTheNextNormalTurn` | it | XFAIL open bug |
 | L-07 | `SwitchLimitTests.test_L07_limitStopResumesByItselfAfterTheReset` | it | XFAIL open bug (decision pending) |
-| L-08 | `SwitchQATablesTests.test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne` | unit | XFAIL open bug (decision pending) |
+| L-08 | `SwitchQATablesTests.test_L08_aLowerSampleOfTheSameWindowKeepsTheHigherOne` | unit | fixed (#88) |
 | L-09 | `SwitchLimitTests.test_L09_aProfileAddedMidSessionIsUsedByTheNextDecision` | it | XFAIL open bug |
 | L-10 | `SwitchLimitTests.test_L10_gatewayManualNeverReceivesAnAutomaticMove` | it | PASS guard |
 | L-11 | `SwitchLimitTests.test_L11_userMovedGatewaySessionStaysWhilePlansHaveRoom` | it | PASS guard |
@@ -1558,7 +1558,7 @@ One row per scenario ID. Tier: `unit` (`SessionHopperCoreTests`), `it` (integrat
 | L-13 | `SwitchLimitTests.test_L13_modelOnlyLimitDoesNotSpendExtraUsage` | it | PASS guard |
 | L-14 | `SwitchQATablesTests.test_L14_policyDoesNotLeaveThePickedProfileForAThird` | unit | PASS guard |
 | L-15 | `SwitchLimitTests.test_L15_limitStopWithNowhereToGoAsksOnce` | it | PASS guard |
-| L-16 | `SwitchLimitTests.test_L16_limitStopIsLoggedEvenWithAQueuedMove` | it | XFAIL open bug |
+| L-16 | `SwitchLimitTests.test_L16_limitStopIsLoggedEvenWithAQueuedMove` | it | fixed (#88) |
 | H-01 | `SwitchCutInTests.test_H01_nowOnAnIdleSessionResumesSilently` | it | PASS guard |
 | H-02 | `SwitchCutInTests.test_H02_nowWithNowhereToGoIsRefusedAndNothingIsKilled` | it | XFAIL open bug (decision pending) |
 | H-03 | `SwitchCutInTests.test_H03_aChildThatIgnoresTermIsKilledAfterTheGrace` | it | PASS guard |

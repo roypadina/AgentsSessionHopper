@@ -177,6 +177,85 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(LimitStore.read("work", env.paths)?.fiveHour?.usedPercentage, 50)
     }
 
+    // MARK: old numbers from a redraw (#88)
+
+    /// One status line of `session`: (used %, resets_at) per window.
+    private func report(_ session: String, five: (Double, Double)? = nil, week: (Double, Double)? = nil, spend: (Double, Double)? = nil) {
+        let w = [("five_hour", five), ("seven_day", week), ("spend_limit", spend)].compactMap { n, v in
+            v.map { #""\#(n)":{"used_percentage":\#($0.0),"resets_at":\#($0.1)}"# }
+        }.joined(separator: ",")
+        _ = StatusLineBridge.run(input: Data(#"{"session_id":"\#(session)","rate_limits":{\#(w)}}"#.utf8), env: sb.env(["SESSIONHOPPER_PROFILE": "work"]), installedProfile: nil)
+    }
+    private var paths: StatePaths { sb.env([:]).paths }
+    private var stored: ProfileLimits? { LimitStore.read("work", paths) }
+    private let r = FileIO.now().rounded() + 3600
+
+    func testAnIdleSessionsOldNumbersDoNotReplaceNewerOnes() {
+        report("busy", five: (100, r), week: (33, r + 86_400))
+        report("idle", five: (40, r - 7200), week: (7, r + 86_400))
+        XCTAssertEqual(stored?.fiveHour, LimitWindow(usedPercentage: 100, resetsAt: r), "a window that already reset is ignored")
+        XCTAssertEqual(stored?.sevenDay?.usedPercentage, 33, "lower inside one window is older")
+        report("idle2", week: (35, r + 86_400))
+        XCTAssertEqual(stored?.sevenDay?.usedPercentage, 35, "higher is news, also from a session not seen before")
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 100, "a window the report leaves out is kept")
+    }
+
+    func testAnUnchangedRedrawWritesNothing() throws {
+        report("a", five: (40, r))
+        try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 5, resetsAt: r), sevenDay: nil, sampledAt: 1), profile: "work", paths)
+        let seen = FileIO.read(paths.seenLimits("work"))
+        report("a", five: (40, r))
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 5, "a fresh probe after a limit reset is not undone by a redraw")
+        XCTAssertEqual(stored?.sampledAt, 1, "old numbers are not stamped as new")
+        XCTAssertEqual(FileIO.read(paths.seenLimits("work")), seen)
+    }
+
+    func testAnEqualValueFromANewReplyRefreshesTheSampleTime() throws {
+        report("a", five: (39, r))
+        try LimitStore.write(ProfileLimits(fiveHour: LimitWindow(usedPercentage: 40, resetsAt: r), sevenDay: nil, sampledAt: 1), profile: "work", paths)
+        report("a", five: (40, r))
+        XCTAssertGreaterThan(stored?.sampledAt ?? 0, 1)
+    }
+
+    func testALimitResetSeenByOneSessionIsTaken() {
+        report("a", five: (95, r))
+        report("a", five: (5, r))
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 5)
+    }
+
+    func testResetTimesAMinuteApartAreOneWindow() {
+        report("a", five: (90, r))
+        report("b", five: (10, r + 59))
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 90)
+        report("c", five: (10, r + 61))
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 10, "a later window")
+    }
+
+    func testAGuessedResetGivesWayToARealSample() {
+        var a = OneShot.Attempt(); a.exit = 1
+        OneShot.markFull(Profile(name: "work", dir: "/x", exportConfigDir: true), .limit(until: nil, weekly: false), attempt: a, paths: paths, now: FileIO.now())
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 100, "setup")
+        report("a", five: (20, FileIO.now() + 1200))
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 20)
+    }
+
+    func testTheLastSpendReportWins() {
+        report("a", spend: (100, r))
+        report("b", spend: (30, r))
+        XCTAssertEqual(stored?.spendLimit?.usedPercentage, 30, "the cap can be raised at any time")
+        report("a", spend: (100, r))
+        XCTAssertEqual(stored?.spendLimit?.usedPercentage, 30, "a redraw is still ignored")
+    }
+
+    func testParallelReportsKeepTheHighest() {
+        DispatchQueue.concurrentPerform(iterations: 40) { i in
+            let l = ProfileLimits(fiveHour: LimitWindow(usedPercentage: Double(i + 1), resetsAt: r), sevenDay: nil, sampledAt: FileIO.now(), session: "s\(i)")
+            _ = LimitStore.report(l, profile: "work", paths)
+        }
+        XCTAssertEqual(stored?.fiveHour?.usedPercentage, 40)
+        XCTAssertEqual(FileIO.decode([String: ProfileLimits].self, from: paths.seenLimits("work"))?.count, 40, "no session's report is lost")
+    }
+
     // A command that exits without reading its input must not kill this process with SIGPIPE (1 MB overfills the pipe).
     func testShellRunSurvivesACommandThatIgnoresItsInput() {
         XCTAssertEqual(Shell.run("true", stdin: Data(count: 1 << 20), timeout: 5).status, 0)

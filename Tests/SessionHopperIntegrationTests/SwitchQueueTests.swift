@@ -417,4 +417,85 @@ final class SwitchQueueTests: QACase {
         try q15("ctl")
         try q15("pending")
     }
+
+    // MARK: a queued move is checked again when it runs (#88)
+
+    /// Launch 1 has the engine queue a move to `work` mid-turn; then `work` fills up and the turn ends with `end`.
+    private func queuedThenFilled(end: String) throws -> (run: Harness.Running, sid: String)? {
+        try h.config { $0.autoMove = true }
+        try h.addProfile("spare")
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; usage_at 90 4102444800; wait_file "$T/go"; \(end); nap 8; exit 0;;
+            2) boot resume; submit_owed && turn_ok; nap 1; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("the queued move") { h.events(QA.evQueued).last?.to == "work" }, "no move to work was queued") else { return nil }
+        try h.limits("work", five: 99)
+        FileIO.touch(h.t.appendingPathComponent("go"))
+        return (run, h.sid)
+    }
+
+    func test_queuedAutoMoveIsDroppedWhenItsTargetFilledUp() throws {
+        guard let (run, sid) = try queuedThenFilled(end: "turn_ok") else { return }
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.events("switch").map(\.to), ["spare"])
+        XCTAssertEqual(h.events("cancelled").last?.detail, "recheck")
+        _ = h.wait(run)
+    }
+
+    func test_limitStopPicksAgainInsteadOfRunningAnOldEngineMove() throws {
+        guard let (run, sid) = try queuedThenFilled(end: "turn_fail") else { return }
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.events("switch").map(\.to), ["spare"])
+        XCTAssertEqual(h.events("switch").last?.trigger, "limit_stop")
+        _ = h.wait(run)
+    }
+
+    func test_confirmedMoveToAFullProfileStillRuns() throws {
+        try h.config { $0.autoMove = true }
+        try h.limits("work", five: 99)
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; tx tool_use; mark mid; wait_file "$T/go"; turn_ok; nap 8; exit 0;;
+            *) boot resume; nap 1; exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("mid-turn") { h.read("mid") != nil }, "never got mid-turn") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        FileIO.touch(h.t.appendingPathComponent("go"))
+        h.waitFor("launch 2") { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.events("switch").first?.to, "work")
+        XCTAssertEqual(h.events("switch").first?.trigger, "confirm")
+        _ = h.wait(run)
+    }
+
+    /// The user moved here a moment ago; a pause that was taken back must not move the session away, full or not.
+    func test_queuedMoveOffAPausedProfileIsDroppedAfterUnpause() throws {
+        try h.config { $0.autoMove = true }
+        try h.scenario("""
+            case "$SN" in
+            1) boot startup; emit UserPromptSubmit; tx user go; turn_ok; mark idle; nap 8; exit 0;;
+            2) boot resume; emit UserPromptSubmit; tx user go; tx tool_use; usage_at 90 4102444800; mark mid; wait_file "$T/go"; turn_ok; nap 3; exit 0;;
+            *) exit 0;;
+            esac
+            """)
+        let run = try h.start([])
+        guard h.must(h.waitFor("idle") { h.read("idle") != nil }, "never went idle") else { return }
+        let sid = h.sid
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        guard h.must(h.waitFor("launch 2 mid-turn") { h.read("mid") != nil }, "launch 2 never got mid-turn") else { return }
+        func pause(_ until: Double?) throws { try h.config { c in for i in c.profiles.indices where c.profiles[i].name == "work" { c.profiles[i].pausedUntil = until } } }
+        try pause(Profile.pausedForever)
+        guard h.must(h.waitFor("the queued move") { h.events(QA.evQueued).last?.trigger == "paused" }, "the pause queued no move") else { return }
+        try pause(nil)
+        FileIO.touch(h.t.appendingPathComponent("go"))
+        h.waitFor("the drop") { h.events("cancelled").last?.detail == "recheck" }
+        _ = h.wait(run)
+        XCTAssertEqual(h.launchCount(session: sid), 2, "moved off a profile that is not paused any more")
+    }
 }
