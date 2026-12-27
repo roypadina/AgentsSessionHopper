@@ -98,15 +98,20 @@ enum GuideApp {
                   title: "Limit resets on each profile row",
                   text: "A profile's row shows the claude.ai limit resets left on its account and the first use-by date. While one can be used, the row adds a hint to run /limit-reset in Claude Code on that profile. The app never uses a reset itself.",
                   picture: "Work's row: 1 limit reset, use by Dec 20, and Run /limit-reset in Claude Code on this profile.", art: .limitResets),
-        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.32.7", changed: "Lists the fixes in this update",
+        GuidePage(news: "look", introduced: "1.33.0",
+                  title: "A new look",
+                  text: "The menu-bar window has a card for each profile and a ring of their states in the header. Pop-ups keep their shapes in the new colours, and Island is no longer black. Settings has its pages in a sidebar.",
+                  picture: "The menu-bar window in light and in dark, side by side: a ring in the header and a card each for Personal, Work and Team.", art: .look,
+                  guide: "menu-bar"),
+        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.33.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "A Claude Code plugin that keeps a monitor running for the whole session no longer holds a move to another account: the monitor starts again by itself in the moved session. A monitor the agent started itself still counts as background work.",
-                  picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
+                  text: "With no room on any account, a Handoff shows each account's name next to its reset time, also when that time is long. The Guide and What's New windows use the app's own colours.",
+                  picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder)
     ]
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets }
+enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -201,11 +206,11 @@ struct GuidePicture: View {
             .frame(width: 480, height: 240, alignment: .topLeading)
         case .styleTrio:  // the same question: Handoff large, then the three smaller looks as they first appear
             HStack(alignment: .top, spacing: 18) {
-                Self.labeled("Handoff", "The session, from one account to another") {
+                Self.labeled("Handoff", "from one account to another") {
                     Self.popup(Popups.sample(.usageWarning), .handoff, scale: 0.47)
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach([(AlertStyle.island, "a small tab", 0.46), (.capsule, "a pill that opens", 0.37), (.hairline, "a flat card", 0.38)],
+                    ForEach([(AlertStyle.island, "a small tab", 0.38), (.capsule, "a pill that opens", 0.335), (.hairline, "a flat card", 0.38)],
                             id: \.0) { style, line, scale in
                         Self.labeled(PopupStyleSection.name(style), line) { Self.popup(Popups.sample(.usageWarning), style, scale: scale) }
                     }
@@ -247,6 +252,15 @@ struct GuidePicture: View {
             MockPanel(rows: [MockRow(name: "Work", role: .ready, pct: 42, window: "5h",
                                      next: "Lasts until reset at 18:00 (~3H)", sessions: 1,
                                      resets: "1 limit reset · use by Dec 20", hint: "Run /limit-reset in Claude Code on this profile")])
+        case .look:  // the same window in light and dark
+            HStack(spacing: 16) {
+                ForEach([ColorScheme.light, .dark], id: \.self) { scheme in
+                    MockPanel(rows: MockRow.three)
+                        .fixedSize().scaleEffect(0.56, anchor: .top)
+                        .frame(width: PopoverView.width * 0.56, height: 150, alignment: .top)
+                        .environment(\.colorScheme, scheme)
+                }
+            }
         case .styleLadder:
             Self.rows(Self.ladder.map { ($0.0, PopupStyleSection.name($0.1.defaultStyle), $0.1.defaultStyle, Popups.sample($0.1)) })
         case .styleCases:
@@ -301,7 +315,7 @@ struct GuidePicture: View {
                     }
                     .frame(width: 150, alignment: .leading)
                     // about 300 pt wide each, so the picture keeps a margin inside its 512 pt box
-                    popup(item, style, scale: style == .island ? 0.64 : style == .capsule ? 0.51 : style == .handoff ? 0.45 : 0.53)
+                    popup(item, style, scale: style == .island ? 0.5 : style == .capsule ? 0.44 : style == .handoff ? 0.45 : 0.53)
                 }
             }
         }

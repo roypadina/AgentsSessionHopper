@@ -78,7 +78,7 @@ continues on the other account.
   API-key profile takes over, a new panel conversation still starts on the first account.
 - **Plan counts as full at** — 97% by default. Past it a session you did not move ends at its next turn
   end instead of running into paid extra usage, unless that account allows extra usage.
-- **Extra Usage** tab — per account: *Not allowed* (park, the default) or *Allowed, priority N*. Allowed extra
+- **Extra Usage** page — per account: *Not allowed* (park, the default) or *Allowed, priority N*. Allowed extra
   usage joins the **Order of Use** shown below it: lower numbers first; plans are 1 and API keys 10 by default,
   extra usage 5. Turn extra usage on in that account's Claude settings too. Claude Code reports no extra-usage
   spend, so a usage-limit stop marks it used up until the plan resets.

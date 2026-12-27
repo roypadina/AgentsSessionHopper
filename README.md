@@ -26,7 +26,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 
 <img src="docs/demo.gif" alt="AgentsSessionHopper in action: the menu bar shows the fullest profile's usage, the panel opens with each profile's usage and live sessions, and when Work nears its limit it asks to continue the conversation on Personal and moves it at turn end." width="720">
 
-<img src="docs/screenshots/popover.png" alt="The menu-bar window: a prompt to move a session from work to personal, then one row per profile with its usage bar, when it switches at the current pace, and a menu of its sessions" width="360">
+<img src="docs/screenshots/popover.png" alt="The menu-bar window: a prompt to move a session from work to personal, then one card per profile with its usage bar, when it switches at the current pace, and a menu of its sessions" width="360">
 
 </div>
 
@@ -96,7 +96,7 @@ brew install --cask roypadina/tap/agents-session-hopper
 - **Pop-up alerts** (Settings → Alerts → Pop-up Style): on the Mac, alerts and the question whether to move
   appear as the app's own pop-up at the top of the screen. Handoff, the default for moves and limits, shows the
   session going from one account to another with both usage bars; Island, Capsule and Hairline are smaller.
-  Pick one per case, with Preview and Restore Defaults. Two or more alerts at once arrive as one group: a row
+  Pick one per case, with Preview and Restore Defaults. Two or more alerts at once arrive as one group: a card
   per alert, newest first, that opens in place on a click (Settings → Alerts → Alerts in a group: Click to
   expand or Always expanded); at-limit and no-room rows start open. The header has **Dismiss All**, and each row has
   an X that closes it without opening it (on a move question that is the same as Not now).
