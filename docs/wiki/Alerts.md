@@ -46,7 +46,7 @@ warm-up, test) closes by itself after 12 seconds, unless you point at it or clic
 | Style | Looks like | Default for |
 |---|---|---|
 | Handoff | The session, the account it leaves and the one it goes to, each with its usage bar; with no room, every account's reset time | moved, usage warning or move question, limit hit or login expired, no room |
-| Island | A small tab under the menu bar | warm-up |
+| Island | A small tab under the menu bar, light or dark like your Mac | warm-up |
 | Capsule | A one-line pill | paid usage, session may be stuck, high memory use |
 | Hairline | A flat card | — |
 
@@ -58,7 +58,7 @@ The choice is saved as `alertStyles` in `config.json`.
 ### Several alerts at once (since 1.27.0)
 
 Two or more pop-ups at once arrive as one group: a single card under the menu bar with a header ("3 alerts") and a
-row per alert, newest first, up to 5 rows plus "+N more" (Open Menu Bar Window). Each row shows the alert, the
+card per alert, newest first, up to 5 rows plus "+N more" (Open Menu Bar Window). Each row shows the alert, the
 folders and the move (Work → Personal), with the alert's first button on the row and the rest inside it. Click a
 row to open it in place; nothing moves when you point at it, and no other window moves. At-limit and no-room rows
 start open. Settings → Alerts → Alerts in a group picks Click to expand (default) or Always expanded, and its

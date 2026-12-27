@@ -7,13 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-27
+
 ### Changed
-- Settings has its pages in a sidebar, in the new look, with long explanations folded behind More; Setup and the Add a profile sheet match it. Switches, pop-ups and buttons are the current macOS ones, also in the other windows.
-- A new look, shared with the author's other menu-bar apps: soft colours in light and dark, rounded type, a card for each profile with a ring of their states in the header, and each alert of a group on its own card. The pop-ups keep their shapes and sizes, Handoff's two accounts included; Island is now a small tab in those colours instead of a black one.
+- **A new look**, shared with the author's other menu-bar apps, in light and dark: a card for each profile, a ring of their states in the header, and each alert of a group on its own card. Pop-ups keep their shapes and sizes; Island is now a small tab in the same colours instead of black.
+- Settings has its pages in a sidebar, with long explanations folded behind More. Setup and the Add a profile sheet match.
 
 ### Fixed
-- The Guide and What's New windows use the app's own colours again, and the example text in the feedback form's title field is light again.
-- With no room anywhere, Handoff shows every account's name again: a reset time with "(~2H)" behind it could push the name out.
+- With no room on any account, a long reset time could push an account's name out of the Handoff list.
+- The Guide and What's New windows use the app's own colours.
 
 ## [1.32.7] - 2026-12-25
 
