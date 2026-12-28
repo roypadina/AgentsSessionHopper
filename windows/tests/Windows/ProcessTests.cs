@@ -69,7 +69,7 @@ public sealed class ProcessTests : IDisposable
         {
             var found = Lines(who + ".log").Where(l => l == word || l.StartsWith(word + " ")).Skip(nth - 1).FirstOrDefault();
             if (found != null) return found.Length > word.Length ? found[(word.Length + 1)..] : "";
-            if (clock.Elapsed.TotalSeconds > seconds)
+            if (clock.Elapsed.TotalSeconds > Patience.Of(seconds))
                 Assert.Fail($"{who} did not say \"{word}\"\n" + string.Join('\n', Directory.GetFiles(root, "*.log").Select(f => $"--- {Path.GetFileName(f)}\n{string.Join('\n', Lines(Path.GetFileName(f)))}")));
             Thread.Sleep(20);
         }
@@ -81,7 +81,7 @@ public sealed class ProcessTests : IDisposable
 
     private static void Until(string what, Func<bool> done, double seconds)
     {
-        for (var clock = Stopwatch.StartNew(); !done(); Thread.Sleep(20)) if (clock.Elapsed.TotalSeconds > seconds) Assert.Fail($"after {seconds} s still waiting for: {what}");
+        for (var clock = Stopwatch.StartNew(); !done(); Thread.Sleep(20)) if (clock.Elapsed.TotalSeconds > Patience.Of(seconds)) Assert.Fail($"after {Patience.Of(seconds)} s still waiting for: {what}");
     }
 
     private void Tell(string word) => File.WriteAllText(Path.Combine(root, "tell-" + word), "");
@@ -112,7 +112,7 @@ public sealed class ProcessTests : IDisposable
     [Fact]
     public void Exit_codes()
     {
-        int? Code(string how) { using var c = P.StartHidden(Self, ["process", root, "exit", how], Env(), null); return c.Wait(TimeSpan.FromSeconds(20)); }
+        int? Code(string how) { using var c = P.StartHidden(Self, ["process", root, "exit", how], Env(), null); return c.Wait(Patience.Span(20)); }
         Assert.Equal(0, Code("0"));
         Assert.Equal(7, Code("7"));
         Assert.Equal(unchecked((int)0xC0000005), Code("-1073741819"));
@@ -137,7 +137,7 @@ public sealed class ProcessTests : IDisposable
     {
         using (var child = P.StartHidden(Self, ["process", root, "sit", "a", "child=b", "leave"], Env(), null))
         {
-            Assert.Equal(0, child.Wait(TimeSpan.FromSeconds(20)));
+            Assert.Equal(0, child.Wait(Patience.Span(20)));
             Assert.True(Alive("b"));
         }
         Gone("b");
@@ -161,7 +161,7 @@ public sealed class ProcessTests : IDisposable
         {
             using var early = P.StartHidden(Self, ["process", root, "read"], Env(), null);
             early.Terminate();
-            Assert.Equal(143, early.Wait(TimeSpan.FromSeconds(10)));
+            Assert.Equal(143, early.Wait(Patience.Span(10)));
         }
         using var child = P.StartHidden(Self, ["process", root, "sit", "a"], Env(), null);
         using var other = P.StartHidden(Self, ["process", root, "sit", "b"], Env(), null);
@@ -169,7 +169,7 @@ public sealed class ProcessTests : IDisposable
         Said("b", "ready");
         var clock = Stopwatch.StartNew();
         child.Terminate();
-        Assert.Equal(143, child.Wait(TimeSpan.FromSeconds(10)));
+        Assert.Equal(143, child.Wait(Patience.Span(10)));
         TestFolder.Note($"Ctrl-Break to a hidden child, sent and over in {clock.ElapsedMilliseconds} ms");
         Assert.False(other.HasExited);
         child.Terminate();
@@ -189,7 +189,7 @@ public sealed class ProcessTests : IDisposable
         Said("us", "waits");
         w.Send("\u0003");
         Said("us", "over");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class ProcessTests : IDisposable
         using var stream = new FileStream(read, FileAccess.Read, 0);
         var end = new Thread(() => { try { while (stream.ReadByte() >= 0) { } } catch (IOException) { } });
         end.Start();
-        Assert.True(end.Join(3000), "a child still holds the other end of a pipe it was not given");
+        Assert.True(end.Join(Patience.Span(3)), "a child still holds the other end of a pipe it was not given");
     }
 
     [Fact]
@@ -279,7 +279,7 @@ public sealed class ProcessTests : IDisposable
         {
             Said("a", "ready");
             Tell("ready-a");
-            Assert.True(us.Wait(10_000));
+            Assert.True(us.Wait((uint)Patience.Of(10_000)));
         }
         job.Dispose();
         Thread.Sleep(300);
@@ -481,7 +481,7 @@ public sealed class ProcessTests : IDisposable
         Said("second", "ready");
         Tell("end2");
         Said("us", "over");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
     }
 
     [Fact]
@@ -499,7 +499,7 @@ public sealed class ProcessTests : IDisposable
         Gone("tool");
         Gone("server");
         Gone("helper");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
         // Colour and cursor as before, and the first screen is back.
         Assert.Equal(Said("us", "look"), Said("us", "look", nth: 2));
         Assert.NotEqual(Said("us", "look"), Said("claude", "look"));
@@ -512,7 +512,7 @@ public sealed class ProcessTests : IDisposable
         var w = Open("signals", "modes", "print:MARK", "look", "start:sit claude raw screen crash", "reap", "modes", "look", "say:over");
         Assert.Equal("-1073741819", Said("us", "reap"));
         Assert.Equal(Said("us", "modes"), Said("us", "modes", nth: 2));
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
         Assert.Equal(Said("us", "look"), Said("us", "look", nth: 2));
         Until("the first screen", () => w.Text.Contains("MARK"), 5);
     }
@@ -541,7 +541,7 @@ public sealed class ProcessTests : IDisposable
         Assert.Equal("137", Said("us", "reap"));
         Gone("bash");
         Gone("ls");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
     }
 
     /// <summary>The same with the real programs, where they are installed: a script run by Node, and what it starts.</summary>
@@ -552,8 +552,9 @@ public sealed class ProcessTests : IDisposable
         var bash = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Git", "bin", "bash.exe");
         Assert.SkipUnless(node != null && File.Exists(bash), $"node {node ?? "is not there"}, Git Bash {(File.Exists(bash) ? "is" : "is not")} there");
         Open("signals", "start:sit claude node", "forever");
+        var clock = Stopwatch.StartNew();
         var said = Said("claude", "node", 30);
-        TestFolder.Note("node, Git Bash and ls under us: " + said);
+        TestFolder.Note($"node, Git Bash and ls under us, {clock.ElapsedMilliseconds} ms: {said}");
         Assert.StartsWith("0 ", said);
         Assert.Contains("claude.log", said);
     }
@@ -623,7 +624,7 @@ public sealed class ProcessTests : IDisposable
         w.Send("\u0003");
         Assert.Equal("130", Said("us", "reap"));
         Said("us", "over");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
     }
 
     [Fact]
@@ -632,7 +633,7 @@ public sealed class ProcessTests : IDisposable
         var w = Open("signals", "waiting", "say:waits", "ended", "start:sit late", "exit:77");
         Said("us", "waits");
         w.Send("\u0003");
-        Assert.Equal(77, w.Program.Wait(15));
+        Assert.Equal(77, w.Program.Wait(Patience.Of(15)));
         // Nothing is closing: whether something new starts is up to the caller.
         Assert.DoesNotContain(Lines("us.log"), l => l.StartsWith("failed"));
     }
@@ -645,7 +646,7 @@ public sealed class ProcessTests : IDisposable
         w.Send("\u0003");
         Said("us", "ended");
         w.Send("\u0003");
-        Assert.Equal(STATUS_CONTROL_C_EXIT, w.Program.Wait(15));
+        Assert.Equal(STATUS_CONTROL_C_EXIT, w.Program.Wait(Patience.Of(15)));
     }
 
     [Fact]
@@ -659,7 +660,7 @@ public sealed class ProcessTests : IDisposable
         Assert.Contains("this window is closing", Said("us", "failed"));
         Assert.Contains("this window is closing", Said("us", "failed", nth: 2));
         Said("us", "cleaned up");
-        Until("we left by ourselves", () => !Alive("us"), 4);
+        Until("we left by ourselves", () => !Alive("us"), 4.0 / Patience.Factor);   // Windows itself ends us after 5 s
         Gone("claude");
         foreach (var late in new[] { "late", "later", "latest" }) Assert.Empty(Lines(late + ".log"));
     }
@@ -683,7 +684,7 @@ public sealed class ProcessTests : IDisposable
         Said("us", "over");
         Assert.Equal(Said("us", "modes"), Said("us", "modes", nth: 2));
         Assert.StartsWith("none", Said("us", "modes").Split('/')[1]);
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
         Assert.Contains("claude wrote this", File.ReadAllText(Path.Combine(root, "file.txt")));
         Assert.DoesNotContain("\e", File.ReadAllText(Path.Combine(root, "file.txt")), StringComparison.Ordinal);
         Assert.Equal(Said("us", "look"), Said("us", "look", nth: 2));
@@ -718,7 +719,7 @@ public sealed class ProcessTests : IDisposable
         w.Send("\u001a\r");
         Assert.Equal("null", Said("us", "line", nth: 3));
         Said("us", "over");
-        Assert.Equal(0, w.Program.Wait(15));
+        Assert.Equal(0, w.Program.Wait(Patience.Of(15)));
         // Between two letters the console may set a title or a colour.
         var shown = System.Text.RegularExpressions.Regex.Replace(w.Seen, @"\e\][^\a]*\a|\e\[[^a-zA-Z]*[a-zA-Z]", "");
         Assert.Contains("12", shown);
@@ -733,7 +734,7 @@ public sealed class ProcessTests : IDisposable
         Said("us", "asked");
         us.Input.Write(Encoding.UTF8.GetBytes("one\r\ntwo\nשלוש"));
         us.Input.Close();
-        Assert.Equal(0, us.Wait(TimeSpan.FromSeconds(20)));
+        Assert.Equal(0, us.Wait(Patience.Span(20)));
         Assert.Equal(["peek null", "asked", "line one", "peek two", "line שלוש", "line null", "peek q"], Lines("us.log")[1..]);
     }
 }
@@ -835,7 +836,7 @@ public sealed class RealClaudeTests
         var clock = Stopwatch.StartNew();
         child.Terminate();
         var sent = clock.ElapsedMilliseconds;
-        var code = child.Wait(TimeSpan.FromSeconds(10));
+        var code = child.Wait(Patience.Span(10));
         TestFolder.Note($"claude -p, {(tool ? "a command runs" : "an answer comes")}: Ctrl-Break sent in {sent} ms, over after {clock.ElapsedMilliseconds} ms, code {code}, SessionEnd {(t.Read("bench-hooks.log", "SessionEnd").Count > 0 ? "ran" : "did not run")}");
         Assert.Equal(0, code);
     }
@@ -977,7 +978,7 @@ internal static unsafe class ProcessHelper
             byte b;
             while (ReadFile(input, &b, 1, out var n, 0) && n > 0) Say($"key {b}");
         }
-        Thread.Sleep(60_000);
+        Thread.Sleep(Patience.Span(60));
         GC.KeepAlive(inner);
         return 0;
     }
@@ -1020,7 +1021,7 @@ internal static unsafe class ProcessHelper
                         if (signals != null) signals.Child = child;
                         break;
                     case "hidden": hidden.Add(Os.Processes.StartHidden(Environment.ProcessPath!, ["process", root, .. args], env, null)); break;
-                    case "end-hidden": hidden[^1].Terminate(); Say("end-hidden " + hidden[^1].Wait(TimeSpan.FromSeconds(10))); break;
+                    case "end-hidden": hidden[^1].Terminate(); Say("end-hidden " + hidden[^1].Wait(Patience.Span(10))); break;
                     case "detached": Os.Processes.StartDetached(Environment.ProcessPath!, ["process", root, .. args], env); break;
                     case "wait": while (!File.Exists(Path.Combine(root, "tell-" + rest))) Thread.Sleep(20); break;
                     case "terminate": child!.Terminate(); break;

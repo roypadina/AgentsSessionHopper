@@ -474,12 +474,12 @@ public sealed class HookTests : IDisposable
         var waiter = Task.Run(() => Waiter());
         try
         {
-            Assert.True(SpinWait.SpinUntil(() => FileIO.Exists(Files.Waiter), TimeSpan.FromSeconds(5)));
+            Assert.True(SpinWait.SpinUntil(() => FileIO.Exists(Files.Waiter), Patience.Span(5)));
             await Task.Delay(300, TestContext.Current.CancellationToken);
             Assert.False(waiter.IsCompleted);
             Assert.True(FileIO.Exists(Files.Wake));
             FileIO.Remove(Files.Busy);
-            Assert.Equal(2, await waiter.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Equal(2, await waiter.WaitAsync(Patience.Span(5), TestContext.Current.CancellationToken));
             Assert.False(FileIO.Exists(Files.Wake));
             Assert.Equal("TEXT", FileIO.ReadString(Files.Woke));
         }
@@ -493,16 +493,16 @@ public sealed class HookTests : IDisposable
         var first = Task.Run(() => Waiter());
         try
         {
-            Assert.True(SpinWait.SpinUntil(() => FileIO.Exists(Files.Waiter), TimeSpan.FromSeconds(5)));
+            Assert.True(SpinWait.SpinUntil(() => FileIO.Exists(Files.Waiter), Patience.Span(5)));
             FileIO.Write("1 tok", Files.Waiter);
-            Assert.Equal(0, await first.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Equal(0, await first.WaitAsync(Patience.Span(5), TestContext.Current.CancellationToken));
             var second = Task.Run(() => Waiter());
             var mark = FormattableString.Invariant($"{Environment.ProcessId} tok");
-            Assert.True(SpinWait.SpinUntil(() => FileIO.ReadString(Files.Waiter) == mark, TimeSpan.FromSeconds(5)));
+            Assert.True(SpinWait.SpinUntil(() => FileIO.ReadString(Files.Waiter) == mark, Patience.Span(5)));
             await Task.Delay(200, TestContext.Current.CancellationToken);
             Assert.False(second.IsCompleted);
             FileIO.Write("other", Files.Launch);
-            Assert.Equal(0, await second.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.Equal(0, await second.WaitAsync(Patience.Span(5), TestContext.Current.CancellationToken));
         }
         finally { FileIO.Remove(Files.Launch); }
     }

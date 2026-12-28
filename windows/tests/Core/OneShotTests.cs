@@ -84,7 +84,7 @@ public sealed class OneShotTests
         var feed = new InputFeed("hi\n"u8.ToArray());
         var (read, write) = FakeRunProcesses.Pipe();
         read.Dispose();
-        await Task.Run(() => feed.Copy(write, feed.Turn), Cancellation).WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+        await Task.Run(() => feed.Copy(write, feed.Turn), Cancellation).WaitAsync(Patience.Span(5), Cancellation);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class OneShotTests
         using var stdout = new MemoryStream();
         using var stderr = new MemoryStream();
         var attempt = await Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(),
-            new InputFeed(data), true, stop, output: stdout, error: stderr), Cancellation).WaitAsync(TimeSpan.FromSeconds(10), Cancellation);
+            new InputFeed(data), true, stop, output: stdout, error: stderr), Cancellation).WaitAsync(Patience.Span(10), Cancellation);
 
         Assert.Equal("ok", attempt.ResultText);
         Assert.Equal(readsInput ? 0 : 9, attempt.Exit);
@@ -189,13 +189,13 @@ public sealed class OneShotTests
         using var stop = new Terminator(processes, handleSignals: false);
         send.Write("turn"u8);
         var first = await Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(),
-            feed, false, stop), Cancellation).WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+            feed, false, stop), Cancellation).WaitAsync(Patience.Span(5), Cancellation);
         Assert.Equal(new OneShot.Failure.Limit(null, false), OneShot.Classify(first, Now));
         Assert.Equal(1, first.Exit);
 
         var retry = Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(), feed, false, stop), Cancellation);
         send.Write("!"u8);
-        var second = await retry.WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+        var second = await retry.WaitAsync(Patience.Span(5), Cancellation);
         Assert.Equal(0, second.Exit);
         Assert.Equal(new OneShot.Failure.None(), OneShot.Classify(second, Now));
         Assert.Equal(2, launches);
@@ -214,7 +214,7 @@ public sealed class OneShotTests
         }, waitForKill: true));
         using var stop = new Terminator(processes, handleSignals: false);
         var attempt = await Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(),
-            new InputFeed(new byte[2 * 1024 * 1024]), false, stop), Cancellation).WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+            new InputFeed(new byte[2 * 1024 * 1024]), false, stop), Cancellation).WaitAsync(Patience.Span(5), Cancellation);
         Assert.False(stop.Requested);
         Assert.Equal(new OneShot.Failure.Limit(null, false), OneShot.Classify(attempt, Now));
     }
@@ -232,10 +232,10 @@ public sealed class OneShotTests
         using var stop = new Terminator(processes);
         var run = Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(),
             new InputFeed(new byte[2 * 1024 * 1024]), false, stop), Cancellation);
-        Assert.True(childStarted.Wait(TimeSpan.FromSeconds(5), Cancellation));
+        Assert.True(childStarted.Wait(Patience.Span(5), Cancellation));
         Assert.True(processes.Signals.Waiting);
         processes.Signal();
-        var attempt = await run.WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+        var attempt = await run.WaitAsync(Patience.Span(5), Cancellation);
         Assert.True(stop.Requested);
         Assert.Equal(143, attempt.Exit);
         Assert.Equal(143, OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(), new InputFeed([]), false, stop).Exit);
@@ -248,7 +248,7 @@ public sealed class OneShotTests
         var processes = new FakeRunProcesses(_ => new FakeRunChild((_, _, _) => 1, waitForKill: true));
         using var stop = new Terminator(processes, handleSignals: false);
         var attempt = await Task.Run(() => OneShot.RunAttempt("fixture", [], new Dictionary<string, string>(),
-            new InputFeed([]), false, stop, timeout: 0.1), Cancellation).WaitAsync(TimeSpan.FromSeconds(5), Cancellation);
+            new InputFeed([]), false, stop, timeout: 0.1), Cancellation).WaitAsync(Patience.Span(5), Cancellation);
         Assert.False(stop.Requested);
         Assert.Equal(143, attempt.Exit);
     }
@@ -358,7 +358,7 @@ internal sealed class FakeRunChild : IHiddenChild
             {
                 var exit = run(stdin, stdout, stderr);
                 if (!waitForKill) return exit;
-                if (!killed.Wait(TimeSpan.FromSeconds(15))) return 70;
+                if (!killed.Wait(Patience.Span(15))) return 70;
                 return 137;
             }
         });

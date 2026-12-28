@@ -286,7 +286,7 @@ public class ScenarioPlaceTests
             var (exe, args) = bash ? Os.Processes.UserShell(command, vars) : (Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), ["-NoProfile", "-Command", command]);
             using var p = new PipedProcess(exe, args, vars, s.T.Work, s.T.Job);
             p.CloseInput();
-            var code = p.Process.Wait(30);
+            var code = p.Process.Wait(Patience.Of(30));
             p.Drained();
             Assert.True(code == 0, $"{command}\n{string.Join('\n', p.Output.Concat(p.Error))}");
         }

@@ -90,7 +90,7 @@ public sealed class EventsTests : IDisposable
             Environment.SetEnvironmentVariable("GHOSTEX_GLOBAL_SESSION_REF", "S1:P1:G1");
             new HopperConfig { OnWake = command }.Save(paths);
             EventLog.Wake(paths);
-            Assert.True(SpinWait.SpinUntil(() => File.Exists(output), TimeSpan.FromSeconds(5)));
+            Assert.True(SpinWait.SpinUntil(() => File.Exists(output), Patience.Span(5)));
             var environment = File.ReadAllText(output);
             Assert.Contains("SESSIONHOPPER_EVENT=wake", environment, StringComparison.Ordinal);
             if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("HOME") is not null)
@@ -136,7 +136,7 @@ public sealed class EventsTests : IDisposable
             try { contents = File.ReadAllText(file); }
             catch (IOException) { return false; }
             return contents == expected;
-        }, TimeSpan.FromSeconds(5)));
+        }, Patience.Span(5)));
         Assert.Equal(expected, contents);
     }
 

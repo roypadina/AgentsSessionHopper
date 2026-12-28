@@ -899,12 +899,12 @@ public sealed class PanelTests
         internal Task<int> Code { get; set; } = null!;
         internal string Output => Encoding.UTF8.GetString(Stdout.ToArray());
         internal string Error => Encoding.UTF8.GetString(Stderr.ToArray());
-        internal Task Wait() => Code.WaitAsync(TimeSpan.FromSeconds(15));
+        internal Task Wait() => Code.WaitAsync(Patience.Span(15));
 
         public void Dispose()
         {
             Input.End();
-            try { Code.Wait(TimeSpan.FromSeconds(15)); }
+            try { Code.Wait(Patience.Span(15)); }
             catch (AggregateException) { }
             Input.Dispose();
             Stdout.Dispose();

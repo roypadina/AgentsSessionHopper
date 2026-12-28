@@ -112,15 +112,15 @@ public sealed class PlatformFileTests : IDisposable
         WaitFor(() => jobs.Select((_, i) => P($"ready{i}")).All(File.Exists));
         var clock = Stopwatch.StartNew();
         files.Replace(P("go"), []);
-        // Every step is written through to the disk. Usually 12 to 20 s for all; GitHub's disk can crawl for a while (47 s seen).
-        foreach (var p in all) { Assert.True(p.WaitForExit(150_000)); Assert.Equal(0, p.ExitCode); }
+        // Every step is written through to the disk: 12 to 20 s for all.
+        foreach (var p in all) { Assert.True(p.WaitForExit(Patience.Span(45))); Assert.Equal(0, p.ExitCode); }
         return clock.ElapsedMilliseconds;
     }
 
     private static void WaitFor(Func<bool> done)
     {
         var clock = Stopwatch.StartNew();
-        while (!done()) { Assert.True(clock.Elapsed.TotalSeconds < 30, "waited 30 s"); Thread.Sleep(5); }
+        while (!done()) { Assert.True(clock.Elapsed.TotalSeconds < Patience.Of(30), $"waited {Patience.Of(30)} s"); Thread.Sleep(5); }
     }
 
     /// <summary>Every writer's lines are there, whole and in its own order.</summary>
@@ -193,7 +193,7 @@ public sealed class PlatformFileTests : IDisposable
             Assert.False(waiting.Join(100));
             var killed = Stopwatch.GetTimestamp();
             holder.Kill();
-            Assert.True(waiting.Join(5000));
+            Assert.True(waiting.Join(Patience.Span(5)));
             times.Add((long)Stopwatch.GetElapsedTime(killed, got).TotalMilliseconds);
             using var again = files.TryLock(P(".lock"));
             Assert.NotNull(again);

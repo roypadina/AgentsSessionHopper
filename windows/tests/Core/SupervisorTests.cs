@@ -53,7 +53,7 @@ public sealed class SupervisorTests : IDisposable
 
     private void Until(Func<bool> done, string what)
     {
-        for (var end = Environment.TickCount64 + 10_000; !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, $"{what}\n{Said}");
+        for (var end = Environment.TickCount64 + (long)(Patience.Of(10) * 1000); !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, $"{what}\n{Said}");
     }
 
     /// <summary>Runs a session, lets <paramref name="act"/> work on it, ends it, and gives the exit code.</summary>

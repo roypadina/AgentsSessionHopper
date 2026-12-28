@@ -31,13 +31,13 @@ public sealed class UnixPlatformTests : IDisposable
         c.Input.Write(B(input));
         c.Input.Dispose();
         var text = new StreamReader(c.Output).ReadToEnd();
-        Assert.NotNull(c.Wait(TimeSpan.FromSeconds(10)));
+        Assert.NotNull(c.Wait(Patience.Span(10)));
         return text;
     }
 
     private void Until(Func<bool> done, string what)
     {
-        for (var end = Environment.TickCount64 + 10_000; !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, what);
+        for (var end = Environment.TickCount64 + (long)(Patience.Of(10) * 1000); !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, what);
     }
 
     // MARK: Files
@@ -137,7 +137,7 @@ public sealed class UnixPlatformTests : IDisposable
         Assert.Equal('x', other.Output.ReadByte());
         Assert.Null(F.TryLock(At("l/.lock")));
         other.Kill();
-        Assert.Equal(137, other.Wait(TimeSpan.FromSeconds(10)));
+        Assert.Equal(137, other.Wait(Patience.Span(10)));
         using (F.Lock(At("l/.lock"))) { }
     }
 

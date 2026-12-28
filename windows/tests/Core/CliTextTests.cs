@@ -83,7 +83,7 @@ public sealed class CliTextTests : IDisposable
         var stderr = process.StandardError.ReadToEndAsync();
         process.StandardInput.Write(input);
         process.StandardInput.Close();
-        if (!process.WaitForExit(20_000))
+        if (!process.WaitForExit(Patience.Span(20)))
         {
             process.Kill(entireProcessTree: true);
             throw new TimeoutException($"sessionhopper {string.Join(' ', args)}");

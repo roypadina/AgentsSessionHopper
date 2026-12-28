@@ -41,7 +41,7 @@ public class ScenarioRunTests
 
         public (int Code, string Output, string Error) End(PipedProcess p, string what)
         {
-            var code = p.Process.Wait(60) ?? throw new TimeoutException($"{what}\n{t.Report()}\n{string.Join('\n', p.Output.Concat(p.Error))}");
+            var code = p.Process.Wait(Patience.Of(60)) ?? throw new TimeoutException($"{what}\n{t.Report()}\n{string.Join('\n', p.Output.Concat(p.Error))}");
             Assert.True(p.Drained());
             return (code, string.Join('\n', p.Output), string.Join('\n', p.Error));
         }

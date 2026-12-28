@@ -65,7 +65,7 @@ public sealed class MoveTests : IDisposable
 
     private void Until(Func<bool> done, string what, int seconds = 10)
     {
-        for (var end = Environment.TickCount64 + seconds * 1000; !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, $"never: {what}{Story}");
+        for (var end = Environment.TickCount64 + (long)(Patience.Of(seconds) * 1000); !done(); Thread.Sleep(10)) Assert.True(Environment.TickCount64 < end, $"never: {what}{Story}");
     }
 
     private (Thread Thread, Func<int> Code) Start(LaunchOptions? options = null)

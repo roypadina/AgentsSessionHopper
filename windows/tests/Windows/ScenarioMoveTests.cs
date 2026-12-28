@@ -183,7 +183,7 @@ public class ScenarioMoveTests
             using var p = new PipedProcess(s.T.Program, ["hook"], vars, s.T.Work, s.T.Job);
             p.Send($$"""{"hook_event_name":"PostToolUse","session_id":"{{e.Id}}"}""");
             p.CloseInput();
-            var code = p.Process.Wait(20);
+            var code = p.Process.Wait(Patience.Of(20));
             p.Drained();
             return (Code: code, Out: string.Concat(p.Output), Error: string.Concat(p.Error));
         }).ToArray();

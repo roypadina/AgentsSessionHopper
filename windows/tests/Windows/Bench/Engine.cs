@@ -91,7 +91,7 @@ internal sealed class Engine
     {
         using var p = new PipedProcess(t.Program, args, vars, t.Work, t.Job);
         p.CloseInput();
-        var code = p.Process.Wait(30) ?? throw new TimeoutException("sessionhopper " + string.Join(' ', args));
+        var code = p.Process.Wait(Patience.Of(30)) ?? throw new TimeoutException("sessionhopper " + string.Join(' ', args));
         p.Drained();
         return (code, string.Join('\n', p.Output.Concat(p.Error)));
     }

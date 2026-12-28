@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using SessionHopper.Tests;
 
 namespace SessionHopper.App.Tests;
 
@@ -97,7 +98,7 @@ public sealed class AppModelTests
             using (((IOutside)new FakeOutsideWithRealWatch()).Watch(root, () => changed.TrySetResult(), () => { }))
             {
                 FileIO.Write("{}", Path.Combine(root, "sessions", "a.json"));
-                await changed.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+                await changed.Task.WaitAsync(Patience.Span(20), TestContext.Current.CancellationToken);
             }
         }
         finally { SessionHopper.Tests.TestFolders.Remove(root); }
@@ -165,7 +166,7 @@ public sealed class AppModelTests
         public override List<string> Share(Profile profile, Profile first, bool dryRun)
         {
             Began.Set();
-            GoOn.Wait(TimeSpan.FromSeconds(20));
+            GoOn.Wait(Patience.Span(20));
             Finished = true;
             return [];
         }
@@ -194,10 +195,10 @@ public sealed class AppModelTests
                 return app.Model.Update(c => c.GuardIdleMinutes = 99);
             });
             Assert.Equal("AgentsSessionHopper is closing.", (await late).Problem);
-            Assert.True(engine.Began.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+            Assert.True(engine.Began.Wait(Patience.Span(20), TestContext.Current.CancellationToken));
             Assert.False(app.WaitForWork(TimeSpan.FromMilliseconds(100)));
             engine.GoOn.Set();
-            Assert.True(app.WaitForWork(TimeSpan.FromSeconds(20)));
+            Assert.True(app.WaitForWork(Patience.Span(20)));
             Assert.True(engine.Finished);
             Assert.Equal(25, HopperConfig.Load(env.Paths).GuardIdleMinutes);
         }
@@ -228,7 +229,7 @@ public sealed class AppModelTests
         public void Dispose()
         {
             posted.CompleteAdding();
-            thread.Join(TimeSpan.FromSeconds(5));
+            thread.Join(Patience.Span(5));
         }
     }
 

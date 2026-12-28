@@ -57,7 +57,7 @@ public sealed class MemoryTests : IDisposable
             Thread.Sleep(TimeSpan.FromSeconds(seconds));
             var last = GC.GetTotalMemory(true);
             child.Kill();
-            Assert.True(loop.Join(TimeSpan.FromSeconds(10)), "the loop ends when its child does");
+            Assert.True(loop.Join(Patience.Span(10)), "the loop ends when its child does");
             if (error is NotImplementedException) throw error;
             Assert.Null(error);
             return (env, first, last);

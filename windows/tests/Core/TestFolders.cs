@@ -19,3 +19,14 @@ internal static class TestFolders
         Directory.Delete(dir, false);
     }
 }
+
+/// <summary>
+/// How long a test waits for something that must happen. The limit only ends a test that hangs. GitHub's machines stand still for half a minute now
+/// and then, so there every wait gets five times as long. A test that measures how fast something is does not use this.
+/// </summary>
+internal static class Patience
+{
+    internal static readonly int Factor = Environment.GetEnvironmentVariable("CI") == "true" ? 5 : 1;
+    internal static double Of(double seconds) => seconds * Factor;
+    internal static TimeSpan Span(double seconds) => TimeSpan.FromSeconds(Of(seconds));
+}

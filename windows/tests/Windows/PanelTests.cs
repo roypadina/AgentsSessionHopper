@@ -46,8 +46,8 @@ public class PanelTests
             var clock = Stopwatch.StartNew();
             while (!done())
             {
-                if (clock.Elapsed.TotalSeconds > seconds)
-                    Assert.Fail($"after {seconds} s still waiting for: {what}\n{t.Report()}\n--- panel\n{string.Join('\n', t.Read("panel.log").Select(o => Short(o.ToJsonString())))}\n--- output\n{string.Join('\n', Program.Output.TakeLast(15).Select(Short))}\n--- error\n{string.Join('\n', Program.Error.TakeLast(10).Select(Short))}");
+                if (clock.Elapsed.TotalSeconds > Patience.Of(seconds))
+                    Assert.Fail($"after {Patience.Of(seconds)} s still waiting for: {what}\n{t.Report()}\n--- panel\n{string.Join('\n', t.Read("panel.log").Select(o => Short(o.ToJsonString())))}\n--- output\n{string.Join('\n', Program.Output.TakeLast(15).Select(Short))}\n--- error\n{string.Join('\n', Program.Error.TakeLast(10).Select(Short))}");
                 Thread.Sleep(40);
             }
         }
@@ -134,7 +134,7 @@ public class PanelTests
         p.Turn("first");
         var clock = Stopwatch.StartNew();
         p.Program.CloseInput();
-        var code = p.Program.Process.Wait(10);
+        var code = p.Program.Process.Wait(Patience.Of(10));
         TestFolder.Note($"input closed when idle: ended after {clock.ElapsedMilliseconds} ms, code {code}, SessionEnd {(t.Read("bench-hooks.log", "SessionEnd").Count > 0 ? "ran" : "did not run")}");
         Assert.Equal(0, code);
     }

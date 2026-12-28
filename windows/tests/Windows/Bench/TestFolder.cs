@@ -122,8 +122,8 @@ internal sealed class TestFolder : IDisposable
         var clock = Stopwatch.StartNew();
         while (!done())
         {
-            if (clock.Elapsed.TotalSeconds > seconds)
-                Assert.Fail($"after {seconds} s still waiting for: {what}\n{Report()}{(console == null ? "" : "\n--- screen\n" + console.Text)}");
+            if (clock.Elapsed.TotalSeconds > Patience.Of(seconds))
+                Assert.Fail($"after {Patience.Of(seconds)} s still waiting for: {what}\n{Report()}{(console == null ? "" : "\n--- screen\n" + console.Text)}");
             Thread.Sleep(40);
         }
     }

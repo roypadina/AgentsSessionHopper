@@ -70,7 +70,7 @@ public class LimitTests
         e.Remove("ANTHROPIC_AUTH_TOKEN");
         var clock = Stopwatch.StartNew();
         using var p = new PipedProcess(TestFolder.Claude!, ["auth", "status"], e, t.Work, t.Job);
-        Assert.Equal(1, p.Process.Wait(15));
+        Assert.Equal(1, p.Process.Wait(Patience.Of(15)));
         p.Drained();
         TestFolder.Note($"{clock.ElapsedMilliseconds} ms: {string.Concat(p.Output).Replace(" ", "")}");
         Assert.Contains("\"loggedIn\":false", string.Concat(p.Output).Replace(" ", ""));

@@ -13,7 +13,7 @@ public class FileTests
         const int writers = 8, lines = 2000;
         var clock = Stopwatch.StartNew();
         var all = Enumerable.Range(0, writers).Select(i => new PipedProcess(TestFolder.Self, ["bench", "append", t["shared.jsonl"], "w" + i, lines.ToString()], t.Environ(), t.Work, t.Job)).ToList();
-        foreach (var p in all) Assert.Equal(0, p.Process.Wait(40));
+        foreach (var p in all) Assert.Equal(0, p.Process.Wait(Patience.Of(40)));
         all.ForEach(p => p.Dispose());
         var next = new int[writers];
         foreach (var line in File.ReadAllLines(t["shared.jsonl"]))

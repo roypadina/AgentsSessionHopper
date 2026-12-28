@@ -85,7 +85,7 @@ public class ScenarioClaudeTests
             using var p = new PipedProcess(t.Program, ["hook"], vars, t.Work, t.Job);
             p.Send($$"""{"hook_event_name":"{{name}}","session_id":"{{e.Id}}"}""");
             p.CloseInput();
-            Assert.Equal(0, p.Process.Wait(20));
+            Assert.Equal(0, p.Process.Wait(Patience.Of(20)));
             p.Drained();
             return clock.Elapsed.TotalMilliseconds;
         }
@@ -163,8 +163,8 @@ public class ScenarioPanelTests
             var clock = Stopwatch.StartNew();
             while (!done())
             {
-                if (clock.Elapsed.TotalSeconds > seconds)
-                    Assert.Fail($"after {seconds} s still waiting for: {what}\n{t.Report()}\n--- output\n{string.Join('\n', Program.Output.Where(l => !l.Contains("stream_event")).TakeLast(15).Select(Short))}\n--- error\n{string.Join('\n', Program.Error.TakeLast(10).Select(Short))}");
+                if (clock.Elapsed.TotalSeconds > Patience.Of(seconds))
+                    Assert.Fail($"after {Patience.Of(seconds)} s still waiting for: {what}\n{t.Report()}\n--- output\n{string.Join('\n', Program.Output.Where(l => !l.Contains("stream_event")).TakeLast(15).Select(Short))}\n--- error\n{string.Join('\n', Program.Error.TakeLast(10).Select(Short))}");
                 Thread.Sleep(40);
             }
         }
@@ -173,7 +173,7 @@ public class ScenarioPanelTests
         {
             using var p = new PipedProcess(t.Program, args, vars, t.Work, t.Job);
             p.CloseInput();
-            var code = p.Process.Wait(30) ?? throw new TimeoutException(string.Join(' ', args));
+            var code = p.Process.Wait(Patience.Of(30)) ?? throw new TimeoutException(string.Join(' ', args));
             p.Drained();
             return (code, string.Join('\n', p.Output.Concat(p.Error)));
         }
@@ -183,7 +183,7 @@ public class ScenarioPanelTests
         {
             var clock = Stopwatch.StartNew();
             Program.CloseInput();
-            Assert.Equal(0, Program.Process.Wait(6));
+            Assert.Equal(0, Program.Process.Wait(Patience.Of(6)));
             TestFolder.Note($"input closed: ended after {clock.ElapsedMilliseconds} ms");
             Assert.False(Directory.Exists(Env.Paths.SessionsDir) && Directory.EnumerateFiles(Env.Paths.SessionsDir).Any());
             t.Until("the end of all programs", () => t.Running().Length == 0, 5);
