@@ -1,0 +1,1335 @@
+{
+  "age" : [
+    {
+      "name" : "0.0 s",
+      "out" : "0 min",
+      "seconds" : 0
+    },
+    {
+      "name" : "59.9 s",
+      "out" : "0 min",
+      "seconds" : 59.899999999999999
+    },
+    {
+      "name" : "60.0 s",
+      "out" : "1 min",
+      "seconds" : 60
+    },
+    {
+      "name" : "5399.0 s",
+      "out" : "89 min",
+      "seconds" : 5399
+    },
+    {
+      "name" : "5400.0 s",
+      "out" : "1 h",
+      "seconds" : 5400
+    },
+    {
+      "name" : "172799.0 s",
+      "out" : "47 h",
+      "seconds" : 172799
+    },
+    {
+      "name" : "172800.0 s",
+      "out" : "2 d",
+      "seconds" : 172800
+    },
+    {
+      "name" : "518399.0 s",
+      "out" : "5 d",
+      "seconds" : 518399
+    }
+  ],
+  "free_at" : [
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "under",
+      "now" : 1800000000,
+      "out" : 1800000000
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 98
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "one over",
+      "now" : 1800000000,
+      "out" : 1800007200
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 98
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 99
+        }
+      },
+      "name" : "two over, the later one",
+      "now" : 1800000000,
+      "out" : 1800200000
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "used_percentage" : 98
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 99
+        }
+      },
+      "name" : "one of them has no reset time",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999999,
+          "used_percentage" : 98
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "over, but reset since",
+      "now" : 1800000000,
+      "out" : 1800000000
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 97
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "exactly at the limit",
+      "now" : 1800000000,
+      "out" : 1800007200
+    },
+    {
+      "limit" : 97,
+      "limits" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 100
+        }
+      },
+      "name" : "spend",
+      "now" : 1800000000,
+      "out" : 1800007200
+    }
+  ],
+  "from_status_line" : [
+    {
+      "in" : {
+        "rate_limits" : {
+          "five_hour" : {
+            "resets_at" : 1800000060,
+            "used_percentage" : 12.5
+          },
+          "seven_day" : {
+            "resets_at" : 1800000090,
+            "used_percentage" : 3
+          }
+        },
+        "session_id" : "s"
+      },
+      "name" : "both windows",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800000060,
+          "used_percentage" : 12.5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800000090,
+          "used_percentage" : 3
+        }
+      }
+    },
+    {
+      "in" : {
+        "rate_limits" : {
+          "seven_day" : {
+            "used_percentage" : 3
+          }
+        }
+      },
+      "name" : "one window, no reset",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "used_percentage" : 3
+        }
+      }
+    },
+    {
+      "in" : {
+        "rate_limits" : {
+          "spend_limit" : {
+            "resets_at" : 1800000060,
+            "used_percentage" : 80
+          }
+        },
+        "session_id" : "s"
+      },
+      "name" : "spend limit",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "spend_limit" : {
+          "resets_at" : 1800000060,
+          "used_percentage" : 80
+        }
+      }
+    },
+    {
+      "in" : {
+        "rate_limits" : {
+
+        },
+        "session_id" : "s"
+      },
+      "name" : "no window",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : {
+        "session_id" : "s"
+      },
+      "name" : "no limits",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : {
+        "rate_limits" : {
+          "five_hour" : {
+            "used_percentage" : "12"
+          },
+          "seven_day" : {
+            "resets_at" : "soon",
+            "used_percentage" : 4
+          }
+        },
+        "session_id" : 7
+      },
+      "name" : "wrong types",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "used_percentage" : 4
+        }
+      }
+    },
+    {
+      "in" : {
+        "rate_limits" : [
+          1,
+          2
+        ]
+      },
+      "name" : "limits are a list",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : {
+        "rate_limits" : {
+          "five_hour" : null,
+          "seven_day" : {
+            "resets_at" : null,
+            "used_percentage" : 4
+          }
+        }
+      },
+      "name" : "null window",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "used_percentage" : 4
+        }
+      }
+    }
+  ],
+  "merge" : [
+    {
+      "last" : null,
+      "name" : "first report",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "stored" : null
+    },
+    {
+      "last" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1799999940,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "name" : "grew",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 12
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 12
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1799999940,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      }
+    },
+    {
+      "last" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "redraw of old numbers",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 20
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "lower in the same window is older",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "lower, but this session saw it fall",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "lower, this session never reported",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "lower, window moved by a minute",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007260,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "lower, a new window",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007261,
+          "used_percentage" : 1
+        },
+        "sampled_at" : 1800000000
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007261,
+          "used_percentage" : 1
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "lower, an earlier reset than the stored guess",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800003600,
+          "used_percentage" : 1
+        },
+        "sampled_at" : 1800000000
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800003600,
+          "used_percentage" : 1
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 100
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "stored window reset since",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 3
+        },
+        "sampled_at" : 1800000000
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 3
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1799999995,
+          "used_percentage" : 99
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "reported window reset since",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1799999995,
+          "used_percentage" : 99
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : null,
+      "name" : "reported one has no reset time",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "five_hour" : {
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000
+      }
+    },
+    {
+      "last" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 40
+        }
+      },
+      "name" : "one window new, the other old",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 60
+        }
+      },
+      "report" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 60
+        }
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 50
+        }
+      }
+    },
+    {
+      "last" : null,
+      "name" : "window missing in the report stays",
+      "now" : 1800000000,
+      "out" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 51
+        }
+      },
+      "report" : {
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 51
+        }
+      },
+      "stored" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 50
+        }
+      }
+    },
+    {
+      "last" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 90
+        }
+      },
+      "name" : "spend limit raised",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 45
+        }
+      },
+      "report" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 45
+        }
+      },
+      "stored" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 90
+        }
+      }
+    },
+    {
+      "last" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 90
+        }
+      },
+      "name" : "spend limit unchanged",
+      "now" : 1800000000,
+      "out" : null,
+      "report" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 90
+        }
+      },
+      "stored" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 100
+        }
+      }
+    },
+    {
+      "last" : null,
+      "name" : "spend limit past its reset still counts",
+      "now" : 1800000000,
+      "out" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1799999995,
+          "used_percentage" : 20
+        }
+      },
+      "report" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1799999995,
+          "used_percentage" : 20
+        }
+      },
+      "stored" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 90
+        }
+      }
+    }
+  ],
+  "reaches" : [
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 60
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "gets there before the reset",
+      "now" : 1800000000,
+      "out" : 1800005400
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "does not get there",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 95
+        },
+        "sampled_at" : 1799999970
+      },
+      "name" : "already there",
+      "now" : 1800000000,
+      "out" : 1799999970
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800017401,
+          "used_percentage" : 20
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "too early for a pace",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800017400,
+          "used_percentage" : 20
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "just late enough for a pace",
+      "now" : 1800000000,
+      "out" : 1800002100
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 0
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no use",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 60
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800100000,
+          "used_percentage" : 89
+        }
+      },
+      "name" : "the week first",
+      "now" : 1800000000,
+      "out" : 1800005400
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "used_percentage" : 60
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no reset time",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999999,
+          "used_percentage" : 60
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "reset since",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 89
+        }
+      },
+      "name" : "spend has no pace",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "limit" : 90,
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800003600,
+          "used_percentage" : 60
+        },
+        "sampled_at" : 1799996400
+      },
+      "name" : "sample from before",
+      "now" : 1800000000,
+      "out" : 1800001800
+    }
+  ],
+  "reset_at" : [
+    {
+      "at" : 1800007200,
+      "clock" : "05:00",
+      "name" : "same day",
+      "now" : 1800000000,
+      "out" : "reset at 05:00 (~2H)",
+      "relative" : "~2H"
+    },
+    {
+      "at" : 1800075599,
+      "clock" : "23:59",
+      "name" : "last second of the day",
+      "now" : 1800000000,
+      "out" : "reset at 23:59 (~21H)",
+      "relative" : "~21H"
+    },
+    {
+      "at" : 1800075600,
+      "clock" : "Sat 00:00",
+      "name" : "next day",
+      "now" : 1800000000,
+      "out" : "reset at Sat 00:00 (~21H)",
+      "relative" : "~21H"
+    },
+    {
+      "at" : 1799989201,
+      "clock" : "00:00",
+      "name" : "earlier the same day",
+      "now" : 1800000000,
+      "out" : "reset at 00:00",
+      "relative" : null
+    },
+    {
+      "at" : 1799989199,
+      "clock" : "Thu 23:59",
+      "name" : "the day before",
+      "now" : 1800000000,
+      "out" : "reset at Thu 23:59",
+      "relative" : null
+    },
+    {
+      "at" : 1800604800,
+      "clock" : "Fri 03:00",
+      "name" : "a week ahead, same weekday",
+      "now" : 1800000000,
+      "out" : "reset at Fri 03:00 (~168H)",
+      "relative" : "~168H"
+    },
+    {
+      "at" : 1800000030,
+      "clock" : "03:00",
+      "name" : "half a minute",
+      "now" : 1800000000,
+      "out" : "reset at 03:00 (1M)",
+      "relative" : "1M"
+    },
+    {
+      "at" : 1800000029.9000001,
+      "clock" : "03:00",
+      "name" : "under half a minute",
+      "now" : 1800000000,
+      "out" : "reset at 03:00",
+      "relative" : null
+    },
+    {
+      "at" : 1800005969,
+      "clock" : "04:39",
+      "name" : "99 minutes",
+      "now" : 1800000000,
+      "out" : "reset at 04:39 (99M)",
+      "relative" : "99M"
+    },
+    {
+      "at" : 1800005970,
+      "clock" : "04:39",
+      "name" : "100 minutes",
+      "now" : 1800000000,
+      "out" : "reset at 04:39 (~2H)",
+      "relative" : "~2H"
+    },
+    {
+      "at" : 1800009000,
+      "clock" : "05:30",
+      "name" : "two and a half hours",
+      "now" : 1800000000,
+      "out" : "reset at 05:30 (~3H)",
+      "relative" : "~3H"
+    },
+    {
+      "at" : 1800000000,
+      "clock" : "03:00",
+      "name" : "now",
+      "now" : 1800000000,
+      "out" : "reset at 03:00",
+      "relative" : null
+    },
+    {
+      "at" : 1805184000,
+      "clock" : "Tue 04:00",
+      "name" : "after summer time begins",
+      "now" : 1800000000,
+      "out" : "reset at Tue 04:00 (~1440H)",
+      "relative" : "~1440H"
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "state" : [
+    {
+      "limits" : null,
+      "name" : "no sample",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : null,
+        "label" : "unknown",
+        "note" : null,
+        "percent" : null
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 98
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 20
+        }
+      },
+      "name" : "5 h fullest",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 98% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 98
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 20
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 50.5
+        }
+      },
+      "name" : "week fullest, another day",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "7d",
+        "label" : "7d 51% \u00b7 reset at Sun 10:33 (~56H)",
+        "note" : "reset at Sun 10:33 (~56H)",
+        "percent" : 50.5
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50.5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "rounds up",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 51% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 50.5
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50.490000000000002
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "rounds down",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 50% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 50.490000000000002
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 40
+        }
+      },
+      "name" : "equal windows",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 40% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 40
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000,
+        "spend_limit" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 30
+        }
+      },
+      "name" : "spend fullest",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "spend",
+        "label" : "spend 30% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 30
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no reset time",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 40%",
+        "note" : "",
+        "percent" : 40
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800000000,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "reset since",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : null,
+        "label" : "reset since last seen",
+        "note" : "reset since last seen",
+        "percent" : null
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999990,
+          "used_percentage" : 99
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 10
+        }
+      },
+      "name" : "5 h reset since, week live",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "7d",
+        "label" : "7d 10% \u00b7 reset at Sun 10:33 (~56H)",
+        "note" : "reset at Sun 10:33 (~56H)",
+        "percent" : 10
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1799999400
+      },
+      "name" : "stale",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 40% \u00b7 reset at 05:00 (~2H) \u00b7 sampled 10 min ago",
+        "note" : "reset at 05:00 (~2H) \u00b7 sampled 10 min ago",
+        "percent" : 40
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1799999401
+      },
+      "name" : "almost stale",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 40% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 40
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999990,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1799994600
+      },
+      "name" : "reset since and stale",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : null,
+        "label" : "reset since last seen \u00b7 sampled 1 h ago",
+        "note" : "reset since last seen \u00b7 sampled 1 h ago",
+        "percent" : null
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1799740800,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 40
+        }
+      },
+      "name" : "days old",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "7d",
+        "label" : "7d 40% \u00b7 reset at Sun 10:33 (~56H) \u00b7 sampled 3 d ago",
+        "note" : "reset at Sun 10:33 (~56H) \u00b7 sampled 3 d ago",
+        "percent" : 40
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1800000000
+      },
+      "name" : "empty",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : null,
+        "label" : "reset since last seen",
+        "note" : "reset since last seen",
+        "percent" : null
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 130
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "over 100",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 130% \u00b7 reset at 05:00 (~2H)",
+        "note" : "reset at 05:00 (~2H)",
+        "percent" : 130
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800000029,
+          "used_percentage" : 40
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "resets in under half a minute",
+      "now" : 1800000000,
+      "out" : {
+        "blocking" : "5h",
+        "label" : "5h 40% \u00b7 reset at 03:00",
+        "note" : "reset at 03:00",
+        "percent" : 40
+      }
+    }
+  ]
+}

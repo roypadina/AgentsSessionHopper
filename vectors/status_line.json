@@ -1,0 +1,817 @@
+{
+  "effective" : [
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+
+      },
+      "name" : "none",
+      "out" : null,
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"p\",\"padding\":1}}"
+      },
+      "name" : "the profile's",
+      "out" : {
+        "command" : "p",
+        "padding" : 1,
+        "type" : "command"
+      },
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"p\",\"padding\":1}}",
+        "work/.claude/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"w\",\"padding\":1}}"
+      },
+      "name" : "the project's wins",
+      "out" : {
+        "command" : "w",
+        "padding" : 1,
+        "type" : "command"
+      },
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"p\",\"padding\":1}}",
+        "work/.claude/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"w\",\"padding\":1}}",
+        "work/.claude/settings.local.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"l\",\"padding\":1}}"
+      },
+      "name" : "the local one wins",
+      "out" : {
+        "command" : "l",
+        "padding" : 1,
+        "type" : "command"
+      },
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"p\",\"padding\":1}}",
+        "work/.claude/settings.local.json" : "{}"
+      },
+      "name" : "a file without one is passed over",
+      "out" : {
+        "command" : "p",
+        "padding" : 1,
+        "type" : "command"
+      },
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"'/x/sessionhopper' statusline --profile a\"}}",
+        "state/profiles/a.statusline.json" : "{\"command\":\"k\"}"
+      },
+      "name" : "ours is there: the kept one",
+      "out" : {
+        "command" : "k"
+      },
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"'/x/sessionhopper' statusline --profile a\"}}"
+      },
+      "name" : "ours is there, none kept",
+      "out" : null,
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"p\",\"padding\":1}}",
+        "work/.claude/settings.json" : "{\"statusLine\":{\"type\":\"command\",\"command\":\"'/x/sessionhopper' statusline --profile a\"}}"
+      },
+      "name" : "ours in the project hides the profile's",
+      "out" : null,
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "cwd" : "@ROOT@/work",
+      "files" : {
+        "home/.claude-a/settings.json" : "{\"statusLine\":\"x\"}"
+      },
+      "name" : "wrong type",
+      "out" : null,
+      "profile" : {
+        "dir" : "@ROOT@/home/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    }
+  ],
+  "is_ours" : [
+    {
+      "command" : "'/x/sessionhopper' statusline",
+      "kind" : "statusline",
+      "name" : "'/x/sessionhopper' statusline, statusline",
+      "out" : true
+    },
+    {
+      "command" : "'/x/sessionhopper' hook --guard-wait",
+      "kind" : "hook",
+      "name" : "'/x/sessionhopper' hook --guard-wait, hook",
+      "out" : true
+    },
+    {
+      "command" : "'/x/sessionhopper' hook",
+      "kind" : "statusline",
+      "name" : "'/x/sessionhopper' hook, statusline",
+      "out" : false
+    },
+    {
+      "command" : "sessionhopper-statusline",
+      "kind" : "statusline",
+      "name" : "sessionhopper-statusline, statusline",
+      "out" : false
+    },
+    {
+      "command" : "mine",
+      "kind" : "hook",
+      "name" : "mine, hook",
+      "out" : false
+    },
+    {
+      "command" : null,
+      "kind" : "hook",
+      "name" : "none, hook",
+      "out" : false
+    }
+  ],
+  "run" : [
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "no status line of their own",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 12.5
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s",
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 12.5
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s",
+                "seven_day" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 3
+                }
+              }
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 12.5
+              },
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : null,
+          "out" : "a \u00b7 5h 13% \u00b7 7d 3%\n"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 12.5
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s",
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 12.5
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s",
+                "seven_day" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 3
+                }
+              }
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 12.5
+              },
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : null,
+          "out" : "a \u00b7 5h 13% \u00b7 7d 3%\n"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 12.5
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s",
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 12.5
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s",
+                "seven_day" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 3
+                }
+              },
+              "t" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 4
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "t"
+              }
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 4
+              }
+            },
+            "session_id" : "t"
+          },
+          "installed" : null,
+          "out" : "a \u00b7 5h 4%\n"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 14
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "t",
+              "seven_day" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 3
+              }
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 12.5
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s",
+                "seven_day" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 3
+                }
+              },
+              "t" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 14
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "t"
+              }
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 14
+              }
+            },
+            "session_id" : "t"
+          },
+          "installed" : null,
+          "out" : "a \u00b7 5h 14%\n"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "no limits yet",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "in" : {
+            "session_id" : "s"
+          },
+          "installed" : null,
+          "out" : "a\n"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+
+            },
+            "session_id" : "s"
+          },
+          "installed" : null,
+          "out" : "a\n"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "no profile",
+      "steps" : [
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : null,
+          "out" : "sessionhopper \u00b7 5h 10%\n"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "installed",
+      "steps" : [
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s"
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 10
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s"
+              }
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : "a",
+          "out" : "a \u00b7 5h 10%\n"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "input that is none",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "installed" : null,
+          "out" : "a\n",
+          "raw" : ""
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "installed" : null,
+          "out" : "a\n",
+          "raw" : "x"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "their own, given at the launch",
+      "needs_shell" : true,
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_USER_STATUSLINE" : "printf 'mine '; cat"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "installed" : null,
+          "out" : "mine abc",
+          "raw" : "abc"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}"
+      },
+      "name" : "their own fails",
+      "needs_shell" : true,
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_USER_STATUSLINE" : "echo partly; exit 3"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            }
+          },
+          "installed" : null,
+          "out" : "partly\n",
+          "raw" : "abc"
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true}]}",
+        "state/profiles/a.statusline.json" : "{\"type\":\"command\",\"command\":\"echo kept\"}"
+      },
+      "name" : "their own, kept by an installed one",
+      "needs_shell" : true,
+      "steps" : [
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s"
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 10
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s"
+              }
+            },
+            "state/profiles/a.statusline.json" : {
+              "command" : "echo kept",
+              "type" : "command"
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : "a",
+          "out" : "kept\n"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_PROFILE" : "a"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "@ROOT@/home/.claude-a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                }
+              ]
+            },
+            "state/profiles/a.limits.json" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              },
+              "sampled_at" : "@NOW@",
+              "session" : "s"
+            },
+            "state/profiles/a.seen.json" : {
+              "s" : {
+                "five_hour" : {
+                  "resets_at" : 4102444800,
+                  "used_percentage" : 10
+                },
+                "sampled_at" : "@NOW@",
+                "session" : "s"
+              }
+            },
+            "state/profiles/a.statusline.json" : {
+              "command" : "echo kept",
+              "type" : "command"
+            }
+          },
+          "in" : {
+            "model" : {
+              "id" : "x"
+            },
+            "rate_limits" : {
+              "five_hour" : {
+                "resets_at" : 4102444800,
+                "used_percentage" : 10
+              }
+            },
+            "session_id" : "s"
+          },
+          "installed" : "a",
+          "out" : "a \u00b7 5h 10%\n"
+        }
+      ]
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

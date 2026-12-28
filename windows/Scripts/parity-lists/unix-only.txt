@@ -1,0 +1,2 @@
+# Tests of something that only a Mac or Linux has. They are not run. One per line: Class/test  # reason
+# Empty: what the integration tests use of the Mac (links, /bin/sh, signals, file modes) is in the Unix layer of the C# engine.

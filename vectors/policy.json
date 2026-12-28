@@ -1,0 +1,6231 @@
+{
+  "manual_filtered" : [
+    {
+      "asked" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "gateway_use" : "last",
+      "keep" : null,
+      "name" : "not manual",
+      "order" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "out" : [
+        "a",
+        "k"
+      ]
+    },
+    {
+      "asked" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "gateway_use" : "manual",
+      "keep" : null,
+      "name" : "manual",
+      "order" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "out" : [
+        "a"
+      ]
+    },
+    {
+      "asked" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "gateway_use" : "manual",
+      "keep" : null,
+      "name" : "manual, every plan dropped before",
+      "order" : [
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "out" : [
+
+      ]
+    },
+    {
+      "asked" : [
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "gateway_use" : "manual",
+      "keep" : null,
+      "name" : "manual, only keys asked for",
+      "order" : [
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        }
+      ],
+      "out" : [
+        "k"
+      ]
+    },
+    {
+      "asked" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        },
+        {
+          "dir" : "/p/m",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "m"
+        }
+      ],
+      "gateway_use" : "manual",
+      "keep" : "k",
+      "name" : "manual, the one in use stays",
+      "order" : [
+        {
+          "dir" : "/p/a",
+          "exportConfigDir" : true,
+          "name" : "a"
+        },
+        {
+          "dir" : "/p/k",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "k"
+        },
+        {
+          "dir" : "/p/m",
+          "exportConfigDir" : true,
+          "kind" : "anthropic",
+          "name" : "m"
+        }
+      ],
+      "out" : [
+        "a",
+        "k"
+      ]
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "worlds" : [
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+
+      },
+      "name" : "nothing known",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : null,
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 40
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "room everywhere",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 40
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 85
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "exactly at the suggest threshold",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 85,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 85
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 85% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "near the limit, no sample of the other",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 90,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 90% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "near the limit, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 90,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 90% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : true,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "near the limit, held",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 90,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 90% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 88
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "near the limit, the other one too",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 88
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 91
+          }
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "the weekly window decides",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 91,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 91
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 7d 91% \u00b7 reset at Sun 10:33 (~56H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1799999999,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "a window that reset says nothing",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "past the park threshold, other has room",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "past the park threshold, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800003600,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "past the park threshold, all full: park",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800003600,
+          "profile" : "b"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 5h 99% \u00b7 reset at 04:00 (60M)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : true,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "past the park threshold, held",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 5h 99% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "all full, paid usage allowed",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraUsage" : false,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "extraUsage" : false,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "all full, paid usage allowed, this profile says no",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 5h 99% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on extra usage at 100",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "extra usage",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 20
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on extra usage, a plan has room again",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 100,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 20
+          }
+        },
+        "skipped" : [
+          "a 5h 100% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "extra usage",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+        "a" : 1800000060
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "extra usage ran out",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 100,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          }
+        },
+        "skipped" : [
+          "a 5h 100% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+        "a" : 1800000000
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "extra usage may work again now",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : true,
+            "paused" : false,
+            "percent" : 100
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "extra usage",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "extraPriority" : 3,
+            "extraUsage" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "extra usage of another profile is placed better",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 3,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "only the other one allows extra usage",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "only the other one allows extra usage, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : true,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraPriority" : 12,
+            "extraUsage" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "extra usage placed after the API key",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+          "a",
+          "k"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 98,
+          "to" : "k"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          },
+          {
+            "extra" : true,
+            "priority" : 12,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "moveNowAtHard" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "move at once past the park threshold",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : true,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "moveNowAtHard" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "park at once past the park threshold",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : true,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "moveNowAtHard" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "a question is never urgent",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "moveNowAtHard" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "move at once, but under the park threshold",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 90,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 90% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "fallback account not used for a warning",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "fallback account past the park threshold",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a",
+          "b"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : true,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "fallback account past the park threshold, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 98,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "b",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 20
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on the fallback, the main one has room",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 20,
+          "to" : "a"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 20
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "b",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on the fallback, the main one has room, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 0,
+          "to" : "a"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "priority" : 2
+          }
+        ]
+      },
+      "current" : "b",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 20
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on the fallback, the main one is between the thresholds",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 20
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 2,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "k",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on the API key, a plan has room",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 0,
+          "to" : "a"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "pay per use",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "k",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "on the API key, plans full",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_leaving" : null,
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "pay per use",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "plans full, API key last",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "k",
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "gatewayUse" : "order",
+        "profiles" : [
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "API key in the order like any profile",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "k",
+          "a"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 90,
+          "to" : "k"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "k"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "gatewayUse" : "manual",
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "API key only when asked",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "k unknown"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "gatewayUse" : "manual",
+        "profiles" : [
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/m",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "m"
+          }
+        ]
+      },
+      "current" : "k",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+
+      },
+      "name" : "API key only when asked, nothing else in the order",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "k",
+          "m"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : null,
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "m"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "k"
+        },
+        "profiles" : {
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          },
+          "m" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "pay per use",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "m"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "k" : {
+          "sampled_at" : 1800000000,
+          "spend_limit" : {
+            "resets_at" : 1800000900,
+            "used_percentage" : 100
+          }
+        }
+      },
+      "name" : "API key out of credit",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800000900,
+          "profile" : "k"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 100
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "k spend 100% \u00b7 reset at 03:15 (15M)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800001800
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 5
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 100,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a 5h 5% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "moveNowAtHard" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800001800
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused, move by itself",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "auto_move",
+          "percent" : 100,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a unknown"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800001800
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused, nowhere to go",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 100
+        },
+        "next_room" : {
+          "at" : 1800001800,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a unknown",
+          "b 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800001800
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "extraUsage" : false,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused, nowhere to go, paid usage allowed",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800001800,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : true,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a unknown",
+          "b 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : true,
+            "priority" : 5,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800001800
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : true,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused and held",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 100,
+          "to" : "b"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 10
+          }
+        },
+        "skipped" : [
+          "a unknown"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 253402300799
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "b",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "paused for ever, the other one full",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "b"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a unknown",
+          "b 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "pausedUntil" : 1800000000
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 5
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "the pause is over",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 5
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k",
+            "pausedUntil" : 1800000060
+          }
+        ]
+      },
+      "current" : "k",
+      "extra_spent" : {
+
+      },
+      "held" : true,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 5
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "held on a paused API key",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 5
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : true,
+            "percent" : 100
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "pay per use",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "autoMove" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ]
+      },
+      "current" : "k",
+      "extra_spent" : {
+
+      },
+      "held" : true,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 5
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "held on an API key, a plan has room",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "k"
+        ],
+        "better_than_current" : [
+          "a"
+        ],
+        "evaluate" : {
+          "do" : "suggest",
+          "percent" : 0,
+          "to" : "a"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 5
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "pay per use",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 10,
+            "profile" : "k"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 92
+          }
+        }
+      },
+      "name" : "weekly hold on the other one",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : "Held: weekly 92% \u2265 90% \u00b7 resets Sun 10:33",
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 92
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 7d 92% \u00b7 reset at Sun 10:33 (~56H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 99
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "used_percentage" : 92.5
+          }
+        }
+      },
+      "name" : "weekly hold, reset time unknown",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800007200,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : "Held: weekly 93% \u2265 90%",
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)",
+          "b 5h 99% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "weeklyBlockThreshold" : 100
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 92
+          }
+        }
+      },
+      "name" : "weekly hold off for one profile",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 92
+          }
+        },
+        "skipped" : [
+          "a 5h 98% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "gatewayUse" : "manual",
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "weeklyBlockThreshold" : 50
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 10
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 60
+          }
+        }
+      },
+      "name" : "weekly hold on every plan, API key only when asked",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800200000,
+          "profile" : "a"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : "Held: weekly 60% \u2265 50% \u00b7 resets Sun 10:33",
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 60
+          },
+          "k" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+          "a 7d 60% \u00b7 reset at Sun 10:33 (~56H)",
+          "k unknown"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 90
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "the other one is not logged in",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "none"
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "a"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "pick_leaving" : null,
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "a"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 90
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          }
+        },
+        "skipped" : [
+
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          }
+        ]
+      },
+      "signed_out" : [
+        "b"
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ]
+      },
+      "current" : "c",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800000600,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "c" : {
+          "five_hour" : {
+            "resets_at" : 1800000300,
+            "used_percentage" : 97
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "first one not logged in",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "b",
+          "c"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 97
+        },
+        "next_room" : {
+          "at" : 1800000300,
+          "profile" : "c"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : null
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "c" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 97
+          }
+        },
+        "skipped" : [
+          "a not logged in",
+          "b 5h 98% \u00b7 reset at 03:10 (10M)",
+          "c 5h 97% \u00b7 reset at 03:05 (5M)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "c"
+          }
+        ]
+      },
+      "signed_out" : [
+        "a"
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "hardThreshold" : 60,
+            "name" : "a",
+            "suggestThreshold" : 50
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b",
+            "suggestThreshold" : 20
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 61
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 30
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "thresholds of its own",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 61
+        },
+        "next_room" : {
+          "at" : 1800000000,
+          "profile" : "b"
+        },
+        "pick_fresh" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_leaving" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "pick_staying" : {
+          "extra" : false,
+          "profile" : "b"
+        },
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 61
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 30
+          }
+        },
+        "skipped" : [
+          "a 5h 61% \u00b7 reset at 05:00 (~2H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        },
+        "b" : {
+          "five_hour" : {
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "name" : "no reset time known",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 98
+        },
+        "next_room" : null,
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 98
+          }
+        },
+        "skipped" : [
+          "a 5h 98%",
+          "b 5h 98%"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "name" : "b"
+          }
+        ]
+      },
+      "current" : "a",
+      "extra_spent" : {
+
+      },
+      "held" : false,
+      "limits" : {
+        "a" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 99
+          }
+        },
+        "b" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 98
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800090000,
+            "used_percentage" : 99
+          }
+        }
+      },
+      "name" : "two windows over, the later one counts",
+      "now" : 1800000000,
+      "out" : {
+        "automatic" : [
+          "a",
+          "b"
+        ],
+        "better_than_current" : [
+
+        ],
+        "evaluate" : {
+          "do" : "park",
+          "percent" : 99
+        },
+        "next_room" : {
+          "at" : 1800090000,
+          "profile" : "b"
+        },
+        "pick_fresh" : null,
+        "pick_leaving" : null,
+        "pick_staying" : null,
+        "profiles" : {
+          "a" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          },
+          "b" : {
+            "allows_extra" : false,
+            "extra_room" : false,
+            "hold_note" : null,
+            "on_extra" : false,
+            "paused" : false,
+            "percent" : 99
+          }
+        },
+        "skipped" : [
+          "a 7d 99% \u00b7 reset at Sun 10:33 (~56H)",
+          "b 7d 99% \u00b7 reset at Sat 04:00 (~25H)"
+        ],
+        "slot_kind" : "fallback",
+        "urgent" : false,
+        "use_order" : [
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "a"
+          },
+          {
+            "extra" : false,
+            "priority" : 1,
+            "profile" : "b"
+          }
+        ]
+      },
+      "signed_out" : [
+
+      ]
+    }
+  ]
+}

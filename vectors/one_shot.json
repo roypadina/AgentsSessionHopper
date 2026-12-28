@@ -1,0 +1,1477 @@
+{
+  "mark_full" : [
+    {
+      "exit" : 0,
+      "files" : {
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800007200,\n    \"used_percentage\" : 50\n  },\n  \"sampled_at\" : 1800000000,\n  \"seven_day\" : {\n    \"resets_at\" : 1800200000,\n    \"used_percentage\" : 20\n  }\n}\n"
+      },
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"five_hour\",\"resetsAt\":1800000900,\"unifiedWindows\":{\"five_hour\":{\"utilization\":1.0,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit\"}"
+      ],
+      "model" : null,
+      "name" : "5 hours",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800000900,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "files" : {
+
+      },
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day\",\"resetsAt\":1800090000,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit\"}"
+      ],
+      "model" : null,
+      "name" : "week",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800090000,
+            "used_percentage" : 100
+          }
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "files" : {
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800007200,\n    \"used_percentage\" : 50\n  },\n  \"sampled_at\" : 1800000000\n}\n"
+      },
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day_opus\",\"resetsAt\":1800090000,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "model" : "Opus",
+      "name" : "one model only",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 50
+          },
+          "sampled_at" : 1800000000
+        },
+        "state/profiles/a.models.json" : {
+          "opus" : 1800090000,
+          "seven_day_opus" : 1800090000
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "files" : {
+
+      },
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day_opus\",\"resetsAt\":1800090000,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "model" : null,
+      "name" : "one model only, the default model",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.models.json" : {
+          "default" : 1800090000,
+          "seven_day_opus" : 1800090000
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "files" : {
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800007200,\n    \"used_percentage\" : 50\n  },\n  \"sampled_at\" : 1800000000,\n  \"seven_day\" : {\n    \"resets_at\" : 1800200000,\n    \"used_percentage\" : 20\n  }\n}\n"
+      },
+      "lines" : [
+
+      ],
+      "model" : null,
+      "name" : "no reset known: an hour",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 50
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800003600,
+            "used_percentage" : 100
+          }
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : "Error: rate limit, 7-day"
+    },
+    {
+      "exit" : 0,
+      "files" : {
+
+      },
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"five_hour\",\"resetsAt\":1800000900,\"unifiedWindows\":{\"five_hour\":{\"utilization\":1.0,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit\"}"
+      ],
+      "model" : null,
+      "name" : "API key: a limit",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/k.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          },
+          "spend_limit" : {
+            "resets_at" : 1800000900,
+            "used_percentage" : 100
+          }
+        }
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "files" : {
+
+      },
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Credit balance is too low\"}"
+      ],
+      "model" : null,
+      "name" : "API key out of credit",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/k.limits.json" : {
+          "sampled_at" : 1800000000,
+          "spend_limit" : {
+            "resets_at" : 1800057600,
+            "used_percentage" : 100
+          }
+        }
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "files" : {
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800007200,\n    \"used_percentage\" : 50\n  },\n  \"sampled_at\" : 1800000000\n}\n"
+      },
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in \u00b7 Please run /login\"}"
+      ],
+      "model" : null,
+      "name" : "login marks nothing",
+      "now" : 1800000000,
+      "out" : {
+        "state/profiles/a.limits.json" : {
+          "five_hour" : {
+            "resets_at" : 1800007200,
+            "used_percentage" : 50
+          },
+          "sampled_at" : 1800000000
+        }
+      },
+      "profile" : {
+        "dir" : "/p/a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      },
+      "stderr" : ""
+    }
+  ],
+  "output" : [
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "fine",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed_warning\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.91,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "fine, near the limit",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 91
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed_warning"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"five_hour\",\"resetsAt\":1800000900,\"unifiedWindows\":{\"five_hour\":{\"utilization\":1.0,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit\"}"
+      ],
+      "name" : "refused, 5 hours",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800000900,
+          "weekly" : false
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 100
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : {
+          "resets_at" : 1800000900,
+          "type" : "five_hour"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : "limit",
+        "status" : "rejected"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day\",\"resetsAt\":1800090000,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit\"}"
+      ],
+      "name" : "refused, week",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800090000,
+          "weekly" : true
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : {
+          "resets_at" : 1800090000,
+          "type" : "seven_day"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : "limit",
+        "status" : "rejected"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day_opus\",\"resetsAt\":1800090000,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "name" : "refused, one model's week",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800090000,
+          "weekly" : true
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : {
+          "resets_at" : 1800090000,
+          "type" : "seven_day_opus"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : "rejected"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "name" : "refused, no type and no reset",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : null,
+          "weekly" : false
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : {
+          "resets_at" : null,
+          "type" : "five_hour"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : "rejected"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"five_hour\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "refused, but the run went on",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : null,
+          "weekly" : false
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : {
+          "resets_at" : null,
+          "type" : "five_hour"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"isUsingOverage\":true,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "on extra usage",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : true,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"five_hour\",\"overageStatus\":\"allowed_warning\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "name" : "on extra usage, by its status",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : null,
+          "weekly" : false
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : true,
+        "rejected" : {
+          "resets_at" : null,
+          "type" : "five_hour"
+        },
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : "rejected"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"overageStatus\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "extra usage allowed but not in use",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : {
+          "five_hour" : {
+            "resets_at" : 1800018000,
+            "used_percentage" : 42
+          },
+          "sampled_at" : 1800000000,
+          "seven_day" : {
+            "resets_at" : 1800200000,
+            "used_percentage" : 10
+          }
+        },
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "no windows in the event",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : "allowed"
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "",
+        "x",
+        "[1]",
+        "{\"type\":5}",
+        "{\"type\":\"rate_limit_event\"}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "lines that are none",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Claude AI usage limit reached|1800003600\"}"
+      ],
+      "name" : "limit text, old form",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800003600,
+          "weekly" : false
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "Claude AI usage limit reached|1800003600",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"limit reached|1800003600000\"}"
+      ],
+      "name" : "limit text, old form in milliseconds",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800003600,
+          "weekly" : false
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "limit reached|1800003600000",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"You've hit your limit \u00b7 resets 3:30am (UTC)\"}"
+      ],
+      "name" : "limit text with a time",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800070200,
+          "weekly" : false
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "You've hit your limit \u00b7 resets 3:30am (UTC)",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Weekly limit reached \u00b7 resets Jan 20, 8pm (UTC)\"}"
+      ],
+      "name" : "weekly limit with a day",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : 1800475200,
+          "weekly" : true
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "Weekly limit reached \u00b7 resets Jan 20, 8pm (UTC)",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+
+      ],
+      "name" : "limit in the error text",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "limit",
+          "until" : null,
+          "weekly" : true
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : null
+      },
+      "stderr" : "Error: rate limit, 7-day"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Credit balance is too low\"}"
+      ],
+      "name" : "out of credit",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "credits"
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "Credit balance is too low",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"402: usage limit\"}"
+      ],
+      "name" : "out of credit wins over a limit",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "credits"
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "402: usage limit",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in \u00b7 Please run /login\"}"
+      ],
+      "name" : "not logged in",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "login"
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "Not logged in \u00b7 Please run /login",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+
+      ],
+      "name" : "401",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "login"
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : null
+      },
+      "stderr" : "HTTP 401"
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"overloaded\"}"
+      ],
+      "name" : "another error",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "other"
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "overloaded",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+
+      ],
+      "name" : "no answer at all",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "other"
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"the usage limit is 5\"}"
+      ],
+      "name" : "good answer about a limit",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "the usage limit is 5",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "good answer, bad exit",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "other"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : "ok",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"error_max_turns\"}"
+      ],
+      "name" : "no is_error: the subtype says it",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "other"
+        },
+        "has_result" : true,
+        "is_error" : true,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+
+        ],
+        "result_text" : null,
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"RemoteTrigger\",\"input\":{\"action\":\"create\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"RemoteTrigger\",\"input\":{\"action\":\"update\",\"trigger_id\":\"trig_1\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"HTTP 200\\n{\\\"trigger\\\":{\\\"id\\\":\\\"trig_9\\\"}}\\nCreated.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t2\",\"content\":[{\"type\":\"text\",\"text\":\"HTTP 404\"},{\"type\":\"text\",\"text\":\"\\nnot found\"}]},{\"type\":\"tool_result\",\"tool_use_id\":\"t9\",\"content\":\"HTTP 500\"}]}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "tool calls and their replies",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "none"
+        },
+        "has_result" : true,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+          {
+            "action" : "create",
+            "body" : "{\"trigger\":{\"id\":\"trig_9\"}}",
+            "id" : "t1",
+            "status" : 200,
+            "trigger_id" : null
+          },
+          {
+            "action" : "update",
+            "body" : "not found",
+            "id" : "t2",
+            "status" : 404,
+            "trigger_id" : "trig_1"
+          }
+        ],
+        "result_text" : "ok",
+        "status" : null
+      },
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":\"HTTP 200\\n{\\\"trigger\\\":{\\\"id\\\":\\\"trig_9\\\"}}\\nCreated.\"}]}}",
+        "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"x\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"RemoteTrigger\",\"input\":{\"action\":\"create\"}},{\"type\":\"tool_use\",\"id\":\"t2\",\"name\":\"RemoteTrigger\",\"input\":{\"action\":\"update\",\"trigger_id\":\"trig_1\"}},{\"type\":\"tool_use\",\"id\":\"t3\",\"name\":\"Bash\"}]}}"
+      ],
+      "name" : "a reply before its call",
+      "now" : 1800000000,
+      "out" : {
+        "failure" : {
+          "is" : "other"
+        },
+        "has_result" : false,
+        "is_error" : false,
+        "limits" : null,
+        "overage" : false,
+        "rejected" : null,
+        "remote" : [
+          {
+            "action" : "create",
+            "body" : null,
+            "id" : "t1",
+            "status" : null,
+            "trigger_id" : null
+          },
+          {
+            "action" : "update",
+            "body" : null,
+            "id" : "t2",
+            "status" : null,
+            "trigger_id" : "trig_1"
+          }
+        ],
+        "result_text" : null,
+        "status" : null
+      },
+      "stderr" : ""
+    }
+  ],
+  "prepare" : [
+    {
+      "args" : [
+        "go"
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "only a prompt",
+      "out" : [
+        "-p",
+        "go",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "--print",
+        "go"
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "print is there",
+      "out" : [
+        "--print",
+        "go",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "-p",
+        "go",
+        "--output-format",
+        "json"
+      ],
+      "format" : "json",
+      "model" : null,
+      "name" : "json",
+      "out" : [
+        "-p",
+        "go",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "--output-format=stream-json",
+        "-p",
+        "--verbose"
+      ],
+      "format" : "stream-json",
+      "model" : null,
+      "name" : "stream-json with an equals sign",
+      "out" : [
+        "-p",
+        "--verbose",
+        "--output-format",
+        "stream-json"
+      ]
+    },
+    {
+      "args" : [
+        "-p",
+        "--output-format",
+        "xml"
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "unknown format",
+      "out" : [
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "-p",
+        "--output-format"
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "nothing behind it",
+      "out" : [
+        "-p",
+        "--output-format",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "-p",
+        "--output-format",
+        "json",
+        "--output-format=text"
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "twice: the last one",
+      "out" : [
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+
+      ],
+      "format" : "text",
+      "model" : null,
+      "name" : "empty",
+      "out" : [
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose"
+      ]
+    }
+  ],
+  "reset_epoch" : [
+    {
+      "name" : "resets 3:30am (UTC)",
+      "now" : 1800000000,
+      "out" : 1800070200
+    },
+    {
+      "name" : "resets 12am (UTC)",
+      "now" : 1800000000,
+      "out" : 1800057600
+    },
+    {
+      "name" : "resets 12pm (utc)",
+      "now" : 1800000000,
+      "out" : 1800014400
+    },
+    {
+      "name" : "resets 8am (UTC)",
+      "now" : 1800000000,
+      "out" : 1800086400
+    },
+    {
+      "name" : "resets 8:01 am (UTC)",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "name" : "Resets Jan 15, 8am (UTC)",
+      "now" : 1800000000,
+      "out" : 1800000000
+    },
+    {
+      "name" : "resets Jan 14, 8:00am (UTC)",
+      "now" : 1800000000,
+      "out" : 1799913600
+    },
+    {
+      "name" : "resets Jan 14, 7:59am (UTC)",
+      "now" : 1800000000,
+      "out" : 1831449540
+    },
+    {
+      "name" : "resets Dec 31, 11pm (UTC)",
+      "now" : 1800000000,
+      "out" : 1830294000
+    },
+    {
+      "name" : "resets Feb 30, 1am (UTC)",
+      "now" : 1800000000,
+      "out" : 1803949200
+    },
+    {
+      "name" : "resets Foo 3, 1am (UTC)",
+      "now" : 1800000000,
+      "out" : 1800061200
+    },
+    {
+      "name" : "resets 3:30am (Asia/Tokyo)",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "name" : "resets 13pm (UTC)",
+      "now" : 1800000000,
+      "out" : 1800018000
+    },
+    {
+      "name" : "limit reached|1800003600",
+      "now" : 1800000000,
+      "out" : 1800003600
+    },
+    {
+      "name" : "limit reached|18000",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "name" : "limit reached|1800003600123",
+      "now" : 1800000000,
+      "out" : 1800003600.1229999
+    },
+    {
+      "name" : "nothing",
+      "now" : 1800000000,
+      "out" : null
+    }
+  ],
+  "retry_args" : [
+    {
+      "args" : [
+        "-p",
+        "--session-id",
+        "known",
+        "go"
+      ],
+      "name" : "written",
+      "out" : [
+        "-p",
+        "--resume",
+        "known",
+        "go"
+      ],
+      "written" : [
+        "known"
+      ]
+    },
+    {
+      "args" : [
+        "-p",
+        "--session-id=known"
+      ],
+      "name" : "written, equals sign",
+      "out" : [
+        "-p",
+        "--resume",
+        "known"
+      ],
+      "written" : [
+        "known"
+      ]
+    },
+    {
+      "args" : [
+        "--session-id=new"
+      ],
+      "name" : "not written",
+      "out" : [
+        "--session-id=new"
+      ],
+      "written" : [
+        "known"
+      ]
+    },
+    {
+      "args" : [
+        "--resume",
+        "known"
+      ],
+      "name" : "resume stays",
+      "out" : [
+        "--resume",
+        "known"
+      ],
+      "written" : [
+        "known"
+      ]
+    },
+    {
+      "args" : [
+        "--session-id"
+      ],
+      "name" : "nothing behind it",
+      "out" : [
+        "--session-id"
+      ],
+      "written" : [
+        "known"
+      ]
+    }
+  ],
+  "session_id" : [
+    {
+      "args" : [
+        "-p"
+      ],
+      "model" : null,
+      "name" : "none",
+      "out" : null
+    },
+    {
+      "args" : [
+        "-p",
+        "--session-id",
+        "x"
+      ],
+      "model" : null,
+      "name" : "session id",
+      "out" : "x"
+    },
+    {
+      "args" : [
+        "--session-id=x"
+      ],
+      "model" : null,
+      "name" : "equals sign",
+      "out" : "x"
+    },
+    {
+      "args" : [
+        "--resume",
+        "y"
+      ],
+      "model" : null,
+      "name" : "resume",
+      "out" : "y"
+    },
+    {
+      "args" : [
+        "-r",
+        "y"
+      ],
+      "model" : null,
+      "name" : "short",
+      "out" : "y"
+    },
+    {
+      "args" : [
+        "--resume",
+        "y",
+        "--session-id",
+        "x"
+      ],
+      "model" : null,
+      "name" : "both: the session id",
+      "out" : "x"
+    },
+    {
+      "args" : [
+        "--resume"
+      ],
+      "model" : null,
+      "name" : "nothing behind it",
+      "out" : null
+    },
+    {
+      "args" : [
+        "--model=opus",
+        "--model",
+        "haiku"
+      ],
+      "model" : "opus",
+      "name" : "model",
+      "out" : null
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

@@ -1,0 +1,2925 @@
+{
+  "hook" : [
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.interrupted" : "",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.owed" : ""
+      },
+      "name" : "a whole turn",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.owed" : "",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "S",
+            "source" : "startup"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "This session runs under AgentsSessionHopper on profile a (profiles in order: a, b, k). Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`.",
+              "hookEventName" : "SessionStart"
+            }
+          }
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "go",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "background_tasks" : [
+
+            ],
+            "hook_event_name" : "Stop",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "Notification",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "work in the background and schedules at a stop",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.crons" : "*/5 * * * * (recurring) - check it\n? - word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n? - \n",
+            "state/sessions/S.jobs" : "shell 1 - build all\ntask 3 - sleep 9\nsubagent - Explore\nshell 5 - word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "background_tasks" : [
+              {
+                "command" : "make",
+                "description" : "  build \n all  ",
+                "id" : "1",
+                "status" : "running",
+                "type" : "shell"
+              },
+              {
+                "command" : "x",
+                "id" : "2",
+                "status" : "completed",
+                "type" : "shell"
+              },
+              {
+                "command" : "sleep 9",
+                "id" : "3",
+                "status" : "pending"
+              },
+              {
+                "agent_type" : "Explore",
+                "type" : "subagent"
+              },
+              {
+                "command" : "word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  ",
+                "id" : "5",
+                "type" : "shell"
+              }
+            ],
+            "hook_event_name" : "Stop",
+            "session_crons" : [
+              {
+                "prompt" : "check\nit",
+                "recurring" : true,
+                "schedule" : "*/5 * * * *"
+              },
+              {
+                "prompt" : "word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  word  ",
+                "recurring" : false
+              },
+              {
+
+              }
+            ],
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "Stop",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.crons" : "old\n",
+        "state/sessions/S.jobs" : "old\n",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "a subagent's stop",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.crons" : "old\n",
+            "state/sessions/S.jobs" : "old\n",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "agent_id" : "me",
+            "hook_event_name" : "SubagentStop",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.crons" : "0 1 * * * - p\n",
+            "state/sessions/S.jobs" : "shell 2 - make\n",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "agent_id" : "me",
+            "background_tasks" : [
+              {
+                "id" : "me",
+                "type" : "subagent"
+              },
+              {
+                "command" : "make",
+                "id" : "2",
+                "type" : "shell"
+              }
+            ],
+            "hook_event_name" : "SubagentStop",
+            "session_crons" : [
+              {
+                "prompt" : "p",
+                "schedule" : "0 1 * * *"
+              }
+            ],
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.jobs" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "agent_id" : "me",
+            "background_tasks" : [
+              {
+                "id" : "me",
+                "type" : "subagent"
+              }
+            ],
+            "hook_event_name" : "SubagentStop",
+            "session_crons" : [
+
+            ],
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "the turn failed: limit, with words",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.limited" : "Opus weekly limit"
+          },
+          "in" : {
+            "error" : "rate_limit",
+            "error_details" : "Opus weekly limit",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "the turn failed: limit, without",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.limited" : "rate_limit"
+          },
+          "in" : {
+            "error" : "rate_limit",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "the turn failed: login",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.login-failed" : "account_on_hold"
+          },
+          "in" : {
+            "error" : "account_on_hold",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "the turn failed: something else",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "error" : "server_error",
+            "error_details" : "x",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "the turn failed: no reason",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.interrupted" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.guard" : "{\"state\":\"armed\",\"off\":true,\"note\":\"n\",\"nudges\":2,\"relaunched\":true,\"since\":5}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "clear starts another conversation",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.current" : "T",
+            "state/sessions/S.guard" : {
+              "nudges" : 0,
+              "off" : true,
+              "relaunched" : false,
+              "since" : "@NOW@",
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "T",
+            "source" : "clear"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "This session runs under AgentsSessionHopper on profile a (profiles in order: a, b, k). Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`. When all the work is finished, run `$SESSIONHOPPER_BIN guard done \"<what you finished>\"` before you end your turn. Run `guard wait \"<what you need>\"` only when the user must answer or act, never for a pause you chose yourself. Otherwise the guard may ask whether work is left.",
+              "hookEventName" : "SessionStart"
+            }
+          }
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.current" : "T",
+            "state/sessions/S.guard" : {
+              "nudges" : 0,
+              "off" : true,
+              "relaunched" : false,
+              "since" : "@NOW@",
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "old one",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.current" : "T",
+            "state/sessions/S.guard" : {
+              "candidate" : {
+                "promptId" : "p1",
+                "time" : "@NOW@"
+              },
+              "nudges" : 0,
+              "off" : true,
+              "relaunched" : false,
+              "since" : "@NOW@",
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "new one",
+            "prompt_id" : "p1",
+            "session_id" : "T"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "a resume does not change the conversation",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "T",
+            "source" : "resume"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "This session runs under AgentsSessionHopper on profile a (profiles in order: a, b, k). Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`.",
+              "hookEventName" : "SessionStart"
+            }
+          }
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.current" : "U",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "U",
+            "source" : "fork"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "This session runs under AgentsSessionHopper on profile a (profiles in order: a, b, k). Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`.",
+              "hookEventName" : "SessionStart"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "a conversation that is not ours",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "X"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "a hook of an earlier launch",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L1",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L1",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.wake" : "text",
+        "state/sessions/S.woke" : "text"
+      },
+      "name" : "the guard and who asked",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "[sessionhopper] go on",
+            "prompt_id" : "p0",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.guard" : {
+              "candidate" : {
+                "promptId" : "p1",
+                "time" : "@NOW@"
+              },
+              "nudges" : 0,
+              "off" : false,
+              "relaunched" : false,
+              "since" : 0,
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "fix it",
+            "prompt_id" : "p1",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.guard" : {
+              "candidate" : {
+                "promptId" : "p1",
+                "time" : "@NOW@"
+              },
+              "nudges" : 0,
+              "off" : false,
+              "relaunched" : false,
+              "since" : 0,
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "<task-notification>\n<summary>x",
+            "prompt_id" : "p2",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.guard" : {
+              "candidate" : {
+                "promptId" : "p1",
+                "time" : "@NOW@"
+              },
+              "nudges" : 0,
+              "off" : false,
+              "relaunched" : false,
+              "since" : 0,
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "agent_id" : "me",
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "sub",
+            "prompt_id" : "p3",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.guard" : {
+              "candidate" : {
+                "time" : "@NOW@"
+              },
+              "nudges" : 0,
+              "off" : false,
+              "relaunched" : false,
+              "since" : 0,
+              "state" : "unarmed"
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "no id",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.pending" : "{\"to\":\"b\",\"trigger\":\"confirm\",\"source\":\"cli\"}"
+      },
+      "name" : "a move waits: the agent is told once",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "b",
+              "trigger" : "confirm"
+            }
+          },
+          "in" : {
+            "agent_id" : "me",
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "b",
+              "trigger" : "confirm"
+            },
+            "state/sessions/S.warned" : "agent"
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "[sessionhopper] The user asked to continue this conversation on another of their Claude accounts. The move happens when this turn ends and no background work is left, with nothing lost. Get to a clean stopping point: finish the step you are on, do not start new subagents or background jobs, let the ones already running finish, then end your turn. The session resumes on the other account by itself. Do not mention this unless the user asks.",
+              "hookEventName" : "PostToolUse"
+            },
+            "systemMessage" : "[sessionhopper] This conversation moves to b when this turn ends."
+          }
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "b",
+              "trigger" : "confirm"
+            },
+            "state/sessions/S.warned" : "agent"
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "b",
+              "trigger" : "confirm"
+            },
+            "state/sessions/S.warned" : "agent"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.pending" : "{\"to\":\"-\",\"trigger\":\"confirm\",\"source\":\"cli\"}"
+      },
+      "name" : "a move to any profile waits, told at the prompt",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "-",
+              "trigger" : "confirm"
+            },
+            "state/sessions/S.warned" : "agent"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "[sessionhopper] The user asked to continue this conversation on another of their Claude accounts. The move happens when this turn ends and no background work is left, with nothing lost. Get to a clean stopping point: finish the step you are on, do not start new subagents or background jobs, let the ones already running finish, then end your turn. The session resumes on the other account by itself. Do not mention this unless the user asks.",
+              "hookEventName" : "UserPromptSubmit"
+            },
+            "systemMessage" : "[sessionhopper] This conversation moves to the next profile with room when this turn ends."
+          }
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.pending" : "{\"to\":\"park\",\"trigger\":\"park\",\"source\":\"cli\"}"
+      },
+      "name" : "the session will be parked",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "park",
+              "trigger" : "park"
+            },
+            "state/sessions/S.warned" : "user"
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "systemMessage" : "[sessionhopper] This account is past its limit threshold: the session ends when this turn ends, so it does not run into paid usage. Resume it later or on another profile."
+          }
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.pending" : "{\"to\":\"park\",\"trigger\":\"paused\",\"source\":\"cli\"}"
+      },
+      "name" : "the session will be parked, paused",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.pending" : {
+              "source" : "cli",
+              "to" : "park",
+              "trigger" : "paused"
+            },
+            "state/sessions/S.warned" : "user"
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "systemMessage" : "[sessionhopper] This account is paused and no other has room: the session ends when this turn ends. Resume it later or on another profile."
+          }
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.suggest" : "{\n  \"dismissed\" : false,\n  \"from\" : \"a\",\n  \"percent\" : 90.5,\n  \"reason\" : \"threshold\",\n  \"to\" : \"b\"\n}\n"
+      },
+      "name" : "a suggestion is shown once",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.suggest" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 90.5,
+              "reason" : "threshold",
+              "to" : "b"
+            },
+            "state/sessions/S.suggest-shown" : ""
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "systemMessage" : "[sessionhopper] a is near its usage limit (91%). b has room. To continue this conversation there when the turn ends, run: ! sessionhopper switch"
+          }
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.suggest" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 90.5,
+              "reason" : "threshold",
+              "to" : "b"
+            },
+            "state/sessions/S.suggest-shown" : ""
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.suggest" : "{\n  \"dismissed\" : true,\n  \"from\" : \"a\",\n  \"percent\" : 90.5,\n  \"reason\" : \"threshold\",\n  \"to\" : \"b\"\n}\n"
+      },
+      "name" : "a suggestion the user put away",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.suggest" : {
+              "dismissed" : true,
+              "from" : "a",
+              "percent" : 90.5,
+              "reason" : "threshold",
+              "to" : "b"
+            }
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2",
+        "state/sessions/S.suggest" : "{\"from\":\"a\",\"reason\":\"threshold\"}"
+      },
+      "name" : "a suggestion file that does not decode",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.suggest" : {
+              "from" : "a",
+              "reason" : "threshold"
+            }
+          },
+          "in" : {
+            "hook_event_name" : "PostToolUse",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}],\"sessionRules\":\"  Be kind.\\n\"}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "what the agent is told at the start",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_GUARD" : "1",
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ],
+              "sessionRules" : "  Be kind.\n"
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : {
+            "hookSpecificOutput" : {
+              "additionalContext" : "This session runs under AgentsSessionHopper on profile a (profiles in order: a, b, k). Near a usage limit it may move to another of the user's own Claude accounts; the conversation continues there. For usage, switching or holding, use the sessionhopper skill or run `$SESSIONHOPPER_BIN help`. When all the work is finished, run `$SESSIONHOPPER_BIN guard done \"<what you finished>\"` before you end your turn. Run `guard wait \"<what you need>\"` only when the user must answer or act, never for a pause you chose yourself. Otherwise the guard may ask whether work is left.\n\nThe user's rules for sessions under AgentsSessionHopper:\nBe kind.",
+              "hookEventName" : "SessionStart"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "no profile named: nothing is told",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2",
+            "state/sessions/S.started" : ""
+          },
+          "in" : {
+            "hook_event_name" : "SessionStart",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}],\"warmup\":{\"enabled\":true}}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "warm-up learns from prompts",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ],
+              "warmup" : {
+                "enabled" : true
+              }
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "prompt" : "<task-notification>\n<summary>Stop hook feedback</summary>",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "k",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ],
+              "warmup" : {
+                "enabled" : true
+              }
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/activity" : "",
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ],
+              "warmup" : {
+                "enabled" : true
+              }
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/warmup-starts.jsonl" : [
+              {
+                "t" : "@NOW@"
+              }
+            ]
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/activity" : "",
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ],
+              "warmup" : {
+                "enabled" : true
+              }
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2",
+            "state/warmup-starts.jsonl" : [
+              {
+                "t" : "@NOW@"
+              }
+            ]
+          },
+          "in" : {
+            "hook_event_name" : "UserPromptSubmit",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "home/plugins/cache/x/1.0/monitors/monitors.json" : "[{\"name\":\"m\",\"command\":\"\\\"${CLAUDE_PLUGIN_ROOT}/bin/watch\\\" --all\"}]",
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "a plugin's own monitor is not work",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "background_tasks" : [
+              {
+                "command" : "\"@ROOT@/home/plugins/cache/x/1.0/bin/watch\" --all",
+                "id" : "1",
+                "type" : "monitor"
+              }
+            ],
+            "hook_event_name" : "Stop",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.jobs" : "monitor 2 - \"@ROOT@/home/plugins/cache/x/1.0/bin/watch\" --one\nshell 3 - \"@ROOT@/home/plugins/cache/x/1.0/bin/watch\" --all\nmonitor 4 - watch\n",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "background_tasks" : [
+              {
+                "command" : "\"@ROOT@/home/plugins/cache/x/1.0/bin/watch\" --one",
+                "id" : "2",
+                "type" : "monitor"
+              },
+              {
+                "command" : "\"@ROOT@/home/plugins/cache/x/1.0/bin/watch\" --all",
+                "id" : "3",
+                "type" : "shell"
+              },
+              {
+                "command" : "watch",
+                "id" : "4",
+                "type" : "monitor"
+              }
+            ],
+            "hook_event_name" : "Stop",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "installed hook, not under us",
+      "steps" : [
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/events.jsonl" : [
+              {
+                "cwd" : "/w/app",
+                "detail" : "weekly",
+                "from" : "a",
+                "session" : "S",
+                "source" : "hook",
+                "trigger" : "limit",
+                "ts" : "@TS@",
+                "type" : "limit",
+                "v" : 1
+              }
+            ],
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "cwd" : "/w/app",
+            "error" : "rate_limit",
+            "error_details" : "weekly",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : "a",
+          "out" : null
+        },
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/events.jsonl" : [
+              {
+                "cwd" : "/w/app",
+                "detail" : "weekly",
+                "from" : "a",
+                "session" : "S",
+                "source" : "hook",
+                "trigger" : "limit",
+                "ts" : "@TS@",
+                "type" : "limit",
+                "v" : 1
+              }
+            ],
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "error" : "server_error",
+            "hook_event_name" : "StopFailure"
+          },
+          "installed" : "a",
+          "out" : null
+        },
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/events.jsonl" : [
+              {
+                "cwd" : "/w/app",
+                "detail" : "weekly",
+                "from" : "a",
+                "session" : "S",
+                "source" : "hook",
+                "trigger" : "limit",
+                "ts" : "@TS@",
+                "type" : "limit",
+                "v" : 1
+              }
+            ],
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : "Stop"
+          },
+          "installed" : "a",
+          "out" : null
+        },
+        {
+          "env" : {
+
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/events.jsonl" : [
+              {
+                "cwd" : "/w/app",
+                "detail" : "weekly",
+                "from" : "a",
+                "session" : "S",
+                "source" : "hook",
+                "trigger" : "limit",
+                "ts" : "@TS@",
+                "type" : "limit",
+                "v" : 1
+              }
+            ],
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "error" : "rate_limit",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.busy" : "",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "installed hook under us stays quiet",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.busy" : "",
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "error" : "rate_limit",
+            "hook_event_name" : "StopFailure",
+            "session_id" : "S"
+          },
+          "installed" : "a",
+          "out" : null
+        }
+      ]
+    },
+    {
+      "files" : {
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/sessions/S.launch" : "L2"
+      },
+      "name" : "input that is none",
+      "steps" : [
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "installed" : null,
+          "out" : null,
+          "raw" : ""
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "installed" : null,
+          "out" : null,
+          "raw" : "not JSON"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "installed" : null,
+          "out" : null,
+          "raw" : "[]"
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "session_id" : "S"
+          },
+          "installed" : null,
+          "out" : null
+        },
+        {
+          "env" : {
+            "SESSIONHOPPER_LAUNCH" : "L2",
+            "SESSIONHOPPER_PROFILE" : "a",
+            "SESSIONHOPPER_SESSION_ID" : "S"
+          },
+          "files" : {
+            "state/config.json" : {
+              "profiles" : [
+                {
+                  "dir" : "/p/a",
+                  "exportConfigDir" : true,
+                  "name" : "a"
+                },
+                {
+                  "dir" : "/p/b",
+                  "exportConfigDir" : true,
+                  "name" : "b"
+                },
+                {
+                  "dir" : "/p/k",
+                  "exportConfigDir" : true,
+                  "kind" : "anthropic",
+                  "name" : "k"
+                }
+              ]
+            },
+            "state/sessions/S.launch" : "L2"
+          },
+          "in" : {
+            "hook_event_name" : 5
+          },
+          "installed" : null,
+          "out" : null
+        }
+      ]
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "suggestion_text" : [
+    {
+      "name" : "near a limit",
+      "out" : "[sessionhopper] a is near its usage limit (91%). b has room.",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90.5,
+        "reason" : "threshold",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "near a limit, no number, no target",
+      "out" : "[sessionhopper] a is near its usage limit.",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "reason" : "threshold"
+      }
+    },
+    {
+      "name" : "limit",
+      "out" : "[sessionhopper] a hit its usage limit. b has room.",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 100,
+        "reason" : "limit",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "limit with words",
+      "out" : "[sessionhopper] a hit its usage limit (Opus weekly limit).",
+      "suggestion" : {
+        "detail" : "Opus weekly limit",
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 100,
+        "reason" : "limit"
+      }
+    },
+    {
+      "name" : "login",
+      "out" : "[sessionhopper] a can't run: its Claude login expired (sessionhopper login a). b has room.",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "reason" : "login",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "paused",
+      "out" : "[sessionhopper] a is paused. b has room.",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 100,
+        "reason" : "paused",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "better",
+      "out" : "[sessionhopper] b has room again. This session runs on a (pay per use).",
+      "suggestion" : {
+        "detail" : "pay per use",
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 10,
+        "reason" : "better",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "better, no words",
+      "out" : "[sessionhopper] b has room again. This session runs on a (fallback).",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 10,
+        "reason" : "better",
+        "to" : "b"
+      }
+    },
+    {
+      "name" : "better, no target",
+      "out" : "[sessionhopper] a is near its usage limit (10%).",
+      "suggestion" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 10,
+        "reason" : "better"
+      }
+    }
+  ]
+}

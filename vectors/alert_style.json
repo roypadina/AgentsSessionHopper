@@ -1,0 +1,158 @@
+{
+  "for_question" : [
+    {
+      "has_target" : true,
+      "name" : "limit, with a target",
+      "out" : "usage-critical",
+      "reason" : "limit"
+    },
+    {
+      "has_target" : true,
+      "name" : "login, with a target",
+      "out" : "usage-critical",
+      "reason" : "login"
+    },
+    {
+      "has_target" : true,
+      "name" : "threshold, with a target",
+      "out" : "usage-warning",
+      "reason" : "threshold"
+    },
+    {
+      "has_target" : true,
+      "name" : "better, with a target",
+      "out" : "usage-warning",
+      "reason" : "better"
+    },
+    {
+      "has_target" : false,
+      "name" : "limit, without a target",
+      "out" : "no-room",
+      "reason" : "limit"
+    }
+  ],
+  "kinds" : [
+    {
+      "default_style" : "handoff",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "Moved to another profile",
+      "name" : "switch",
+      "priority" : 4
+    },
+    {
+      "default_style" : "handoff",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "No profile has room",
+      "name" : "no-room",
+      "priority" : 4
+    },
+    {
+      "default_style" : "handoff",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "Usage warning",
+      "name" : "usage-warning",
+      "priority" : 3
+    },
+    {
+      "default_style" : "handoff",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "Usage critical",
+      "name" : "usage-critical",
+      "priority" : 4
+    },
+    {
+      "default_style" : "capsule",
+      "for_api_key_profile" : true,
+      "for_claude_profile" : true,
+      "label" : "Paid usage started",
+      "name" : "paid",
+      "priority" : 4
+    },
+    {
+      "default_style" : "island",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "Warm-up",
+      "name" : "warmup",
+      "priority" : 3
+    },
+    {
+      "default_style" : "capsule",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "Session may be stuck",
+      "name" : "guard",
+      "priority" : 4
+    },
+    {
+      "default_style" : "capsule",
+      "for_api_key_profile" : false,
+      "for_claude_profile" : true,
+      "label" : "High memory use",
+      "name" : "memory",
+      "priority" : 4
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "style" : [
+    {
+      "alert_styles" : {
+        "switch" : "island"
+      },
+      "kind" : "switch",
+      "name" : "chosen",
+      "out" : "island"
+    },
+    {
+      "alert_styles" : {
+        "switch" : "island"
+      },
+      "kind" : "paid",
+      "name" : "not chosen",
+      "out" : "capsule"
+    },
+    {
+      "alert_styles" : {
+        "switch" : "hairline"
+      },
+      "kind" : "test",
+      "name" : "test counts as switch",
+      "out" : "hairline"
+    },
+    {
+      "alert_styles" : {
+
+      },
+      "kind" : "nonsense",
+      "name" : "unknown kind counts as switch",
+      "out" : "handoff"
+    },
+    {
+      "alert_styles" : {
+        "paid" : "balloon"
+      },
+      "kind" : "paid",
+      "name" : "unknown style",
+      "out" : "capsule"
+    },
+    {
+      "alert_styles" : {
+        "paid" : "Island"
+      },
+      "kind" : "paid",
+      "name" : "other case is unknown",
+      "out" : "capsule"
+    }
+  ]
+}

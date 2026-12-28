@@ -42,3 +42,25 @@ jobs:
 
       - name: Package
         run: swift build -c release --static-swift-stdlib --product sessionhopper
+
+  windows:
+    name: Windows build and test
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build
+
+      # The C# engine (windows/): its unit tests with the vectors the Swift tests write, then the system layer and whole sessions in a
+      # pseudo console. Without a claude.exe here the tests that need the real one are skipped.
+      - name: Engine tests
+        run: tests/Core/bin/Debug/net10.0/SessionHopper.Core.Tests.exe
+      - name: Windows tests
+        run: tests/Windows/bin/Debug/net10.0/SessionHopper.Windows.Tests.exe

@@ -1,0 +1,1705 @@
+{
+  "effective" : [
+    {
+      "alerts" : {
+        "rules" : {
+
+        }
+      },
+      "kind" : "no-room",
+      "name" : "defaults: no room",
+      "out" : {
+        "active_only" : true,
+        "mac" : true,
+        "ntfy" : false
+      },
+      "profile" : "a"
+    },
+    {
+      "alerts" : {
+        "rules" : {
+
+        }
+      },
+      "kind" : "switch",
+      "name" : "defaults: moved",
+      "out" : {
+        "active_only" : true,
+        "mac" : false,
+        "ntfy" : false
+      },
+      "profile" : "a"
+    },
+    {
+      "alerts" : {
+        "rules" : {
+          "a" : {
+            "switch" : {
+              "mac" : true,
+              "ntfy" : true
+            }
+          }
+        }
+      },
+      "kind" : "switch",
+      "name" : "own rule",
+      "out" : {
+        "active_only" : true,
+        "mac" : true,
+        "ntfy" : true
+      },
+      "profile" : "a"
+    },
+    {
+      "alerts" : {
+        "rules" : {
+          "*" : {
+            "switch" : {
+              "activeOnly" : false,
+              "mac" : true
+            }
+          }
+        }
+      },
+      "kind" : "switch",
+      "name" : "every profile's rule",
+      "out" : {
+        "active_only" : false,
+        "mac" : true,
+        "ntfy" : false
+      },
+      "profile" : "a"
+    },
+    {
+      "alerts" : {
+        "rules" : {
+          "*" : {
+            "paid" : {
+              "mac" : false,
+              "ntfy" : true
+            }
+          },
+          "a" : {
+            "paid" : {
+              "mac" : true
+            }
+          }
+        }
+      },
+      "kind" : "paid",
+      "name" : "own over every, field by field",
+      "out" : {
+        "active_only" : true,
+        "mac" : true,
+        "ntfy" : true
+      },
+      "profile" : "a"
+    }
+  ],
+  "set" : [
+    {
+      "alerts" : {
+        "rules" : {
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "mac" : true,
+              "ntfy" : true
+            }
+          }
+        }
+      },
+      "kind" : "switch",
+      "name" : "one profile",
+      "out" : {
+        "rules" : {
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "mac" : true,
+              "ntfy" : true
+            }
+          },
+          "b" : {
+            "switch" : {
+              "mac" : true
+            }
+          }
+        }
+      },
+      "profile" : "b",
+      "set" : {
+        "mac" : true
+      }
+    },
+    {
+      "alerts" : {
+        "rules" : {
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "mac" : true,
+              "ntfy" : true
+            }
+          }
+        }
+      },
+      "kind" : "switch",
+      "name" : "every profile clears the same field",
+      "out" : {
+        "rules" : {
+          "*" : {
+            "switch" : {
+              "mac" : false
+            }
+          },
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "ntfy" : true
+            }
+          }
+        }
+      },
+      "profile" : "*",
+      "set" : {
+        "mac" : false
+      }
+    },
+    {
+      "alerts" : {
+        "rules" : {
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "mac" : true,
+              "ntfy" : true
+            }
+          }
+        }
+      },
+      "kind" : "switch",
+      "name" : "two fields",
+      "out" : {
+        "rules" : {
+          "a" : {
+            "paid" : {
+              "mac" : true
+            },
+            "switch" : {
+              "activeOnly" : false,
+              "mac" : true,
+              "ntfy" : false
+            }
+          }
+        }
+      },
+      "profile" : "a",
+      "set" : {
+        "activeOnly" : false,
+        "ntfy" : false
+      }
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "tell" : [
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "limit_stop",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 100
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main hit its usage limit. Sessions continue on b. More moves off Main stay quiet until reset at 05:00 (~2H).",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main \u2192 b",
+              "to" : "b",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "limit_stop",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800007200
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800007199,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800010801
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main is near its usage limit. Sessions continue on b. More moves off Main stay quiet until 06:00.",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main \u2192 b",
+              "to" : "b",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800007201,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "moves off a full profile, then quiet"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "login_stop",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main could not run (login expired or account blocked). Sessions continue on b. More moves off Main stay quiet until 04:00.",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main \u2192 b",
+              "to" : "b",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "b",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "a",
+            "trigger" : "paused",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800003600
+            },
+            "switch|b" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "b is paused. Sessions continue on Main. More moves off b stay quiet until 04:00.",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "b",
+              "title" : "b \u2192 Main",
+              "to" : "a",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800090000,
+                "used_percentage" : 90.5
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800090000
+            },
+            "switch|b" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main is near its usage limit (91%). Sessions continue on b. More moves off Main stay quiet until reset at Sat 04:00 (~24H).",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main \u2192 b",
+              "to" : "b",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800003601,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "b",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "a",
+            "trigger" : "limit",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "run",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "switch|a" : {
+              "until" : 1800090000
+            },
+            "switch|b" : {
+              "until" : 1800007201
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "b hit its usage limit. Sessions continue on Main. More moves off b stay quiet until 05:00.",
+              "id" : "@ID@",
+              "kind" : "switch",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "b",
+              "title" : "b \u2192 Main",
+              "to" : "a",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800003601,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "why it moved"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "confirm",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "cli",
+            "to" : "b",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "a",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "menu",
+            "to" : "b",
+            "trigger" : "now",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "moves the user asked for are no news"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "cli",
+            "to" : "k",
+            "trigger" : "confirm",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|k" : {
+              "until" : 1800000600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session now runs on k, billed per token. More moves there stay quiet for 10 minutes.",
+              "id" : "@ID@",
+              "kind" : "paid",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "k",
+              "title" : "Main \u2192 k (pay per use)",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "k",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|k" : {
+              "until" : 1800000600
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000599,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "b",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "k",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|k" : {
+              "until" : 1800001201
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session now runs on k, billed per token. More moves there stay quiet for 10 minutes.",
+              "id" : "@ID@",
+              "kind" : "paid",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "k",
+              "title" : "b \u2192 k (pay per use)",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000601,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "onto an API key: money, also when asked for"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "to" : "a",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "extra",
+            "v" : 1
+          },
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 100
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "paid|a" : {
+              "until" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings \u2192 Extra Usage). More of these stay quiet until reset at 05:00 (~2H).",
+              "id" : "@ID@",
+              "kind" : "paid",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main is on extra usage",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "extra",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|a" : {
+              "until" : 1800007200
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000060,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "b",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "extra",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|a" : {
+              "until" : 1800007200
+            },
+            "paid|b" : {
+              "until" : 1800003660
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "b passed its plan limit and a session goes on with the account's paid extra usage (allowed in Settings \u2192 Extra Usage). More of these stay quiet until 04:01.",
+              "id" : "@ID@",
+              "kind" : "paid",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "b",
+              "title" : "b is on extra usage",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000060,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "extra usage"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "detail" : "waiting for a reset",
+            "from" : "a",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "park",
+            "v" : 1
+          },
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 98
+              },
+              "sampled_at" : 1800000000
+            },
+            "b" : {
+              "five_hour" : {
+                "resets_at" : 1800003600,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "no-room" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session is waiting for a reset. More of these stay quiet until reset at 04:00 (60M).",
+              "id" : "@ID@",
+              "kind" : "no-room",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "No profile has room",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "b",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "park",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "no-room" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800003599,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "park",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "no-room" : {
+              "until" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session stopped: every profile is full. More of these stay quiet until reset at 05:00 (60M).",
+              "id" : "@ID@",
+              "kind" : "no-room",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "*",
+              "title" : "No profile has room",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800003601,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "no room"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "cwd" : "/w/app",
+            "from" : "a",
+            "session" : "S",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "guard_giveup",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "guard|S" : {
+              "until" : 1800000000
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "The idle guard checked this session 3 times and got no answer. It stops checking until you send a new request.",
+              "id" : "@ID@",
+              "kind" : "guard",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "app may be stuck",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "session" : "S",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "guard_giveup",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "guard|S" : {
+              "until" : 1800000000
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "The idle guard checked this session 3 times and got no answer. It stops checking until you send a new request.",
+              "id" : "@ID@",
+              "kind" : "guard",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "*",
+              "title" : "a session may be stuck",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "cwd" : "/w/app",
+            "detail" : "7.8 GB",
+            "from" : "a",
+            "session" : "S",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "memory",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "guard|S" : {
+              "until" : 1800000000
+            },
+            "memory|S" : {
+              "until" : 1800000000
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "This session's sessionhopper process holds 7.8 GB; a healthy one stays under 50 MB. Restart the session to free it (/exit, or Ctrl-C while it waits for a reset, then sessionhopper --resume S) and please report it (Report a Bug\u2026). See all sessions: sessionhopper doctor.",
+              "id" : "@ID@",
+              "kind" : "memory",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "app: high memory use",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "memory",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "guard|S" : {
+              "until" : 1800000000
+            },
+            "memory|" : {
+              "until" : 1800000000
+            },
+            "memory|S" : {
+              "until" : 1800000000
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "This session's sessionhopper process holds a lot of memory; a healthy one stays under 50 MB. Restart the session to free it (/exit, or Ctrl-C while it waits for a reset, then sessionhopper --resume) and please report it (Report a Bug\u2026). See all sessions: sessionhopper doctor.",
+              "id" : "@ID@",
+              "kind" : "memory",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "*",
+              "title" : "A session: high memory use",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "stuck and memory"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "limit",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "to" : "b",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "queued",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "other events tell nothing"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 84.900000000000006
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 85
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-warning|a|5h" : {
+              "window" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 85% of its 5-hour usage, reset at 05:00 (~2H).",
+              "id" : "@ID@",
+              "kind" : "usage-warning",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 85% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 90
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-warning|a|5h" : {
+              "window" : 1800007200
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007260,
+                "used_percentage" : 97
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-critical|a|5h" : {
+              "window" : 1800007260
+            },
+            "usage-warning|a|5h" : {
+              "window" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 97% of its 5-hour usage, reset at 05:01 (~2H).",
+              "id" : "@ID@",
+              "kind" : "usage-critical",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 97% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007400,
+                "used_percentage" : 97
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-critical|a|5h" : {
+              "window" : 1800007400
+            },
+            "usage-warning|a|5h" : {
+              "window" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 97% of its 5-hour usage, reset at 05:03 (~2H).",
+              "id" : "@ID@",
+              "kind" : "usage-critical",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 97% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n",
+        "state/sessions/S.json" : "{\"session\":\"S\",\"resume\":\"S\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T03:00:00-05:00\"}"
+      },
+      "name" : "usage passes the thresholds, a session runs there"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000,
+              "seven_day" : {
+                "resets_at" : 1800200000,
+                "used_percentage" : 86
+              }
+            }
+          },
+          "memory" : {
+            "usage-critical|a|5h" : {
+              "window" : 1800007200
+            },
+            "usage-warning|a|7d" : {
+              "window" : 1800200000
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 97% of its 5-hour usage, reset at 05:00 (~2H).",
+              "id" : "@ID@",
+              "kind" : "usage-critical",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 99% of its 5-hour limit",
+              "ts" : "@TS@"
+            },
+            {
+              "body" : "Main passed 85% of its weekly usage, reset at Sun 10:33 (~56H).",
+              "id" : "@ID@",
+              "kind" : "usage-warning",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 86% of its weekly limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+
+          },
+          "memory" : {
+            "usage-critical|a|5h" : {
+              "window" : 1800007200
+            },
+            "usage-warning|a|7d" : {
+              "window" : 1800200000
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n",
+        "state/sessions/S.json" : "{\"session\":\"S\",\"resume\":\"S\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T03:00:00-05:00\"}"
+      },
+      "name" : "a critical one also covers the warning"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "used_percentage" : 90
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-warning|a|5h" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 85% of its 5-hour usage.",
+              "id" : "@ID@",
+              "kind" : "usage-warning",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 90% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+
+          },
+          "memory" : {
+            "usage-warning|a|5h" : {
+              "until" : 1800003600
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800003599,
+          "usage" : "a"
+        },
+        {
+          "event" : null,
+          "limits" : {
+
+          },
+          "memory" : {
+            "usage-warning|a|5h" : {
+              "until" : 1800007201
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 85% of its 5-hour usage.",
+              "id" : "@ID@",
+              "kind" : "usage-warning",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 90% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800003601,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n",
+        "state/sessions/S.json" : "{\"session\":\"S\",\"resume\":\"S\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T03:00:00-05:00\"}"
+      },
+      "name" : "usage without a reset time: quiet for an hour"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "usage, no session there"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "usage-critical|a|5h" : {
+              "window" : 1800007200
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "Main passed 97% of its 5-hour usage, reset at 05:00 (~2H).",
+              "id" : "@ID@",
+              "kind" : "usage-critical",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "a",
+              "title" : "Main: 99% of its 5-hour limit",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"a\" : {\n        \"usage-critical\" : {\n          \"activeOnly\" : false,\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "usage, no session needed"
+    },
+    {
+      "calls" : [
+        {
+          "event" : null,
+          "limits" : {
+            "k" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "k"
+        },
+        {
+          "event" : null,
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "gone"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"guard\" : {\n          \"mac\" : true\n        },\n        \"memory\" : {\n          \"mac\" : true\n        },\n        \"no-room\" : {\n          \"mac\" : true\n        },\n        \"paid\" : {\n          \"mac\" : true\n        },\n        \"switch\" : {\n          \"mac\" : true\n        },\n        \"usage-critical\" : {\n          \"mac\" : true\n        },\n        \"usage-warning\" : {\n          \"mac\" : true\n        },\n        \"warmup\" : {\n          \"mac\" : true\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "usage of an API key"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "b",
+            "trigger" : "limit_stop",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "from" : "a",
+            "session" : "S",
+            "source" : "engine",
+            "to" : "k",
+            "trigger" : "auto",
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "switch",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "paid|k" : {
+              "until" : 1800000600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session now runs on k, billed per token. More moves there stay quiet for 10 minutes.",
+              "id" : "@ID@",
+              "kind" : "paid",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "k",
+              "title" : "Main \u2192 k (pay per use)",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : {
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "park",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : {
+            "no-room" : {
+              "until" : 1800003600
+            },
+            "paid|k" : {
+              "until" : 1800000600
+            }
+          },
+          "new_alerts" : [
+            {
+              "body" : "A session stopped: every profile is full. More of these stay quiet until 04:00.",
+              "id" : "@ID@",
+              "kind" : "no-room",
+              "mac" : true,
+              "ntfy" : false,
+              "profile" : "*",
+              "title" : "No profile has room",
+              "ts" : "@TS@"
+            }
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        },
+        {
+          "event" : null,
+          "limits" : {
+            "a" : {
+              "five_hour" : {
+                "resets_at" : 1800007200,
+                "used_percentage" : 99
+              },
+              "sampled_at" : 1800000000
+            }
+          },
+          "memory" : {
+            "no-room" : {
+              "until" : 1800003600
+            },
+            "paid|k" : {
+              "until" : 1800000600
+            }
+          },
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : "a"
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n",
+        "state/sessions/S.json" : "{\"session\":\"S\",\"resume\":\"S\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T03:00:00-05:00\"}"
+      },
+      "name" : "only the defaults"
+    },
+    {
+      "calls" : [
+        {
+          "event" : {
+            "ts" : "2027-01-15T03:00:00-05:00",
+            "type" : "park",
+            "v" : 1
+          },
+          "limits" : {
+
+          },
+          "memory" : null,
+          "new_alerts" : [
+
+          ],
+          "now" : 1800000000,
+          "usage" : null
+        }
+      ],
+      "files" : {
+        "state/config.json" : "{\n  \"alerts\" : {\n    \"rules\" : {\n      \"*\" : {\n        \"no-room\" : {\n          \"mac\" : false\n        }\n      }\n    }\n  },\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"label\" : \"Main\",\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\"\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    }\n  ]\n}\n"
+      },
+      "name" : "switched off"
+    }
+  ],
+  "topic_url" : [
+    {
+      "name" : "https://ntfy.sh/abc",
+      "server" : "https://ntfy.sh",
+      "topic" : "abc"
+    },
+    {
+      "name" : "https://ntfy.example.com:8080/base/abc",
+      "server" : "https://ntfy.example.com:8080/base",
+      "topic" : "abc"
+    },
+    {
+      "name" : "https://ntfy.sh",
+      "server" : null,
+      "topic" : null
+    },
+    {
+      "name" : "https://ntfy.sh/",
+      "server" : null,
+      "topic" : null
+    },
+    {
+      "name" : "https://ntfy.sh/a.b",
+      "server" : null,
+      "topic" : null
+    },
+    {
+      "name" : "ntfy.sh/abc",
+      "server" : null,
+      "topic" : null
+    },
+    {
+      "name" : " https://ntfy.sh/abc?x=1#y ",
+      "server" : "https://ntfy.sh",
+      "topic" : "abc"
+    },
+    {
+      "name" : "https://ntfy.sh//abc/",
+      "server" : "https://ntfy.sh",
+      "topic" : "abc"
+    }
+  ],
+  "valid_topic" : [
+    {
+      "in" : "abc_D-9",
+      "name" : "\"abc_D-9\"",
+      "out" : true
+    },
+    {
+      "in" : "",
+      "name" : "\"\"",
+      "out" : false
+    },
+    {
+      "in" : "a b",
+      "name" : "\"a b\"",
+      "out" : false
+    },
+    {
+      "in" : "a.b",
+      "name" : "\"a.b\"",
+      "out" : false
+    },
+    {
+      "in" : "\u00e9",
+      "name" : "\"\u00e9\"",
+      "out" : false
+    },
+    {
+      "in" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name" : "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "out" : true
+    },
+    {
+      "in" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name" : "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "out" : false
+    }
+  ]
+}

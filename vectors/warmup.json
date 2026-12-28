@@ -1,0 +1,4536 @@
+{
+  "decide" : [
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "due",
+      "out" : {
+        "do" : "send",
+        "trigger" : "planned",
+        "why" : "planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014340,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a minute early",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800014400,
+        "why" : "planned send at 07:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800025140,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "late, until an hour past the start",
+      "out" : {
+        "do" : "send",
+        "trigger" : "planned",
+        "why" : "planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800025200,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "too late",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800100800,
+        "why" : "planned send at Sat 07:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014700,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+            {
+              "result" : "started",
+              "t" : 1800014400,
+              "trigger" : "planned"
+            }
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "sent already",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800100800,
+        "why" : "planned send at Sat 07:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014700,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+            {
+              "result" : "failed",
+              "t" : 1800014400,
+              "trigger" : "planned"
+            }
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "sent, but it failed",
+      "out" : {
+        "do" : "send",
+        "trigger" : "planned",
+        "why" : "planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "off",
+      "out" : {
+        "do" : "skip",
+        "why" : "off"
+      },
+      "warmup" : {
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : true,
+      "name" : "API-key profile",
+      "out" : {
+        "do" : "skip",
+        "why" : "API-key profile, no 5-hour window"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "autoPaused" : "a ping ran on extra usage",
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "it paused itself",
+      "out" : {
+        "do" : "skip",
+        "why" : "auto-paused: a ping ran on extra usage"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : true,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "profile paused",
+      "out" : {
+        "do" : "skip",
+        "why" : "profile paused"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 97.400000000000006,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "weekly limit",
+      "out" : {
+        "do" : "skip",
+        "why" : "weekly limit 97%"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "disabledUntil" : 1800032400,
+          "disabledWhy" : "not logged in",
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "off for a while",
+      "out" : {
+        "do" : "skip",
+        "why" : "not logged in until 12:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "disabledUntil" : 1800118800,
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "off for a while, no reason",
+      "out" : {
+        "do" : "skip",
+        "why" : "off for now until Sat 12:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "open",
+          "until" : 1800016860
+        }
+      },
+      "gateway" : false,
+      "name" : "window open, then the plan",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800016860,
+        "why" : "window open until 07:41, then planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800028800,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "open",
+          "until" : 1800036000
+        }
+      },
+      "gateway" : false,
+      "name" : "window open, nothing after it",
+      "out" : {
+        "do" : "skip",
+        "why" : "window open until 13:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800028800,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "open",
+          "until" : 1800036000
+        }
+      },
+      "gateway" : false,
+      "name" : "window open, working",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800036000,
+        "why" : "window open until 13:00, then a window reset while you work"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "unknown",
+          "until" : 1800018000
+        }
+      },
+      "gateway" : false,
+      "name" : "window not known",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800018000,
+        "why" : "window unknown (a session reported none) until 08:00, then planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : true,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a session on it is busy",
+      "out" : {
+        "do" : "skip",
+        "why" : "a session on it is busy; its next request opens the window"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+            {
+              "result" : "started",
+              "t" : 1799931600,
+              "trigger" : "manual"
+            }
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "enough for a day",
+      "out" : {
+        "do" : "skip",
+        "why" : "1 sends in the last 24 h"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "maxPerDay" : 1,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+            {
+              "result" : "failed",
+              "t" : 1799931600,
+              "trigger" : "manual"
+            }
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a failed send without a reply does not count",
+      "out" : {
+        "do" : "send",
+        "trigger" : "planned",
+        "why" : "planned start, 120 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "maxPerDay" : 1,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "backoffUntil" : 1800014700,
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "after a failure",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800014700,
+        "why" : "retry after a failed send"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : null,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "no weekly sample yet",
+      "out" : {
+        "do" : "skip",
+        "why" : "no weekly usage sample yet"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800028800,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a window reset while working",
+      "out" : {
+        "do" : "send",
+        "trigger" : "reset",
+        "why" : "a window reset while you work"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1799996460,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a reset now would cover the plan",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800014400,
+        "why" : "planned send at 07:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1799996400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a reset now ends just before the plan",
+      "out" : {
+        "do" : "send",
+        "trigger" : "reset",
+        "why" : "a window reset while you work"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800028800,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "resets not followed",
+      "out" : {
+        "do" : "wait",
+        "until" : 1800100800,
+        "why" : "planned send at Sat 07:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "followResets" : false,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1799928000,
+            "start" : 1799935200
+          },
+          {
+            "send" : 1800014400,
+            "start" : 1800021600
+          },
+          {
+            "send" : 1800100800,
+            "start" : 1800108000
+          },
+          {
+            "send" : 1800187200,
+            "start" : 1800194400
+          }
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : true,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "unused mornings",
+      "out" : {
+        "do" : "skip",
+        "why" : "planned sends paused: two unused mornings (resumes at your next prompt)"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "smart, nothing planned",
+      "out" : {
+        "do" : "skip",
+        "why" : "nothing planned"
+      },
+      "warmup" : {
+        "enabled" : true
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+
+        ],
+        "local" : [
+          {
+            "send" : 1800018900,
+            "start" : 1800021600
+          }
+        ],
+        "now" : 1800018900,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "smart, due",
+      "out" : {
+        "do" : "send",
+        "trigger" : "planned",
+        "why" : "planned start, 45 min before 09:00"
+      },
+      "warmup" : {
+        "enabled" : true,
+        "leadMinutes" : 45
+      }
+    },
+    {
+      "facts" : {
+        "active" : false,
+        "busy_here" : false,
+        "cloud" : [
+          1800007200,
+          1800093600
+        ],
+        "local" : [
+
+        ],
+        "now" : 1800014400,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "only scheduled: nothing sent here",
+      "out" : {
+        "do" : "skip",
+        "why" : "nothing planned"
+      },
+      "warmup" : {
+        "delivery" : "scheduled",
+        "enabled" : true,
+        "mode" : "fixed",
+        "scheduledDays" : [
+          6,
+          7
+        ],
+        "scheduledTime" : "05:00",
+        "time" : "07:00"
+      }
+    },
+    {
+      "facts" : {
+        "active" : true,
+        "busy_here" : false,
+        "cloud" : [
+          1800007200,
+          1800093600
+        ],
+        "local" : [
+
+        ],
+        "now" : 1799992800,
+        "park" : 97,
+        "paused" : false,
+        "state" : {
+          "failures" : 0,
+          "mismatches" : 0,
+          "sends" : [
+
+          ]
+        },
+        "vacation" : false,
+        "weekly" : 10,
+        "window" : {
+          "is" : "closed"
+        }
+      },
+      "gateway" : false,
+      "name" : "a reset now would cover the scheduled job",
+      "out" : {
+        "do" : "skip",
+        "why" : "nothing planned"
+      },
+      "warmup" : {
+        "delivery" : "scheduled",
+        "enabled" : true,
+        "mode" : "fixed",
+        "scheduledDays" : [
+          6,
+          7
+        ],
+        "scheduledTime" : "05:00",
+        "time" : "07:00"
+      }
+    }
+  ],
+  "effective" : [
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+
+        }
+      },
+      "name" : "nothing set",
+      "on" : false,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : false,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "off \u00b7 smart, 2 h before your usual start \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "enabled" : true
+        }
+      },
+      "name" : "on",
+      "on" : true,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : true,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "on \u00b7 smart, 2 h before your usual start \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "warmup" : {
+              "enabled" : false,
+              "time" : "06:15"
+            }
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k",
+            "warmup" : {
+              "enabled" : false,
+              "time" : "06:15"
+            }
+          }
+        ],
+        "warmup" : {
+          "days" : [
+            2,
+            3
+          ],
+          "enabled" : true,
+          "leadMinutes" : 60,
+          "mode" : "fixed",
+          "time" : "07:00"
+        }
+      },
+      "name" : "own wins, field by field",
+      "on" : false,
+      "out" : {
+        "cloud" : false,
+        "days" : [
+          2,
+          3
+        ],
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : false,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 60,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "fixed",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : 375
+      },
+      "summary" : "off \u00b7 fixed, 06:15 Mon,Tue \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "leadMinutes" : 5,
+          "maxPerDay" : 99
+        }
+      },
+      "name" : "values out of range are pulled in",
+      "on" : false,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : false,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 30,
+        "local" : true,
+        "max_per_day" : 6,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "off \u00b7 smart, 30 min before your usual start \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 6/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "leadMinutes" : 500,
+          "maxPerDay" : 0
+        }
+      },
+      "name" : "too long a lead, too few",
+      "on" : false,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : false,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 270,
+        "local" : true,
+        "max_per_day" : 1,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "off \u00b7 smart, 270 min before your usual start \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 1/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "dryRun" : true,
+          "enabled" : true,
+          "followResets" : false,
+          "mode" : "fixed"
+        }
+      },
+      "name" : "fixed, no time",
+      "on" : true,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : true,
+        "enabled" : true,
+        "follow_resets" : false,
+        "follow_resets_when_scheduled" : true,
+        "follows" : false,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "fixed",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "on \u00b7 fixed, no time set every day \u00b7 delivery local \u00b7 preview only \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "enabled" : true,
+          "leadMinutes" : 90,
+          "time" : "07:00"
+        }
+      },
+      "name" : "smart with a time",
+      "on" : true,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : true,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 90,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : 420
+      },
+      "summary" : "on \u00b7 smart, 90 min before your usual start (07:00 while learning) \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "time" : "7"
+        }
+      },
+      "name" : "a time that is none",
+      "on" : false,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "local",
+        "dry_run" : false,
+        "enabled" : false,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "off \u00b7 smart, 2 h before your usual start \u00b7 delivery local \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "delivery" : "scheduled",
+          "enabled" : true,
+          "scheduledDays" : [
+            1,
+            7
+          ],
+          "scheduledTime" : "05:00"
+        }
+      },
+      "name" : "scheduled",
+      "on" : true,
+      "out" : {
+        "cloud" : true,
+        "days" : null,
+        "delivery" : "scheduled",
+        "dry_run" : false,
+        "enabled" : true,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : false,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : [
+          1,
+          7
+        ],
+        "scheduled_time" : 300,
+        "time" : null
+      },
+      "summary" : "on \u00b7 scheduled job 05:00 Sun,Sat \u00b7 delivery scheduled \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "delivery" : "scheduled",
+          "enabled" : true,
+          "followResetsWhenScheduled" : false
+        }
+      },
+      "name" : "scheduled, no resets",
+      "on" : true,
+      "out" : {
+        "cloud" : false,
+        "days" : null,
+        "delivery" : "scheduled",
+        "dry_run" : false,
+        "enabled" : true,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : false,
+        "follows" : false,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : false,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : null,
+        "time" : null
+      },
+      "summary" : "on \u00b7 scheduled job time not set every day \u00b7 delivery scheduled \u00b7 max 4/day"
+    },
+    {
+      "api_key_enabled" : false,
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "kind" : "anthropic",
+            "name" : "k"
+          }
+        ],
+        "warmup" : {
+          "days" : [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "delivery" : "both",
+          "enabled" : true,
+          "scheduledTime" : "05:00"
+        }
+      },
+      "name" : "both",
+      "on" : true,
+      "out" : {
+        "cloud" : true,
+        "days" : [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "delivery" : "both",
+        "dry_run" : false,
+        "enabled" : true,
+        "follow_resets" : true,
+        "follow_resets_when_scheduled" : true,
+        "follows" : true,
+        "keep_awake" : true,
+        "lead" : 120,
+        "local" : true,
+        "max_per_day" : 4,
+        "mode" : "smart",
+        "scheduled_days" : null,
+        "scheduled_time" : 300,
+        "time" : null
+      },
+      "summary" : "on \u00b7 smart, 2 h before your usual start \u00b7 scheduled job 05:00 every day and local \u00b7 delivery both \u00b7 also when a window resets while you work \u00b7 max 4/day"
+    }
+  ],
+  "learn" : [
+    {
+      "described" : [
+        "Sun learning (0 so far, no send)",
+        "Mon learning (0 so far, no send)",
+        "Tue learning (0 so far, no send)",
+        "Wed learning (0 so far, no send)",
+        "Thu learning (0 so far, no send)",
+        "Fri learning (0 so far, no send)",
+        "Sat learning (0 so far, no send)"
+      ],
+      "described_with_time" : [
+        "Sun learning (0 so far, using 07:00)",
+        "Mon learning (0 so far, using 07:00)",
+        "Tue learning (0 so far, using 07:00)",
+        "Wed learning (0 so far, using 07:00)",
+        "Thu learning (0 so far, using 07:00)",
+        "Fri learning (0 so far, using 07:00)",
+        "Sat learning (0 so far, using 07:00)"
+      ],
+      "name" : "nothing",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "2" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "3" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "4" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "5" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "6" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "7" : {
+          "have" : 0,
+          "is" : "learning"
+        }
+      },
+      "since" : null,
+      "starts" : [
+
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu learning (2 so far, no send)",
+        "Fri 09:00 (3 of 3, 09:00-09:00)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu learning (2 so far, using 07:00)",
+        "Fri 09:00 (3 of 3, 09:00-09:00)",
+        "Sat off"
+      ],
+      "name" : "three Fridays",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "5" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "6" : {
+          "hi" : 540,
+          "is" : "learned",
+          "k" : 3,
+          "lo" : 540,
+          "m" : 3,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799416800,
+        1798812000,
+        1798207200
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:05 (4 of 4, 08:30-09:20)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:05 (4 of 4, 08:30-09:20)",
+        "Sat off"
+      ],
+      "name" : "four, the middle of two",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "6" : {
+          "hi" : 560,
+          "is" : "learned",
+          "k" : 4,
+          "lo" : 510,
+          "m" : 4,
+          "minute" : 545
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799415000,
+        1798812000,
+        1798207800,
+        1797603600
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:00 (2 of 4, 09:00-09:00)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:00 (2 of 4, 09:00-09:00)",
+        "Sat off"
+      ],
+      "name" : "half of the Fridays",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "6" : {
+          "hi" : 540,
+          "is" : "learned",
+          "k" : 2,
+          "lo" : 540,
+          "m" : 4,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799416800,
+        1797602400
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri off",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri off",
+        "Sat off"
+      ],
+      "name" : "one of four is a day off",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "6" : {
+          "is" : "off",
+          "k" : 1,
+          "m" : 4
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1797602400
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu learning (2 so far, no send)",
+        "Fri 09:00 (3 of 3, 09:00-09:10)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu learning (2 so far, using 07:00)",
+        "Fri 09:00 (3 of 3, 09:00-09:10)",
+        "Sat off"
+      ],
+      "name" : "the first start of a day counts",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "5" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "6" : {
+          "hi" : 550,
+          "is" : "learned",
+          "k" : 3,
+          "lo" : 540,
+          "m" : 3,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799424000,
+        1799417400,
+        1798812000,
+        1798207200
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri off",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri off",
+        "Sat off"
+      ],
+      "name" : "before 4 and after 14 do not count",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "6" : {
+          "is" : "off",
+          "k" : 1,
+          "m" : 4
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "since" : 1797602400,
+      "starts" : [
+        1799398740,
+        1799434800,
+        1798794000,
+        1798829940
+      ]
+    },
+    {
+      "described" : [
+        "Sun learning (0 so far, no send)",
+        "Mon learning (0 so far, no send)",
+        "Tue learning (0 so far, no send)",
+        "Wed learning (0 so far, no send)",
+        "Thu learning (0 so far, no send)",
+        "Fri learning (0 so far, no send)",
+        "Sat learning (0 so far, no send)"
+      ],
+      "described_with_time" : [
+        "Sun learning (0 so far, using 07:00)",
+        "Mon learning (0 so far, using 07:00)",
+        "Tue learning (0 so far, using 07:00)",
+        "Wed learning (0 so far, using 07:00)",
+        "Thu learning (0 so far, using 07:00)",
+        "Fri learning (0 so far, using 07:00)",
+        "Sat learning (0 so far, using 07:00)"
+      ],
+      "name" : "today does not count",
+      "now" : 1800032400,
+      "out" : {
+        "1" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "2" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "3" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "4" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "5" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "6" : {
+          "have" : 0,
+          "is" : "learning"
+        },
+        "7" : {
+          "have" : 0,
+          "is" : "learning"
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1800007200
+      ]
+    },
+    {
+      "described" : [
+        "Sun learning (1 so far, no send)",
+        "Mon learning (1 so far, no send)",
+        "Tue learning (1 so far, no send)",
+        "Wed learning (1 so far, no send)",
+        "Thu learning (1 so far, no send)",
+        "Fri learning (1 so far, no send)",
+        "Sat learning (1 so far, no send)"
+      ],
+      "described_with_time" : [
+        "Sun learning (1 so far, using 07:00)",
+        "Mon learning (1 so far, using 07:00)",
+        "Tue learning (1 so far, using 07:00)",
+        "Wed learning (1 so far, using 07:00)",
+        "Thu learning (1 so far, using 07:00)",
+        "Fri learning (1 so far, using 07:00)",
+        "Sat learning (1 so far, using 07:00)"
+      ],
+      "name" : "before 4 in the morning it is still yesterday",
+      "now" : 1800003540,
+      "out" : {
+        "1" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "2" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "3" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "4" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "5" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "6" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "7" : {
+          "have" : 1,
+          "is" : "learning"
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799935200,
+        1799330400
+      ]
+    },
+    {
+      "described" : [
+        "Sun learning (2 so far, no send)",
+        "Mon learning (2 so far, no send)",
+        "Tue learning (2 so far, no send)",
+        "Wed learning (2 so far, no send)",
+        "Thu learning (1 so far, no send)",
+        "Fri learning (2 so far, no send)",
+        "Sat learning (2 so far, no send)"
+      ],
+      "described_with_time" : [
+        "Sun learning (2 so far, using 07:00)",
+        "Mon learning (2 so far, using 07:00)",
+        "Tue learning (2 so far, using 07:00)",
+        "Wed learning (2 so far, using 07:00)",
+        "Thu learning (1 so far, using 07:00)",
+        "Fri learning (2 so far, using 07:00)",
+        "Sat learning (2 so far, using 07:00)"
+      ],
+      "name" : "in the data since",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "2" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "3" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "4" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "5" : {
+          "have" : 1,
+          "is" : "learning"
+        },
+        "6" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "7" : {
+          "have" : 2,
+          "is" : "learning"
+        }
+      },
+      "since" : 1798779600,
+      "starts" : [
+
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:02 (6 of 6, 09:00-09:05)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:02 (6 of 6, 09:00-09:05)",
+        "Sat off"
+      ],
+      "name" : "more than six weeks",
+      "now" : 1800000000,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        },
+        "6" : {
+          "hi" : 545,
+          "is" : "learned",
+          "k" : 6,
+          "lo" : 540,
+          "m" : 6,
+          "minute" : 542
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 6
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1799416800,
+        1798812060,
+        1798207320,
+        1797602580,
+        1796997840,
+        1796393100,
+        1795788360,
+        1795183620,
+        1794578880
+      ]
+    },
+    {
+      "described" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:00 (3 of 3, 09:00-09:00)",
+        "Sat off"
+      ],
+      "described_with_time" : [
+        "Sun off",
+        "Mon off",
+        "Tue off",
+        "Wed off",
+        "Thu off",
+        "Fri 09:00 (3 of 3, 09:00-09:00)",
+        "Sat off"
+      ],
+      "name" : "over the start of summer time",
+      "now" : 1806062400,
+      "out" : {
+        "1" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "2" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "3" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "4" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "5" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        },
+        "6" : {
+          "hi" : 540,
+          "is" : "learned",
+          "k" : 3,
+          "lo" : 540,
+          "m" : 3,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 3
+        }
+      },
+      "since" : null,
+      "starts" : [
+        1804860000,
+        1804255200,
+        1805461200
+      ]
+    }
+  ],
+  "minutes" : [
+    {
+      "in" : "06:30",
+      "name" : "\"06:30\"",
+      "out" : 390,
+      "shown" : "06:30"
+    },
+    {
+      "in" : "6:5",
+      "name" : "\"6:5\"",
+      "out" : 365,
+      "shown" : "06:05"
+    },
+    {
+      "in" : "23:59",
+      "name" : "\"23:59\"",
+      "out" : 1439,
+      "shown" : "23:59"
+    },
+    {
+      "in" : "24:00",
+      "name" : "\"24:00\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "12:60",
+      "name" : "\"12:60\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "0630",
+      "name" : "\"0630\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "",
+      "name" : "\"\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "a:b",
+      "name" : "\"a:b\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "06:30:00",
+      "name" : "\"06:30:00\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "-1:00",
+      "name" : "\"-1:00\"",
+      "out" : null,
+      "shown" : null
+    },
+    {
+      "in" : "+6:30",
+      "name" : "\"+6:30\"",
+      "out" : 390,
+      "shown" : "06:30"
+    },
+    {
+      "in" : ":6:30",
+      "name" : "\":6:30\"",
+      "out" : 390,
+      "shown" : "06:30"
+    },
+    {
+      "in" : " 6:30",
+      "name" : "\" 6:30\"",
+      "out" : null,
+      "shown" : null
+    }
+  ],
+  "parse_days" : [
+    {
+      "in" : "all",
+      "list" : "every day",
+      "name" : "\"all\"",
+      "out" : null,
+      "refused" : null
+    },
+    {
+      "in" : "sun,mon",
+      "list" : "Sun,Mon",
+      "name" : "\"sun,mon\"",
+      "out" : [
+        1,
+        2
+      ],
+      "refused" : null
+    },
+    {
+      "in" : "1,7",
+      "list" : "Sun,Sat",
+      "name" : "\"1,7\"",
+      "out" : [
+        1,
+        7
+      ],
+      "refused" : null
+    },
+    {
+      "in" : " Friday , 2",
+      "list" : "Mon,Fri",
+      "name" : "\" Friday , 2\"",
+      "out" : [
+        6,
+        2
+      ],
+      "refused" : null
+    },
+    {
+      "in" : "sunday,sun",
+      "list" : "Sun",
+      "name" : "\"sunday,sun\"",
+      "out" : [
+        1,
+        1
+      ],
+      "refused" : null
+    },
+    {
+      "in" : "0",
+      "list" : "every day",
+      "name" : "\"0\"",
+      "out" : null,
+      "refused" : "days: sun,mon,\u2026 or all (not 0)"
+    },
+    {
+      "in" : "8",
+      "list" : "every day",
+      "name" : "\"8\"",
+      "out" : null,
+      "refused" : "days: sun,mon,\u2026 or all (not 8)"
+    },
+    {
+      "in" : "",
+      "list" : "",
+      "name" : "\"\"",
+      "out" : [
+
+      ],
+      "refused" : null
+    },
+    {
+      "in" : "xyz",
+      "list" : "every day",
+      "name" : "\"xyz\"",
+      "out" : null,
+      "refused" : "days: sun,mon,\u2026 or all (not xyz)"
+    },
+    {
+      "in" : "mon,,tue",
+      "list" : "Mon,Tue",
+      "name" : "\"mon,,tue\"",
+      "out" : [
+        2,
+        3
+      ],
+      "refused" : null
+    }
+  ],
+  "rows" : [
+    {
+      "awake_until" : 1800014400,
+      "files" : {
+        "state/config.json" : "{\n  \"profiles\" : [\n    {\n      \"dir\" : \"/p/a\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"a\"\n    },\n    {\n      \"dir\" : \"/p/b\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"b\",\n      \"warmup\" : {\n        \"cloudJobId\" : \"trig_1\",\n        \"enabled\" : false,\n        \"scheduledTime\" : \"05:00\"\n      }\n    },\n    {\n      \"dir\" : \"/p/c\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"c\",\n      \"warmup\" : {\n        \"delivery\" : \"both\",\n        \"scheduledTime\" : \"05:00\"\n      }\n    },\n    {\n      \"dir\" : \"/p/k\",\n      \"exportConfigDir\" : true,\n      \"kind\" : \"anthropic\",\n      \"name\" : \"k\"\n    },\n    {\n      \"dir\" : \"/p/d\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"d\",\n      \"warmup\" : {\n        \"keepAwake\" : false\n      }\n    },\n    {\n      \"dir\" : \"/p/e\",\n      \"exportConfigDir\" : true,\n      \"name\" : \"e\",\n      \"pausedUntil\" : 1800090000\n    }\n  ],\n  \"warmup\" : {\n    \"enabled\" : true,\n    \"mode\" : \"fixed\",\n    \"time\" : \"07:00\"\n  }\n}\n",
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1799999900,\n    \"used_percentage\" : 5\n  },\n  \"sampled_at\" : 1800000000,\n  \"seven_day\" : {\n    \"resets_at\" : 1800200000,\n    \"used_percentage\" : 5\n  }\n}\n",
+        "state/profiles/c.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800014400,\n    \"used_percentage\" : 5\n  },\n  \"sampled_at\" : 1800013500,\n  \"seven_day\" : {\n    \"resets_at\" : 1800200000,\n    \"used_percentage\" : 5\n  }\n}\n",
+        "state/profiles/d.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1799999900,\n    \"used_percentage\" : 5\n  },\n  \"sampled_at\" : 1800000000,\n  \"seven_day\" : {\n    \"resets_at\" : 1800200000,\n    \"used_percentage\" : 5\n  }\n}\n",
+        "state/warmup-starts.jsonl" : "{\"t\":1799935200}\nx\n{\"t\":1799330400}\n",
+        "state/warmup.json" : "{\n  \"profiles\" : {\n    \"a\" : {\n      \"failures\" : 0,\n      \"mismatches\" : 0,\n      \"sends\" : [\n        {\n          \"resetsAt\" : 1799946000,\n          \"result\" : \"started\",\n          \"t\" : 1799928000,\n          \"trigger\" : \"planned\"\n        }\n      ]\n    }\n  },\n  \"since\" : 1798779600\n}\n"
+      },
+      "name" : "from files",
+      "now" : 1800013500,
+      "probed" : [
+        "b",
+        "c",
+        "k"
+      ],
+      "rows" : [
+        {
+          "delivery" : "local",
+          "enabled" : true,
+          "profile" : "a",
+          "until" : 1800014400,
+          "verdict" : "wait",
+          "why" : "planned send at 07:00"
+        },
+        {
+          "cloudJob" : "trig_1",
+          "cloudTime" : "05:00",
+          "delivery" : "local",
+          "enabled" : false,
+          "profile" : "b",
+          "verdict" : "skip",
+          "why" : "off"
+        },
+        {
+          "delivery" : "both",
+          "enabled" : true,
+          "profile" : "c",
+          "scheduled" : "scheduled 05:00: window began 02:00, not at the scheduled time",
+          "until" : 1800014460,
+          "verdict" : "wait",
+          "why" : "window open until 07:01, then planned start, 120 min before 09:00"
+        },
+        {
+          "delivery" : "local",
+          "enabled" : false,
+          "profile" : "k",
+          "verdict" : "skip",
+          "why" : "API-key profile, no 5-hour window"
+        },
+        {
+          "delivery" : "local",
+          "enabled" : true,
+          "profile" : "d",
+          "until" : 1800014400,
+          "verdict" : "wait",
+          "why" : "planned send at 07:00"
+        },
+        {
+          "delivery" : "local",
+          "enabled" : true,
+          "profile" : "e",
+          "verdict" : "skip",
+          "why" : "profile paused"
+        }
+      ],
+      "slack" : 60
+    }
+  ],
+  "scheduled_check" : [
+    {
+      "cloud" : [
+        1799996400
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800014400,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "it began the window",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: matched (window began 02:00)"
+    },
+    {
+      "cloud" : [
+        1799996400
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800015000,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "ten minutes off is the same",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: matched (window began 02:10)"
+    },
+    {
+      "cloud" : [
+        1799996400
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800015001,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "another window",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: window began 02:10, not at the scheduled time"
+    },
+    {
+      "cloud" : [
+        1799996400
+      ],
+      "limits" : null,
+      "name" : "no sample",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: not seen yet (no usage sample since)"
+    },
+    {
+      "cloud" : [
+        1799996400
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1799992800
+      },
+      "name" : "sample from before",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: not seen yet (no usage sample since)"
+    },
+    {
+      "cloud" : [
+        1799910000
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no job in the last day",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "cloud" : [
+        1800000060
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "not yet",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "cloud" : [
+        1799920800,
+        1799996400
+      ],
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800000060,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "the last one counts",
+      "now" : 1800000000,
+      "out" : "scheduled 02:00: window began Thu 22:01, not at the scheduled time"
+    }
+  ],
+  "self_check" : [
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800017100,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "the same window",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "checked" : true,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800017220,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "two minutes off is the same",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "checked" : true,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800017221,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "another window",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 1,
+        "sends" : [
+          {
+            "checked" : false,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800009000,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "another window for the second time",
+      "out" : "a later session showed another 5-hour window twice, so the pings no longer seem to start one",
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 1,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "autoPaused" : "a later session showed another 5-hour window twice, so the pings no longer seem to start one",
+        "failures" : 0,
+        "mismatches" : 2,
+        "sends" : [
+          {
+            "checked" : false,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800009000,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no session's sample",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800009000,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1799999699,
+        "session" : "s"
+      },
+      "name" : "too soon after the send",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "name" : "no 5-hour window in it",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800009000,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "checked already",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "checked" : true,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "checked" : true,
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000,
+        "session" : "s"
+      },
+      "name" : "nothing sent",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : null,
+      "name" : "no sample",
+      "out" : null,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      },
+      "state_after" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017100,
+            "result" : "started",
+            "t" : 1799999100,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "slots" : [
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+        {
+          "send" : 1799928000,
+          "start" : 1799935200
+        },
+        {
+          "send" : 1800014400,
+          "start" : 1800021600
+        },
+        {
+          "send" : 1800100800,
+          "start" : 1800108000
+        },
+        {
+          "send" : 1800187200,
+          "start" : 1800194400
+        }
+      ],
+      "name" : "fixed, every day",
+      "now" : 1800000000,
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+        {
+          "send" : 1800014400,
+          "start" : 1800021600
+        }
+      ],
+      "name" : "fixed, some days",
+      "now" : 1800000000,
+      "warmup" : {
+        "days" : [
+          6
+        ],
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "07:00"
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+
+      ],
+      "name" : "fixed, no time",
+      "now" : 1800000000,
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed"
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+        "1" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "6" : {
+          "hi" : 550,
+          "is" : "learned",
+          "k" : 3,
+          "lo" : 530,
+          "m" : 4,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "local" : [
+        {
+          "send" : 1800014400,
+          "start" : 1800021600
+        }
+      ],
+      "name" : "smart",
+      "now" : 1800000000,
+      "warmup" : {
+        "enabled" : true
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+        "1" : {
+          "have" : 2,
+          "is" : "learning"
+        },
+        "6" : {
+          "hi" : 550,
+          "is" : "learned",
+          "k" : 3,
+          "lo" : 530,
+          "m" : 4,
+          "minute" : 540
+        },
+        "7" : {
+          "is" : "off",
+          "k" : 0,
+          "m" : 4
+        }
+      },
+      "local" : [
+        {
+          "send" : 1799924400,
+          "start" : 1799931600
+        },
+        {
+          "send" : 1800014400,
+          "start" : 1800021600
+        },
+        {
+          "send" : 1800183600,
+          "start" : 1800190800
+        }
+      ],
+      "name" : "smart, a time while learning",
+      "now" : 1800000000,
+      "warmup" : {
+        "enabled" : true,
+        "time" : "06:00"
+      }
+    },
+    {
+      "cloud" : [
+        1800007200,
+        1800093600
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+        {
+          "send" : 1799928000,
+          "start" : 1799935200
+        },
+        {
+          "send" : 1800014400,
+          "start" : 1800021600
+        },
+        {
+          "send" : 1800100800,
+          "start" : 1800108000
+        },
+        {
+          "send" : 1800187200,
+          "start" : 1800194400
+        }
+      ],
+      "name" : "scheduled and local",
+      "now" : 1800000000,
+      "warmup" : {
+        "delivery" : "both",
+        "enabled" : true,
+        "mode" : "fixed",
+        "scheduledDays" : [
+          6,
+          7
+        ],
+        "scheduledTime" : "05:00",
+        "time" : "07:00"
+      }
+    },
+    {
+      "cloud" : [
+        1800007200,
+        1800093600
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+
+      ],
+      "name" : "only scheduled",
+      "now" : 1800000000,
+      "warmup" : {
+        "delivery" : "scheduled",
+        "enabled" : true,
+        "mode" : "fixed",
+        "scheduledDays" : [
+          6,
+          7
+        ],
+        "scheduledTime" : "05:00",
+        "time" : "07:00"
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+        {
+          "send" : 1804836600,
+          "start" : 1804843800
+        },
+        {
+          "send" : 1804923000,
+          "start" : 1804930200
+        },
+        {
+          "send" : 1805007600,
+          "start" : 1805014800
+        },
+        {
+          "send" : 1805092200,
+          "start" : 1805099400
+        }
+      ],
+      "name" : "the hour that is skipped in spring",
+      "now" : 1804957200,
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "02:30"
+      }
+    },
+    {
+      "cloud" : [
+
+      ],
+      "learned" : {
+
+      },
+      "local" : [
+        {
+          "send" : 1825392600,
+          "start" : 1825399800
+        },
+        {
+          "send" : 1825479000,
+          "start" : 1825486200
+        },
+        {
+          "send" : 1825565400,
+          "start" : 1825572600
+        },
+        {
+          "send" : 1825655400,
+          "start" : 1825662600
+        }
+      ],
+      "name" : "the hour that comes twice in autumn",
+      "now" : 1825516800,
+      "warmup" : {
+        "enabled" : true,
+        "mode" : "fixed",
+        "time" : "01:30"
+      }
+    }
+  ],
+  "vacation" : [
+    {
+      "last_prompt" : 1799762400,
+      "name" : "two unused mornings",
+      "out" : true,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "open",
+            "t" : 1799928000,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : null,
+      "name" : "never a prompt",
+      "out" : true,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "open",
+            "t" : 1799928000,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : 1799848800,
+      "name" : "a prompt between them",
+      "out" : false,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "open",
+            "t" : 1799928000,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : null,
+      "name" : "one morning",
+      "out" : false,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : null,
+      "name" : "the same day",
+      "out" : false,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "started",
+            "t" : 1799845200,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : null,
+      "name" : "the second one failed",
+      "out" : false,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "failed",
+            "t" : 1799928000,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "last_prompt" : null,
+      "name" : "sends by hand do not count",
+      "out" : false,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "result" : "started",
+            "t" : 1799841600,
+            "trigger" : "planned"
+          },
+          {
+            "result" : "started",
+            "t" : 1799928000,
+            "trigger" : "manual"
+          }
+        ]
+      }
+    }
+  ],
+  "verify" : [
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "started",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018000,
+        "result" : "started",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "started the window until 08:00"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800016200},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "started, at the early edge",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800016200,
+        "result" : "started",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "started the window until 07:30"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800016199},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "open already",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800016199,
+        "result" : "open",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "already open until 07:29"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018060},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "started, at the late edge",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018060,
+        "result" : "started",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "started the window until 08:01"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018061},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "later than a window can be",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018061,
+        "result" : "open",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "already open until 08:01"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"isUsingOverage\":true,\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "extra usage",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018000,
+        "result" : "overage",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "not a start: the reply shows extra usage in use"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"rateLimitType\":\"seven_day\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "name" : "refused",
+      "now" : 1800000000,
+      "out" : {
+        "result" : "rejected",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "refused: the account is at a limit (seven_day)"
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in\"}"
+      ],
+      "name" : "not logged in",
+      "now" : 1800000000,
+      "out" : {
+        "result" : "login",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "not logged in"
+    },
+    {
+      "exit" : 3,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "no usage in it",
+      "now" : 1800000000,
+      "out" : {
+        "result" : "failed",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "no usage in the reply (exit 3)"
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}"
+      ],
+      "name" : "no 5-hour window in it",
+      "now" : 1800000000,
+      "out" : {
+        "result" : "no-window",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "no 5-hour window in the reply"
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}",
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"overloaded\"}"
+      ],
+      "name" : "the run failed",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018000,
+        "result" : "failed",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "the run failed (exit 1)"
+    },
+    {
+      "exit" : 143,
+      "lines" : [
+        "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"allowed\",\"unifiedWindows\":{\"five_hour\":{\"utilization\":0.42,\"resetsAt\":1800018000},\"seven_day\":{\"utilization\":0.1,\"resetsAt\":1800200000}}}}"
+      ],
+      "name" : "no answer",
+      "now" : 1800000000,
+      "out" : {
+        "resetsAt" : 1800018000,
+        "result" : "failed",
+        "t" : 1800000000,
+        "trigger" : "planned"
+      },
+      "text" : "the run failed (exit 143)"
+    }
+  ],
+  "window_state" : [
+    {
+      "limits" : null,
+      "name" : "nothing known",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "closed"
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "open",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "open",
+        "until" : 1800007260
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999941,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "just past its reset",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "open",
+        "until" : 1800000001
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999940,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "a minute past its reset",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "closed"
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1800000000,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "name" : "a session reported none",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "unknown",
+        "until" : 1800018060
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1799981940,
+        "session" : "s",
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "name" : "a session reported none, 5 h ago",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "closed"
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 5
+        }
+      },
+      "name" : "a refresh reported none",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "closed"
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "no reset time",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "unknown",
+        "until" : 1800018060
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+
+        ]
+      }
+    },
+    {
+      "limits" : null,
+      "name" : "our own send says open",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "open",
+        "until" : 1800017060
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017000,
+            "result" : "started",
+            "t" : 1799999940,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 10
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "our own send, longer than the sample",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "open",
+        "until" : 1800017060
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017000,
+            "result" : "open",
+            "t" : 1799999940,
+            "trigger" : "planned"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : null,
+      "name" : "only the last good send counts",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "closed"
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "sends" : [
+          {
+            "resetsAt" : 1800017000,
+            "result" : "started",
+            "t" : 1799999940,
+            "trigger" : "planned"
+          },
+          {
+            "resetsAt" : 1799999900,
+            "result" : "started",
+            "t" : 1799999970,
+            "trigger" : "manual"
+          }
+        ]
+      }
+    },
+    {
+      "limits" : null,
+      "name" : "preview",
+      "now" : 1800000000,
+      "out" : {
+        "is" : "open",
+        "until" : 1800000050
+      },
+      "slack" : 60,
+      "state" : {
+        "failures" : 0,
+        "mismatches" : 0,
+        "previewUntil" : 1800000050,
+        "sends" : [
+
+        ]
+      }
+    }
+  ]
+}

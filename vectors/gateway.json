@@ -1,0 +1,464 @@
+{
+  "environment" : [
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "Anthropic API",
+      "name" : "anthropic",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up",
+        "ANTHROPIC_AUTH_TOKEN" : "",
+        "ANTHROPIC_BASE_URL" : "https://api.anthropic.com"
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "Anthropic API",
+      "name" : "anthropic ignores the address",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up",
+        "ANTHROPIC_AUTH_TOKEN" : "",
+        "ANTHROPIC_BASE_URL" : "https://api.anthropic.com"
+      },
+      "profile" : {
+        "baseURL" : "https://llm.example.com",
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "OpenRouter",
+      "name" : "openrouter",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up",
+        "ANTHROPIC_BASE_URL" : "https://openrouter.ai/api",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "ENABLE_TOOL_SEARCH" : "true"
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "openrouter",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "gateway 127.0.0.1",
+      "name" : "own gateway",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up",
+        "ANTHROPIC_BASE_URL" : "http://127.0.0.1:4000/v1",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "ENABLE_TOOL_SEARCH" : "true"
+      },
+      "profile" : {
+        "baseURL" : "http://127.0.0.1:4000/v1",
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "gateway",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "gateway ?",
+      "name" : "own gateway without an address",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up",
+        "ANTHROPIC_BASE_URL" : "https://openrouter.ai/api",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "ENABLE_TOOL_SEARCH" : "true"
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "gateway",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "gateway llm",
+      "name" : "own gateway, address without a host",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up",
+        "ANTHROPIC_BASE_URL" : "llm",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "ENABLE_TOOL_SEARCH" : "true"
+      },
+      "profile" : {
+        "baseURL" : "llm",
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "gateway",
+        "name" : "k"
+      }
+    },
+    {
+      "is_gateway" : true,
+      "key" : "made-up",
+      "kind_name" : "OpenRouter",
+      "name" : "models",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up",
+        "ANTHROPIC_BASE_URL" : "https://openrouter.ai/api",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL" : "x/h",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL" : "x/opus",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "ENABLE_TOOL_SEARCH" : "true"
+      },
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "openrouter",
+        "models" : {
+          "haiku" : "x/h",
+          "opus" : "x/opus"
+        },
+        "name" : "k"
+      }
+    }
+  ],
+  "model_args" : [
+    {
+      "args" : [
+        "--model",
+        "opus"
+      ],
+      "name" : "no map",
+      "out" : [
+        "--model",
+        "opus"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      }
+    },
+    {
+      "args" : [
+        "-p",
+        "--model",
+        "opus",
+        "--model=sonnet"
+      ],
+      "name" : "mapped",
+      "out" : [
+        "-p",
+        "--model",
+        "x/opus",
+        "--model=x/s=1"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "models" : {
+          "opus" : "x/opus",
+          "sonnet" : "x/s=1"
+        },
+        "name" : "k"
+      }
+    },
+    {
+      "args" : [
+        "--model",
+        "haiku"
+      ],
+      "name" : "not in the map",
+      "out" : [
+        "--model",
+        "haiku"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "models" : {
+          "opus" : "x/opus",
+          "sonnet" : "x/s=1"
+        },
+        "name" : "k"
+      }
+    },
+    {
+      "args" : [
+        "--model"
+      ],
+      "name" : "nothing behind it",
+      "out" : [
+        "--model"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "models" : {
+          "opus" : "x/opus",
+          "sonnet" : "x/s=1"
+        },
+        "name" : "k"
+      }
+    },
+    {
+      "args" : [
+        "opus"
+      ],
+      "name" : "a word that is no model stays",
+      "out" : [
+        "opus"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "models" : {
+          "opus" : "x/opus",
+          "sonnet" : "x/s=1"
+        },
+        "name" : "k"
+      }
+    },
+    {
+      "args" : [
+        "--model",
+        "Opus"
+      ],
+      "name" : "other case is another name",
+      "out" : [
+        "--model",
+        "Opus"
+      ],
+      "profile" : {
+        "dir" : "/p/k",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "models" : {
+          "opus" : "x/opus",
+          "sonnet" : "x/s=1"
+        },
+        "name" : "k"
+      }
+    }
+  ],
+  "next_reset" : [
+    {
+      "name" : "daily is the default",
+      "now" : 1800000000,
+      "out" : 1800057600,
+      "resets" : null
+    },
+    {
+      "name" : "daily, exactly at midnight",
+      "now" : 1799971200,
+      "out" : 1800057600,
+      "resets" : "daily"
+    },
+    {
+      "name" : "daily, a second before",
+      "now" : 1799971199,
+      "out" : 1799971200,
+      "resets" : "daily"
+    },
+    {
+      "name" : "weekly",
+      "now" : 1800000000,
+      "out" : 1800230400,
+      "resets" : "weekly"
+    },
+    {
+      "name" : "weekly, on a Monday at midnight",
+      "now" : 1800230400,
+      "out" : 1800835200,
+      "resets" : "weekly"
+    },
+    {
+      "name" : "monthly",
+      "now" : 1800000000,
+      "out" : 1801440000,
+      "resets" : "monthly"
+    },
+    {
+      "name" : "monthly, last second of the year",
+      "now" : 1798761599,
+      "out" : 1798761600,
+      "resets" : "monthly"
+    },
+    {
+      "name" : "monthly, on the 1st at midnight",
+      "now" : 1798761600,
+      "out" : 1801440000,
+      "resets" : "monthly"
+    },
+    {
+      "name" : "unknown word is daily",
+      "now" : 1800000000,
+      "out" : 1800057600,
+      "resets" : "yearly"
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "store_key" : [
+    {
+      "in" : "made-up_KEY.1:/x",
+      "name" : "letters and signs",
+      "refused" : null,
+      "stored" : "made-up_KEY.1:/x"
+    },
+    {
+      "in" : " \n made-up \r\n",
+      "name" : "white space around",
+      "refused" : null,
+      "stored" : "made-up"
+    },
+    {
+      "in" : "",
+      "name" : "empty",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : " \n",
+      "name" : "only white space",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : "made up",
+      "name" : "space inside",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : "mad\u00e9",
+      "name" : "letter outside ASCII",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : "made\"up",
+      "name" : "quote",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : "made\nup",
+      "name" : "two lines",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    },
+    {
+      "in" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name" : "512 characters",
+      "refused" : null,
+      "stored" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "in" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "name" : "513 characters",
+      "refused" : "that does not look like an API key or token (letters, digits, - _ . only)",
+      "stored" : null
+    }
+  ],
+  "valid_url" : [
+    {
+      "in" : "https://llm.example.com",
+      "name" : "\"https://llm.example.com\"",
+      "out" : true
+    },
+    {
+      "in" : "http://127.0.0.1:4000/v1",
+      "name" : "\"http://127.0.0.1:4000/v1\"",
+      "out" : true
+    },
+    {
+      "in" : "HTTPS://LLM.example.com",
+      "name" : "\"HTTPS://LLM.example.com\"",
+      "out" : true
+    },
+    {
+      "in" : "ftp://llm.example.com",
+      "name" : "\"ftp://llm.example.com\"",
+      "out" : false
+    },
+    {
+      "in" : "llm.example.com",
+      "name" : "\"llm.example.com\"",
+      "out" : false
+    },
+    {
+      "in" : "https://",
+      "name" : "\"https://\"",
+      "out" : false
+    },
+    {
+      "in" : "https:///x",
+      "name" : "\"https:///x\"",
+      "out" : false
+    },
+    {
+      "in" : "",
+      "name" : "\"\"",
+      "out" : false
+    },
+    {
+      "in" : "https:llm",
+      "name" : "\"https:llm\"",
+      "out" : false
+    },
+    {
+      "in" : "https://exa mple.com",
+      "name" : "\"https://exa mple.com\"",
+      "out" : false
+    },
+    {
+      "in" : "https://[::1]:80",
+      "name" : "\"https://[::1]:80\"",
+      "out" : true
+    },
+    {
+      "in" : "https://a:b",
+      "name" : "\"https://a:b\"",
+      "out" : false
+    },
+    {
+      "in" : "https://user@h",
+      "name" : "\"https://user@h\"",
+      "out" : true
+    },
+    {
+      "in" : " https://h",
+      "name" : "\" https://h\"",
+      "out" : false
+    }
+  ]
+}

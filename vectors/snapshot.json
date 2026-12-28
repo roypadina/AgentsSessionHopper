@@ -1,0 +1,760 @@
+{
+  "load" : [
+    {
+      "events" : 5,
+      "files" : {
+        "home/.claude-a/.claude.json" : "{\"oauthAccount\":{\"emailAddress\":\"a@example.com\"}}",
+        "home/.claude-a/projects/-w-app/late.jsonl" : "{\"customTitle\":\"After clear\"}\n",
+        "home/.claude-k/.claude.json" : "{\"oauthAccount\":{\"emailAddress\":\"k@example.com\"}}",
+        "home/.claude.json" : "{\"oauthAccount\":{\"emailAddress\":\"b@example.com\"}}",
+        "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"@ROOT@/home/.claude-a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"@ROOT@/home/.claude\",\"exportConfigDir\":false},{\"name\":\"k\",\"dir\":\"@ROOT@/home/.claude-k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
+        "state/events.jsonl" : "{\"v\":1,\"ts\":\"2027-01-15T03:00:01-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:02-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:03-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:04-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:05-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:06-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1,\"ts\":\"2027-01-15T03:00:07-05:00\",\"type\":\"switch\",\"later\":1}\n{\"v\":1\n",
+        "state/profiles/a.limits.json" : "{\n  \"five_hour\" : {\n    \"resets_at\" : 1800007200,\n    \"used_percentage\" : 50\n  },\n  \"sampled_at\" : 1800000000\n}\n",
+        "state/profiles/b.signed-out" : "",
+        "state/profiles/k.signed-out" : "",
+        "state/sessions/bad.json" : "{",
+        "state/sessions/dead.json" : "{\"session\":\"dead\",\"resume\":\"dead\",\"pid\":0,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T00:00:00-05:00\"}",
+        "state/sessions/one.busy" : "",
+        "state/sessions/one.current" : "late",
+        "state/sessions/one.jobs" : "x\n",
+        "state/sessions/one.json" : "{\"session\":\"one\",\"resume\":\"one\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T02:00:00-05:00\"}",
+        "state/sessions/one.pending" : "{\"to\":\"-\",\"trigger\":\"auto\",\"source\":\"engine\"}",
+        "state/sessions/three.jobs" : "x\n",
+        "state/sessions/three.json" : "{\"session\":\"three\",\"resume\":\"three\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T01:30:00-05:00\"}",
+        "state/sessions/three.pending" : "{\"to\":\"b\",\"trigger\":\"confirm\",\"source\":\"menu\"}",
+        "state/sessions/three.suggest" : "{\"from\":\"a\",\"to\":\"b\",\"percent\":90,\"reason\":\"threshold\",\"dismissed\":false}",
+        "state/sessions/two.guard" : "{\"state\":\"armed\",\"off\":false,\"nudges\":1,\"relaunched\":false,\"since\":5}",
+        "state/sessions/two.hold" : "",
+        "state/sessions/two.jobs" : "x\n",
+        "state/sessions/two.json" : "{\"session\":\"two\",\"resume\":\"other\",\"pid\":@PID@,\"child\":1,\"profile\":\"a\",\"cwd\":\"/w/app\",\"started\":\"2027-01-15T01:00:00-05:00\"}",
+        "state/sessions/two.stalled" : "1799999000.5 did not come up",
+        "state/sessions/two.waiting" : "1800003600.0"
+      },
+      "name" : "from files",
+      "out" : {
+        "config" : {
+          "alerts" : {
+            "rules" : {
+
+            }
+          },
+          "alertStyles" : {
+
+          },
+          "autoMove" : false,
+          "gatewayUse" : "last",
+          "guardIdleMinutes" : 20,
+          "hardThreshold" : 97,
+          "idleGuard" : true,
+          "moveNowAtHard" : false,
+          "parkBeforePaid" : true,
+          "profiles" : [
+            {
+              "dir" : "@ROOT@/home/.claude-a",
+              "exportConfigDir" : true,
+              "name" : "a"
+            },
+            {
+              "dir" : "@ROOT@/home/.claude",
+              "exportConfigDir" : false,
+              "name" : "b"
+            },
+            {
+              "dir" : "@ROOT@/home/.claude-k",
+              "exportConfigDir" : true,
+              "kind" : "anthropic",
+              "name" : "k"
+            }
+          ],
+          "suggestThreshold" : 85,
+          "waitForReset" : true,
+          "warmup" : {
+
+          },
+          "weeklyBlockThreshold" : 100
+        },
+        "emails" : {
+          "a" : "a@example.com",
+          "b" : "b@example.com"
+        },
+        "events" : [
+          {
+            "ts" : "@TS@",
+            "type" : "switch",
+            "v" : 1
+          },
+          {
+            "ts" : "@TS@",
+            "type" : "switch",
+            "v" : 1
+          },
+          {
+            "ts" : "@TS@",
+            "type" : "switch",
+            "v" : 1
+          },
+          {
+            "ts" : "@TS@",
+            "type" : "switch",
+            "v" : 1
+          },
+          {
+            "ts" : "@TS@",
+            "type" : "switch",
+            "v" : 1
+          }
+        ],
+        "limits" : {
+          "a" : {
+            "five_hour" : {
+              "resets_at" : 1800007200,
+              "used_percentage" : 50
+            },
+            "sampled_at" : 1800000000
+          }
+        },
+        "names" : {
+          "one" : "After clear"
+        },
+        "now" : "@NOW@",
+        "sessions" : [
+          {
+            "busy" : false,
+            "guardState" : {
+              "nudges" : 1,
+              "off" : false,
+              "relaunched" : false,
+              "since" : 5,
+              "state" : "armed"
+            },
+            "held" : true,
+            "record" : {
+              "child" : 1,
+              "cwd" : "/w/app",
+              "pid" : "@PID@",
+              "profile" : "a",
+              "resume" : "other",
+              "session" : "two",
+              "started" : "2027-01-15T01:00:00-05:00"
+            },
+            "stalledSince" : 1799999000.5,
+            "waitingUntil" : 1800003600
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "pending" : {
+              "source" : "menu",
+              "to" : "b",
+              "trigger" : "confirm"
+            },
+            "pendingSince" : "@NOW@",
+            "record" : {
+              "child" : 1,
+              "cwd" : "/w/app",
+              "pid" : "@PID@",
+              "profile" : "a",
+              "resume" : "three",
+              "session" : "three",
+              "started" : "2027-01-15T01:30:00-05:00"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 90,
+              "reason" : "threshold",
+              "to" : "b"
+            },
+            "waitingOn" : "jobs"
+          },
+          {
+            "busy" : true,
+            "held" : false,
+            "pending" : {
+              "source" : "engine",
+              "to" : "-",
+              "trigger" : "auto"
+            },
+            "pendingSince" : "@NOW@",
+            "record" : {
+              "child" : 1,
+              "cwd" : "/w/app",
+              "pid" : "@PID@",
+              "profile" : "a",
+              "resume" : "one",
+              "session" : "one",
+              "started" : "2027-01-15T02:00:00-05:00"
+            },
+            "waitingOn" : "turn"
+          }
+        ],
+        "signedOut" : [
+          "b"
+        ]
+      }
+    }
+  ],
+  "questions" : [
+    {
+      "groups" : [
+
+      ],
+      "name" : "nothing",
+      "needs_attention" : [
+
+      ],
+      "on_a" : [
+
+      ],
+      "snapshot" : {
+        "config" : {
+          "profiles" : [
+            {
+              "dir" : "/p/a",
+              "exportConfigDir" : true,
+              "name" : "a"
+            },
+            {
+              "dir" : "/p/b",
+              "exportConfigDir" : true,
+              "name" : "b"
+            }
+          ]
+        },
+        "events" : [
+
+        ],
+        "limits" : {
+
+        },
+        "now" : 1800000000,
+        "sessions" : [
+
+        ]
+      },
+      "worst_live_percent" : null
+    },
+    {
+      "groups" : [
+        {
+          "id" : "a|threshold|b",
+          "sessions" : [
+            "1",
+            "2"
+          ],
+          "suggestion" : {
+            "dismissed" : false,
+            "from" : "a",
+            "percent" : 95,
+            "reason" : "threshold",
+            "to" : "b"
+          }
+        },
+        {
+          "id" : "a|limit|-",
+          "sessions" : [
+            "3"
+          ],
+          "suggestion" : {
+            "dismissed" : false,
+            "from" : "a",
+            "reason" : "limit"
+          }
+        },
+        {
+          "id" : "b|threshold|a",
+          "sessions" : [
+            "4"
+          ],
+          "suggestion" : {
+            "dismissed" : false,
+            "from" : "b",
+            "percent" : 88,
+            "reason" : "threshold",
+            "to" : "a"
+          }
+        }
+      ],
+      "name" : "one question per profile, reason and target",
+      "needs_attention" : [
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "on_a" : [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "snapshot" : {
+        "config" : {
+          "profiles" : [
+            {
+              "dir" : "/p/a",
+              "exportConfigDir" : true,
+              "name" : "a"
+            },
+            {
+              "dir" : "/p/b",
+              "exportConfigDir" : true,
+              "name" : "b"
+            }
+          ]
+        },
+        "events" : [
+
+        ],
+        "limits" : {
+          "a" : {
+            "five_hour" : {
+              "resets_at" : 1800007200,
+              "used_percentage" : 95
+            },
+            "sampled_at" : 1800000000
+          },
+          "b" : {
+            "five_hour" : {
+              "resets_at" : 1800007200,
+              "used_percentage" : 88
+            },
+            "sampled_at" : 1800000000,
+            "seven_day" : {
+              "resets_at" : 1800200000,
+              "used_percentage" : 91
+            }
+          },
+          "c" : {
+            "five_hour" : {
+              "resets_at" : 1800007200,
+              "used_percentage" : 99
+            },
+            "sampled_at" : 1800000000
+          }
+        },
+        "now" : 1800000000,
+        "sessions" : [
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "a",
+              "resume" : "1",
+              "session" : "1",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 90,
+              "reason" : "threshold",
+              "to" : "b"
+            }
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "a",
+              "resume" : "2",
+              "session" : "2",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 95,
+              "reason" : "threshold",
+              "to" : "b"
+            }
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "a",
+              "resume" : "3",
+              "session" : "3",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "a",
+              "reason" : "limit"
+            }
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "b",
+              "resume" : "4",
+              "session" : "4",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "b",
+              "percent" : 88,
+              "reason" : "threshold",
+              "to" : "a"
+            }
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "a",
+              "resume" : "5",
+              "session" : "5",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : true,
+              "from" : "a",
+              "percent" : 99,
+              "reason" : "threshold",
+              "to" : "b"
+            }
+          },
+          {
+            "busy" : false,
+            "held" : false,
+            "pending" : {
+              "source" : "cli",
+              "to" : "b",
+              "trigger" : "confirm"
+            },
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "a",
+              "resume" : "6",
+              "session" : "6",
+              "started" : "t"
+            },
+            "suggestion" : {
+              "dismissed" : false,
+              "from" : "a",
+              "percent" : 99,
+              "reason" : "threshold",
+              "to" : "b"
+            }
+          }
+        ]
+      },
+      "worst_live_percent" : 95
+    },
+    {
+      "groups" : [
+
+      ],
+      "name" : "the fullest profile has no sample",
+      "needs_attention" : [
+
+      ],
+      "on_a" : [
+
+      ],
+      "snapshot" : {
+        "config" : {
+          "profiles" : [
+            {
+              "dir" : "/p/a",
+              "exportConfigDir" : true,
+              "name" : "a"
+            },
+            {
+              "dir" : "/p/b",
+              "exportConfigDir" : true,
+              "name" : "b"
+            }
+          ]
+        },
+        "events" : [
+
+        ],
+        "limits" : {
+          "a" : {
+            "five_hour" : {
+              "resets_at" : 1800007200,
+              "used_percentage" : 95
+            },
+            "sampled_at" : 1800000000
+          }
+        },
+        "now" : 1800000000,
+        "sessions" : [
+          {
+            "busy" : false,
+            "held" : false,
+            "record" : {
+              "child" : 2,
+              "cwd" : "/w",
+              "pid" : 1,
+              "profile" : "x",
+              "resume" : "1",
+              "session" : "1",
+              "started" : "t"
+            }
+          }
+        ]
+      },
+      "worst_live_percent" : null
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "suggestion_plan" : [
+    {
+      "name" : "nothing, nothing",
+      "new" : null,
+      "old" : null,
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "a new one",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "old" : null,
+      "out" : {
+        "do" : "write",
+        "suggestion" : {
+          "dismissed" : false,
+          "from" : "a",
+          "percent" : 90,
+          "reason" : "threshold",
+          "to" : "b"
+        }
+      }
+    },
+    {
+      "name" : "the same",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 95,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "the same, put away",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "old" : {
+        "dismissed" : true,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "another target",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "c"
+      },
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "write",
+        "suggestion" : {
+          "dismissed" : false,
+          "from" : "a",
+          "percent" : 90,
+          "reason" : "threshold",
+          "to" : "c"
+        }
+      }
+    },
+    {
+      "name" : "another target, put away",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "c"
+      },
+      "old" : {
+        "dismissed" : true,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "write",
+        "suggestion" : {
+          "dismissed" : false,
+          "from" : "a",
+          "percent" : 90,
+          "reason" : "threshold",
+          "to" : "c"
+        }
+      }
+    },
+    {
+      "name" : "another reason",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "better",
+        "to" : "b"
+      },
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "write",
+        "suggestion" : {
+          "dismissed" : false,
+          "from" : "a",
+          "percent" : 90,
+          "reason" : "better",
+          "to" : "b"
+        }
+      }
+    },
+    {
+      "name" : "no longer",
+      "new" : null,
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "remove"
+      }
+    },
+    {
+      "name" : "a limit's own stays",
+      "new" : null,
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 100,
+        "reason" : "limit",
+        "to" : "b"
+      },
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "a login's own stays",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "c"
+      },
+      "old" : {
+        "dismissed" : false,
+        "from" : "a",
+        "reason" : "login"
+      },
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "put away without a target covers all",
+      "new" : {
+        "dismissed" : false,
+        "from" : "a",
+        "percent" : 90,
+        "reason" : "threshold",
+        "to" : "c"
+      },
+      "old" : {
+        "dismissed" : true,
+        "from" : "a",
+        "reason" : "threshold"
+      },
+      "out" : {
+        "do" : "keep"
+      }
+    },
+    {
+      "name" : "put away without a target, no longer",
+      "new" : null,
+      "old" : {
+        "dismissed" : true,
+        "from" : "a",
+        "reason" : "threshold"
+      },
+      "out" : {
+        "do" : "remove"
+      }
+    }
+  ]
+}

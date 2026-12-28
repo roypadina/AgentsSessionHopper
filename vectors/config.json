@@ -1,0 +1,2315 @@
+{
+  "decode" : [
+    {
+      "defaults" : true,
+      "file" : "",
+      "name" : "empty file",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{}",
+      "name" : "empty object",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "profiles: a",
+      "name" : "not JSON",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "[]",
+      "name" : "a list",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "null",
+      "name" : "null",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "\ufeff{\"autoMove\":true}",
+      "name" : "byte order mark",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : true,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"autoMove\":true,}",
+      "name" : "comma too many",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : true,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true} // mine",
+      "name" : "comment",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"suggestThreshold\":50,\"suggestThreshold\":60}",
+      "name" : "the key twice",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 50,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"autoMove\":true,\"colour\":\"red\",\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true,\"colour\":{\"x\":1}}]}",
+      "name" : "unknown keys",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : true,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          }
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":null,\"profiles\":null,\"suggestThreshold\":null,\"onSwitch\":null,\"warmup\":null,\"alertStyles\":null}",
+      "name" : "null means missing",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"suggestThreshold\":70,\"hardThreshold\":80.5}",
+      "name" : "whole numbers for numbers",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 80.5,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 70,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"suggestThreshold\":\"70\"}",
+      "name" : "number as text",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":1}",
+      "name" : "1 for true",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"suggestThreshold\":true}",
+      "name" : "true for a number",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":\"yes\"}",
+      "name" : "text for true",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"onSwitch\":5}",
+      "name" : "number for a text",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true}]}",
+      "name" : "profile",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          }
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"exportConfigDir\":true}]}",
+      "name" : "profile without a folder",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\"}]}",
+      "name" : "profile without exportConfigDir",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true,\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\"}]}",
+      "name" : "one broken profile loses the whole file",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true}]}",
+      "name" : "same name twice",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a"
+          }
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true,\"priority\":2.0}]}",
+      "name" : "priority 2.0",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "priority" : 2
+          }
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true,\"priority\":1.5}]}",
+      "name" : "priority 1.5",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true,\"priority\":99999999999999999999}]}",
+      "name" : "priority too big",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true,\"kind\":\"other\"}]}",
+      "name" : "unknown kind",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "kind" : "other",
+            "name" : "a"
+          }
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"autoMove\":true,\"alertStyles\":{\"switch\":1},\"idleGuard\":\"no\",\"guardIdleMinutes\":\"5\",\"weeklyBlockThreshold\":[90]}",
+      "name" : "forgiving keys with wrong types",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : true,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"autoMove\":true,\"alertStyles\":[\"island\"]}",
+      "name" : "alert styles are a list",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : true,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"suggestThreshold\":-5,\"hardThreshold\":500,\"gatewayUse\":\"never\",\"guardIdleMinutes\":0}",
+      "name" : "values out of range still load",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "never",
+        "guardIdleMinutes" : 0,
+        "hardThreshold" : 500,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : -5,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true,\"alerts\":{\"ntfyTopic\":\"t\"}}",
+      "name" : "alerts without rules",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"alerts\":{\"rules\":{\"*\":{\"switch\":{\"mac\":true}},\"a\":{\"other\":{\"ntfy\":false}}}}}",
+      "name" : "alerts with rules",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+            "*" : {
+              "switch" : {
+                "mac" : true
+              }
+            },
+            "a" : {
+              "other" : {
+                "ntfy" : false
+              }
+            }
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true,\"alerts\":{\"rules\":{\"a\":{\"switch\":{\"mac\":\"yes\"}}}}}",
+      "name" : "a rule of a wrong type",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"warmup\":{\"enabled\":true,\"days\":[1,2],\"leadMinutes\":90}}",
+      "name" : "warm-up",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+          "days" : [
+            1,
+            2
+          ],
+          "enabled" : true,
+          "leadMinutes" : 90
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true,\"warmup\":{\"days\":\"mon\"}}",
+      "name" : "warm-up of a wrong type",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"warmup\":{\"mode\":\"clever\"}}",
+      "name" : "warm-up, unknown mode still loads",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+          "mode" : "clever"
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : false,
+      "file" : "{\"sessionRules\":\"\u05e9\u05dc\u05d5\u05dd \\u05e9 \ud83d\ude00\",\"continuePrompt\":\"a/b\\nc\"}",
+      "name" : "text outside ASCII",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "continuePrompt" : "a/b\nc",
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "sessionRules" : "\u05e9\u05dc\u05d5\u05dd \u05e9 \ud83d\ude00",
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : "{\"autoMove\":true,\"sessionRules\":\"\\ud83d\"}",
+      "name" : "half a surrogate pair",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    },
+    {
+      "defaults" : true,
+      "file" : null,
+      "name" : "no file",
+      "out" : {
+        "alerts" : {
+          "rules" : {
+
+          }
+        },
+        "alertStyles" : {
+
+        },
+        "autoMove" : false,
+        "gatewayUse" : "last",
+        "guardIdleMinutes" : 20,
+        "hardThreshold" : 97,
+        "idleGuard" : true,
+        "moveNowAtHard" : false,
+        "parkBeforePaid" : true,
+        "profiles" : [
+
+        ],
+        "suggestThreshold" : 85,
+        "waitForReset" : true,
+        "warmup" : {
+
+        },
+        "weeklyBlockThreshold" : 100
+      }
+    }
+  ],
+  "display" : [
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "a",
+      "out" : "Main",
+      "park" : 97,
+      "suggest" : 85,
+      "weekly_block" : 90
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "b",
+      "out" : "b",
+      "park" : 97,
+      "suggest" : 85,
+      "weekly_block" : 90
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "gone",
+      "out" : "gone",
+      "park" : 97,
+      "suggest" : 85,
+      "weekly_block" : 90
+    }
+  ],
+  "label_clashes" : [
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "for" : "b",
+      "label" : "main",
+      "name" : "a label in use",
+      "out" : true
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "for" : "a",
+      "label" : "C",
+      "name" : "a name in use",
+      "out" : true
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "for" : "a",
+      "label" : "Main",
+      "name" : "its own label",
+      "out" : false
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "for" : "a",
+      "label" : "Side",
+      "name" : "free",
+      "out" : false
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "for" : "a",
+      "label" : "B",
+      "name" : "an empty label shows the name",
+      "out" : true
+    }
+  ],
+  "order" : [
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "nothing asked",
+      "only" : false,
+      "out" : [
+        "a",
+        "b",
+        "c"
+      ],
+      "prefer" : [
+
+      ],
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "one first",
+      "only" : false,
+      "out" : [
+        "c",
+        "a",
+        "b"
+      ],
+      "prefer" : [
+        "c"
+      ],
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "two first",
+      "only" : false,
+      "out" : [
+        "c",
+        "a",
+        "b"
+      ],
+      "prefer" : [
+        "c",
+        "a"
+      ],
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "only one",
+      "only" : true,
+      "out" : [
+        "b"
+      ],
+      "prefer" : [
+        "b"
+      ],
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "only nothing",
+      "only" : true,
+      "out" : [
+
+      ],
+      "prefer" : [
+
+      ],
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "unknown name",
+      "only" : false,
+      "out" : null,
+      "prefer" : [
+        "b",
+        "x"
+      ],
+      "refused" : "unknown profile 'x' (known: a, b, c)"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "other case is another name",
+      "only" : false,
+      "out" : null,
+      "prefer" : [
+        "A"
+      ],
+      "refused" : "unknown profile 'A' (known: a, b, c)"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "label" : "Main",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "label" : "",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/c",
+            "exportConfigDir" : true,
+            "name" : "c"
+          }
+        ],
+        "weeklyBlockThreshold" : 90
+      },
+      "name" : "the same one twice",
+      "only" : false,
+      "out" : [
+        "b",
+        "b",
+        "a",
+        "c"
+      ],
+      "prefer" : [
+        "b",
+        "b"
+      ],
+      "refused" : null
+    }
+  ],
+  "pause_end" : [
+    {
+      "in" : "30m",
+      "limits" : null,
+      "name" : "minutes",
+      "now" : 1800000000,
+      "out" : 1800001800
+    },
+    {
+      "in" : "1.5h",
+      "limits" : null,
+      "name" : "half hours",
+      "now" : 1800000000,
+      "out" : 1800005400
+    },
+    {
+      "in" : "1d",
+      "limits" : null,
+      "name" : "days",
+      "now" : 1800000000,
+      "out" : 1800086400
+    },
+    {
+      "in" : "forever",
+      "limits" : null,
+      "name" : "for ever",
+      "now" : 1800000000,
+      "out" : 253402300799
+    },
+    {
+      "in" : "5h-reset",
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 50
+        }
+      },
+      "name" : "until the 5 h reset",
+      "now" : 1800000000,
+      "out" : 1800007200
+    },
+    {
+      "in" : "5h-reset",
+      "limits" : null,
+      "name" : "5 h reset not known",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "5h-reset",
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1799999995,
+          "used_percentage" : 5
+        },
+        "sampled_at" : 1800000000
+      },
+      "name" : "5 h reset is past",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "weekly-reset",
+      "limits" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 50
+        },
+        "sampled_at" : 1800000000,
+        "seven_day" : {
+          "resets_at" : 1800200000,
+          "used_percentage" : 50
+        }
+      },
+      "name" : "until the weekly reset",
+      "now" : 1800000000,
+      "out" : 1800200000
+    },
+    {
+      "in" : "0m",
+      "limits" : null,
+      "name" : "zero",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "-5m",
+      "limits" : null,
+      "name" : "negative",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "30",
+      "limits" : null,
+      "name" : "no unit",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "3w",
+      "limits" : null,
+      "name" : "unknown unit",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "",
+      "limits" : null,
+      "name" : "empty",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "h",
+      "limits" : null,
+      "name" : "only a unit",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "infh",
+      "limits" : null,
+      "name" : "infinite",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "nanm",
+      "limits" : null,
+      "name" : "not a number",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "3 h",
+      "limits" : null,
+      "name" : "space",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "3H",
+      "limits" : null,
+      "name" : "capital unit",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "in" : "1e2m",
+      "limits" : null,
+      "name" : "with an exponent",
+      "now" : 1800000000,
+      "out" : 1800006000
+    },
+    {
+      "in" : "+5m",
+      "limits" : null,
+      "name" : "plus sign",
+      "now" : 1800000000,
+      "out" : 1800000300
+    },
+    {
+      "in" : ".5h",
+      "limits" : null,
+      "name" : "no leading zero",
+      "now" : 1800000000,
+      "out" : 1800001800
+    }
+  ],
+  "round_trip" : [
+    {
+      "in" : {
+        "alerts" : {
+          "ntfyServer" : "https://ntfy.example.com",
+          "ntfyTopic" : "t",
+          "rules" : {
+            "*" : {
+              "switch" : {
+                "activeOnly" : false,
+                "mac" : true,
+                "ntfy" : false
+              }
+            }
+          }
+        },
+        "alertStyles" : {
+          "switch" : "island"
+        },
+        "autoMove" : true,
+        "continuePrompt" : "go {to}",
+        "gatewayUse" : "order",
+        "guardIdleMinutes" : 5,
+        "hardThreshold" : 99.5,
+        "idleGuard" : false,
+        "mcpStore" : "/p/store",
+        "moveNowAtHard" : true,
+        "onSwitch" : "echo 'a/b'",
+        "onWake" : "echo w",
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraPriority" : 7,
+            "extraUsage" : false,
+            "hardThreshold" : 70.5,
+            "label" : "Main",
+            "mcpShare" : true,
+            "name" : "a",
+            "pausedUntil" : 1800000000,
+            "priority" : 2,
+            "sharePlugins" : true,
+            "suggestThreshold" : 60,
+            "warmup" : {
+              "cloudJobId" : "trig_1",
+              "days" : [
+                2,
+                3
+              ],
+              "delivery" : "both",
+              "enabled" : true,
+              "scheduledTime" : "05:00",
+              "time" : "06:30"
+            },
+            "weeklyBlockThreshold" : 80
+          },
+          {
+            "baseURL" : "https://llm.example.com/v1",
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "~/k",
+            "kind" : "gateway",
+            "models" : {
+              "haiku" : "x/haiku",
+              "opus" : "x/opus"
+            },
+            "name" : "k",
+            "resets" : "weekly"
+          }
+        ],
+        "sessionRules" : "be kind",
+        "suggestThreshold" : 50,
+        "waitForReset" : false,
+        "warmup" : {
+          "dryRun" : true,
+          "enabled" : false,
+          "followResets" : false,
+          "followResetsWhenScheduled" : false,
+          "keepAwake" : false,
+          "leadMinutes" : 60,
+          "maxPerDay" : 3,
+          "mode" : "fixed",
+          "scheduledDays" : [
+            1
+          ]
+        },
+        "weeklyBlockThreshold" : 95
+      },
+      "name" : "every key set",
+      "out" : {
+        "alerts" : {
+          "ntfyServer" : "https://ntfy.example.com",
+          "ntfyTopic" : "t",
+          "rules" : {
+            "*" : {
+              "switch" : {
+                "activeOnly" : false,
+                "mac" : true,
+                "ntfy" : false
+              }
+            }
+          }
+        },
+        "alertStyles" : {
+          "switch" : "island"
+        },
+        "autoMove" : true,
+        "continuePrompt" : "go {to}",
+        "gatewayUse" : "order",
+        "guardIdleMinutes" : 5,
+        "hardThreshold" : 99.5,
+        "idleGuard" : false,
+        "mcpStore" : "/p/store",
+        "moveNowAtHard" : true,
+        "onSwitch" : "echo 'a/b'",
+        "onWake" : "echo w",
+        "parkBeforePaid" : false,
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "extraPriority" : 7,
+            "extraUsage" : false,
+            "hardThreshold" : 70.5,
+            "label" : "Main",
+            "mcpShare" : true,
+            "name" : "a",
+            "pausedUntil" : 1800000000,
+            "priority" : 2,
+            "sharePlugins" : true,
+            "suggestThreshold" : 60,
+            "warmup" : {
+              "cloudJobId" : "trig_1",
+              "days" : [
+                2,
+                3
+              ],
+              "delivery" : "both",
+              "enabled" : true,
+              "scheduledTime" : "05:00",
+              "time" : "06:30"
+            },
+            "weeklyBlockThreshold" : 80
+          },
+          {
+            "baseURL" : "https://llm.example.com/v1",
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "~/k",
+            "kind" : "gateway",
+            "models" : {
+              "haiku" : "x/haiku",
+              "opus" : "x/opus"
+            },
+            "name" : "k",
+            "resets" : "weekly"
+          }
+        ],
+        "sessionRules" : "be kind",
+        "suggestThreshold" : 50,
+        "waitForReset" : false,
+        "warmup" : {
+          "dryRun" : true,
+          "enabled" : false,
+          "followResets" : false,
+          "followResetsWhenScheduled" : false,
+          "keepAwake" : false,
+          "leadMinutes" : 60,
+          "maxPerDay" : 3,
+          "mode" : "fixed",
+          "scheduledDays" : [
+            1
+          ]
+        },
+        "weeklyBlockThreshold" : 95
+      }
+    }
+  ],
+  "save" : [
+    {
+      "config" : {
+
+      },
+      "name" : "defaults",
+      "refused" : null
+    },
+    {
+      "config" : {
+        "suggestThreshold" : 0
+      },
+      "name" : "suggest is 0",
+      "refused" : "thresholds must satisfy 0 < suggest (0) < hard (97) <= 100"
+    },
+    {
+      "config" : {
+        "suggestThreshold" : 97
+      },
+      "name" : "suggest equals park",
+      "refused" : "thresholds must satisfy 0 < suggest (97) < hard (97) <= 100"
+    },
+    {
+      "config" : {
+        "hardThreshold" : 100.5
+      },
+      "name" : "park over 100",
+      "refused" : "thresholds must satisfy 0 < suggest (85) < hard (100) <= 100"
+    },
+    {
+      "config" : {
+        "hardThreshold" : 100
+      },
+      "name" : "park at 100",
+      "refused" : null
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "suggestThreshold" : 98
+          }
+        ]
+      },
+      "name" : "own suggest over the shared park",
+      "refused" : "a: thresholds must satisfy 0 < suggest (98) < park (97) <= 100"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "hardThreshold" : 80.900000000000006,
+            "name" : "a"
+          }
+        ]
+      },
+      "name" : "own park under the shared suggest",
+      "refused" : "a: thresholds must satisfy 0 < suggest (85) < park (80) <= 100"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "hardThreshold" : 20,
+            "name" : "a",
+            "suggestThreshold" : 10
+          }
+        ]
+      },
+      "name" : "own thresholds fit",
+      "refused" : null
+    },
+    {
+      "config" : {
+        "gatewayUse" : "never"
+      },
+      "name" : "gateway use",
+      "refused" : "gateway use is one of: last, order, manual"
+    },
+    {
+      "config" : {
+        "guardIdleMinutes" : 1.8999999999999999
+      },
+      "name" : "guard minutes too few",
+      "refused" : "guard idle minutes must be at least 2 and at most 240"
+    },
+    {
+      "config" : {
+        "guardIdleMinutes" : 241
+      },
+      "name" : "guard minutes too many",
+      "refused" : "guard idle minutes must be at least 2 and at most 240"
+    },
+    {
+      "config" : {
+        "weeklyBlockThreshold" : 0
+      },
+      "name" : "weekly block 0",
+      "refused" : "weekly block threshold must be above 0 and at most 100 (100 = off)"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "weeklyBlockThreshold" : 101
+          }
+        ]
+      },
+      "name" : "own weekly block over 100",
+      "refused" : "weekly block threshold must be above 0 and at most 100 (100 = off)"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "mode" : "clever"
+        }
+      },
+      "name" : "warm-up mode",
+      "refused" : "warm-up: warm-up mode is smart or fixed"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "delivery" : "post"
+        }
+      },
+      "name" : "warm-up delivery",
+      "refused" : "warm-up: warm-up delivery is local, scheduled or both"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "time" : "25:00"
+        }
+      },
+      "name" : "warm-up time",
+      "refused" : "warm-up: warm-up time 25:00 is not HH:MM"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "scheduledTime" : "6"
+        }
+      },
+      "name" : "warm-up scheduled time",
+      "refused" : "warm-up: warm-up time 6 is not HH:MM"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "leadMinutes" : 29
+        }
+      },
+      "name" : "warm-up lead",
+      "refused" : "warm-up: warm-up lead is 30 to 270 minutes"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "maxPerDay" : 7
+        }
+      },
+      "name" : "warm-up max per day",
+      "refused" : "warm-up: warm-up max per day is 1 to 6"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "days" : [
+            0
+          ]
+        }
+      },
+      "name" : "warm-up days",
+      "refused" : "warm-up: warm-up days are 1 (Sunday) to 7"
+    },
+    {
+      "config" : {
+        "warmup" : {
+          "scheduledDays" : [
+            1,
+            8
+          ]
+        }
+      },
+      "name" : "warm-up scheduled days",
+      "refused" : "warm-up: warm-up days are 1 (Sunday) to 7"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "name" : "a",
+            "warmup" : {
+              "mode" : "clever"
+            }
+          }
+        ]
+      },
+      "name" : "own warm-up",
+      "refused" : "a: warm-up mode is smart or fixed"
+    },
+    {
+      "config" : {
+        "gatewayUse" : "never",
+        "suggestThreshold" : 0
+      },
+      "name" : "two reasons: the first is given",
+      "refused" : "thresholds must satisfy 0 < suggest (0) < hard (97) <= 100"
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ final class Harness {
     var env: HopperEnvironment { HopperEnvironment(home: home, stateDir: state, selfPath: Harness.binary.path) }
 
     static let binary: URL = {
+        // The same tests drive the C# engine of Windows (`windows/Scripts/parity.sh`).
+        if let other = ProcessInfo.processInfo.environment["ASH_TEST_BIN"], !other.isEmpty { return URL(fileURLWithPath: other) }
         #if os(macOS)
         let products = Bundle.allBundles.first { $0.bundlePath.hasSuffix(".xctest") }!.bundleURL.deletingLastPathComponent()
         #else
@@ -303,6 +305,8 @@ extension Harness {
     func addGateway(_ name: String, keyFile: Bool = true) throws {
         let dir = home.appendingPathComponent(".claude-\(name)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // As `profiles add` makes it: a session can only move to a profile that shares its history.
+        try FileManager.default.createSymbolicLink(at: dir.appendingPathComponent("projects"), withDestinationURL: defaultDir.appendingPathComponent("projects"))
         let key = t.appendingPathComponent("\(name).key")
         if keyFile { try Gateway.writePrivate(Data("sk-test-fake\n".utf8), to: key) }
         try config { $0.profiles.append(Profile(name: name, dir: dir.path, exportConfigDir: true, kind: Gateway.anthropic, keyFile: key.path)) }

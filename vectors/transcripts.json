@@ -1,0 +1,2009 @@
+{
+  "cwd" : [
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"/w/other\"}",
+        "{\"type\":\"user\",\"cwd\":\"/w/app\"}"
+      ],
+      "name" : "first line with a folder of that name",
+      "out" : "/w/app"
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"/w/app/sub/deep\"}"
+      ],
+      "name" : "a parent of the first folder",
+      "out" : "/w/app"
+    },
+    {
+      "folder" : "-w-gone",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"/w/app\"}",
+        "{\"type\":\"user\",\"cwd\":\"/w/other\"}"
+      ],
+      "name" : "no match: the first one",
+      "out" : "/w/app"
+    },
+    {
+      "folder" : "-w-my-app-v1-2",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"/x\"}",
+        "{\"type\":\"user\",\"cwd\":\"/w/my app/v1.2\"}"
+      ],
+      "name" : "dots and spaces become dashes",
+      "out" : "/w/my app/v1.2"
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+
+      ],
+      "name" : "no folder at all",
+      "out" : null
+    },
+    {
+      "folder" : "-w",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"/w/app/..\"}"
+      ],
+      "name" : "a folder that ends in ..",
+      "out" : "/w"
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"cwd\":\"app\"}"
+      ],
+      "name" : "not a path",
+      "out" : "app"
+    }
+  ],
+  "dir_name" : [
+    {
+      "in" : "/w/my app/v1.2",
+      "name" : "0",
+      "out" : "-w-my-app-v1-2"
+    },
+    {
+      "in" : "/",
+      "name" : "1",
+      "out" : "-"
+    },
+    {
+      "in" : "",
+      "name" : "2",
+      "out" : ""
+    },
+    {
+      "in" : "C:\\Users\\Me\\my_app",
+      "name" : "3",
+      "out" : "C--Users-Me-my-app"
+    },
+    {
+      "in" : "/w/caf\u00e9",
+      "name" : "4",
+      "out" : "-w-caf-"
+    },
+    {
+      "in" : "/w/cafe\u0301",
+      "name" : "5",
+      "out" : "-w-caf-"
+    },
+    {
+      "in" : "/w/\ud83d\ude00",
+      "name" : "6",
+      "out" : "-w--"
+    },
+    {
+      "in" : "/a-b/c--d",
+      "name" : "7",
+      "out" : "-a-b-c--d"
+    },
+    {
+      "in" : "\\\\server\\share",
+      "name" : "8",
+      "out" : "--server-share"
+    }
+  ],
+  "list" : [
+    {
+      "all_folders" : false,
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "limit" : 10,
+      "live" : [
+
+      ],
+      "name" : "this folder",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt aaaa",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "modified" : 1799999990,
+          "title" : "alpha"
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "modified" : 1799999980,
+          "title" : null
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "modified" : 1799999970,
+          "title" : "alpha"
+        }
+      ]
+    },
+    {
+      "all_folders" : false,
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "limit" : 10,
+      "live" : [
+        "aaaa0000-0000-4000-8000-000000000003"
+      ],
+      "name" : "one is live",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "modified" : 1799999980,
+          "title" : null
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "modified" : 1799999970,
+          "title" : "alpha"
+        }
+      ]
+    },
+    {
+      "all_folders" : false,
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "limit" : 2,
+      "live" : [
+
+      ],
+      "name" : "two at most",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt aaaa",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "modified" : 1799999990,
+          "title" : "alpha"
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "modified" : 1799999980,
+          "title" : null
+        }
+      ]
+    },
+    {
+      "all_folders" : true,
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "limit" : 10,
+      "live" : [
+
+      ],
+      "name" : "every folder",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt bbbb",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "modified" : 1799999995,
+          "title" : "beta"
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt aaaa",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "modified" : 1799999990,
+          "title" : "alpha"
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "modified" : 1799999980,
+          "title" : null
+        },
+        {
+          "cwd" : null,
+          "first_prompt" : "prompt 3f2a",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "modified" : 1799999970,
+          "title" : "alpha"
+        }
+      ]
+    },
+    {
+      "all_folders" : false,
+      "cwd" : "/w/none",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "limit" : 10,
+      "live" : [
+
+      ],
+      "name" : "unknown folder",
+      "now" : 1800000000,
+      "out" : [
+
+      ]
+    }
+  ],
+  "prompt_origin" : [
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"origin\":{\"kind\":\"human\"},\"promptSource\":\"typed\",\"message\":{\"content\":\"go\"}}"
+      ],
+      "name" : "human",
+      "out" : "human",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"origin\":{\"kind\":\"peer\"},\"isMeta\":true}"
+      ],
+      "name" : "peer",
+      "out" : "peer",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"origin\":{\"kind\":\"task-notification\"}}"
+      ],
+      "name" : "task",
+      "out" : "taskNotification",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"origin\":{\"kind\":\"robot\"}}"
+      ],
+      "name" : "another kind",
+      "out" : "other",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"promptSource\":\"system\",\"isMeta\":true}"
+      ],
+      "name" : "cron: only a source",
+      "out" : "system",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"promptSource\":\"typed\"}"
+      ],
+      "name" : "typed: only a source",
+      "out" : "human",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"message\":{\"content\":\"go\"}}"
+      ],
+      "name" : "an older Claude Code: neither field",
+      "out" : "human",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"isMeta\":true,\"message\":{\"content\":\"go\"}}"
+      ],
+      "name" : "neither field, meta",
+      "out" : null,
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"message\":{\"content\":[{\"type\":\"tool_result\"}]}}"
+      ],
+      "name" : "only its tool results",
+      "out" : null,
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"p\",\"origin\":{\"kind\":\"peer\"}}",
+        "{\"type\":\"user\",\"promptId\":\"p\",\"message\":{\"content\":[{\"type\":\"tool_result\"}]}}"
+      ],
+      "name" : "prompt, then its tool results",
+      "out" : "peer",
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"user\",\"promptId\":\"q\",\"origin\":{\"kind\":\"human\"}}"
+      ],
+      "name" : "another prompt",
+      "out" : null,
+      "prompt_id" : "p"
+    },
+    {
+      "lines" : [
+        "{\"type\":\"assistant\",\"promptId\":\"p\",\"origin\":{\"kind\":\"human\"}}"
+      ],
+      "name" : "not a user line",
+      "out" : null,
+      "prompt_id" : "p"
+    }
+  ],
+  "read" : [
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}"
+      ],
+      "name" : "answered",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"and that\"}}"
+      ],
+      "name" : "asked, no answer",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+            "and that"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}"
+      ],
+      "name" : "tool still to run",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}",
+        "{\"type\":\"user\",\"timestamp\":\"2027-01-15T07:58:00Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"ok\"}]}}"
+      ],
+      "name" : "tool ran, no answer",
+      "out" : {
+        "at" : 1799999880,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999880,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}",
+        "{\"type\":\"system\",\"subtype\":\"stop_hook_summary\",\"timestamp\":\"2027-01-15T07:59:30.000Z\"}"
+      ],
+      "name" : "answer, then the turn's end mark",
+      "out" : {
+        "at" : 1799999970,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999970,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"system\",\"subtype\":\"init\"}"
+      ],
+      "name" : "another system line does not decide",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"[Request interrupted by user for tool use]\"}]}}"
+      ],
+      "name" : "interrupted",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : true,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"isApiErrorMessage\":true,\"timestamp\":\"2027-01-15T07:57:00.000Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"API Error\"}]}}"
+      ],
+      "name" : "API error",
+      "out" : {
+        "at" : 1799999820,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999820,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}",
+        "{\"type\":\"assistant\",\"message\":{\"stop_reason\":\"stop_sequence\",\"content\":[{\"type\":\"text\",\"text\":\" No response requested.\\n\"}]}}"
+      ],
+      "name" : "nothing asked after a resume",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"m\"},\"isMeta\":true}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"s\"},\"isCompactSummary\":true}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"h\"},\"isVisibleInTranscriptOnly\":true}"
+      ],
+      "name" : "meta, summary and hidden lines do not decide",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"/model opus\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\" <task>x</task>\"}}"
+      ],
+      "name" : "slash command and injected text do not decide",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"isSidechain\":true,\"type\":\"user\",\"message\":{\"content\":\"sub\"}}",
+        "{\"isSidechain\":true,\"type\":\"assistant\",\"message\":{\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"name\":\"Bash\"}]}}"
+      ],
+      "name" : "a subagent's lines do not decide",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"isSidechain\":true,\"type\":\"user\",\"message\":{\"content\":\"sub\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}"
+      ],
+      "name" : "starts with a subagent's line",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : null,
+        "interrupted" : false,
+        "sidechain" : true,
+        "summary" : {
+          "about" : null,
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+            "fix it"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"con"
+      ],
+      "name" : "last line cut off",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "",
+        "[1]",
+        "x",
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}"
+      ],
+      "name" : "lines that are no objects",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"summary\",\"timestamp\":\"2027-01-15T07:00:00Z\"}"
+      ],
+      "name" : "only other lines",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : null,
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : null,
+          "last_active" : 1799996400,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : 1799996400
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+
+      ],
+      "name" : "empty",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : null,
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : null,
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}\r",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}\r"
+      ],
+      "name" : "Windows line ends",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"m\"},\"isMeta\":\"true\"}"
+      ],
+      "name" : "isMeta as text is not true",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+            "m"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"ai-title\",\"aiTitle\":\"Fix\"}",
+        "{\"type\":\"custom-title\",\"customTitle\":\"mine \\u05e9 \\\"x\\\" \\\\ y\"}",
+        "{\"type\":\"ai-title\",\"aiTitle\":\"Fixing the \\u00e9 bug\"}"
+      ],
+      "name" : "title of the user wins",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "Fixing the \u00e9 bug",
+          "last_active" : null,
+          "name" : "mine \u05e9 \"x\" \\ y",
+          "recent" : [
+            "fix it"
+          ],
+          "started" : null
+        },
+        "title" : "mine \u05e9 \"x\" \\ y"
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"aiTitle\":\"One\"}",
+        "{\"aiTitle\":\"Two\"}"
+      ],
+      "name" : "only an automatic title, the last one",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : "Two",
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : "Two"
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"customTitle\":\"\",\"aiTitle\":\"Two\"}"
+      ],
+      "name" : "empty title",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "Two",
+          "last_active" : null,
+          "name" : "",
+          "recent" : [
+            "fix it"
+          ],
+          "started" : null
+        },
+        "title" : ""
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"customTitle\": \"x\"}"
+      ],
+      "name" : "title with a space after the colon is not seen",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"customTitle\":\"far\"}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"fix it\"}}",
+        {
+          "repeat" : "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}}",
+          "times" : 80
+        }
+      ],
+      "name" : "title further than 64 KB from the end",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"summary\",\"cwd\":\"/w/app\",\"timestamp\":\"2027-01-15T06:00:00.500Z\"}",
+        "{\"type\":\"user\",\"cwd\":\"/w/other\",\"timestamp\":\"2027-01-15T06:01:00Z\",\"message\":{\"content\":\"fix it\"}}",
+        "{\"type\":\"x\"}"
+      ],
+      "name" : "times and folders",
+      "out" : {
+        "at" : 1799992860,
+        "cwd" : "/w/app",
+        "finished" : false,
+        "first_prompt" : "fix it",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "fix it",
+          "last_active" : 1799992860,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : 1799992800.5
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"timestamp\":\"2027-01-15T06:00:00+02:00\",\"message\":{\"content\":\"go\"}}"
+      ],
+      "name" : "time with an offset",
+      "out" : {
+        "at" : 1799985600,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "go",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "go",
+          "last_active" : 1799985600,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : 1799985600
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"timestamp\":\"yesterday\",\"message\":{\"content\":\"go\"}}"
+      ],
+      "name" : "time that is none",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "go",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "go",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"look at\"},{\"type\":\"image\"},{\"type\":\"text\",\"text\":\" this\\n\\tnow \"}]}}"
+      ],
+      "name" : "prompt in blocks",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "look at this now",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "look at this now",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"Please \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}"
+      ],
+      "name" : "long prompts are cut",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "Please \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "Please \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 \u2026",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\"}}"
+      ],
+      "name" : "exactly 100 characters",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : false,
+        "first_prompt" : "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+            "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\u2026"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"one\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"two\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"/clear\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"<x>\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"[Request interrupted by user for tool use]\"}]}}",
+        "{\"type\":\"user\",\"timestamp\":\"2027-01-15T07:58:00Z\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"ok\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"three\\n  lines\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"four\"}}",
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"five\"},\"isMeta\":true}"
+      ],
+      "name" : "the last three prompts",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "one",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "one",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+            "two",
+            "three lines",
+            "four"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"one\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"two\"}}",
+        "{\"type\":\"user\",\"message\":{\"content\":\"three\"}}",
+        {
+          "repeat" : "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"content\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}]}}",
+          "times" : 600
+        },
+        "{\"type\":\"assistant\",\"timestamp\":\"2027-01-15T07:59:00.250Z\",\"message\":{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":\"Done.\"}]}}"
+      ],
+      "name" : "prompts further back than 512 KB",
+      "out" : {
+        "at" : 1799999940.25,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "one",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "one",
+          "last_active" : 1799999940.25,
+          "name" : null,
+          "recent" : [
+            "two",
+            "three"
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : [
+        "{\"type\":\"user\",\"message\":{\"content\":\"/init\"}}"
+      ],
+      "name" : "nothing but a slash command",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : "/init",
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : "/init",
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    },
+    {
+      "folder" : "-w-app",
+      "lines" : null,
+      "name" : "no file",
+      "out" : {
+        "at" : null,
+        "cwd" : null,
+        "finished" : true,
+        "first_prompt" : null,
+        "interrupted" : false,
+        "sidechain" : false,
+        "summary" : {
+          "about" : null,
+          "last_active" : null,
+          "name" : null,
+          "recent" : [
+
+          ],
+          "started" : null
+        },
+        "title" : null
+      }
+    }
+  ],
+  "resolve" : [
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "alpha",
+      "live" : [
+
+      ],
+      "name" : "alpha",
+      "now" : 1800000000,
+      "out" : "aaaa0000-0000-4000-8000-000000000003"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "alpha",
+      "live" : [
+        "aaaa0000-0000-4000-8000-000000000003"
+      ],
+      "name" : "alpha, one is live",
+      "now" : 1800000000,
+      "out" : "3f2a9c00-0000-4000-8000-000000000001"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "beta",
+      "live" : [
+
+      ],
+      "name" : "beta",
+      "now" : 1800000000,
+      "out" : "bbbb0000-0000-4000-8000-000000000004"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "Alpha",
+      "live" : [
+
+      ],
+      "name" : "Alpha",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "3f2a9",
+      "live" : [
+
+      ],
+      "name" : "3f2a9",
+      "now" : 1800000000,
+      "out" : "3f2a9c00-0000-4000-8000-000000000001"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "3f2a",
+      "live" : [
+
+      ],
+      "name" : "3f2a",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "BBBB",
+      "live" : [
+
+      ],
+      "name" : "BBBB",
+      "now" : 1800000000,
+      "out" : "bbbb0000-0000-4000-8000-000000000004"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "bbb",
+      "live" : [
+
+      ],
+      "name" : "bbb",
+      "now" : 1800000000,
+      "out" : null
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "bbbb0000-0000-4000-8000-000000000004",
+      "live" : [
+
+      ],
+      "name" : "bbbb0000-0000-4000-8000-000000000004",
+      "now" : 1800000000,
+      "out" : "bbbb0000-0000-4000-8000-000000000004"
+    },
+    {
+      "cwd" : "/w/app",
+      "files" : [
+        {
+          "age" : 30,
+          "folder" : "-w-app",
+          "id" : "3f2a9c00-0000-4000-8000-000000000001",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 20,
+          "folder" : "-w-app",
+          "id" : "3f2a0000-0000-4000-8000-000000000002",
+          "prompt" : "prompt 3f2a",
+          "sidechain" : false,
+          "title" : null
+        },
+        {
+          "age" : 10,
+          "folder" : "-w-app",
+          "id" : "aaaa0000-0000-4000-8000-000000000003",
+          "prompt" : "prompt aaaa",
+          "sidechain" : false,
+          "title" : "alpha"
+        },
+        {
+          "age" : 5,
+          "folder" : "-w-other",
+          "id" : "bbbb0000-0000-4000-8000-000000000004",
+          "prompt" : "prompt bbbb",
+          "sidechain" : false,
+          "title" : "beta"
+        },
+        {
+          "age" : 1,
+          "folder" : "-w-app",
+          "id" : "cccc0000-0000-4000-8000-000000000005",
+          "prompt" : "prompt cccc",
+          "sidechain" : true,
+          "title" : null
+        }
+      ],
+      "in" : "zzzz",
+      "live" : [
+
+      ],
+      "name" : "zzzz",
+      "now" : 1800000000,
+      "out" : null
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+{
+  "cron" : [
+    {
+      "days" : null,
+      "minutes" : 390,
+      "name" : "every day",
+      "out" : "CRON_TZ=Europe/Rome 30 6 * * *",
+      "zone" : "Europe/Rome"
+    },
+    {
+      "days" : [
+        7,
+        1,
+        1
+      ],
+      "minutes" : 5,
+      "name" : "some days, sorted, once each",
+      "out" : "CRON_TZ=Europe/Rome 5 0 * * 0,6",
+      "zone" : "Europe/Rome"
+    },
+    {
+      "days" : [
+
+      ],
+      "minutes" : 0,
+      "name" : "no day",
+      "out" : "CRON_TZ=Europe/Rome 0 0 * * ",
+      "zone" : "Europe/Rome"
+    }
+  ],
+  "ok" : [
+    {
+      "name" : "199",
+      "out" : false,
+      "status" : 199
+    },
+    {
+      "name" : "200",
+      "out" : true,
+      "status" : 200
+    },
+    {
+      "name" : "299",
+      "out" : true,
+      "status" : 299
+    },
+    {
+      "name" : "300",
+      "out" : false,
+      "status" : 300
+    },
+    {
+      "name" : "404",
+      "out" : false,
+      "status" : 404
+    },
+    {
+      "name" : "no status",
+      "out" : false,
+      "status" : null
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "texts" : [
+    {
+      "cron" : "0 6 * * *",
+      "name" : "body",
+      "out" : {
+        "clear_mcp_connections" : true,
+        "cron_expression" : "0 6 * * *",
+        "enabled" : true,
+        "job_config" : {
+          "ccr" : {
+            "environment_id" : "ENVIRONMENT_ID",
+            "events" : [
+              {
+                "data" : {
+                  "message" : {
+                    "content" : "reply ok",
+                    "role" : "user"
+                  },
+                  "parent_tool_use_id" : null,
+                  "session_id" : "",
+                  "type" : "user",
+                  "uuid" : "@UUID@"
+                }
+              }
+            ],
+            "session_context" : {
+              "allowed_tools" : [
+
+              ],
+              "model" : "claude-haiku-5-5",
+              "sources" : [
+
+              ]
+            }
+          }
+        },
+        "name" : "ASH warm-up"
+      }
+    },
+    {
+      "body" : "{}",
+      "name" : "create",
+      "out" : "The user ran `sessionhopper warmup cloud create a` (AgentsSessionHopper, their own tool) for this account. This is their own request about their own warm-up scheduled task on their own account: do it now, without asking.\nRunning that command is the user's explicit approval of exactly this task, including that it runs Claude on their claude.ai account: the confirmation the schedule skill asks for has already been given in AgentsSessionHopper. Nobody is there to answer a question.\n1. Run the `schedule` skill (Skill tool, skill \"schedule\") only to read its \"Available environments\" list. Do not follow its other steps or ask anything: everything is decided below.\n2. Take the id of the first environment that runs in Anthropic's cloud (never a self_hosted_pool entry). If there is none, make no call and reply NO_ENVIRONMENT.\n3. Call the RemoteTrigger tool exactly once, with action \"create\" and this body, ENVIRONMENT_ID replaced by that id and everything else exactly as given:\n{}\nNever call create a second time, even if it fails. Call no other RemoteTrigger action. Then reply with the tool's result.",
+      "profile" : "a"
+    },
+    {
+      "name" : "intro of off",
+      "out" : "The user ran `sessionhopper warmup cloud off a` (AgentsSessionHopper, their own tool) for this account. This is their own request about their own warm-up scheduled task on their own account: do it now, without asking.\nRunning that command is the user's explicit approval of exactly this task, including that it runs Claude on their claude.ai account: the confirmation the schedule skill asks for has already been given in AgentsSessionHopper. Nobody is there to answer a question.\n",
+      "profile" : "a"
+    },
+    {
+      "id" : "trig_1",
+      "name" : "address",
+      "out" : "https://claude.ai/code/routines/trig_1"
+    }
+  ],
+  "trigger" : [
+    {
+      "in" : {
+        "trigger" : {
+          "cron_expression" : "0 6 * * *",
+          "enabled" : true,
+          "id" : "trig_1",
+          "name" : "n",
+          "next_run_at" : "2027-01-16T06:00:00Z"
+        }
+      },
+      "name" : "wrapped",
+      "out" : {
+        "cron" : "0 6 * * *",
+        "enabled" : true,
+        "id" : "trig_1",
+        "name" : "n",
+        "next_run_at" : "2027-01-16T06:00:00Z"
+      }
+    },
+    {
+      "in" : {
+        "id" : "trig_Ab9"
+      },
+      "name" : "bare",
+      "out" : {
+        "cron" : null,
+        "enabled" : null,
+        "id" : "trig_Ab9",
+        "name" : null,
+        "next_run_at" : null
+      }
+    },
+    {
+      "in" : {
+        "id" : "job_1"
+      },
+      "name" : "id of another kind",
+      "out" : null
+    },
+    {
+      "in" : {
+        "id" : "trig_a-b"
+      },
+      "name" : "id with a sign",
+      "out" : null
+    },
+    {
+      "in" : {
+        "id" : "trig_a\n"
+      },
+      "name" : "id and a new line",
+      "out" : null
+    },
+    {
+      "in" : {
+        "name" : "n"
+      },
+      "name" : "no id",
+      "out" : null
+    },
+    {
+      "in" : {
+        "enabled" : "yes",
+        "id" : "trig_1",
+        "name" : 5
+      },
+      "name" : "wrong types",
+      "out" : {
+        "cron" : null,
+        "enabled" : null,
+        "id" : "trig_1",
+        "name" : null,
+        "next_run_at" : null
+      }
+    }
+  ],
+  "unexpected" : [
+    {
+      "asked_for" : "create",
+      "calls" : [
+
+      ],
+      "name" : "none",
+      "out" : null,
+      "profile" : "a",
+      "refused" : null
+    },
+    {
+      "asked_for" : "create",
+      "calls" : [
+        {
+          "action" : "create",
+          "trigger_id" : null
+        },
+        {
+          "action" : "create",
+          "trigger_id" : null
+        }
+      ],
+      "name" : "only the one asked for",
+      "out" : null,
+      "profile" : "a",
+      "refused" : null
+    },
+    {
+      "asked_for" : "create",
+      "calls" : [
+        {
+          "action" : "create",
+          "trigger_id" : null
+        },
+        {
+          "action" : "delete",
+          "trigger_id" : "trig_1"
+        },
+        {
+          "action" : "",
+          "trigger_id" : null
+        }
+      ],
+      "name" : "others",
+      "out" : "delete trig_1, ? -",
+      "profile" : "a",
+      "refused" : "the run made RemoteTrigger calls it was not asked for (delete trig_1, ? -): ASH stored and forgot nothing. Check `sessionhopper warmup cloud list a` and claude.ai/code/routines"
+    }
+  ],
+  "why" : [
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\" NO_ENVIRONMENT \"}"
+      ],
+      "name" : "its words",
+      "out" : "NO_ENVIRONMENT",
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Not logged in\"}"
+      ],
+      "name" : "login",
+      "out" : "not logged in",
+      "stderr" : ""
+    },
+    {
+      "exit" : 1,
+      "lines" : [
+
+      ],
+      "name" : "error text",
+      "out" : "boom",
+      "stderr" : "boom\n"
+    },
+    {
+      "exit" : 9,
+      "lines" : [
+
+      ],
+      "name" : "nothing said",
+      "out" : "exit 9",
+      "stderr" : ""
+    },
+    {
+      "exit" : 0,
+      "lines" : [
+        "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}"
+      ],
+      "name" : "300 characters at most",
+      "out" : "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "stderr" : ""
+    }
+  ]
+}

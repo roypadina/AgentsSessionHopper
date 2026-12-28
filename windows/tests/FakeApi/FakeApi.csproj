@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plays the Messages API on this computer, so that a real Claude Code can run a turn without an account or a network. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>fakeapi</AssemblyName>
+    <RootNamespace>SessionHopper.FakeApi</RootNamespace>
+  </PropertyGroup>
+</Project>

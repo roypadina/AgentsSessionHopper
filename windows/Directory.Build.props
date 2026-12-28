@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- One version for both apps: Sources/SessionHopperCore, `HopperInfo.version`. -->
+    <Version>1.33.0</Version>
+    <Company>Roy Padina</Company>
+    <Product>AgentsSessionHopper</Product>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Every hook starts the command line anew: it must stay trimmable and ready for native compiling. -->
+    <IsAotCompatible Condition="'$(IsAotCompatible)' == ''">true</IsAotCompatible>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+</Project>

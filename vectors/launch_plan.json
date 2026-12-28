@@ -1,0 +1,1192 @@
+{
+  "child_environment" : [
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "first Claude profile keeps the caller's token",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CONFIG_DIR" : "/p/a",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "a",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state",
+        "SESSIONHOPPER_USER_STATUSLINE" : "mine"
+      },
+      "profile" : "a",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : "mine"
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "another one does not",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CONFIG_DIR" : "/p/b",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "b",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "b",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z",
+        "SESSIONHOPPER_TOKEN_PROFILE" : "b"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "a token of another profile is not handed on",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CONFIG_DIR" : "/p/a",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "a",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "a",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "own token",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-key",
+        "CLAUDE_CONFIG_DIR" : "/p/t",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "t",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state",
+        "SESSIONHOPPER_TOKEN_PROFILE" : "t"
+      },
+      "profile" : "t",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "without CLAUDE_CONFIG_DIR",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "d",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "d",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "API key",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-key",
+        "ANTHROPIC_AUTH_TOKEN" : "",
+        "ANTHROPIC_BASE_URL" : "https://api.anthropic.com",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CONFIG_DIR" : "/p/k",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "k",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "k",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "API key missing",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CONFIG_DIR" : "/p/g",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "g",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "g",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    },
+    {
+      "base" : {
+        "ANTHROPIC_API_KEY" : "made-up-old",
+        "CLAUDE_CODE_OAUTH_TOKEN" : "made-up-caller",
+        "CLAUDE_CODE_SESSION_ID" : "s",
+        "CLAUDE_CONFIG_DIR" : "/old",
+        "CLAUDECODE" : "1",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_PROFILE" : "z"
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "/p/a",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "a"
+          },
+          {
+            "dir" : "/p/b",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "b"
+          },
+          {
+            "dir" : "/p/t",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "name" : "t"
+          },
+          {
+            "dir" : "/p/d",
+            "exportConfigDir" : false,
+            "keyFile" : "@ROOT@/none.key",
+            "name" : "d"
+          },
+          {
+            "dir" : "/p/k",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "anthropic",
+            "name" : "k"
+          },
+          {
+            "dir" : "/p/g",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/none.key",
+            "kind" : "anthropic",
+            "name" : "g"
+          },
+          {
+            "dir" : "/p/o",
+            "exportConfigDir" : true,
+            "keyFile" : "@ROOT@/k.key",
+            "kind" : "openrouter",
+            "models" : {
+              "opus" : "x/opus"
+            },
+            "name" : "o"
+          }
+        ]
+      },
+      "key_files" : {
+        "@ROOT@/k.key" : "made-up-key\n"
+      },
+      "name" : "OpenRouter",
+      "out" : {
+        "ANTHROPIC_API_KEY" : "",
+        "ANTHROPIC_AUTH_TOKEN" : "made-up-key",
+        "ANTHROPIC_BASE_URL" : "https://openrouter.ai/api",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL" : "x/opus",
+        "CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG" : "1",
+        "CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY" : "1",
+        "CLAUDE_CONFIG_DIR" : "/p/o",
+        "ENABLE_TOOL_SEARCH" : "true",
+        "PATH" : "/bin",
+        "SESSIONHOPPER_BIN" : "/opt/x/sessionhopper",
+        "SESSIONHOPPER_PROFILE" : "o",
+        "SESSIONHOPPER_SESSION_ID" : "sid",
+        "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state"
+      },
+      "profile" : "o",
+      "self_path" : "/opt/x/sessionhopper",
+      "session" : "sid",
+      "user_status_line" : null
+    }
+  ],
+  "continue_prompt" : [
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "cut off",
+      "out" : "[sessionhopper] This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+        "*/5 * * * * - check"
+      ],
+      "from" : "a",
+      "jobs" : [
+        "shell 1 - make",
+        "x"
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "jobs and schedules",
+      "out" : "[sessionhopper] This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it.\n\nBackground jobs that were still running:\n- shell 1 - make\n- x\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n- */5 * * * * - check\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+        "x"
+      ],
+      "jobs_stale" : true,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "jobs may be old",
+      "out" : "[sessionhopper] This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it.\n\nBackground jobs at the last turn end (some may have finished since, and jobs started after it are not listed; check the conversation before restarting any):\n- x\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : true,
+      "login_failed" : false,
+      "name" : "limit",
+      "out" : "[sessionhopper] The last turn stopped on a usage limit. The user moved this conversation to another of their Claude accounts so the work can go on.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : true,
+      "name" : "login",
+      "out" : "[sessionhopper] The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : true,
+      "login_failed" : true,
+      "name" : "login before limit",
+      "out" : "[sessionhopper] The last turn failed because that Claude account's login expired. The user's conversation was moved to another of their Claude accounts so the work can go on.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+        "y"
+      ],
+      "from" : "a",
+      "jobs" : [
+        "x"
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "wind down",
+      "out" : "[sessionhopper] The user moved this conversation to another of their Claude accounts; the move is done. Before it you were asked to wind down and end your turn early. Carry on from where you stopped: re-read the end of the conversation, then continue the original work. If it was already complete, reply with one short line saying so and stop. Only the account changed; do not ask whether to continue.\n\nBackground jobs that were still running:\n- x\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n- y",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : true
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : true,
+      "login_failed" : false,
+      "name" : "wind down, but it stopped on a limit",
+      "out" : "[sessionhopper] The last turn stopped on a usage limit. The user moved this conversation to another of their Claude accounts so the work can go on.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : true
+    },
+    {
+      "crons" : [
+        "y"
+      ],
+      "from" : "a",
+      "jobs" : [
+        "x"
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "only schedules",
+      "out" : "[sessionhopper] This conversation was stopped for a while and now continues on the same work; nothing was cut off.\n\nScheduled tasks before the move (Claude Code restores most on resume; a self-paced /loop and wakeups are not). Run CronList first and re-create only what is missing:\n- y\n\nThen end your turn; the user did not ask for anything else.",
+      "schedules_only" : true,
+      "template" : null,
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+        "x"
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "own text",
+      "out" : "[sessionhopper] Go on from a to b: This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it.\n\nBackground jobs that were still running:\n- x {other} b",
+      "schedules_only" : false,
+      "template" : " Go on from {from} to {to}: {reason}{jobs}{crons} {other} {to} \n",
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "blank own text",
+      "out" : "[sessionhopper] This conversation was moved to another of the user's Claude accounts. The move restarted Claude Code in the middle of your work, so everything that was running stopped with it.\n\nDo this, in order:\n1. Re-read the end of the conversation to find exactly where you stopped.\n2. Redo the interrupted step, and restart every subagent and background job that had not finished.\n3. Carry on with the original work.\nReply with one status line: what you restarted and what you are continuing. Only the account changed; do not ask whether to continue.",
+      "schedules_only" : false,
+      "template" : " \n",
+      "to" : "b",
+      "wind_down" : false
+    },
+    {
+      "crons" : [
+
+      ],
+      "from" : "a",
+      "jobs" : [
+        "{to}"
+      ],
+      "jobs_stale" : false,
+      "limit_stop" : false,
+      "login_failed" : false,
+      "name" : "a placeholder inside a value is filled too",
+      "out" : "[sessionhopper] \n\nBackground jobs that were still running:\n- b",
+      "schedules_only" : false,
+      "template" : "{jobs}",
+      "to" : "b",
+      "wind_down" : false
+    }
+  ],
+  "extract_settings" : [
+    {
+      "args" : [
+        "--model",
+        "opus"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "none",
+      "out_args" : [
+        "--model",
+        "opus"
+      ],
+      "out_settings" : null
+    },
+    {
+      "args" : [
+        "-c",
+        "--settings",
+        "{\"a\":1}",
+        "go"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "inline",
+      "out_args" : [
+        "-c",
+        "go"
+      ],
+      "out_settings" : {
+        "a" : 1
+      }
+    },
+    {
+      "args" : [
+        "--settings={\"a\":1}"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "with an equals sign",
+      "out_args" : [
+
+      ],
+      "out_settings" : {
+        "a" : 1
+      }
+    },
+    {
+      "args" : [
+        "--settings",
+        "@ROOT@/caller.json"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "file",
+      "out_args" : [
+
+      ],
+      "out_settings" : {
+        "hooks" : {
+          "Stop" : [
+            {
+              "b" : 1
+            }
+          ]
+        },
+        "model" : "haiku"
+      }
+    },
+    {
+      "args" : [
+        "--settings",
+        "@ROOT@/none.json"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "missing file stays",
+      "out_args" : [
+        "--settings",
+        "@ROOT@/none.json"
+      ],
+      "out_settings" : null
+    },
+    {
+      "args" : [
+        "--settings",
+        "@ROOT@/list.json"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "a list is not settings",
+      "out_args" : [
+        "--settings",
+        "@ROOT@/list.json"
+      ],
+      "out_settings" : null
+    },
+    {
+      "args" : [
+        "--settings",
+        "opus"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "not JSON stays",
+      "out_args" : [
+        "--settings",
+        "opus"
+      ],
+      "out_settings" : null
+    },
+    {
+      "args" : [
+        "go",
+        "--settings"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "nothing behind it",
+      "out_args" : [
+        "go",
+        "--settings"
+      ],
+      "out_settings" : null
+    },
+    {
+      "args" : [
+        "--settings",
+        "{\"model\":\"opus\",\"a\":1,\"hooks\":{\"Stop\":[{\"a\":1}]}}",
+        "x",
+        "--settings",
+        "@ROOT@/caller.json"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "two: hooks add up, the later key wins",
+      "out_args" : [
+        "x"
+      ],
+      "out_settings" : {
+        "a" : 1,
+        "hooks" : {
+          "Stop" : [
+            {
+              "a" : 1
+            },
+            {
+              "b" : 1
+            }
+          ]
+        },
+        "model" : "haiku"
+      }
+    },
+    {
+      "args" : [
+        "--settings",
+        "{}"
+      ],
+      "files" : {
+        "@ROOT@/caller.json" : "{\"model\":\"haiku\",\"hooks\":{\"Stop\":[{\"b\":1}]}}",
+        "@ROOT@/list.json" : "[1]"
+      },
+      "name" : "empty object",
+      "out_args" : [
+
+      ],
+      "out_settings" : {
+
+      }
+    }
+  ],
+  "relaunch_args" : [
+    {
+      "args" : [
+
+      ],
+      "name" : "empty",
+      "out" : [
+
+      ]
+    },
+    {
+      "args" : [
+        "fix the tests"
+      ],
+      "name" : "only a prompt",
+      "out" : [
+
+      ]
+    },
+    {
+      "args" : [
+        "hello"
+      ],
+      "name" : "one word",
+      "out" : [
+
+      ]
+    },
+    {
+      "args" : [
+        "hello",
+        "-c"
+      ],
+      "name" : "ends with a flag",
+      "out" : [
+        "hello",
+        "-c"
+      ]
+    },
+    {
+      "args" : [
+        "--model",
+        "opus"
+      ],
+      "name" : "flag value",
+      "out" : [
+        "--model",
+        "opus"
+      ]
+    },
+    {
+      "args" : [
+        "--verbose",
+        "fix the tests"
+      ],
+      "name" : "prompt behind a flag",
+      "out" : [
+        "--verbose"
+      ]
+    },
+    {
+      "args" : [
+        "--model",
+        "opus",
+        "hello"
+      ],
+      "name" : "prompt behind a flag value",
+      "out" : [
+        "--model",
+        "opus"
+      ]
+    },
+    {
+      "args" : [
+        "--x",
+        "a\tb"
+      ],
+      "name" : "a tab counts as white space",
+      "out" : [
+        "--x"
+      ]
+    },
+    {
+      "args" : [
+        "--x",
+        "a\u00a0b"
+      ],
+      "name" : "a no-break space too",
+      "out" : [
+        "--x"
+      ]
+    },
+    {
+      "args" : [
+        "-x y"
+      ],
+      "name" : "prompt that starts with a dash",
+      "out" : [
+        "-x y"
+      ]
+    },
+    {
+      "args" : [
+        "a",
+        ""
+      ],
+      "name" : "empty prompt",
+      "out" : [
+        "a"
+      ]
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

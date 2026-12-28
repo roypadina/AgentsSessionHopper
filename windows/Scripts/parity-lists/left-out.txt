@@ -1,0 +1,7 @@
+# Tests of what the first Windows version does not have. They are not run. One per line: Class/test  # reason
+LiveUpdateExecTests/testABinaryThatCannotAdoptIsRefusedSafely  # live update
+LiveUpdateExecTests/testAMoveAfterTheTakeoverStillWorks  # live update
+LiveUpdateExecTests/testOffByDefault  # live update
+LiveUpdateExecTests/testReplacedBinaryTakesOverWithoutRestartingClaude  # live update
+ShimTests/testLoginAndLogoutAreBlockedInASharedMcpSession  # mcp share
+SwitchRelaunchFailureTests/test_F09_spawnFailureDuringAMoveSaysHowToResume  # F-09. A claude that is gone is noticed before the session is ended, so this failed start cannot happen: the session goes on. SupervisorTests has the start that fails later

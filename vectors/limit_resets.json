@@ -1,0 +1,437 @@
+{
+  "parse" : [
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : "Run /limit-reset in Claude Code on this profile",
+      "name" : "one",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1804593600,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 use by Mar 9"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 2,
+              "usable_now" : true
+            },
+            {
+              "ends_at" : "2027-02-01T14:00:00+02:00",
+              "label" : "Sooner",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : "Run /limit-reset in Claude Code on this profile",
+      "name" : "two, the sooner one first",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1801483200,
+          "label" : "Sooner",
+          "left" : 1,
+          "usable_now" : true
+        },
+        {
+          "expires_at" : 1804593600,
+          "label" : "Free reset",
+          "left" : 2,
+          "usable_now" : true
+        }
+      ],
+      "summary" : "3 limit resets \u00b7 use by Feb 1"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : null,
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : "Run /limit-reset in Claude Code on this profile",
+      "name" : "no end",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : null,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        }
+      ],
+      "summary" : "1 limit reset"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00.123Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : "Run /limit-reset in Claude Code on this profile",
+      "name" : "end with fractions is not read",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : null,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        }
+      ],
+      "summary" : "1 limit reset"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-01-15T07:59:59Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "expired",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1799999999,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        }
+      ],
+      "summary" : null
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-01-01T00:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            },
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : "Run /limit-reset in Claude Code on this profile",
+      "name" : "expired and live",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1798761600,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        },
+        {
+          "expires_at" : 1804593600,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : true
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 use by Mar 9"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 0,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "none left",
+      "now" : 1800000000,
+      "out" : [
+
+      ],
+      "summary" : null
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : 1,
+              "usable_now" : false
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "not usable now",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1804593600,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : false
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 use by Mar 9 \u00b7 not usable now"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "paused" : true,
+              "resets_left" : 1,
+              "usable_now" : true
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "paused",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1804593600,
+          "label" : "Free reset",
+          "left" : 1,
+          "usable_now" : false
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 use by Mar 9 \u00b7 not usable now"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "resets_left" : 1
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "no label",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : null,
+          "label" : "Limit reset",
+          "left" : 1,
+          "usable_now" : false
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 not usable now"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : "Free reset",
+              "resets_left" : "1",
+              "usable_now" : true
+            },
+            {
+              "ends_at" : "2027-03-09T12:00:00Z",
+              "label" : 5,
+              "resets_left" : 1,
+              "usable_now" : "yes"
+            }
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "wrong types",
+      "now" : 1800000000,
+      "out" : [
+        {
+          "expires_at" : 1804593600,
+          "label" : "Limit reset",
+          "left" : 1,
+          "usable_now" : false
+        }
+      ],
+      "summary" : "1 limit reset \u00b7 use by Mar 9 \u00b7 not usable now"
+    },
+    {
+      "body" : {
+        "cedar_ember" : {
+          "grants" : [
+
+          ]
+        }
+      },
+      "hint" : null,
+      "name" : "no grants",
+      "now" : 1800000000,
+      "out" : [
+
+      ],
+      "summary" : null
+    },
+    {
+      "body" : {
+        "cedar_ember" : [
+          1
+        ]
+      },
+      "hint" : null,
+      "name" : "another shape",
+      "now" : 1800000000,
+      "out" : [
+
+      ],
+      "summary" : null
+    },
+    {
+      "body" : {
+
+      },
+      "hint" : null,
+      "name" : "nothing",
+      "now" : 1800000000,
+      "out" : [
+
+      ],
+      "summary" : null
+    }
+  ],
+  "read" : [
+    {
+      "content" : {
+        "body" : "{\"cedar_ember\":{\"grants\":[{\"ends_at\":\"2027-03-09T12:00:00Z\",\"label\":\"Free reset\",\"resets_left\":1,\"usable_now\":true}]}}",
+        "fetched_at" : 1799996401
+      },
+      "file" : "Library/Caches/com.roy.agentsmonitor/.claude-a.usage.json",
+      "grants" : 1,
+      "name" : "fresh",
+      "now" : 1800000000,
+      "profile" : {
+        "dir" : "/p/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "content" : {
+        "body" : "{\"cedar_ember\":{\"grants\":[{\"ends_at\":\"2027-03-09T12:00:00Z\",\"label\":\"Free reset\",\"resets_left\":1,\"usable_now\":true}]}}",
+        "fetched_at" : 1799996400
+      },
+      "file" : "Library/Caches/com.roy.agentsmonitor/.claude-a.usage.json",
+      "grants" : 0,
+      "name" : "an hour old",
+      "now" : 1800000000,
+      "profile" : {
+        "dir" : "/p/.claude-a",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    },
+    {
+      "content" : {
+        "body" : "{\"cedar_ember\":{\"grants\":[{\"ends_at\":\"2027-03-09T12:00:00Z\",\"label\":\"Free reset\",\"resets_left\":1,\"usable_now\":true}]}}",
+        "fetched_at" : 1800000000
+      },
+      "file" : "Library/Caches/com.roy.agentsmonitor/.claude-a.usage.json",
+      "grants" : 0,
+      "name" : "API-key profile",
+      "now" : 1800000000,
+      "profile" : {
+        "dir" : "/p/.claude-a",
+        "exportConfigDir" : true,
+        "kind" : "anthropic",
+        "name" : "k"
+      }
+    },
+    {
+      "content" : null,
+      "file" : "Library/Caches/com.roy.agentsmonitor/b.usage.json",
+      "grants" : 0,
+      "name" : "no file",
+      "now" : 1800000000,
+      "profile" : {
+        "dir" : "/p/b",
+        "exportConfigDir" : true,
+        "name" : "b"
+      }
+    },
+    {
+      "content" : {
+        "body" : "{\"cedar_ember\":{\"grants\":[{\"ends_at\":\"2027-03-09T12:00:00Z\",\"label\":\"Free reset\",\"resets_left\":1,\"usable_now\":true}]}}"
+      },
+      "file" : "Library/Caches/com.roy.agentsmonitor/.claude-a.usage.json",
+      "grants" : 0,
+      "name" : "no time",
+      "now" : 1800000000,
+      "profile" : {
+        "dir" : "/p/.claude-a/",
+        "exportConfigDir" : true,
+        "name" : "a"
+      }
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

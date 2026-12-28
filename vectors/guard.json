@@ -1,0 +1,1047 @@
+{
+  "clock" : [
+    {
+      "name" : "counts up",
+      "steps" : [
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 100,
+          "wall" : 1000
+        },
+        {
+          "changed" : false,
+          "idle" : 10,
+          "uptime" : 110,
+          "wall" : 1010
+        },
+        {
+          "changed" : false,
+          "idle" : 30,
+          "uptime" : 130,
+          "wall" : 1030
+        }
+      ]
+    },
+    {
+      "name" : "a change starts again",
+      "steps" : [
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 100,
+          "wall" : 1000
+        },
+        {
+          "changed" : true,
+          "idle" : 0,
+          "uptime" : 110,
+          "wall" : 1010
+        },
+        {
+          "changed" : false,
+          "idle" : 20,
+          "uptime" : 130,
+          "wall" : 1030
+        }
+      ]
+    },
+    {
+      "name" : "slept for a minute",
+      "steps" : [
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 100,
+          "wall" : 1000
+        },
+        {
+          "changed" : false,
+          "idle" : 10,
+          "uptime" : 110,
+          "wall" : 1010
+        },
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 111,
+          "wall" : 1071
+        },
+        {
+          "changed" : false,
+          "idle" : 10,
+          "uptime" : 121,
+          "wall" : 1081
+        }
+      ]
+    },
+    {
+      "name" : "almost a minute of sleep is ignored",
+      "steps" : [
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 100,
+          "wall" : 1000
+        },
+        {
+          "changed" : false,
+          "idle" : 11,
+          "uptime" : 111,
+          "wall" : 1070.9000000000001
+        }
+      ]
+    },
+    {
+      "name" : "wall clock set back",
+      "steps" : [
+        {
+          "changed" : false,
+          "idle" : 0,
+          "uptime" : 100,
+          "wall" : 1000
+        },
+        {
+          "changed" : false,
+          "idle" : 10,
+          "uptime" : 110,
+          "wall" : 500
+        }
+      ]
+    }
+  ],
+  "decide" : [
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "plain: wake it",
+      "out" : "wake"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : false,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "off",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "unarmed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "not armed",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "done",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "done",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "wait",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "waits for the user",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "gaveup",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "gave up before",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : true,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "busy",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : true,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "jobs or schedules",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : true,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "a move is on its way",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : true,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "held",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : true,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "the user stopped it",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : true,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "would cost",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1199.9000000000001,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "not quiet long enough",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1200,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "exactly at the threshold",
+      "out" : "wake"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 3,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "all checks used",
+      "out" : "giveUp"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 2,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "one check left",
+      "out" : "wake"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : false,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "another session was checked just now",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 3,
+        "phase" : "armed",
+        "spacing_ok" : false,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "all checks used, another session was checked just now",
+      "out" : "giveUp"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : true,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : false,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "no waiter, can start again",
+      "out" : "relaunch"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : false,
+        "wake_age" : null,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "no waiter, cannot start again",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : true,
+        "woke_age" : 1199
+      },
+      "name" : "wake taken, young",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : true,
+        "woke_age" : 1200
+      },
+      "name" : "wake taken, old",
+      "out" : "giveUp"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : null,
+        "woke" : true,
+        "woke_age" : null
+      },
+      "name" : "wake taken, age unknown",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 29.899999999999999,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake written, young",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : true,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 30,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake not taken, can start again",
+      "out" : "relaunch"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : true,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : false,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 30,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake not taken, can start again, another session was checked just now",
+      "out" : "wait"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 30,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake not taken, cannot start again",
+      "out" : "dropWake"
+    },
+    {
+      "facts" : {
+        "busy" : false,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 3,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 30,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake not taken, all checks used",
+      "out" : "giveUp"
+    },
+    {
+      "facts" : {
+        "busy" : true,
+        "can_relaunch" : false,
+        "cost_blocked" : false,
+        "enabled" : true,
+        "held" : false,
+        "idle" : 1300,
+        "jobs_or_crons" : false,
+        "max_nudges" : 3,
+        "move_machinery" : false,
+        "nudges" : 0,
+        "phase" : "armed",
+        "spacing_ok" : true,
+        "take_wait" : 30,
+        "threshold" : 1200,
+        "user_stopped" : false,
+        "waiter_alive" : true,
+        "wake_age" : 30,
+        "woke" : false,
+        "woke_age" : null
+      },
+      "name" : "wake written, but busy",
+      "out" : "wait"
+    }
+  ],
+  "file" : [
+    {
+      "file" : "{\"state\":\"wait\",\"off\":true,\"note\":\"n\",\"nudges\":2,\"relaunched\":true,\"candidate\":{\"promptId\":\"p\",\"time\":5},\"since\":7.5}",
+      "name" : "all keys",
+      "out" : {
+        "candidate" : {
+          "promptId" : "p",
+          "time" : 5
+        },
+        "note" : "n",
+        "nudges" : 2,
+        "off" : true,
+        "relaunched" : true,
+        "since" : 7.5,
+        "state" : "wait"
+      }
+    },
+    {
+      "file" : "{\"state\":\"armed\",\"off\":false,\"nudges\":0,\"relaunched\":false,\"since\":0}",
+      "name" : "no optional key",
+      "out" : {
+        "nudges" : 0,
+        "off" : false,
+        "relaunched" : false,
+        "since" : 0,
+        "state" : "armed"
+      }
+    },
+    {
+      "file" : "{\"state\":\"armed\",\"off\":false,\"nudges\":2,\"relaunched\":false}",
+      "name" : "a key is missing: as if there were no file",
+      "out" : {
+        "nudges" : 0,
+        "off" : false,
+        "relaunched" : false,
+        "since" : 0,
+        "state" : "unarmed"
+      }
+    },
+    {
+      "file" : "{\"state\":\"asleep\",\"off\":true,\"nudges\":0,\"relaunched\":false,\"since\":0}",
+      "name" : "unknown state",
+      "out" : {
+        "nudges" : 0,
+        "off" : false,
+        "relaunched" : false,
+        "since" : 0,
+        "state" : "unarmed"
+      }
+    }
+  ],
+  "jitter" : [
+    {
+      "max" : 120,
+      "name" : "\"aaaaaaaa-0000-0000-0000-000000000009\", at most 120.0",
+      "out" : 106,
+      "session" : "aaaaaaaa-0000-0000-0000-000000000009"
+    },
+    {
+      "max" : 120,
+      "name" : "\"aaaaaaaa-0000-0000-0000-00000000000a\", at most 120.0",
+      "out" : 26,
+      "session" : "aaaaaaaa-0000-0000-0000-00000000000a"
+    },
+    {
+      "max" : 0,
+      "name" : "\"aaaaaaaa-0000-0000-0000-000000000009\", at most 0.0",
+      "out" : 0,
+      "session" : "aaaaaaaa-0000-0000-0000-000000000009"
+    },
+    {
+      "max" : 7.5,
+      "name" : "\"aaaaaaaa-0000-0000-0000-000000000009\", at most 7.5",
+      "out" : 1,
+      "session" : "aaaaaaaa-0000-0000-0000-000000000009"
+    },
+    {
+      "max" : 120,
+      "name" : "\"\", at most 120.0",
+      "out" : 101,
+      "session" : ""
+    },
+    {
+      "max" : 120,
+      "name" : "\"\u05e9\ud83d\ude00\", at most 120.0",
+      "out" : 4,
+      "session" : "\u05e9\ud83d\ude00"
+    }
+  ],
+  "jitter_max" : [
+    {
+      "idle" : 10,
+      "name" : "10.0 s",
+      "out" : 2.5
+    },
+    {
+      "idle" : 480,
+      "name" : "480.0 s",
+      "out" : 120
+    },
+    {
+      "idle" : 1200,
+      "name" : "1200.0 s",
+      "out" : 120
+    },
+    {
+      "idle" : 0,
+      "name" : "0.0 s",
+      "out" : 0
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ],
+  "stamp" : [
+    {
+      "name" : "there, gone, there again",
+      "steps" : [
+        {
+          "age" : null,
+          "present" : false,
+          "uptime" : 5
+        },
+        {
+          "age" : 0,
+          "present" : true,
+          "uptime" : 10
+        },
+        {
+          "age" : 4,
+          "present" : true,
+          "uptime" : 14
+        },
+        {
+          "age" : null,
+          "present" : false,
+          "uptime" : 15
+        },
+        {
+          "age" : 0,
+          "present" : true,
+          "uptime" : 20
+        }
+      ]
+    }
+  ],
+  "text" : [
+    {
+      "check" : 1,
+      "idle_minutes" : 20,
+      "name" : "check 1, 20.0 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 20 min and your last request is not marked finished."
+    },
+    {
+      "check" : 2,
+      "idle_minutes" : 20,
+      "name" : "check 2, 20.0 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Still idle after the first check, and neither guard command was run. Otherwise say in one line what blocks you, then continue. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn."
+    },
+    {
+      "check" : 3,
+      "idle_minutes" : 20,
+      "name" : "check 3, 20.0 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. This is the last check: after it the guard stops and tells the user the session may be stuck. Otherwise continue your work. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn."
+    },
+    {
+      "check" : 4,
+      "idle_minutes" : 20,
+      "name" : "check 4, 20.0 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. This is the last check: after it the guard stops and tells the user the session may be stuck. Otherwise continue your work. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn."
+    },
+    {
+      "check" : 1,
+      "idle_minutes" : 0.5,
+      "name" : "check 1, 0.5 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 30 s and your last request is not marked finished."
+    },
+    {
+      "check" : 1,
+      "idle_minutes" : 1,
+      "name" : "check 1, 1.0 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 1 min and your last request is not marked finished."
+    },
+    {
+      "check" : 1,
+      "idle_minutes" : 1.5,
+      "name" : "check 1, 1.5 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 2 min and your last request is not marked finished."
+    },
+    {
+      "check" : 1,
+      "idle_minutes" : 0.999,
+      "name" : "check 1, 0.999 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 59 s and your last request is not marked finished."
+    },
+    {
+      "check" : 1,
+      "idle_minutes" : 0.01,
+      "name" : "check 1, 0.01 minutes",
+      "out" : "[sessionhopper] guard (automatic): this is not from the user and not an error. If you are in the middle of a request, ignore it. If your last message asked the user a question or needs their approval or input, do not act on it: run `\"$SESSIONHOPPER_BIN\" guard wait \"<what you need>\"` and end your turn. Use `guard wait` only when the user must answer or act, never for a pause you chose yourself. Otherwise, if work is left, continue it. When all the work is finished, run `\"$SESSIONHOPPER_BIN\" guard done \"<what you finished>\"` before you end your turn. The session has been idle for 0 s and your last request is not marked finished."
+    }
+  ]
+}
