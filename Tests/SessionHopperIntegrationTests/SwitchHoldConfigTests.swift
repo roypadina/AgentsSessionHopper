@@ -343,9 +343,8 @@ final class SwitchHoldConfigTests: QACase {
         _ = h.wait(run)
     }
 
-    /// G-05 XFAIL-S: an unreadable config at relaunch time does not end the session.
+    /// G-05 GUARD: an unreadable config at relaunch time does not end the session.
     func test_G05_anUnreadableConfigAtRelaunchDoesNotEndTheSession() throws {
-        try skipXFailOnLinux()
         try h.scenario(goScenario(before: "tx tool_use"))
         let run = try h.start([])
         guard h.must(h.waitFor("launch 1 mid-turn") { h.read("mid") != nil }, "launch 1 never got mid-turn") else { return }
@@ -355,11 +354,9 @@ final class SwitchHoldConfigTests: QACase {
         try "{ not json".write(to: h.env.paths.config, atomically: true, encoding: .utf8)
         try h.write("", "go")
         let r = h.wait(run, timeout: 25)
-        knownBug("G-05", "the child is ended, the empty config has no target, the session parks with exit 2 (Supervisor.swift:117-140)") {
-            XCTAssertEqual(r.code, 0, "the session ended with exit \(r.code)")
-            XCTAssertTrue(h.events("park").isEmpty, "the session was parked")
-            XCTAssertTrue(r.stderr.lowercased().contains("config"), "stderr names no config problem: \(r.stderr)")
-        }
+        XCTAssertEqual(r.code, 0, "the session ended with exit \(r.code)")
+        XCTAssertTrue(h.events("park").isEmpty, "the session was parked")
+        XCTAssertTrue(r.stderr.lowercased().contains("config"), "stderr names no config problem: \(r.stderr)")
     }
 
     /// G-06 GUARD: turning move-now on mid-turn cuts in at the next evaluation.

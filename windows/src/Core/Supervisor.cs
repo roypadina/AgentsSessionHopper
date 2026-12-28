@@ -622,7 +622,7 @@ public sealed class Supervisor
                     var move = StillWanted(now, profile, order, files) ? Clear(now, profile, files, out why) : null;
                     if (move is not null && (Gone(child, files) || !StillWanted(now, profile, order, files))) return new Tick.Again();
                     // Taken only now: a file that is busy while we look must not swallow the request.
-                    if (Take(files.Ctl, files, now) is null) return new Tick.Again();
+                    if (Take(files.Ctl, files, now) is null) return new Tick.Sleep();
                     if (move is not null)
                     {
                         if (queued is not null) Take(files.Pending, files, queued);
@@ -649,14 +649,12 @@ public sealed class Supervisor
                         // Asking for the sign-in took a while: a turn that started meanwhile is not cut, the move goes on waiting.
                         if (Gone(child, files) || !Due(p) || !StillWanted(p, profile, order, files)) return new Tick.Again();
                         // Taken: a switch or cancel from here on is for the next launch. One that landed since the read counts instead of this one.
-                        if (Take(files.Pending, files, p) is null) return new Tick.Again();
+                        if (Take(files.Pending, files, p) is null) return new Tick.Sleep();
                         return HandOff(move);
                     }
-                    if (Take(files.Pending, files, p) is not null)
-                    {
-                        FileIO.Remove(files.Warned);
-                        LogQueue("cancelled", p, profile.Name, sessionID, why);
-                    }
+                    if (Take(files.Pending, files, p) is null) return new Tick.Sleep();
+                    FileIO.Remove(files.Warned);
+                    LogQueue("cancelled", p, profile.Name, sessionID, why);
                     return new Tick.Again();
                 }
             }

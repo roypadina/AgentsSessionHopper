@@ -9,7 +9,7 @@ import Foundation
 /// Events and fields used (https://code.claude.com/docs/en/hooks):
 /// - common input: `hook_event_name`, `session_id`
 /// - `SessionStart.source` == "clear" / "fork": `/clear`, or a copy (the account dialog's "Copy to … and continue"),
-///   started a new conversation in the same process
+///   started a new conversation in the same process; "resume" with another id: `/resume` went on with that one
 /// - `Stop.background_tasks[]` (`id`, `type`, `status`, `description`, `command`): work still in flight
 /// - `Stop.session_crons[]` (`id`, `schedule`, `recurring`, `prompt`): scheduled tasks, listed in a continue prompt
 /// - `StopFailure.error` == "rate_limit" (not `error_type`)
@@ -53,7 +53,10 @@ public enum HookHandler {
         let sid = ev["session_id"] as? String
         let guarded = env.vars[IdleGuard.scopeVar] == "1"
         if event == "SessionStart" {
-            if ["clear", "fork"].contains(ev["source"] as? String), let sid {
+            // `--resume` goes on with the same conversation, `/resume` with another one. That one, and a copy, only when our own
+            // Claude Code did it: another `claude` started in the session inherits our environment.
+            let source = ev["source"] as? String
+            if let sid, source == "clear" || (["fork", "resume"].contains(source) && sid != conversation && fromOurs(f) != false) {
                 try? FileIO.write(sid, to: f.current)
                 // A new conversation has no request yet.
                 if guarded { GuardStore.update(f, env.paths) { let off = $0.off; $0 = GuardState(); $0.off = off; $0.since = FileIO.now() } }
@@ -62,7 +65,11 @@ public enum HookHandler {
             return sessionContext(env: env)
         }
         // A different conversation (e.g. a nested `claude` that inherited our environment) is not ours.
-        if let sid, sid != conversation { return nil }
+        // From our own Claude Code it means that its new conversation could not be written down: do it now.
+        if let sid, sid != conversation {
+            guard ev["agent_id"] == nil, fromOurs(f) == true else { return nil }
+            try? FileIO.write(sid, to: f.current)
+        }
 
         // Subagent (and teammate) hooks carry `agent_id`: they neither get nor use up the wind-down notice.
         let sub = ev["agent_id"] is String
@@ -113,6 +120,21 @@ public enum HookHandler {
             break
         }
         return nil
+    }
+
+    /// The hook was started by the `claude` this session runs, directly or by the shell that ran its command, also
+    /// when that `claude` is a script that runs the real one. nil: no record names one yet.
+    static func fromOurs(_ f: SessionFiles) -> Bool? {
+        guard let child = FileIO.decode(SessionRecord.self, from: f.record)?.child, child > 0 else { return nil }
+        let parent = getppid()
+        if parent == child { return true }
+        func process(_ pid: Int32) -> (parent: Int32?, shell: Bool) {
+            let ps = Shell.run("/bin/ps", ["-o", "ppid=,comm=", "-p", String(pid)], timeout: 5).stdout.split(whereSeparator: \.isWhitespace)
+            let name = ps.count < 2 ? "" : ps[1].split(separator: "/").last.map { $0.hasPrefix("-") ? String($0.dropFirst()) : String($0) } ?? ""
+            return (ps.first.flatMap { Int32($0) }, ["sh", "bash", "dash", "zsh", "busybox"].contains(name))
+        }
+        let it = process(parent)
+        return it.parent == child && (it.shell || process(child).shell)
     }
 
     /// A prompt reached the main agent: a pending wake is moot, and the prompt may be a new request.

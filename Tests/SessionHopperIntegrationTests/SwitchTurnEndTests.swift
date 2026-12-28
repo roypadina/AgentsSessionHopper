@@ -158,18 +158,15 @@ final class SwitchTurnEndTests: QACase {
         _ = h.wait(run)
     }
 
-    /// T-05 XFAIL-S: after `/clear` the turn-end check reads the new conversation's transcript.
+    /// T-05 GUARD: after `/clear` the turn-end check reads the new conversation's transcript.
     func test_T05_afterClearTheTurnEndCheckReadsTheNewTranscript() throws {
-        try skipXFailOnLinux()
         try h.scenario(clearScenario(newTurn: "tx user again; tx tool_use; tx tool_result"))
         let run = try h.start([])
         guard h.must(h.waitFor("launch 1 cleared") { h.read("cleared") != nil }, "launch 1 never cleared") else { return }
         let sid = h.sid
         h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
         h.quiet()
-        knownBug("T-05", "watch reads the launch-time (old, finished) transcript (Supervisor.swift:120, :208, :238, :263-265)") {
-            XCTAssertEqual(h.launchCount(session: sid), 1, "moved while the new conversation's turn was unfinished")
-        }
+        XCTAssertEqual(h.launchCount(session: sid), 1, "moved while the new conversation's turn was unfinished")
         try h.write("", "finish")
         h.waitFor("launch 2 after the reply") { h.launchCount(session: sid) >= 2 }
         _ = h.wait(run)

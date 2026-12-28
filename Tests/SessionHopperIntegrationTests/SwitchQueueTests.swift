@@ -400,20 +400,17 @@ final class SwitchQueueTests: QACase {
         let sid = h.sid
         let file = h.state.appendingPathComponent("sessions/\(sid).\(ext)")
         try Data("not json".utf8).write(to: file)
-        knownBug("Q-15", "an undecodable \(ext) file is never removed (Supervisor.swift:233, :272, :281)") {
-            h.waitFor("the corrupt \(ext) removed within 2 s", timeout: 2) { !FileManager.default.fileExists(atPath: file.path) }
-            try? h.write("", "usage-go")
-            h.waitFor("a later urgent move (\(ext))", timeout: 3) { h.launchCount(session: sid) >= 2 }
-            XCTAssertEqual(h.profileDir(2), h.workDir.path)
-        }
+        h.waitFor("the corrupt \(ext) removed within 2 s", timeout: 2) { !FileManager.default.fileExists(atPath: file.path) }
+        try? h.write("", "usage-go")
+        h.waitFor("a later urgent move (\(ext))", timeout: 3) { h.launchCount(session: sid) >= 2 }
+        XCTAssertEqual(h.profileDir(2), h.workDir.path)
         try h.write("", "usage-go")
         try h.write("", "finish")
         _ = h.wait(run)
     }
 
-    /// Q-15 XFAIL-S: a corrupt control file is removed and reported.
+    /// Q-15 GUARD: a corrupt control file is removed and reported.
     func test_Q15_aCorruptControlFileIsRemoved() throws {
-        try skipXFailOnLinux()
         try q15("ctl")
         try q15("pending")
     }

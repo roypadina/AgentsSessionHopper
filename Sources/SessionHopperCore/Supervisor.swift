@@ -39,13 +39,28 @@ public final class Supervisor {
     /// The user's own move is kept from engine moves (suggest, auto, go back up, hard) for this long, unless a limit/login stop or a pause there ends it.
     private func userProtected(_ p: Profile, _ policy: Policy) -> Bool {
         userTarget == p.name && !policy.paused(p.name)
-            && Date().timeIntervalSince(userTargetAt) < knob("SESSIONHOPPER_USER_TARGET_GRACE", 600)
+            && Self.within(userTargetAt.timeIntervalSince1970, knob("SESSIONHOPPER_USER_TARGET_GRACE", 600))
     }
     /// Profiles that refused this session with a limit or login stop the usage sample may not show, until when.
     private var blocked: [String: Double] = [:]
-    /// `order` without the profiles blocked for this session; `current` is never dropped.
+    /// Where the conversation is saved: with the profile it ran on last, before the first start with the first profile.
+    private var projects: URL?
+    private var store: URL { projects ?? Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home) }
+    /// The conversation the session is in now: `/clear`, `/resume` and a fork go on with another one in the same process.
+    private func conversation(_ f: SessionFiles, _ launched: String) -> String { FileIO.readString(f.current) ?? launched }
+    /// The one it was last seen in, for `apart`.
+    private var seen: String?
+    /// Why the conversation cannot go on under `p` (its history is elsewhere). nil: it can.
+    private func apart(_ p: Profile) -> String? {
+        guard let projects, let seen else { return nil }
+        return Control.notShared(projects, p, home: env.home, conversation: seen)
+    }
+    /// `at` is less than `seconds` ago. A time still to come (the clock was set back) is an old one: nothing may wait for as
+    /// long as the clock went back.
+    private static func within(_ at: Double, _ seconds: Double) -> Bool { (-1..<seconds).contains(FileIO.now() - at) }
+    /// `order` without the profiles blocked for this session and those that cannot see its conversation; `current` is never dropped.
     private func open(_ order: [Profile], current: String?, _ config: HopperConfig, on: String? = nil) -> [Profile] {
-        Self.open(order, current: current, on: on, blocked: blocked, now: FileIO.now(), gatewayUse: config.gatewayUse,
+        Self.open(order.filter { $0.name == current || apart($0) == nil }, current: current, on: on, blocked: blocked, now: FileIO.now(), gatewayUse: config.gatewayUse,
                          launchOrder: (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles)
     }
     /// With `gateway manual`, API-key profiles go too while the launch's own order (before any blocked or logged-out
@@ -83,7 +98,7 @@ public final class Supervisor {
         // Profiles that share the base's plugins get its on/off list before claude reads it.
         if adopted == nil { PluginShare.sync(config).forEach(say) }
         let fm = FileManager.default
-        let projects = Profiles.projectsDir(config, home: env.home)
+        var projects = Profiles.projectsDir(config, home: env.home)
         let cwd = fm.currentDirectoryPath
 
         var sessionID = opts.sessionID ?? UUID().uuidString.lowercased()
@@ -106,11 +121,19 @@ public final class Supervisor {
             say("'\(sessionID)' is not a session id. List them with: sessionhopper sessions")
             return 1
         }
+        // First the lock, then the look: of two that start at the same moment one gets it. A plain `claude` has none, only its
+        // entry in the list. An adopted session lost its lock in the exec and takes it again.
+        let owner = Owner.of(sessionID, env.paths)
+        defer { owner?.release() }
+        if adopted == nil, owner == nil || (!firstRun && Transcripts.liveIDs(config: config, paths: env.paths).contains(sessionID)) {
+            say(Owner.taken(sessionID))
+            return 1
+        }
+        if !firstRun {
+            projects = config.profiles.map { Profiles.projects($0, home: env.home) }.first { Transcripts.find(sessionID, projects: $0) != nil } ?? projects
+        }
+        self.projects = projects
         if !firstRun, adopted == nil {
-            if Transcripts.liveIDs(config: config, paths: env.paths).contains(sessionID) {
-                say("session \(sessionID) is open in another process. End it there first.")
-                return 1
-            }
             // A session belongs to the directory it was recorded in; relative paths in it point there.
             // Already in its launch folder (the transcript's folder is named after it): stay, whatever the shell `cd`-ed to later.
             if let dir = Transcripts.resumeFolder(sessionID, projects: projects, from: cwd) {
@@ -160,6 +183,7 @@ public final class Supervisor {
             switch outcome {
         case .exited(let code):
             child.set(0)
+            let resumeID = conversation(files, resumeID)
             // A relaunch that failed before Claude Code came up (no SessionStart): move on once, not the end of the session (PD-4).
             // Exit 1-127 only (128+n = killed by a signal, 0 = the user quit); never for the fallback itself.
             if !child.terminating, launches > 1, (1...127).contains(code), !FileIO.exists(files.started),
@@ -174,7 +198,7 @@ public final class Supervisor {
                 return nil
             }
             if !child.terminating {
-                let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: projects))
+                let finished = Transcripts.turnFinished(Transcripts.find(resumeID, projects: store))
                 printSummary(resumeID, status: (finished ? "ended, last turn finished" : "ended mid-turn, the last reply was cut off")
                              + (code == 0 ? "" : " (exit \(code))") + " · on \(profile.name)"
                              + (launches > 1 ? " · moved \(launches - 1)× this run" : ""))
@@ -200,6 +224,8 @@ public final class Supervisor {
                                         trigger: "live_update", source: "engine", detail: "now \(HopperInfo.version)"), env.paths)
             say("updated to \(HopperInfo.version) without restarting the session")
             liveBase = a
+            self.projects = Profiles.projects(profile, home: env.home)
+            seen = a.resumeID
             let order = (try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles
             if let code = finish(watch(a.child, profile: profile, order: order, files: files, sessionID: a.resumeID, relaunch: a.launches > 1, guarded: a.guarded,
                                        canRestart: a.request?.trigger != "restart"),
@@ -214,24 +240,31 @@ public final class Supervisor {
                 return 1
             }
         }
+        var toldApart: Set<String> = []
         while true {
             if child.terminating { return 128 + SIGTERM }
             config = HopperConfig.load(env.paths)
-            let order = ((try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles).filter { !loggedOut.contains($0.name) }
+            if let why = HopperConfig.problem(env.paths) { say("\(why) This session goes on with the settings it had.") }
+            let resumeID = conversation(files, sessionID)
+            seen = resumeID
+            let order = ((try? config.order(prefer: opts.prefer, only: opts.only)) ?? config.profiles).filter { p in
+                guard let why = apart(p) else { return !loggedOut.contains(p.name) }
+                if toldApart.insert(p.name).inserted { say(why + ", skipping it") }
+                return false
+            }
             Claude.recheckSignedOut(order, env: env)
             let policy = Policy.load(config, env.paths, now: FileIO.now())
-            let resumeID = FileIO.readString(files.current) ?? sessionID
 
             if request?.to == PendingMove.park {
                 if let code = park(sessionID: resumeID, from: current, request: &request, policy: policy, order: order, files: files) { return code }
                 continue
             }
             var target: Profile?
-            if let r = request, r.to != PendingMove.anywhere {
+            if let r = request, r.to != PendingMove.anywhere, config.profile(named: r.to).flatMap(apart) == nil {
                 target = config.profile(named: r.to)
             }
             // Held by --hold: that profile, ignoring its usage and pause.
-            if target == nil, let h = opts.hold, held(files), !loggedOut.contains(h) {
+            if target == nil, let h = opts.hold, held(files), !loggedOut.contains(h), config.profile(named: h).flatMap(apart) == nil {
                 target = config.profile(named: h)
                 if current?.name == h { say("held on \(h), staying (sessionhopper hold off lets it move)") }
             }
@@ -267,6 +300,7 @@ public final class Supervisor {
 
             // Moved or parked before its first prompt: Claude Code saved no conversation to resume, so start it
             // again under the same id (`--resume` would fail with "No conversation found").
+            let projects = store
             if launches > 0, Transcripts.find(resumeID, projects: projects) == nil { firstRun = true }
             // Every resume runs in the launch folder, never where this process drifted (an older version's resume).
             if !firstRun, let dir = Transcripts.resumeFolder(resumeID, projects: projects, from: fm.currentDirectoryPath, matchOnly: true) {
@@ -339,6 +373,7 @@ public final class Supervisor {
                 return 127
             }
             child.set(pid)
+            self.projects = Profiles.projects(profile, home: env.home)
             loggedOut = []
             // A guard relaunch or a second start is not a move: the user's own earlier choice stays protected.
             if !["guard", "restart"].contains(request?.trigger) {
@@ -377,15 +412,17 @@ public final class Supervisor {
         let startDog = knob("SESSIONHOPPER_START_WATCHDOG", 45), turnDog = knob("SESSIONHOPPER_TURN_WATCHDOG", 90)
         var lastEval = Date.distantPast
         var limitHit = false
-        var jobsSince: Date?   // first tick the pending move was held by jobs alone
+        var jobsSince: TimeInterval?   // uptime of the first tick the pending move was held by jobs alone
         let jobWait = knob("SESSIONHOPPER_JOB_WAIT", 600), settle = knob("SESSIONHOPPER_STOP_SETTLE", 3)
         let busyStale = knob("SESSIONHOPPER_BUSY_STALE", 20)
-        let projects = Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)
+        let projects = store
         var transcript: URL?
         var staleChecked: Double?
         func tick() -> Tick {
             if let code = Spawn.reap(pid, block: false) { return .out(.exited(code)) }
             if !child.terminating {
+                let conv = conversation(files, sessionID)
+                if conv != seen { seen = conv; transcript = nil }
                 // Reported; one that never started is also started a second time, once. Nothing is printed while the child owns the terminal.
                 if relaunch {
                     let age = Date().timeIntervalSince(launchedAt)
@@ -400,7 +437,7 @@ public final class Supervisor {
                         // "Claude in Chrome" one) once per profile, so a second start gets past them. Not when a turn was written
                         // since the launch: then it works and only the hooks are silent.
                         if why == "no_session_start", canRestart, !FileIO.exists(files.pending), !FileIO.exists(files.ctl),
-                           Transcripts.lastTurn(Transcripts.find(sessionID, projects: projects)).at ?? 0 < launchedAt.timeIntervalSince1970 {
+                           Transcripts.lastTurn(Transcripts.find(conv, projects: projects)).at ?? 0 < launchedAt.timeIntervalSince1970 {
                             end(pid, files: files, sessionID: sessionID)
                             say("Claude Code did not start within \(Int(startDog)) s, starting it once more")
                             return .out(.handoff(PendingMove(to: profile.name, trigger: "restart", source: "engine")))
@@ -409,29 +446,37 @@ public final class Supervisor {
                 }
                 // Esc fires no Stop, so busy can outlive its turn: a deciding record newer than the flag means that turn is over.
                 if let b = FileIO.modified(files.busy) {
-                    transcript = transcript ?? Transcripts.find(sessionID, projects: projects)
+                    transcript = transcript ?? Transcripts.find(conv, projects: projects)
                     if let url = transcript, let m = FileIO.modified(url), m != staleChecked, m > b, FileIO.now() - m >= busyStale {
                         staleChecked = m
                         let last = Transcripts.lastTurn(url)
                         if last.finished, let at = last.at, at > b, FileIO.modified(files.busy) == b { FileIO.remove(files.busy) }
                     }
                 }
-                if let now = FileIO.decode(PendingMove.self, from: files.ctl) {
-                    FileIO.remove(files.ctl)
-                    if now.to != profile.name { FileIO.remove(files.pending); end(pid, files: files, sessionID: sessionID); return .out(.handoff(now)) }
+                if let now = Self.asked(files.ctl, files) {
+                    let wanted = now.to != profile.name && stillWanted(now, profile: profile, order: order, files: files)
+                    let queued = FileIO.decode(PendingMove.self, from: files.pending)
+                    guard Self.take(files.ctl, files, decided: now) != nil else { return .sleep }
+                    if wanted {
+                        if let queued { _ = Self.take(files.pending, files, decided: queued) }
+                        end(pid, files: files, sessionID: sessionID)
+                        return .out(.handoff(now))
+                    }
+                    if now.to != profile.name { logQueue("cancelled", now, from: profile.name, sessionID, detail: "recheck") }
                 }
                 // A turn that died on an API error (StopFailure) is over even if the transcript has no reply.
                 // A wake the waiter just took is a turn about to start (its UserPromptSubmit follows in a few seconds): not a moment to move.
-                let wokeFresh = FileIO.modified(files.woke).map { FileIO.now() - $0 < knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30) } ?? false
-                if let p = FileIO.decode(PendingMove.self, from: files.pending), !FileIO.exists(files.busy), !wokeFresh,
+                let wokeFresh = FileIO.modified(files.woke).map { Self.within($0, knob("SESSIONHOPPER_GUARD_TAKE_WAIT", 30)) } ?? false
+                if let p = Self.asked(files.pending, files), !FileIO.exists(files.busy), !wokeFresh,
                    // A limit or login stop is handled first (below). Not with a park queued: that one waits for the reset by itself.
-                   p.to == PendingMove.park || ![files.limited, files.loginFailed].contains(where: FileIO.exists), FileIO.exists(files.interrupted) || turnFinished(sessionID) {
+                   p.to == PendingMove.park || ![files.limited, files.loginFailed].contains(where: FileIO.exists), FileIO.exists(files.interrupted) || turnFinished(conv) {
                     let jobs = FileIO.hasContent(files.jobs)
                     // An empty list just written by SubagentStop: the main agent's turn on the result may be about to start.
-                    let settling = !jobs && (FileIO.modified(files.jobs).map { FileIO.now() - $0 < settle } ?? false)
-                    if jobs { jobsSince = jobsSince ?? Date() } else { jobsSince = nil }
+                    let settling = !jobs && (FileIO.modified(files.jobs).map { Self.within($0, settle) } ?? false)
+                    let up = ProcessInfo.processInfo.systemUptime
+                    if jobs { jobsSince = jobsSince ?? up } else { jobsSince = nil }
                     // A limit or login stop can never end its turn normally again, so it does not wait for jobs; others wait at most jobWait.
-                    let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { Date().timeIntervalSince($0) >= jobWait } ?? false)
+                    let waitedEnough = ["limit_stop", "login_stop"].contains(p.trigger) || (jobsSince.map { up - $0 >= jobWait } ?? false)
                     if p.to == profile.name {
                         FileIO.remove(files.pending)
                         FileIO.remove(files.warned)
@@ -440,14 +485,13 @@ public final class Supervisor {
                         // (a kept move waits for the new launch's SessionStart: ending it before it ran loses it)
                         let holds = stillWanted(p, profile: profile, order: order, files: files)
                         // A cancel or new switch can land since the read: only take (or drop) the move that was decided on.
-                        guard FileIO.decode(PendingMove.self, from: files.pending) == p else { return .again }
+                        // Taken: a switch or cancel from here on is for the next launch.
+                        guard Self.take(files.pending, files, decided: p) != nil else { return .sleep }
                         guard holds else {
-                            FileIO.remove(files.pending)
                             FileIO.remove(files.warned)
                             logQueue("cancelled", p, from: profile.name, sessionID, detail: "recheck")
                             return .again
                         }
-                        FileIO.remove(files.pending)   // taken: a switch or cancel from here on is for the next launch
                         end(pid, files: files, sessionID: sessionID)
                         return .out(.handoff(p))
                     }
@@ -457,7 +501,7 @@ public final class Supervisor {
                     onLimit(profile: profile, order: order, files: files, sessionID: sessionID)
                     return .again
                 }
-                if Date().timeIntervalSince(lastEval) >= evalInterval {
+                if abs(Date().timeIntervalSince(lastEval)) >= evalInterval {
                     lastEval = Date()
                     evaluate(profile: profile, order: order, files: files, sessionID: sessionID, limitHit: limitHit)
                     checkMemory(profile: profile, sessionID: sessionID)
@@ -478,6 +522,30 @@ public final class Supervisor {
             case .sleep: Thread.sleep(forTimeInterval: env.pollInterval)
             }
         }
+    }
+
+    // MARK: - Requests
+
+    /// The request in `url`. A broken one is removed: it would hold back the automatic moves for good.
+    static func asked(_ url: URL, _ f: SessionFiles) -> PendingMove? {
+        let move = FileIO.decode(PendingMove.self, from: url)
+        if move == nil, FileIO.exists(url) { _ = take(url, f, decided: PendingMove(to: "", trigger: "", source: "")) }
+        return move
+    }
+
+    /// Takes a request out of `url`. Of several processes only one can, so a cancel or a new switch in this very moment is
+    /// never lost. `decided`: only this one; another one goes back, unless a newer one is there already. `aside`: where it goes
+    /// meanwhile; two processes must not use the same place.
+    static func take(_ url: URL, _ f: SessionFiles, decided: PendingMove? = nil, aside: URL? = nil) -> PendingMove? {
+        let taken = aside ?? f.taken
+        guard rename(url.path, taken.path) == 0 else { return nil }
+        defer { FileIO.remove(taken) }
+        let move = FileIO.decode(PendingMove.self, from: taken)
+        if let decided, move != decided {
+            if move != nil { link(taken.path, url.path) }   // fails when a newer one is there
+            return nil
+        }
+        return move
     }
 
     // MARK: - Live update
@@ -687,20 +755,22 @@ public final class Supervisor {
 
     /// The transcript agrees the turn is over: the busy flag alone once let a move cut a reply off.
     private func turnFinished(_ id: String) -> Bool {
-        Transcripts.turnFinished(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+        Transcripts.turnFinished(Transcripts.find(id, projects: store))
     }
 
     /// A finished turn that was not an Esc: only that shows the profile works again.
     private func turnServed(_ id: String) -> Bool {
-        let last = Transcripts.lastTurn(Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+        let last = Transcripts.lastTurn(Transcripts.find(id, projects: store))
         return last.finished && !last.interrupted
     }
 
     private func held(_ f: SessionFiles) -> Bool { FileIO.exists(env.paths.holdAll) || FileIO.exists(f.hold) }
 
     /// The engine queued this move by itself, maybe long ago, and `evaluate` asks nothing while a move waits: its reason must
-    /// still hold when it is about to run (the target may have filled up). The user's own moves and limit stops always run.
+    /// still hold when it is about to run (the target may have filled up, the user may hold the session). The user's own moves
+    /// and limit stops always run.
     private func stillWanted(_ p: PendingMove, profile: Profile, order: [Profile], files f: SessionFiles) -> Bool {
+        if p.source == "engine", ["auto", "paused", "park", "hard"].contains(p.trigger), held(f) { return false }
         guard p.source == "engine", ["auto", "paused"].contains(p.trigger), ![PendingMove.anywhere, PendingMove.park].contains(p.to) else { return true }
         let config = HopperConfig.load(env.paths)
         let policy = Policy.load(config, env.paths, now: FileIO.now())
@@ -715,7 +785,7 @@ public final class Supervisor {
         let pendingExists = FileIO.exists(f.pending)
         let decision = policy.evaluate(current: profile, order: open(order, current: profile.name, config), held: held(f))
         // A turn that completed here shows the profile works again.
-        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnServed(sessionID) { blocked[profile.name] = nil }
+        if blocked[profile.name] != nil, !FileIO.exists(f.busy), !FileIO.exists(f.interrupted), turnServed(conversation(f, sessionID)) { blocked[profile.name] = nil }
         // Past the plan limit on extra usage this profile allows: say so once per launch, whatever is asked next.
         if policy.onExtra(profile), extraNoted != profile.name {
             extraNoted = profile.name
@@ -826,7 +896,7 @@ public final class Supervisor {
         // Esc writes no Stop: an interrupt record newer than the busy flag means no turn runs, so nothing is cut.
         let busyAt = FileIO.modified(f.busy)  // read before the clear: `old` below needs the pre-clear time
         if let b = busyAt {
-            let last = Transcripts.lastTurn(Transcripts.find(sessionID, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)))
+            let last = Transcripts.lastTurn(Transcripts.find(conversation(f, sessionID), projects: store))
             if last.interrupted, let at = last.at, at > b { FileIO.remove(f.busy) }
         }
         if !idle(f) {
@@ -930,8 +1000,7 @@ public final class Supervisor {
             func look() -> Bool? {
                 // A login made meanwhile counts: the marked profiles are checked again once a minute.
                 if FileIO.now() - rechecked >= 60 { rechecked = FileIO.now(); Claude.recheckSignedOut(candidates, env: env) }
-                if let move = FileIO.decode(PendingMove.self, from: files.ctl) ?? FileIO.decode(PendingMove.self, from: files.pending) {
-                    FileIO.remove(files.ctl)
+                if let move = Self.take(files.ctl, files) ?? Self.take(files.pending, files) {
                     FileIO.remove(files.pending)
                     request = move
                     return true
@@ -984,7 +1053,7 @@ public final class Supervisor {
     /// Printed as the session ends, after Claude Code's own resume hint: what the session is, not just its id.
     /// Nothing when there is no transcript (no prompt was sent, so there is nothing to resume).
     private func printSummary(_ id: String, status: String, resume: Bool = true) {
-        guard let url = Transcripts.find(id, projects: Profiles.projectsDir(HopperConfig.load(env.paths), home: env.home)) else { return }
+        guard let url = Transcripts.find(id, projects: store) else { return }
         let s = Transcripts.summary(of: url)
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")

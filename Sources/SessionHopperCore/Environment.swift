@@ -145,6 +145,11 @@ public struct SessionFiles: Sendable {
     public var pending: URL { f("pending") }
     /// "Move now", even mid-turn.
     public var ctl: URL { f("ctl") }
+    /// Where the supervisor, and a cancel, put a request while they take it: a rename that only one of them can do.
+    var taken: URL { f("taken") }
+    var cancelled: URL { f("cancelled") }
+    /// Held by the process that runs this conversation (`Owner`).
+    var lock: URL { f("lock") }
     /// A suggestion waiting for the user (`Suggestion`).
     public var suggest: URL { f("suggest") }
     public var suggestShown: URL { f("suggest-shown") }
@@ -183,7 +188,7 @@ public struct SessionFiles: Sendable {
     public var waiter: URL { f("waiter") }
 
     /// Turn state cleared on every (re)launch.
-    public var turnFiles: [URL] { [busy, jobs, pending, ctl, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled, wake, woke, waiter] }
+    public var turnFiles: [URL] { [busy, jobs, pending, ctl, taken, cancelled, suggest, suggestShown, warned, killed, interrupted, limited, loginFailed, crons, waiting, started, stalled, wake, woke, waiter] }
     /// Live update: the running supervisor's state, read by the new binary it execs (`AdoptState`).
     public var adopt: URL { f("adopt") }
     public var all: [URL] { turnFiles + [record, hold, current, owed, launch, `guard`, adopt] }

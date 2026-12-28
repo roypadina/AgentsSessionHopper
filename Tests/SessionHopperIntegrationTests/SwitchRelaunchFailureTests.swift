@@ -204,9 +204,8 @@ final class SwitchRelaunchFailureTests: QACase {
         }
     }
 
-    /// F-04 XFAIL-S: a target that does not share `projects/` is refused before the child is ended.
+    /// F-04 GUARD: a target that does not share `projects/` is refused before the child is ended.
     func test_F04_targetWithoutSharedProjectsIsRefusedBeforeTheChildIsEnded() throws {
-        try skipXFailOnLinux()
         try h.addProfile("spare", shareProjects: false)
         try h.write("", "honest-resume")
         try h.scenario("""
@@ -222,11 +221,9 @@ final class SwitchRelaunchFailureTests: QACase {
         h.quiet()
         let n = h.launchCount(session: sid)
         finish(run)
-        knownBug("F-04", "Session.swift:86-92 (requestMove does not check that the target shares projects/)") {
-            XCTAssertEqual(r.code, 1, "exit \(r.code): \(r.stdout) \(r.stderr)")
-            XCTAssertTrue((r.stdout + r.stderr).contains("sessionhopper doctor"), "no pointer to doctor: \(r.stdout) \(r.stderr)")
-            XCTAssertEqual(n, 1, "the child was ended and relaunched: \(n) launches")
-        }
+        XCTAssertEqual(r.code, 1, "exit \(r.code): \(r.stdout) \(r.stderr)")
+        XCTAssertTrue((r.stdout + r.stderr).contains("sessionhopper doctor"), "no pointer to doctor: \(r.stdout) \(r.stderr)")
+        XCTAssertEqual(n, 1, "the child was ended and relaunched: \(n) launches")
     }
 
     /// F-07 GUARD: a chain through a dead login still resumes the work.

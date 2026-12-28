@@ -941,7 +941,7 @@
         "state/config.json" : "{\"profiles\":[{\"name\":\"a\",\"dir\":\"/p/a\",\"exportConfigDir\":true},{\"name\":\"b\",\"dir\":\"/p/b\",\"exportConfigDir\":true},{\"name\":\"k\",\"dir\":\"/p/k\",\"exportConfigDir\":true,\"kind\":\"anthropic\"}]}",
         "state/sessions/S.launch" : "L2"
       },
-      "name" : "a resume does not change the conversation",
+      "name" : "a resume of another conversation is followed",
       "steps" : [
         {
           "env" : {
@@ -970,6 +970,7 @@
                 }
               ]
             },
+            "state/sessions/S.current" : "T",
             "state/sessions/S.launch" : "L2",
             "state/sessions/S.started" : ""
           },

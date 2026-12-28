@@ -336,7 +336,7 @@ public enum Transcripts {
     /// Conversations held open right now: ours, plus Claude Code's own `<config>/sessions/<pid>.json`
     /// registry (undocumented, best effort). A live one must not be resumed a second time.
     public static func liveIDs(config: HopperConfig, paths: StatePaths) -> Set<String> {
-        var ids = Set(Sessions.live(paths).flatMap { [$0.record.session, $0.record.resume] })
+        var ids = Set(Sessions.live(paths).flatMap { [$0.record.session, $0.record.resume, FileIO.readString(paths.session($0.record.session).current)].compactMap { $0 } })
         for p in config.profiles {
             let dir = URL(fileURLWithPath: p.dir).appendingPathComponent("sessions")
             for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] where f.pathExtension == "json" {

@@ -195,6 +195,84 @@ final class FaultTests: XCTestCase {
         XCTAssertThrowsError(try HopperConfig().save(paths))
     }
 
+    // MARK: Requests
+
+    private func liveSession(_ id: String = "aaaa1111-0000-0000-0000-000000000000") -> SessionFiles {
+        let f = paths.session(id)
+        try! FileIO.encode(SessionRecord(session: id, resume: id, pid: getpid(), child: getpid(), profile: "a", cwd: "/", started: "t"), to: f.record)
+        return f
+    }
+
+    /// The session takes a move in the same moment the user cancels it: one of the two gets it, and "cancelled" is true.
+    func testACancelAndTheSessionNeverBothHaveTheMove() throws {
+        let f = liveSession()
+        let id = "aaaa1111-0000-0000-0000-000000000000"
+        var both = 0, tooLate = 0
+        for i in 0..<800 {
+            try FileIO.encode(PendingMove(to: "b", trigger: "confirm", source: "cli"), to: f.pending)
+            let ready = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+            nonisolated(unsafe) var sessionGotIt = false
+            let mine = f.pending.path, there = f.pending.path + "-of-the-session"
+            Thread.detachNewThread {
+                ready.signal()
+                usleep(UInt32(i % 80) * 10)   // each part of a cancel is met by some round
+                sessionGotIt = rename(mine, there) == 0
+                done.signal()
+            }
+            ready.wait()
+            var said = false
+            do { said = try Control.cancelMove(session: id, env: env) != nil } catch { tooLate += 1; XCTAssertTrue("\(error)".contains("already begun"), "\(error)") }
+            done.wait()
+            if said && sessionGotIt { both += 1 }
+            XCTAssertTrue(said || sessionGotIt, "the move is lost")
+        }
+        XCTAssertEqual(both, 0, "said cancelled, and moved all the same")
+    }
+
+    /// A move that is not the one it was decided on goes back, and never over a newer one.
+    func testARequestIsTakenOnce() throws {
+        let f = liveSession(), one = PendingMove(to: "b", trigger: "auto", source: "engine"), two = PendingMove(to: "c", trigger: "confirm", source: "cli")
+        try FileIO.encode(two, to: f.pending)
+        XCTAssertNil(Supervisor.take(f.pending, f, decided: one))
+        XCTAssertEqual(FileIO.decode(PendingMove.self, from: f.pending), two, "the newer request is still there")
+        XCTAssertEqual(Supervisor.take(f.pending, f, decided: two), two)
+        XCTAssertNil(Supervisor.take(f.pending, f))
+        XCTAssertEqual(Set(try fm.contentsOfDirectory(atPath: paths.sessionsDir.path)), [f.record.lastPathComponent])
+    }
+
+    func testAHoldDropsWhatTheEngineQueuedAndKeepsTheUsersMove() throws {
+        let f = liveSession(), id = "aaaa1111-0000-0000-0000-000000000000"
+        for (trigger, source, stays) in [("park", "engine", false), ("auto", "engine", false), ("paused", "engine", false), ("confirm", "cli", true)] {
+            FileIO.remove(f.hold)
+            try FileIO.encode(PendingMove(to: "b", trigger: trigger, source: source), to: f.pending)
+            try Control.setHold(session: id, on: true, env: env)
+            XCTAssertTrue(FileIO.exists(f.hold))
+            XCTAssertEqual(FileIO.exists(f.pending), stays, trigger)
+        }
+    }
+
+    func testABrokenRequestIsRemoved() {
+        let f = liveSession()
+        put("not json", f.pending)
+        XCTAssertNil(Supervisor.asked(f.pending, f))
+        XCTAssertFalse(FileIO.exists(f.pending))
+    }
+
+    // MARK: The owner of a conversation
+
+    func testOneOwnerPerConversation() throws {
+        let first = try XCTUnwrap(Owner.of("x", paths))
+        XCTAssertNil(Owner.of("x", paths))
+        XCTAssertNotNil(Owner.of("y", paths), "another conversation")
+        first.release()
+        let second = Owner.of("x", paths)
+        XCTAssertNotNil(second)
+        first.release()
+        XCTAssertNil(Owner.of("x", paths), "a second release of the first takes nothing from the next holder")
+        second?.release()
+        XCTAssertFalse(FileIO.exists(paths.session("x").lock))
+    }
+
     // MARK: Profiles
 
     /// Our hooks name the profile they report for: in a copy they would give its usage to the profile it was copied from.

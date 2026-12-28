@@ -110,8 +110,6 @@ public sealed class ReadingVectorTests
             return;
         }
         Assert.Equal("hook", group);
-        // Windows follows `/resume` inside Claude Code: a move would go on with the conversation the user has left (windows/PORTING.md).
-        if (name == "a resume does not change the conversation") test["steps"]![0]!["files"]!["state/sessions/S.current"] = "T";
         CheckSteps(test, (input, env, installed) => FileIO.JsonObject(HookHandler.Handle(input, env, installed) ?? ""));
     }
 

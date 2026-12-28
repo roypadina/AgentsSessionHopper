@@ -52,6 +52,12 @@ public enum Profiles {
         return URL(fileURLWithPath: base).appendingPathComponent("projects").resolvingSymlinksInPath()
     }
 
+    /// Where Claude Code saves the conversations of `profile`.
+    static func projects(_ profile: Profile, home: URL) -> URL {
+        (profile.exportConfigDir ? URL(fileURLWithPath: profile.dir) : home.appendingPathComponent(".claude"))
+            .appendingPathComponent("projects").resolvingSymlinksInPath()
+    }
+
     /// Items shared with the base profile when "share my setup" is on. `settings.json` is copied instead:
     /// Claude Code rewrites it by temp file + rename, which would replace a symlink.
     /// `tasks` (`todos` before Claude Code moved task lists there) and `file-history` carry a session's task list

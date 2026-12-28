@@ -109,6 +109,46 @@ public enum Sessions {
     }
 }
 
+/// The right to run one conversation, held by the supervisor or the VS Code panel from before anything is started until all
+/// is cleaned up. Only its holder may remove the files of that session. The kernel lets go of it when the holder dies.
+final class Owner {
+    private var fd: Int32
+    private let path: String
+    private init(_ fd: Int32, _ path: String) { self.fd = fd; self.path = path }
+
+    /// nil: another process runs that conversation.
+    static func of(_ conversation: String, _ paths: StatePaths) -> Owner? {
+        try? FileManager.default.createDirectory(at: paths.sessionsDir, withIntermediateDirectories: true)
+        let path = paths.session(conversation).lock.path
+        while true {
+            // O_CLOEXEC: `claude` must not inherit the lock.
+            let fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+            // A lock that cannot be made says nothing about anybody else: Claude Code must start with a broken state folder too.
+            guard fd >= 0 else { return Owner(-1, path) }
+            guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+                let taken = errno == EWOULDBLOCK
+                close(fd)
+                return taken ? nil : Owner(-1, path)
+            }
+            // Its last holder may have removed the file since we opened it: then this lock holds nobody off.
+            var mine = stat(), there = stat()
+            if fstat(fd, &mine) == 0, stat(path, &there) == 0, mine.st_ino == there.st_ino { return Owner(fd, path) }
+            close(fd)
+        }
+    }
+
+    func release() {
+        guard fd >= 0 else { return }
+        unlink(path)   // while it is held, so it is never the next holder's file
+        close(fd)
+        fd = -1
+    }
+
+    deinit { release() }
+
+    static func taken(_ conversation: String) -> String { "session \(conversation) is open in another process. End it there first." }
+}
+
 /// Requests from outside the supervisor: the CLI, the app, or the agent itself.
 public enum Control {
     private static func logQueue(_ type: String, _ s: LiveSession, _ m: PendingMove, source: String, detail: String? = nil,
@@ -117,15 +157,25 @@ public enum Control {
                                     to: m.to, trigger: m.trigger, source: source, detail: detail), env.paths)
     }
 
+    /// Why `conversation` cannot go on under `to`: that profile keeps its conversations in a folder of its own. nil: it can, or
+    /// nothing is saved yet and it starts anew there. `projects`: where the session saves it now (`Profiles.projects`).
+    static func notShared(_ projects: URL, _ to: Profile, home: URL, conversation: String) -> String? {
+        projects.path == Profiles.projects(to, home: home).path || Transcripts.find(conversation, projects: projects) == nil ? nil
+            : "\(to.name): does not share this session's history (projects/), so the session cannot go on there (see: sessionhopper doctor)"
+    }
+
     /// Confirm a move. `to` nil = the next profile with room. `now` ends the current turn immediately.
     public static func requestMove(session id: String, to: String?, now: Bool, source: String,
                                    env: HopperEnvironment) throws -> LiveSession {
         guard let s = Sessions.find(id, env.paths) else { throw HopperError("no live session \(id) (see: sessionhopper status)") }
         let config = HopperConfig.load(env.paths)
         if let to {
-            guard config.profile(named: to) != nil else { throw HopperError("unknown profile '\(to)'") }
+            guard let target = config.profile(named: to) else { throw HopperError("unknown profile '\(to)'") }
             guard to != s.record.profile else { throw HopperError("session already runs on \(to)") }
-            if config.profile(named: to)?.isPaused(now: FileIO.now()) == true { throw HopperError("\(to) is paused (sessionhopper profiles unpause \(to))") }
+            if let from = config.profile(named: s.record.profile),
+               let why = notShared(Profiles.projects(from, home: env.home), target, home: env.home,
+                                   conversation: FileIO.readString(env.paths.session(s.record.session).current) ?? s.record.resume) { throw HopperError(why) }
+            if target.isPaused(now: FileIO.now()) { throw HopperError("\(to) is paused (sessionhopper profiles unpause \(to))") }
         }
         let move = PendingMove(to: to ?? PendingMove.anywhere, trigger: now ? "now" : "confirm", source: source)
         let f = env.paths.session(s.record.session)
@@ -139,13 +189,18 @@ public enum Control {
     }
 
     /// Drops a pending move, whoever queued it, and treats it as "Not now" so the next usage update doesn't ask again.
-    /// Returns the dropped move, nil when none was pending. The engine may queue an `auto`/`park` move again; `hold` stops that.
+    /// Returns the dropped move, nil when none was pending; throws when the session has already taken it. The engine may queue an `auto`/`park` move again; `hold` stops that.
     @discardableResult
     public static func cancelMove(session id: String, env: HopperEnvironment) throws -> PendingMove? {
         guard let s = Sessions.find(id, env.paths) else { throw HopperError("no live session \(id)") }
         guard let p = s.pending else { return nil }
         let f = env.paths.session(s.record.session)
-        FileIO.remove(f.pending)
+        // Of us and the session only one can take it, and one that the session has got goes ahead.
+        guard rename(f.pending.path, f.cancelled.path) == 0 else {
+            throw HopperError(errno == ENOENT ? "too late to cancel: the \(p.to == PendingMove.park ? "park" : "move") has already begun"
+                : "not cancelled, try again: \(String(cString: strerror(errno)))")
+        }
+        FileIO.remove(f.cancelled)
         FileIO.remove(f.warned)
         logQueue("cancelled", s, p, source: "cli", detail: "user", env)
         let to = [PendingMove.park, PendingMove.anywhere].contains(p.to) ? nil : p.to
@@ -161,19 +216,20 @@ public enum Control {
     }
 
     public static func setHold(session id: String?, on: Bool, env: HopperEnvironment) throws {
-        let url: URL
-        if let id {
-            guard let s = Sessions.find(id, env.paths) else { throw HopperError("no live session \(id)") }
-            url = env.paths.session(s.record.session).hold
-            // A hold cancels what the engine queued on its own; a move the user confirmed stays.
-            if on, let p = s.pending, ["park", "auto", "paused"].contains(p.trigger) {
-                FileIO.remove(env.paths.session(s.record.session).pending)
-                FileIO.remove(env.paths.session(s.record.session).warned)
-                logQueue("cancelled", s, p, source: "cli", detail: "hold", env)
-            }
-        } else {
-            url = env.paths.holdAll
+        guard let id else {
+            if on { try FileIO.write("", to: env.paths.holdAll) } else { FileIO.remove(env.paths.holdAll) }
+            return
         }
-        if on { FileIO.touch(url) } else { FileIO.remove(url) }
+        guard let s = Sessions.find(id, env.paths) else { throw HopperError("no live session \(id)") }
+        let f = env.paths.session(s.record.session)
+        guard on else { FileIO.remove(f.hold); return }
+        // The hold first: the engine may be looking at this very moment, and what it queues before it sees the hold is dropped
+        // here or when it would run (`Supervisor.stillWanted`). A move the user confirmed stays.
+        try FileIO.write("", to: f.hold)
+        if let p = FileIO.decode(PendingMove.self, from: f.pending), ["park", "auto", "paused"].contains(p.trigger),
+           Supervisor.take(f.pending, f, decided: p, aside: f.cancelled) != nil {
+            FileIO.remove(f.warned)
+            logQueue("cancelled", s, p, source: "cli", detail: "hold", env)
+        }
     }
 }

@@ -745,7 +745,7 @@ final class VectorTests: XCTestCase {
             list.append(try hook("the turn failed: \(name)", with(["state/sessions/S.busy": ""]), vars, [ev("StopFailure", more)]))
         }
         list.append(try hook("clear starts another conversation", with(["state/sessions/S.guard": #"{"state":"armed","off":true,"note":"n","nudges":2,"relaunched":true,"since":5}"#]), guarded, [ev("SessionStart", ["source": "clear"], sid: "T"), ev("UserPromptSubmit", ["prompt": "old one"]), ev("UserPromptSubmit", ["prompt": "new one", "prompt_id": "p1"], sid: "T")]))
-        list.append(try hook("a resume does not change the conversation", base, vars, [ev("SessionStart", ["source": "resume"], sid: "T"), ev("SessionStart", ["source": "fork"], sid: "U")]))
+        list.append(try hook("a resume of another conversation is followed", base, vars, [ev("SessionStart", ["source": "resume"], sid: "T"), ev("SessionStart", ["source": "fork"], sid: "U")]))
         list.append(try hook("a conversation that is not ours", base, vars, [ev("UserPromptSubmit", sid: "X"), Step(input: ["hook_event_name": "UserPromptSubmit"])]))
         list.append(try hook("a hook of an earlier launch", base, vars, [ev("UserPromptSubmit", env: ["SESSIONHOPPER_LAUNCH": "L1"]), ev("SessionStart", env: ["SESSIONHOPPER_LAUNCH": "L1"])]))
         list.append(try hook("the guard and who asked", with(["state/sessions/S.wake": "text", "state/sessions/S.woke": "text"]), guarded, [ev("UserPromptSubmit", ["prompt": "[sessionhopper] go on", "prompt_id": "p0"]), ev("UserPromptSubmit", ["prompt": "fix it", "prompt_id": "p1"]),
