@@ -155,6 +155,46 @@ final class FaultTests: XCTestCase {
         }
     }
 
+    // MARK: config.json
+
+    func testASettingsFileThatCannotBeReadIsNeverReplaced() throws {
+        var c = HopperConfig()
+        c.profiles = [profile("a"), profile("b")]
+        try c.save(paths)
+        XCTAssertEqual(HopperConfig.load(paths).profiles.count, 2)
+        let broken = #"{"profiles": [{"name": "a", "dir": "/p/a"}, "#
+        put(broken, paths.config)
+        var changed = HopperConfig.load(paths)
+        XCTAssertEqual(changed.profiles.count, 2, "a running session keeps the profiles it knew")
+        changed.autoMove.toggle()
+        XCTAssertThrowsError(try changed.save(paths)) { XCTAssertTrue("\($0)".contains(self.paths.config.path), "\($0)") }
+        XCTAssertEqual(text(paths.config), broken)
+        XCTAssertThrowsError(try HopperConfig().save(paths))
+        XCTAssertEqual(text(paths.config), broken)
+
+        try c.save({ try! fm.removeItem(at: paths.config); return paths }())
+        XCTAssertNil(HopperConfig.problem(paths))
+    }
+
+    func testAProblemNamesThePlaceInTheFile() {
+        XCTAssertNil(HopperConfig.problem(paths), "no file is no problem")
+        put(#"{"profiles": [{"name": "a", "dir": 5, "exportConfigDir": true}]}"#, paths.config)
+        XCTAssertTrue(HopperConfig.problem(paths)?.contains("(at profiles.0.dir)") == true, HopperConfig.problem(paths) ?? "nil")
+    }
+
+    func testASettingsFileThatMayNotBeOpenedIsNeverReplaced() throws {
+        try XCTSkipIf(getuid() == 0, "root opens every file")
+        var c = HopperConfig()
+        c.profiles = [profile("a"), profile("b")]
+        try c.save(paths)
+        XCTAssertEqual(HopperConfig.load(paths).profiles.count, 2)
+        chmod(paths.config.path, 0)
+        defer { chmod(paths.config.path, 0o600) }
+        XCTAssertEqual(HopperConfig.load(paths).profiles.count, 2)
+        XCTAssertNotNil(HopperConfig.problem(paths))
+        XCTAssertThrowsError(try HopperConfig().save(paths))
+    }
+
     // MARK: Conversations and logs
 
     /// A picture in the first message makes one long line.

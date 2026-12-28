@@ -163,11 +163,41 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         weeklyBlockThreshold = ((try? c.decodeIfPresent(Double.self, forKey: .weeklyBlockThreshold)) ?? nil) ?? d.weeklyBlockThreshold
     }
 
+    /// A file that cannot be read now (`problem`) must not take a running session's profiles away: then what this process read last.
     public static func load(_ paths: StatePaths) -> HopperConfig {
-        FileIO.decode(HopperConfig.self, from: paths.config) ?? HopperConfig()
+        guard let data = content(paths) else { return HopperConfig() }
+        lastLock.lock()
+        defer { lastLock.unlock() }
+        if let c = try? JSONDecoder().decode(HopperConfig.self, from: data) { lastRead[paths.config.path] = c }
+        return lastRead[paths.config.path] ?? HopperConfig()
+    }
+    /// nil: no file, or an empty one. One that is there and may not be opened gives what cannot be decoded.
+    private static func content(_ paths: StatePaths) -> Data? {
+        guard let data = FileIO.read(paths.config) else { return FileIO.exists(paths.config) ? Data("?".utf8) : nil }
+        return data.isEmpty ? nil : data
+    }
+    private static let lastLock = NSLock()
+    // Guarded by `lastLock`.
+    nonisolated(unsafe) private static var lastRead: [String: HopperConfig] = [:]
+
+    /// Why the file cannot be read, and what to do. nil: it can, or there is none.
+    public static func problem(_ paths: StatePaths) -> String? {
+        guard let data = content(paths) else { return nil }
+        let place: String
+        do { _ = try JSONDecoder().decode(HopperConfig.self, from: data); return nil } catch let e as DecodingError {
+            func at(_ path: [CodingKey]) -> String { path.isEmpty ? "" : " (at \(path.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")))" }
+            switch e {
+            case .keyNotFound(let key, let c): place = at(c.codingPath + [key])
+            case .typeMismatch(_, let c), .valueNotFound(_, let c), .dataCorrupted(let c): place = at(c.codingPath)
+            @unknown default: place = ""
+            }
+        } catch { place = "" }
+        return "\(paths.config.path) cannot be read\(place). Correct it, or rename it to start with new settings; until then no setting is saved."
     }
 
     public func save(_ paths: StatePaths) throws {
+        // Nothing is saved over a file that cannot be read, whoever saves.
+        if let why = Self.problem(paths) { throw HopperError(why) }
         guard suggestThreshold > 0, suggestThreshold < hardThreshold, hardThreshold <= 100 else {
             throw HopperError("thresholds must satisfy 0 < suggest (\(Int(suggestThreshold))) < hard (\(Int(hardThreshold))) <= 100")
         }

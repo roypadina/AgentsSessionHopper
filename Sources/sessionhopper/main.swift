@@ -397,6 +397,7 @@ func guardCommand(_ a: [String]) -> Int32 {
 }
 
 func profilesCommand(_ a: [String]) -> Int32 {
+    if let why = HopperConfig.problem(env.paths) { die(why) }
     var a = a
     var config = HopperConfig.load(env.paths)
     let sub = a.isEmpty ? "list" : a.removeFirst()
@@ -1363,6 +1364,7 @@ if (CommandLine.arguments[0] as NSString).lastPathComponent.hasSuffix("-shim") {
 // VS Code extension, `claudeCode.claudeProcessWrapper`: called as `sessionhopper <bundled claude> <flags>`.
 if PanelWrapper.isWrapperCall(args) { exit(PanelWrapper.run(env: env, args: args, say: say)) }
 if let first = args.first, let run = commands[first] {
+    if ["status", "doctor", "config", "alerts", "sessions", "refresh", "warmup"].contains(first), let why = HopperConfig.problem(env.paths) { say(why) }
     exit(run(Array(args.dropFirst())))
 }
 exit(launch(args))

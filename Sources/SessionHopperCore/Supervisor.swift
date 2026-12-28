@@ -76,6 +76,7 @@ public final class Supervisor {
         var config = HopperConfig.load(env.paths)
         guard !config.profiles.isEmpty else {
             if let adopted { return LiveUpdate.waitOnly(adopted.child) }   // never orphan the running claude
+            if let why = HopperConfig.problem(env.paths) { say(why); return 1 }
             say("no profiles yet. Run: sessionhopper profiles import   (or: sessionhopper profiles add <name>)")
             return 1
         }

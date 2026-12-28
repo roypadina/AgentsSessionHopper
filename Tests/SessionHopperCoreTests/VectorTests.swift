@@ -361,8 +361,10 @@ final class VectorTests: XCTestCase {
             ("text outside ASCII", "{\"sessionRules\":\"\u{5E9}\u{5DC}\u{5D5}\u{5DD} \\u05e9 \u{1F600}\",\"continuePrompt\":\"a/b\\nc\"}"), ("half a surrogate pair", #"{"autoMove":true,"sessionRules":"\ud83d"}"#)
         ]
         groups["decode"] = try each(files) { f in
-            try FileIO.write(f.1, to: box.env().paths.config)
-            let c = HopperConfig.load(box.env().paths)
+            // A place of its own: a file that cannot be read gives what was read there before.
+            let paths = StatePaths(root: box.root.appendingPathComponent(f.0))
+            try FileIO.write(f.1, to: paths.config)
+            let c = HopperConfig.load(paths)
             return ["name": f.0, "file": f.1, "out": try enc(c), "defaults": c == HopperConfig()]
         }
         groups["decode"]!.append(["name": "no file", "file": NSNull(), "out": try enc(HopperConfig.load(StatePaths(root: box.root.appendingPathComponent("none")))), "defaults": true])

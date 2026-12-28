@@ -12,4 +12,15 @@ final class ConversationTests: QACase {
         XCTAssertTrue(r.stdout.contains("hello"), r.stdout + r.stderr)
         XCTAssertFalse(r.stdout.contains("\u{1b}") || r.stdout.contains("\u{7}"), r.stdout.debugDescription)
     }
+
+    /// The commands that change settings say what is wrong with the file, and leave it as it is.
+    func testABrokenSettingsFileIsNamedAndKept() throws {
+        try "{ not json".write(to: h.env.paths.config, atomically: true, encoding: .utf8)
+        for args in [["profiles", "import"], ["config", "auto-move", "on"], ["alerts", "set", "all", "switched", "ntfy", "on"]] {
+            let r = try h.run(args)
+            XCTAssertNotEqual(r.code, 0, "\(args): \(r.stdout)")
+            XCTAssertTrue(r.stderr.contains("cannot be read"), "\(args): \(r.stderr)")
+            XCTAssertEqual(try String(contentsOf: h.env.paths.config, encoding: .utf8), "{ not json", "\(args)")
+        }
+    }
 }
