@@ -55,8 +55,13 @@ internal sealed unsafe partial class WindowsFiles : IFiles
                 : new FileInfo(temp).Create(FileMode.CreateNew, FileSystemRights.WriteData, FileShare.None, 1, FileOptions.WriteThrough, rights))
                 file.Write(data);
             using var handle = Find(temp, own is null ? Delete : Delete | WriteDac) ?? throw Failed(FileNotFound, "write", path);
-            if (own is not null) SetRights(handle, own, path);
-            Rename(handle, path, "write");
+            try
+            {
+                if (own is not null) SetRights(handle, own, path);
+                Rename(handle, path, "write");
+            }
+            // By now its rights may forbid what this handle still can.
+            catch { Discard(handle); throw; }
             placed = true;
         }
         finally
@@ -82,17 +87,19 @@ internal sealed unsafe partial class WindowsFiles : IFiles
         using var handle = Find(path, Delete | ReadAttributes, flags: OpenItself);
         if (handle is null) return;
         if (IsFolder(handle) && !IsLink(handle)) throw new IOException($"cannot remove {path}: it is a folder");
+        if (Discard(handle) is not 0 and var error) throw Failed(error, "remove", path);
+    }
+
+    /// <summary>Deletes the file behind a handle with that right. 0, or the system's error.</summary>
+    private static int Discard(SafeFileHandle handle)
+    {
         // Windows' own way frees the name only when the last reader closes; this one at once.
         var how = DeleteFile | PosixSemantics;
-        if (SetFileInformationByHandle(handle, FileDispositionInfoEx, &how, sizeof(uint))) return;
+        if (SetFileInformationByHandle(handle, FileDispositionInfoEx, &how, sizeof(uint))) return 0;
         var error = Marshal.GetLastPInvokeError();
-        if (Unknown(error))
-        {
-            byte yes = 1;
-            if (SetFileInformationByHandle(handle, FileDispositionInfo, &yes, 1)) return;
-            error = Marshal.GetLastPInvokeError();
-        }
-        throw Failed(error, "remove", path);
+        if (!Unknown(error)) return error;
+        byte yes = 1;
+        return SetFileInformationByHandle(handle, FileDispositionInfo, &yes, 1) ? 0 : Marshal.GetLastPInvokeError();
     }
 
     public bool Take(string from, string to)
