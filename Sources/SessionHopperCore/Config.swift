@@ -214,7 +214,12 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         }
         try warmup.validate("warm-up")
         for p in profiles { try p.warmup?.validate(p.name) }
-        try FileIO.encode(self, to: paths.config)
+        var new = self
+        // The stored ntfy token belongs to the server it was stored for, not to the one that is entered next.
+        let old = Self.load(paths).alerts
+        if new.alerts.ntfyTokenServer == nil, old.ntfyServer != nil, old.ntfyServer != new.alerts.ntfyServer { new.alerts.ntfyTokenServer = old.ntfyServer }
+        if new.alerts.ntfyServer == nil { new.alerts.ntfyTokenServer = nil }
+        try FileIO.encode(new, to: paths.config)
     }
 
     public func profile(named name: String) -> Profile? { profiles.first { $0.name == name } }

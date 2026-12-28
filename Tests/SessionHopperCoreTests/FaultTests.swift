@@ -195,6 +195,30 @@ final class FaultTests: XCTestCase {
         XCTAssertThrowsError(try HopperConfig().save(paths))
     }
 
+    // MARK: The ntfy token
+
+    func testTheNtfyTokenStaysWithItsServer() throws {
+        var c = HopperConfig()
+        c.alerts.ntfyServer = "https://one.example"
+        c.alerts.ntfyTopic = "t"
+        try c.save(paths)
+        XCTAssertTrue(HopperConfig.load(paths).alerts.ntfyTokenFits, "a token stored by an older version goes where it went")
+        // Settings saves while the user types.
+        for server in ["https://two", "https://two.example"] {
+            var c = HopperConfig.load(paths)
+            c.alerts.ntfyServer = server
+            try c.save(paths)
+            XCTAssertFalse(HopperConfig.load(paths).alerts.ntfyTokenFits, server)
+        }
+        c = HopperConfig.load(paths)
+        c.alerts.ntfyServer = "https://one.example"
+        try c.save(paths)
+        XCTAssertTrue(HopperConfig.load(paths).alerts.ntfyTokenFits, "back at its own server")
+        c.alerts.ntfyServer = nil
+        try c.save(paths)
+        XCTAssertNil(HopperConfig.load(paths).alerts.ntfyTokenServer)
+    }
+
     // MARK: Conversations and logs
 
     /// A picture in the first message makes one long line.

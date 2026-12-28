@@ -853,7 +853,7 @@ private struct AlertsSettings: View {
                     .onChange(of: server) { _, _ in apply() }
                 PDField("Topic", text: $topic, prompt: "none: ntfy off")
                     .onChange(of: topic) { _, _ in apply() }
-                PDField("Access token", text: $token, prompt: hasToken ? "stored in the Keychain" : "optional", secret: true)
+                PDField("Access token", text: $token, prompt: !hasToken ? "optional" : s.ntfyTokenFits ? "stored in the Keychain" : "stored for \(s.ntfyTokenServer ?? "another server") only", secret: true)
                     .onSubmit(storeToken)
                 PDLine("Test") {
                     HStack {
@@ -911,7 +911,7 @@ private struct AlertsSettings: View {
 
     private func storeToken() {
         guard !token.isEmpty else { return }
-        do { _ = try Gateway.storeKey(token, for: Alerts.tokenEntry, env: model.env); token = ""; hasToken = true; note = "Token stored" }
+        do { try Alerts.storeToken(token, env: model.env); token = ""; hasToken = true; note = "Token stored" }
         catch { note = "\(error)" }
     }
 

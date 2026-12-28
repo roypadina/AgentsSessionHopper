@@ -15,6 +15,32 @@ public sealed class ConfigTests
     }
 
     [Fact]
+    public void TestTheNtfyTokenStaysWithItsServer()
+    {
+        using var sandbox = new ValuesSandbox();
+        var paths = sandbox.Env.Paths;
+        void Server(string? server)
+        {
+            var c = HopperConfig.Load(paths);
+            (c.Alerts.NtfyServer, c.Alerts.NtfyTopic) = (server, "t");
+            c.Save(paths);
+        }
+        AlertSettings Now() => HopperConfig.Load(paths).Alerts;
+        Server("https://one.example");
+        Assert.True(Now().NtfyTokenFits, "a token stored by an older version goes where it went");
+        // Settings saves while the user types.
+        foreach (var server in new[] { "https://two", "https://two.example" })
+        {
+            Server(server);
+            Assert.False(Now().NtfyTokenFits, server);
+        }
+        Server("https://one.example");
+        Assert.True(Now().NtfyTokenFits, "back at its own server");
+        Server(null);
+        Assert.Null(Now().NtfyTokenServer);
+    }
+
+    [Fact]
     public void TestConfigDefaultsAndValidation()
     {
         var config = HopperConfig.Decode("""{"autoMove":true}"""u8.ToArray());

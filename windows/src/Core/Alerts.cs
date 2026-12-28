@@ -70,6 +70,11 @@ public sealed record AlertSettings
     public string? NtfyServer { get; set; }
     // Kept for config compatibility. Delivery gets the topic from the secret store.
     public string? NtfyTopic { get; set; }
+    /// <summary>The server the stored access token belongs to; it is sent to no other. null: to <see cref="NtfyServer"/>, wherever that is.</summary>
+    public string? NtfyTokenServer { get; set; }
+    /// <summary>The token goes to the server that is set now.</summary>
+    [JsonIgnore]
+    public bool NtfyTokenFits => NtfyTokenServer is null || NtfyTokenServer == NtfyServer;
     [JsonRequired]
     public Dictionary<string, Dictionary<string, AlertRule>> Rules { get; set; } = new(StringComparer.Ordinal);
     public const string EveryProfile = "*";
@@ -364,6 +369,16 @@ public static class Alerts
 
     public static readonly Profile TokenEntry = new(".ntfy", "", false);
 
+    /// <summary>Stores the token for the server that is set now.</summary>
+    public static string StoreToken(string token, HopperEnvironment env)
+    {
+        var place = Gateway.StoreKey(token, TokenEntry, env);
+        var config = HopperConfig.Load(env.Paths);
+        config.Alerts.NtfyTokenServer = config.Alerts.NtfyServer;
+        config.Save(env.Paths);
+        return place;
+    }
+
     internal static void DeliverDetached(AlertRecord record, HopperEnvironment env) =>
         Os.Processes.StartDetached(env.SelfPath, ["alerts", "deliver", record.Id], env.Vars);
 
@@ -374,7 +389,7 @@ public static class Alerts
         if (!settings.NtfyOn || !HttpServer(settings.NtfyServer, out var server)) return null;
         var host = Environment.MachineName.Split('.', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "host";
         var payload = NtfyPayload(record, host, env.Tilde(Path.Combine(env.Paths.Root, "ntfy.log")));
-        var token = Secret(TokenEntry, env);
+        var token = settings.NtfyTokenFits ? Secret(TokenEntry, env) : null;
         var status = Post(payload, settings.NtfyServer!, settings.NtfyTopic!, token);
         Log(record, "primary", status, env);
         if (status is not (>= 200 and < 300) && Secret(FallbackEntry, env) is { } fallback

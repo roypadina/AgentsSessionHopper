@@ -59,6 +59,10 @@ public struct AlertSettings: Codable, Equatable, Sendable {
     /// is kept like a profile key (Keychain on macOS, private file on Linux), never here.
     public var ntfyServer: String?
     public var ntfyTopic: String?
+    /// The server the stored access token belongs to; it is sent to no other. nil: to `ntfyServer`, wherever that is.
+    public var ntfyTokenServer: String?
+    /// The token goes to the server that is set now.
+    public var ntfyTokenFits: Bool { ntfyTokenServer == nil || ntfyTokenServer == ntfyServer }
     /// profile name (or `AlertSettings.everyProfile`) → kind → rule.
     public var rules: [String: [String: AlertRule]] = [:]
     public static let everyProfile = "*"
@@ -331,6 +335,16 @@ public enum Alerts {
     /// The ntfy access token is stored like a profile key under this name (no profile can be called that).
     public static let tokenEntry = Profile(name: ".ntfy", dir: "", exportConfigDir: false)
 
+    /// Stores the token for the server that is set now.
+    @discardableResult
+    public static func storeToken(_ token: String, env: HopperEnvironment) throws -> String {
+        let place = try Gateway.storeKey(token, for: tokenEntry, env: env)
+        var config = HopperConfig.load(env.paths)
+        config.alerts.ntfyTokenServer = config.alerts.ntfyServer
+        try config.save(env.paths)
+        return place
+    }
+
     /// Sending waits on the network, so a session, hook or status line never does it itself: a detached
     /// `sessionhopper alerts deliver <id>` does.
     static func deliverDetached(_ r: AlertRecord, env: HopperEnvironment) {
@@ -359,7 +373,7 @@ public enum Alerts {
             "tags": ["agents-session-hopper", r.kind],
             "message": "\(r.body)\n\nsender: agents-session-hopper@\(host)\nflow: \(r.kind)\nevent: \(r.id)\nlog: \(env.tilde(env.paths.root.path))/ntfy.log"
         ]
-        let token = try? Gateway.key(tokenEntry, env: env)
+        let token = s.ntfyTokenFits ? try? Gateway.key(tokenEntry, env: env) : nil
         let status = post(payload, server: server, topic: topic, token: token)
         // Topic names stay out of the log: on ntfy.sh the name is the only lock.
         log(r, topic: "primary", status: status, env: env)

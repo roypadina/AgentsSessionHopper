@@ -264,6 +264,9 @@ public sealed partial record HopperConfig
         // Before the profile is in the list: no session must start on it with that token.
         var forgotten = Gateway.ForgetSecrets(Profiles.Where(p => !p.IsGateway
             && !stored.Profiles.Exists(old => !old.IsGateway && old.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))), paths);
+        // The stored ntfy token belongs to the server it was stored for, not to the one that is entered next.
+        if (Alerts.NtfyTokenServer is null && stored.Alerts.NtfyServer is { } server && server != Alerts.NtfyServer) Alerts.NtfyTokenServer = server;
+        if (Alerts.NtfyServer is null) Alerts.NtfyTokenServer = null;
         FileIO.Encode(this, paths.Config);
         return forgotten;
     }

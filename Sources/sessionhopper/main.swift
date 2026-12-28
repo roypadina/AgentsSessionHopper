@@ -778,7 +778,7 @@ func alertsCommand(_ a: [String]) -> Int32 {
         }
         if a.first == "token" {
             if isatty(0) == 1 { say("paste the ntfy access token, then Ctrl-D") }
-            do { out("ntfy token stored in \(try Gateway.storeKey(String(decoding: readStdin(), as: UTF8.self), for: Alerts.tokenEntry, env: env))") } catch { die("\(error)") }
+            do { out("ntfy token stored in \(try Alerts.storeToken(String(decoding: readStdin(), as: UTF8.self), env: env))") } catch { die("\(error)") }
             return 0
         }
         // The topic may come on stdin, so a public one stays out of `ps` and shell history.
@@ -789,6 +789,10 @@ func alertsCommand(_ a: [String]) -> Int32 {
         config.alerts.ntfyServer = a[0].hasSuffix("/") ? String(a[0].dropLast()) : a[0]
         config.alerts.ntfyTopic = a[1]
         save()
+        config = HopperConfig.load(env.paths)
+        if !config.alerts.ntfyTokenFits, (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil {
+            say("The stored access token belongs to \(config.alerts.ntfyTokenServer ?? "") and is not sent to this server. If this one needs a token: sessionhopper alerts ntfy token < file")
+        }
     case "test":
         let r = Alerts.test(env: env)
         out("Test alert written; the app shows it as a pop-up.")
@@ -813,7 +817,7 @@ func alertsCommand(_ a: [String]) -> Int32 {
         die("usage: sessionhopper alerts [status|set …|ntfy …|test|log]")
     }
     let s = config.alerts
-    out("ntfy: " + (s.ntfyOn ? "\(s.ntfyServer ?? "")/\(s.ntfyTopic ?? "")" + ((try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : "") : "not set up"))
+    out("ntfy: " + (s.ntfyOn ? "\(s.ntfyServer ?? "")/\(s.ntfyTopic ?? "")" + (s.ntfyTokenFits && (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : "") : "not set up"))
     out("\(pad("", 16)) " + AlertKind.allCases.map { pad($0.rawValue, 16) }.joined())
     for name in [AlertSettings.everyProfile] + config.profiles.map(\.name) {
         let shown = AlertKind.kinds(gateway: config.profile(named: name)?.isGateway)

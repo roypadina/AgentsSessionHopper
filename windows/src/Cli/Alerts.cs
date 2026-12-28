@@ -66,7 +66,7 @@ internal sealed partial class CommandLine
                 if (a.FirstOrDefault() == "token")
                 {
                     if (Terminal.InputIsTerminal) Say($"paste the ntfy access token, then {CliWords.EndInput}");
-                    Out($"ntfy token stored in {Gateway.StoreKey(ReadSecret(), Alerts.TokenEntry, env)}");
+                    Out($"ntfy token stored in {Alerts.StoreToken(ReadSecret(), env)}");
                     return 0;
                 }
                 if (a.Count == 1 && !Terminal.InputIsTerminal) a.Add(StdinText().Trim());
@@ -75,6 +75,8 @@ internal sealed partial class CommandLine
                 config.Alerts.NtfyServer = a[0].EndsWith('/') ? a[0][..^1] : a[0];
                 config.Alerts.NtfyTopic = a[1];
                 config.Save(env.Paths);
+                if (!config.Alerts.NtfyTokenFits && HasToken())
+                    Say($"The stored access token belongs to {config.Alerts.NtfyTokenServer} and is not sent to this server. If this one needs a token: sessionhopper alerts ntfy token < file");
                 break;
             case "test":
                 var alert = Alerts.Test(env);
@@ -105,11 +107,7 @@ internal sealed partial class CommandLine
         if (settings.NtfyOn)
         {
             ntfyText = $"{settings.NtfyServer}/{settings.NtfyTopic}";
-            try
-            {
-                if (Gateway.Key(Alerts.TokenEntry, env) is not null) ntfyText += " (with an access token)";
-            }
-            catch (Exception e) when (FileIO.IsFileError(e)) { }
+            if (settings.NtfyTokenFits && HasToken()) ntfyText += " (with an access token)";
         }
         Out("ntfy: " + ntfyText);
         Out(Pad("", 16) + " " + string.Concat(kinds.Select(k => Pad(kindNames.RawValue(k), 16))));
@@ -127,6 +125,11 @@ internal sealed partial class CommandLine
             Out(Pad(name == AlertSettings.EveryProfile ? "all (default)" : name, 16) + " " + string.Concat(cells));
         }
         return 0;
+    }
+
+    private bool HasToken()
+    {
+        try { return Gateway.Key(Alerts.TokenEntry, env) is not null; } catch (Exception e) when (FileIO.IsFileError(e)) { return false; }
     }
 
     private static bool Delivered(int? code) => code is >= 200 and < 300;

@@ -18,7 +18,8 @@ public sealed class AlertsPage : SettingsPage
         this.popups = popups;
         Server = new("Server", () => "https://ntfy.sh", _ => Apply());
         Topic = new("Topic", () => "none: ntfy off", _ => Apply());
-        Token = new("Access token", () => app.HasNtfyToken ? $"stored in the {Words.Keychain}" : "optional", _ => Outcome.Done, StoreToken) { Secret = true };
+        Token = new("Access token", () => !app.HasNtfyToken ? "optional"
+            : Config.Alerts.NtfyTokenFits ? $"stored in the {Words.Keychain}" : $"stored for {Config.Alerts.NtfyTokenServer} only", _ => Outcome.Done, StoreToken) { Secret = true };
         Test = new("Test", new Press("Send Test Alert", $"One alert to {Words.TheComputer} and to ntfy", SendTest));
 
         GroupRows = new("Alerts in a group", [new(0, "Click to expand"), new(1, "Always expanded")], () => app.Settings.GroupAlwaysExpanded ? 1 : 0,

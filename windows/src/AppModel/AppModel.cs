@@ -435,7 +435,7 @@ public sealed class AppModel : Observable
         return outcome;
     }
 
-    internal Task<Outcome> StoreNtfyToken(string token) => Act(() => { Gateway.StoreKey(token, Alerts.TokenEntry, Env); ReadSecrets(); });
+    internal Task<Outcome> StoreNtfyToken(string token) => Act(() => { Alerts.StoreToken(token, Env); ReadSecrets(); });
 
     // MARK: Usage
 
