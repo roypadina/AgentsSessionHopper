@@ -25,7 +25,7 @@ internal sealed partial class CommandLine
                     if (Profiles.NameClash(p.Name, config) is { } clash) return Die($"profile '{clash}' exists");
                     config.Profiles.Add(p);
                 }
-                Save();
+                config.Save(env.Paths, imported: true);
                 Out(added.Count == 0 ? "Nothing new found." : "Added: " + string.Join(", ", added.Select(p => $"{p.Name} ({env.Tilde(p.Dir)})")));
                 Out("Nothing inside the profile folders was changed. Check sharing with: sessionhopper doctor");
                 break;

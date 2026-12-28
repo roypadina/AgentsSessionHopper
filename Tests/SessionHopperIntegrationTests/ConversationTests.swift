@@ -23,4 +23,16 @@ final class ConversationTests: QACase {
             XCTAssertEqual(try String(contentsOf: h.env.paths.config, encoding: .utf8), "{ not json", "\(args)")
         }
     }
+
+    #if os(Linux)
+    /// A stored token wins over the profile's own sign-in: a new profile must not run on the one an earlier profile left.
+    func testANewProfileDoesNotGetTheKeyOfAnEarlierOneOfThatName() throws {
+        let old = Profile(name: "fresh", dir: "", exportConfigDir: true)
+        _ = try Gateway.storeKey("sk-old", for: old, env: h.env)
+        let r = try h.run(["profiles", "add", "fresh", "--no-login"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertTrue(r.stdout.contains("Removed the key or token"), r.stdout)
+        XCTAssertNil(try? Gateway.key(old, env: h.env))
+    }
+    #endif
 }

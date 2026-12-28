@@ -441,6 +441,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
             did.forEach { out("  \($0)") }
         } catch { die("\(error)") }
         let p = Profile(name: name, dir: dir.path, exportConfigDir: dir.path != env.home.appendingPathComponent(".claude").path)
+        if let note = Gateway.forgetOldKey(p, env: env) { out(note) }
         config.profiles.append(p)
         save()
         out("Added profile \(name) (\(env.tilde(dir.path))).")

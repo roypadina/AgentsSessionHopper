@@ -611,7 +611,6 @@ public sealed class AppModel : Observable
     internal Task<Outcome> ImportDiscovered()
     {
         var found = Discovered;
-        string? removed = null;
         return Act(() =>
         {
             var config = HopperConfig.Load(Env.Paths);
@@ -621,9 +620,9 @@ public sealed class AppModel : Observable
                 if (Profiles.NameClash(p.Name, config) is { } clash) refused.Add($"profile '{clash}' exists");
                 else config.Profiles.Add(p);
             }
-            removed = config.Save(Env.Paths);
-            if (refused.Count > 0) throw new HopperException(string.Join("; ", removed is null ? refused : [.. refused, removed]));
-        }, () => removed);
+            config.Save(Env.Paths, imported: true);
+            if (refused.Count > 0) throw new HopperException(string.Join("; ", refused));
+        });
     }
 
     /// <summary>Makes the folder (history linked to the first profile) and adds it. The login is a separate step the user takes.</summary>

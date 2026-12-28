@@ -232,8 +232,11 @@ public sealed partial record HopperConfig
         }
     }
 
-    /// <summary>Answers a sentence for the user when a Claude profile was added under a name that still had a stored key or token, else null.</summary>
-    public string? Save(StatePaths paths)
+    /// <summary>
+    /// Answers a sentence for the user when a Claude profile was added under a name that still had a stored key or token, else null.
+    /// <paramref name="imported"/>: the new ones are folders that were found, most likely the profile the key was stored for. It keeps it.
+    /// </summary>
+    public string? Save(StatePaths paths, bool imported = false)
     {
         // Nothing is saved over a file that cannot be read, whoever saves.
         var stored = Load(paths);
@@ -262,7 +265,7 @@ public sealed partial record HopperConfig
         Warmup.Validate("warm-up");
         foreach (var profile in Profiles) profile.Warmup?.Validate(profile.Name);
         // Before the profile is in the list: no session must start on it with that token.
-        var forgotten = Gateway.ForgetSecrets(Profiles.Where(p => !p.IsGateway
+        var forgotten = imported ? null : Gateway.ForgetSecrets(Profiles.Where(p => !p.IsGateway
             && !stored.Profiles.Exists(old => !old.IsGateway && old.Name.Equals(p.Name, StringComparison.OrdinalIgnoreCase))), paths);
         // The stored ntfy token belongs to the server it was stored for, not to the one that is entered next.
         if (Alerts.NtfyTokenServer is null && stored.Alerts.NtfyServer is { } server && server != Alerts.NtfyServer) Alerts.NtfyTokenServer = server;

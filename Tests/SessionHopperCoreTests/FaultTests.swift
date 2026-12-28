@@ -215,6 +215,12 @@ final class FaultTests: XCTestCase {
         XCTAssertTrue(HookInstaller.isInstalled(b), "the base keeps its own")
     }
 
+    /// On macOS a stored key is in the real user's Keychain, whatever home a test plays: nothing there may be touched.
+    /// That it goes is tested on Linux, where it is a file (`ConversationTests`).
+    func testNoKeyIsLookedForUnderAnotherHome() {
+        XCTAssertNil(Gateway.forgetOldKey(profile("a"), env: env))
+    }
+
     // MARK: The ntfy token
 
     func testTheNtfyTokenStaysWithItsServer() throws {

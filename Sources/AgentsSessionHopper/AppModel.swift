@@ -292,7 +292,9 @@ final class AppModel: ObservableObject {
             return nil
         }
         let p = Profile(name: name, dir: dir.path, exportConfigDir: true)
+        let note = Gateway.forgetOldKey(p, env: env)
         update { $0.profiles.append(p) }
+        if lastError == nil { lastError = note }
         return p
     }
 

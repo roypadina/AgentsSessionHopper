@@ -88,6 +88,22 @@ public enum Gateway {
         return env.tilde(url.path)
     }
 
+    /// A Claude profile that is new in the list must not get the key or token of an earlier profile of that name: a stored token
+    /// wins over its sign-in. Called where the user adds it,
+    /// before it is in the list; not for an import, whose folder is most likely that same profile. Returns a sentence for the user, nil when there was none.
+    public static func forgetOldKey(_ p: Profile, env: HopperEnvironment) -> String? {
+        guard !p.isGateway, p.keyFile == nil else { return nil }
+        #if os(macOS)
+        // The Keychain is the real user's, whatever home a test plays: nothing is deleted from it then.
+        guard let real = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }), env.home.standardizedFileURL.path == URL(fileURLWithPath: real).standardizedFileURL.path,
+              Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-a", p.name], timeout: 10).status == 0 else { return nil }
+        #else
+        guard FileIO.exists(defaultKeyFile(p, env: env)) else { return nil }
+        #endif
+        deleteKey(p, env: env)
+        return "Removed the key or token that was still stored for \(p.name), from an earlier profile of that name."
+    }
+
     /// Removes what `storeKey` stored for `p` (Keychain item or key file). Missing is fine.
     public static func deleteKey(_ p: Profile, env: HopperEnvironment) {
         #if os(macOS)
