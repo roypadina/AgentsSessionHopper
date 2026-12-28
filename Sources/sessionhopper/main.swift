@@ -437,7 +437,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
         let login = !has("--no-login", in: &a)
         let base = config.profiles.first
         do {
-            let did = try Profiles.create(name: name, dir: dir, base: base, home: env.home, shareSetup: share)
+            let did = try Profiles.create(name: name, dir: dir, base: base, home: env.home, shareSetup: share, paths: env.paths)
             did.forEach { out("  \($0)") }
         } catch { die("\(error)") }
         let p = Profile(name: name, dir: dir.path, exportConfigDir: dir.path != env.home.appendingPathComponent(".claude").path)

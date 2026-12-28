@@ -285,7 +285,8 @@ final class AppModel: ObservableObject {
         guard config.profile(named: name) == nil else { lastError = "profile '\(name)' exists"; return nil }
         let dir = env.home.appendingPathComponent(".claude-\(name)")
         do {
-            _ = try Profiles.create(name: name, dir: dir, base: config.profiles.first, home: env.home, shareSetup: shareSetup)
+            if let why = HopperConfig.problem(env.paths) { throw HopperError(why) }
+            _ = try Profiles.create(name: name, dir: dir, base: config.profiles.first, home: env.home, shareSetup: shareSetup, paths: env.paths)
         } catch {
             lastError = "\(error)"
             return nil

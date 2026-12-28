@@ -195,6 +195,26 @@ final class FaultTests: XCTestCase {
         XCTAssertThrowsError(try HopperConfig().save(paths))
     }
 
+    // MARK: Profiles
+
+    /// Our hooks name the profile they report for: in a copy they would give its usage to the profile it was copied from.
+    func testCopiedSettingsHaveNoHooksOfTheOtherProfile() throws {
+        let (b, w) = two()
+        let work = URL(fileURLWithPath: w.dir)
+        put(#"{"model":"opus","statusLine":{"type":"command","command":"my line"},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"mine"}]}]}}"#, URL(fileURLWithPath: b.dir).appendingPathComponent("settings.json"))
+        try HookInstaller.install(b, env: env)
+        XCTAssertTrue(HookInstaller.isInstalled(b), "HARNESS: nothing of ours in the base")
+        _ = try Profiles.create(name: "work", dir: work, base: b, home: sb.home, shareSetup: true, paths: paths)
+        XCTAssertFalse(HookInstaller.isInstalled(w))
+        let got = text(work.appendingPathComponent("settings.json")) ?? ""
+        XCTAssertFalse(got.contains("sessionhopper"), got)
+        let obj = try XCTUnwrap(json(got))
+        XCTAssertEqual(obj["model"] as? String, "opus")
+        XCTAssertEqual((obj["statusLine"] as? [String: Any])?["command"] as? String, "my line")
+        XCTAssertNotNil((obj["hooks"] as? [String: Any])?["Stop"], "the user's own hooks are copied")
+        XCTAssertTrue(HookInstaller.isInstalled(b), "the base keeps its own")
+    }
+
     // MARK: The ntfy token
 
     func testTheNtfyTokenStaysWithItsServer() throws {

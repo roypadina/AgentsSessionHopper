@@ -62,7 +62,7 @@ public enum Profiles {
 
     /// Creates a new profile directory next to `base`. Never overwrites anything that exists.
     /// `projects/` is always linked to the base's (required for hand-off). Returns what it did.
-    public static func create(name: String, dir: URL, base: Profile?, home: URL, shareSetup: Bool) throws -> [String] {
+    public static func create(name: String, dir: URL, base: Profile?, home: URL, shareSetup: Bool, paths: StatePaths? = nil) throws -> [String] {
         let fm = FileManager.default
         guard isValidName(name) else { throw HopperError("profile names use letters, digits, - and _ (max 32)") }
         var did: [String] = []
@@ -80,7 +80,10 @@ public enum Profiles {
             let settings = dir.appendingPathComponent("settings.json")
             let baseSettings = baseDir.appendingPathComponent("settings.json")
             if fm.fileExists(atPath: baseSettings.path), !fm.fileExists(atPath: settings.path) {
-                try fm.copyItem(at: baseSettings, to: settings)
+                // Our hooks in it name the base profile: they would report the new one's usage as the base's.
+                if let base, let own = HookInstaller.settingsWithoutOurs(base, paths: paths) { try FileIO.write(own, to: settings) } else {
+                    try fm.copyItem(at: baseSettings, to: settings)
+                }
                 did.append("copied settings.json")
             }
         }

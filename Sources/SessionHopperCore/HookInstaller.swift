@@ -54,6 +54,23 @@ public enum HookInstaller {
     @discardableResult
     public static func uninstall(_ profile: Profile, env: HopperEnvironment) throws -> [String] {
         var (obj, did) = try load(profile, env: env)
+        did += takeOut(&obj, profile, env.paths)
+        FileIO.remove(env.paths.savedStatusLine(profile.name))
+        try save(obj, profile)
+        return did
+    }
+
+    /// `profile`'s settings without what `install` put in, for a copy into another profile. nil: there is nothing of ours in them.
+    static func settingsWithoutOurs(_ profile: Profile, paths: StatePaths?) -> Data? {
+        guard var obj = FileIO.jsonObject(FileIO.read(settingsURL(profile))) else { return nil }
+        let groups = (obj["hooks"] as? [String: Any])?["StopFailure"] as? [[String: Any]] ?? []
+        guard isInstalled(profile) || withoutOurs(groups).count != groups.count else { return nil }
+        _ = takeOut(&obj, profile, paths)
+        return try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) + Data("\n".utf8)
+    }
+
+    private static func takeOut(_ obj: inout [String: Any], _ profile: Profile, _ paths: StatePaths?) -> [String] {
+        var did: [String] = []
         if var hooks = obj["hooks"] as? [String: Any] {
             let groups = withoutOurs(hooks["StopFailure"])
             hooks["StopFailure"] = groups.isEmpty ? nil : groups
@@ -61,12 +78,10 @@ public enum HookInstaller {
             did.append("StopFailure hook removed")
         }
         if StatusLineBridge.isOurs((obj["statusLine"] as? [String: Any])?["command"] as? String, kind: "statusline") {
-            let saved = FileIO.jsonObject(FileIO.read(env.paths.savedStatusLine(profile.name)))
+            let saved = paths.flatMap { FileIO.jsonObject(FileIO.read($0.savedStatusLine(profile.name))) }
             obj["statusLine"] = saved
             did.append(saved == nil ? "status line removed" : "your status line restored")
         }
-        FileIO.remove(env.paths.savedStatusLine(profile.name))
-        try save(obj, profile)
         return did
     }
 
