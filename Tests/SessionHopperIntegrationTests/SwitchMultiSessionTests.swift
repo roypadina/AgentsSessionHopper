@@ -68,22 +68,23 @@ final class SwitchMultiSessionTests: QACase {
                *) boot resume; mark l2-A; nap 2; exit 0;;
                esac;;
             B) case "$SN" in
-               1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'; mark idle-B; nap 8; exit 0;;
+               1) boot startup; tx user go; tx reply; emit Stop ',"background_tasks":[\(teammate)]'; mark idle-B; nap 20; exit 0;;
                *) boot resume; submit_owed; mark l2-B; nap 2; exit 0;;
                esac;;
             esac
             """)
         let a = try h.start([], extraEnv: ["ROLE": "A", QA.jobWait: "1"])
         guard h.must(h.waitFor("A idle") { h.read("idle-A") != nil }, "A never went idle") else { return }
-        let b = try h.start([], extraEnv: ["ROLE": "B", QA.jobWait: "1"])
+        let b = try h.start([], extraEnv: ["ROLE": "B", QA.jobWait: "5"])
         guard h.must(h.waitFor("B idle") { h.read("idle-B") != nil }, "B never stopped") else { return }
         guard let sidA = h.sid(role: "A"), let sidB = h.sid(role: "B") else { XCTFail("HARNESS: A or B wrote no session id"); return }
         h.must(try h.run(["switch", "work", "--all"]).code == 0, "switch --all failed")
-        h.waitFor("A launch 2") { h.launchCount(session: sidA) >= 2 }
-        XCTAssertEqual(h.profileDir(2, session: sidA), h.workDir.path)
+        // At once: B waits 5 s for the teammate, and a slow computer needs a good part of that for the answer.
         let waiting = try h.sessionStatus(sidB)?[QA.waitingOn] as? String
         XCTAssertEqual(waiting, "jobs", "B's status does not say it waits on jobs")
-        h.waitFor("B launch 2 within 3 s", timeout: 3) { h.launchCount(session: sidB) >= 2 }
+        h.waitFor("A launch 2") { h.launchCount(session: sidA) >= 2 }
+        XCTAssertEqual(h.profileDir(2, session: sidA), h.workDir.path)
+        h.waitFor("B launch 2 within 10 s", timeout: 10) { h.launchCount(session: sidB) >= 2 }
         let p = h.prompt(2, session: sidB) ?? ""
         let named = p.contains("teammate t1 - reviewer") || h.events(QA.evBlocked, session: sidB).contains { ($0.detail ?? "").contains("t1") }
         XCTAssertTrue(named, "neither the prompt nor a blocked event names the teammate: \(p.suffix(200))")
