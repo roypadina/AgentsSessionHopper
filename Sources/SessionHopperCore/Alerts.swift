@@ -224,11 +224,22 @@ public enum Alerts {
                 if kind == .usageWarning, seen(memory(env.paths)["\(AlertKind.usageCritical.rawValue)|\(profile)|\(short)"]) { continue }
                 fire(kind, profile: profile, key: "\(kind.rawValue)|\(profile)|\(short)", config: config, env: env, now: now, active: active,
                      title: "\(config.display(profile)): \(Int(w.usedPercentage.rounded()))% of its \(name) limit",
-                     body: "\(config.display(profile)) passed \(Int(threshold))% of its \(name) usage" + (w.resetsAt.map { ", \(ProfileLimits.resetAt($0, now: now))" } ?? "") + ".") { old in
+                     body: startsAgain(reset, now: now)) { old in
                     seen(old) ? nil : reset.map { Memory(window: $0) } ?? Memory(until: now + cooldown)
                 }
             }
         }
+    }
+
+    /// A usage alert's second line (its title says which account, which window and how full).
+    public static func startsAgain(_ reset: Double?, now: Double) -> String {
+        guard let reset else { return "When it starts again is not known." }
+        let minutes = Int(((reset - now) / 60).rounded())
+        func count(_ n: Int, _ unit: String) -> String { "\(n) \(unit)" + (n == 1 ? "" : "s") }
+        let wait = minutes <= 0 ? "" : minutes < 60 ? ", in \(count(minutes, "minute"))"
+            : minutes < 48 * 60 ? ", in about \(count(Int((Double(minutes) / 60).rounded()), "hour"))"
+            : ", in about \(count(Int((Double(minutes) / 1440).rounded()), "day"))"
+        return "Starts again at \(ProfileLimits.clock(reset, now: now))\(wait)."
     }
 
     /// A warm-up send that started a window, or a warm-up self-pause. Every one is news (off by default).

@@ -82,7 +82,14 @@ enum PopupShape: String, CaseIterable, Sendable {
         var inset: CGFloat = 0
     }
 
-    func geometry(_ content: PopupContent) -> Geometry {
+    /// The open sizes below fit short texts; a longer one makes its card taller (`extraHeight`), so nothing is cut.
+    @MainActor func geometry(_ content: PopupContent) -> Geometry {
+        var g = base(content)
+        g.open.height += extraHeight(content, width: g.open.width)
+        return g
+    }
+
+    private func base(_ content: PopupContent) -> Geometry {
         switch self {
         case .hairline: return Geometry(open: CGSize(width: 560, height: 184))
         case .capsule: return Geometry(open: CGSize(width: 680, height: 176), collapsed: CGSize(width: 680, height: 56), inset: 28)
@@ -96,10 +103,78 @@ enum PopupShape: String, CaseIterable, Sendable {
     }
 
     /// The window: the open card plus its inset. The top edge stays put.
-    func panelSize(_ content: PopupContent) -> CGSize {
+    @MainActor func panelSize(_ content: PopupContent) -> CGSize {
         let g = geometry(content)
         return CGSize(width: g.open.width + 2 * g.inset, height: g.open.height + g.inset)
     }
+}
+
+extension PopupShape {
+    /// What the texts need above the lines each card has room for.
+    @MainActor private func extraHeight(_ c: PopupContent, width: CGFloat) -> CGFloat {
+        func over(_ text: String?, _ font: Font, _ width: CGFloat, lines: Int) -> CGFloat {
+            guard let text else { return 0 }
+            let room = Array(repeating: "X", count: lines).joined(separator: "\n")
+            return max(0, PopupMeasure.height(Text(text).font(font), width: width) - PopupMeasure.height(Text(room).font(font), width: width))
+        }
+        switch self {
+        case .hairline:
+            let w = width - 40 - (c.badge == nil ? 0 : 90)
+            return over(c.title, PDType.font(15, .bold), w, lines: 2) + over(c.detail, PDType.font(13), w, lines: 2) + over(c.meta, PDType.meta, w, lines: 1)
+        case .capsule:  // the title has the 56 pt top row, room for two lines
+            return over(c.detail, PDType.font(13), width - 34, lines: 2) + over(c.meta, PDType.meta, width - 34, lines: 1)
+        case .island:
+            let w = width - 44
+            return over(c.title, PDType.font(15, .bold), w, lines: 1) + over(c.detail, PDType.font(13), w, lines: 2) + over(c.meta, PDType.meta, w, lines: 1)
+        case .handoff:
+            let w = width - 30
+            let title = c.flow?.subject == nil ? 0 : max(0, PopupMeasure.height(HandoffHeader(content: c), width: w)
+                - PopupMeasure.height(HandoffHeader(content: c, titled: false), width: w))
+            // A tile's name has about 140 pt: two tiles and the arrow between them.
+            let name = c.flow.map { f in max(over(f.from.name, PDType.heading, 140, lines: 1), over(f.to.name, PDType.heading, 140, lines: 1)) } ?? 0
+            return title + name + over(c.flow?.subject ?? c.title, PDType.font(15, .bold), w, lines: 1) + over(c.detail, PDType.meta, w, lines: 2)
+                + (c.flow == nil ? over(c.meta, PDType.meta, w, lines: 1) : 0)
+        }
+    }
+}
+
+/// The height a view takes at `width`, as SwiftUI lays it out: nothing is drawn.
+@MainActor enum PopupMeasure {
+    static func height(_ view: some View, width: CGFloat) -> CGFloat {
+        NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: width, height: 10_000)).height.rounded(.up)
+    }
+}
+
+/// Handoff's first line: the app, the state and, when the folders are the headline, the title (under them when too long).
+private struct HandoffHeader: View {
+    let content: PopupContent
+    var titled = true
+    @Environment(\.pdTheme) private var theme
+
+    var body: some View {
+        let source = HStack(spacing: 5) {
+            PopupSourceTag()
+            PopupSourceTag.dot(12)
+            PDPill(content.state, symbol: content.symbol, role: content.level.role, filled: true).fixedSize()
+        }
+        .fixedSize()
+        if titled, content.flow?.subject != nil {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    source
+                    title("· \(content.title)").fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    source
+                    title(content.title).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else {
+            source
+        }
+    }
+
+    private func title(_ text: String) -> some View { Text(text).font(PDType.meta).foregroundStyle(theme.secondaryInk) }
 }
 
 /// A pop-up in `shape`, centred at the top of its panel-sized frame. `expanded` opens a compact shape; `onHover`
@@ -120,7 +195,7 @@ struct PopupView: View {
     }
 }
 
-private struct PopupCard: View {
+struct PopupCard: View {
     let c: PopupContent
     let shape: PopupShape
     let g: PopupShape.Geometry
@@ -164,12 +239,12 @@ extension PopupCard {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
                     sourceRow
-                    Text(c.title).font(PDType.font(15, .bold)).lineLimit(2)
+                    Text(c.title).font(PDType.font(15, .bold)).fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 7).padding(.bottom, 3)
-                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk).lineLimit(2)
+                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 4)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
                     }
                 }
                 Spacer(minLength: 0)
@@ -184,7 +259,10 @@ extension PopupCard {
                 }
             }
             Spacer(minLength: 8)
-            actions()
+            ViewThatFits(in: .horizontal) {  // a long profile name: the short words, never a cut button
+                actions().fixedSize(horizontal: true, vertical: false)
+                actions(short: true)
+            }
         }
         .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -207,9 +285,9 @@ extension PopupCard {
             .frame(height: 56)
             if expanded {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(c.detail).font(PDType.font(13)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(c.detail).font(PDType.font(13)).fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     }
                     if c.actions.count > 1 { actions(skipPrimary: true).padding(.top, 4) }
                 }
@@ -237,7 +315,7 @@ extension PopupCard {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
-            Text(c.title).font(PDType.heading).lineLimit(1)
+            Text(c.title).font(PDType.heading).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
             capsuleButtons
@@ -291,11 +369,11 @@ extension PopupCard {
             .accessibilityLabel("\(PopupSourceTag.name), \(spoken)")
             if expanded {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(c.title).font(PDType.font(15, .bold)).lineLimit(1).padding(.bottom, 3)
-                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk).lineLimit(2)
+                    Text(c.title).font(PDType.font(15, .bold)).fixedSize(horizontal: false, vertical: true).padding(.bottom, 3)
+                    Text(c.detail).font(PDType.font(13)).foregroundStyle(theme.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                     if let meta = c.meta {
-                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 3)
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true).padding(.top, 3)
                     }
                     Spacer(minLength: 10)
                     actions(short: true)
@@ -339,14 +417,10 @@ extension PopupCard {
         let outline = RoundedRectangle(cornerRadius: PDRadius.notice, style: .continuous)
         let flow = c.flow
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
-                sourceRow.fixedSize()
-                if flow?.subject != nil {
-                    Text("· \(c.title)").font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
-                }
-            }
-            Text(flow?.subject ?? c.title).font(PDType.font(15, .bold)).lineLimit(1).padding(.top, 6).padding(.bottom, 2)
-            Text(c.detail).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(2)
+            HandoffHeader(content: c)
+            Text(flow?.subject ?? c.title).font(PDType.font(15, .bold)).fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6).padding(.bottom, 2)
+            Text(c.detail).font(PDType.meta).foregroundStyle(theme.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
             if let flow {
                 HStack(spacing: 8) {
@@ -367,7 +441,7 @@ extension PopupCard {
                     .padding(.top, 10)
                 }
             } else if let meta = c.meta {
-                Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1).padding(.top, 4)
+                Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             Spacer(minLength: 0)
             if !c.actions.isEmpty { actions(short: true) }
@@ -383,9 +457,9 @@ extension PopupCard {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Image(systemName: a.symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(a.percent == nil ? signal : theme.secondaryInk)
-                Text(a.name).font(PDType.heading).lineLimit(1)
+                Text(a.name).font(PDType.heading).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
-            .frame(height: 16)
+            .frame(minHeight: 16)
             usageBar(a.percent)
             HStack {
                 Text(a.caption).lineLimit(1)
@@ -465,23 +539,39 @@ struct PopupBlockRow: Identifiable, Equatable {
     }
 }
 
-/// The block's geometry, pure: one card, its top edge fixed, only its height changes. Every row part has a fixed
-/// height, so the window is sized from content, never measured.
+/// The block's geometry: one card, its top edge fixed, only its height changes. A row is as high as its text needs
+/// (`PopupMeasure`), so nothing is cut and nothing is left empty.
+@MainActor
 enum PopupBlockLayout {
     static let width: CGFloat = 480
     static let header: CGFloat = 40
-    static let row: CGFloat = 56
+    static let row: CGFloat = 56  // a row's least: its buttons stay centred in this
     static let more: CGFloat = 44
     static let divider: CGFloat = 1
     static let maxRows = 5
     static let margin: CGFloat = 12
     static let foot: CGFloat = 6  // under the last row's card
-    // An open row's parts under its 56 pt line.
-    static let detail: CGFloat = 34, meta: CGFloat = 18, flow: CGFloat = 68, actions: CGFloat = 42, bottom: CGFloat = 12
+    /// Lines of the title and of the text under it in a closed row.
+    static let closedLines = 2
 
-    static func rowHeight(_ c: PopupContent, open: Bool) -> CGFloat {
-        guard open else { return row }
-        return row + detail + (c.meta != nil ? meta : 0) + (c.flow != nil ? flow : 0) + (c.actions.count > 1 ? actions : 0) + bottom
+    static func rowHeight(_ c: PopupContent, open: Bool) -> CGFloat { open ? size(c).open : size(c).closed }
+
+    /// Opening the row shows something a closed one doesn't: more parts, or text the closed one cuts. No: no chevron.
+    static func hasMore(_ c: PopupContent) -> Bool { size(c).more }
+
+    private struct RowSize { let content: PopupContent, more: Bool, closed: CGFloat, open: CGFloat }
+    private static var sizes: [RowSize] = []
+
+    /// Each row is laid out once: the heights are asked for many times in one redraw.
+    private static func size(_ c: PopupContent) -> RowSize {
+        if let known = sizes.first(where: { $0.content == c }) { return known }
+        func measure(open: Bool, toggle: Bool) -> CGFloat {
+            PopupMeasure.height(PopupCard(c: c, row: open, toggle: toggle ? {} : nil), width: width)
+        }
+        let more = c.flow != nil || c.meta != nil || c.actions.count > 1 || measure(open: true, toggle: false) > measure(open: false, toggle: false)
+        let new = RowSize(content: c, more: more, closed: measure(open: false, toggle: more), open: measure(open: true, toggle: more))
+        sizes = sizes.suffix(31) + [new]
+        return new
     }
 
     /// Rows shown (the rest go under "+N more"): at most `maxRows`, and only as many as fit `room` with every one
@@ -541,9 +631,8 @@ struct PopupBlockView: View {
             .frame(height: PopupBlockLayout.header)
             ForEach(rows.prefix(shown)) { row in
                 let open = block.isOpen(row)
-                PopupCard(c: row.content, shape: .handoff, g: PopupShape.handoff.geometry(row.content), expanded: open,
-                          onHover: { _ in }, onAction: { onAction(row.id, $0) },
-                          row: .init(toggle: block.always ? nil : { block.toggle(row) }))
+                PopupCard(c: row.content, row: open, toggle: block.always || !PopupBlockLayout.hasMore(row.content) ? nil : { block.toggle(row) },
+                          onAction: { onAction(row.id, $0) })
                     .frame(height: PopupBlockLayout.rowHeight(row.content, open: open), alignment: .top)
                     .clipped()
                     .background(Color.clear.pdCard().padding(.horizontal, 8).padding(.vertical, 1.5))
@@ -593,64 +682,73 @@ private struct PopupSurface<S: InsettableShape>: View {
 }
 
 extension PopupCard {
-    /// A block row: line 1 the state and title, line 2 what moves where (or the detail), the first button and a
-    /// chevron on the right; open, the detail, meta, accounts and the other buttons under it. The first button stays
-    /// in the line when the row opens, so the pointer never loses it.
+    /// A row of the group block, `open` or not.
+    init(c: PopupContent, row open: Bool, toggle: (() -> Void)? = nil, onAction: @escaping (String) -> Void = { _ in }) {
+        self.init(c: c, shape: .handoff, g: .init(open: .zero), expanded: open, onHover: { _ in }, onAction: onAction,
+                  row: .init(toggle: toggle))
+    }
+
+    /// A block row: the state and title, under them what moves where (or the detail), then the first button and, when
+    /// there is more, a chevron. Open, the whole detail takes that line's place, with meta, accounts and the other
+    /// buttons under it. The buttons stay at the top, so the pointer never loses them.
     func blockRow(_ toggle: (() -> Void)?) -> some View {
         // A question: its folders and from → to; an alert (whose title already says the move): its detail.
         let summary = c.flow.flatMap { f in f.subject.map { "\($0) · \(f.from.name) → \(f.to.name)" } } ?? c.detail
-        let line = HStack(spacing: 10) {
+        let text = expanded ? c.detail : summary
+        let lines = expanded ? nil : PopupBlockLayout.closedLines
+        let line = HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
+                HStack(alignment: .top, spacing: 6) {
                     statePill.fixedSize()
-                    Text(c.title).font(PDType.heading).lineLimit(1)
+                    Text(c.title).font(PDType.heading).lineLimit(lines).fixedSize(horizontal: false, vertical: true)
                 }
-                Text(summary).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(1)
+                Text(text).font(PDType.meta).foregroundStyle(theme.secondaryInk).lineLimit(lines)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: PopupBlockLayout.row, alignment: .leading)
             if toggle != nil {
                 Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.secondaryInk)
                     .rotationEffect(.degrees(expanded ? 180 : 0))
+                    .frame(height: PopupBlockLayout.row)
             }
         }
         .contentShape(Rectangle())
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
                 if let toggle {
                     Button(action: toggle) { line }
                         .buttonStyle(.plain)
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(spoken). \(summary)")
+                        .accessibilityLabel("\(spoken). \(text)")
                         .accessibilityValue(expanded ? "Expanded" : "Collapsed")
                         .pdTip(expanded ? "Click to collapse" : "Click to expand")
                 } else {
-                    line.accessibilityElement(children: .ignore).accessibilityLabel("\(spoken). \(summary)")
+                    line.accessibilityElement(children: .ignore).accessibilityLabel("\(spoken). \(text)")
                 }
-                if let first = c.actions.first {
-                    Button(first.short) { onAction(first.id) }
-                        .pdButton(.tinted, tip: first.help)  // one row is not the whole card: nothing is filled
-                        .fixedSize()
-                }
-                if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
-                    Button { onAction(close.id) } label: {
-                        Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk)
-                            .frame(width: 26, height: 26).contentShape(Rectangle())
+                HStack(spacing: 10) {
+                    if let first = c.actions.first {
+                        Button(first.short) { onAction(first.id) }
+                            .pdButton(.tinted, tip: first.help)  // one row is not the whole card: nothing is filled
+                            .fixedSize()
                     }
-                    .buttonStyle(.plain)
-                    .pdTip(close.help)
-                    .accessibilityLabel("Dismiss \(c.title)")
+                    if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
+                        Button { onAction(close.id) } label: {
+                            Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk)
+                                .frame(width: 26, height: 26).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .pdTip(close.help)
+                        .accessibilityLabel("Dismiss \(c.title)")
+                    }
                 }
+                .frame(height: PopupBlockLayout.row)
             }
-            .frame(height: PopupBlockLayout.row)
-            if expanded {
+            if expanded, c.meta != nil || c.flow != nil || c.actions.count > 1 {
                 VStack(alignment: .leading, spacing: 0) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(c.detail).lineLimit(2).fixedSize(horizontal: false, vertical: true)  // whole, even when line 2 repeats it cut
-                        if let meta = c.meta { Text(meta).lineLimit(1) }
+                    if let meta = c.meta {
+                        Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(PDType.meta).foregroundStyle(theme.secondaryInk)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                    .frame(height: PopupBlockLayout.detail + (c.meta != nil ? PopupBlockLayout.meta : 0), alignment: .topLeading)
                     if let flow = c.flow {
                         HStack(spacing: 8) {
                             tile(flow.from)
@@ -663,20 +761,19 @@ extension PopupCard {
                             tile(flow.to)
                         }
                         .padding(.top, 8)
-                        .frame(height: PopupBlockLayout.flow, alignment: .top)
                     }
                     if c.actions.count > 1 {
-                        actions(short: true, skipPrimary: true)
-                            .padding(.top, 10)
-                            .frame(height: PopupBlockLayout.actions, alignment: .top)
+                        actions(short: true, skipPrimary: true).padding(.top, 10)
                     }
                 }
                 .padding(.trailing, 6)
+                .padding(.bottom, 12)
                 .transition(.opacity)
             }
         }
         .padding(.leading, 20).padding(.trailing, 14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
     }
 }

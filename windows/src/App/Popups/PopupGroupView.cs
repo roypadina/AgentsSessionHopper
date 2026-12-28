@@ -39,41 +39,77 @@ internal static class PopupGroupView
     private static FrameworkElement Row(GroupRow row, Action<string> toggle, Action<PopupRole> press, string? problem)
     {
         var c = row.Content;
-        var title = PopupView.Title(c.Title);
-        var summary = c.Summary == problem ? null : Said(c.Summary, PDFont.Meta, PDColor.SecondaryInk).Tip(c.Summary);
-        var words = V(3, Fill(title, left: PopupView.State(c).Margin(0, 0, 6)), summary);
-        FrameworkElement face = words;
-        if (row.CanToggle)
-        {
-            var arrow = Icon(row.Open ? PDGlyph.Up : PDGlyph.Down, PDFont.Small.Size, PDColor.SecondaryInk).Margin(8, 0, 0);
-            var expand = new PDButton("", () => toggle(row.Key), row.ToggleTip, PDButtonKind.Plain)
-            {
-                Content = Fill(words, right: arrow), HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Padding = new Thickness(0),
-            }.Named(row.Spoken, row.ToggleTip);
-            AutomationProperties.SetItemStatus(expand, row.SpokenValue);
-            face = expand;
-        }
-        else words.Named(row.Spoken, row.SpokenValue);
-        face.VerticalAlignment = VerticalAlignment.Center;
-
         var actions = H(8, c.Actions.FirstOrDefault() is { } first
                 ? PopupView.ActionButton(first, first.Short, PDButtonKind.Tinted, press) : null,
             c.Close is { } button
                 ? PDButton.OnlyIcon(PDGlyph.Close, row.CloseName, () => press(button.Role), size: PDFont.Small.Size)
                     .Named(row.CloseName, button.Help).Tip(button.Help)
                 : null).Margin(10, 0, 0);
+
+        // Closed: two lines at most. Open: all of it, and the whole text takes the short line's place.
+        var title = PopupView.Title(c.Title, lines: row.Open ? 1 : 2, wrap: row.Open);
+        var under = row.Open ? PopupView.Detail(c, problem)
+            : c.Summary == problem ? null : Said(c.Summary, PDFont.Meta, PDColor.SecondaryInk, lines: 2).Tip(c.Summary);
+        // An arrow only when opening shows something: more parts, or words the closed row cuts.
+        var more = row.CanToggle && (c.Flow is not null || c.Meta is not null || c.Actions.Count > 1 || Cut(c, actions));
+
+        var pill = PopupView.State(c).Margin(0, 0, 6);
+        pill.VerticalAlignment = VerticalAlignment.Top;
+        var words = V(3, Fill(title, left: pill), under);
+        words.VerticalAlignment = VerticalAlignment.Center;
+        var line = new Grid { MinHeight = 40 };
+        line.Children.Add(words);
+        FrameworkElement face = line;
+        if (more)
+        {
+            // Level with the buttons, however tall the words are.
+            var arrow = new Grid { Height = 40, VerticalAlignment = VerticalAlignment.Top };
+            arrow.Children.Add(Icon(row.Open ? PDGlyph.Up : PDGlyph.Down, PDFont.Small.Size, PDColor.SecondaryInk).Margin(8, 0, 0));
+            var expand = new PDButton("", () => toggle(row.Key), row.ToggleTip, PDButtonKind.Plain)
+            {
+                Content = Fill(line, right: arrow), HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(0),
+            }.Named(row.Spoken, row.ToggleTip);
+            AutomationProperties.SetItemStatus(expand, row.SpokenValue);
+            face = expand;
+        }
+        else words.Named(row.Spoken, row.SpokenValue);
+        face.VerticalAlignment = VerticalAlignment.Top;
+
+        // The buttons stay at the top as the row grows.
+        var held = new Grid { Height = 40, VerticalAlignment = VerticalAlignment.Top };
+        actions.VerticalAlignment = VerticalAlignment.Center;
+        held.Children.Add(actions);
         var header = new Grid { MinHeight = 40 };
         header.ColumnDefinitions.Add(new ColumnDefinition());
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(actions, 1);
+        Grid.SetColumn(held, 1);
         header.Children.Add(face);
-        header.Children.Add(actions);
+        header.Children.Add(held);
 
-        FrameworkElement? extras = row.Open ? V(3, PopupView.Detail(c, problem), PopupView.Meta(c),
+        FrameworkElement? extras = row.Open ? V(3, PopupView.Meta(c),
             c.Flow is { } flow ? PopupView.Accounts(flow, c.Role).Margin(0, 5) : null,
             PopupView.Actions(c, press, shortLabels: true, skipPrimary: true)?.Margin(0, 7))
             : problem is null ? null : PopupView.Detail(c, problem);
         return Box(V(7, header, extras), PDColor.Surface, PDRadius.Card, 10, 6, PDColor.Stroke);
+    }
+
+    /// <summary>Whether a closed row cuts its title or the line under it: either needs more than two lines.</summary>
+    private static bool Cut(PopupContent c, FrameworkElement actions)
+    {
+        var anyRoom = new Size(double.PositiveInfinity, double.PositiveInfinity);
+        actions.Measure(anyRoom);
+        var state = PopupView.State(c);
+        state.Measure(anyRoom);
+        // Inside the card's and the row's edges, beside the buttons.
+        var room = PopupBlockLayout.Width - 36 - actions.DesiredSize.Width;
+        return Over(PopupView.Title(c.Title, wrap: true), room - state.DesiredSize.Width - 6)
+            || Over(Said(c.Summary, PDFont.Meta, wrap: true), room);
+    }
+
+    private static bool Over(TextBlock text, double width)
+    {
+        text.Measure(new Size(Math.Max(1, width), double.PositiveInfinity));
+        return text.DesiredSize.Height > 2 * Math.Ceiling(text.FontSize * 1.36) + 2;
     }
 }

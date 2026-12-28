@@ -259,13 +259,25 @@ public static class Alerts
                 var criticalKey = $"usage-critical|{profile}|{shortName}";
                 if (kind == AlertKind.UsageWarning && Seen(ReadMemory(env.Paths).GetValueOrDefault(criticalKey))) continue;
                 var key = $"{new AlertKindJson().RawValue(kind)}|{profile}|{shortName}";
-                var resetText = reset is double timestamp ? ", " + ProfileLimits.ResetAt(timestamp, at) : "";
                 Fire(kind, profile, key, config, env, at, active,
                     $"{config.Display(profile)}: {Rounded(window.UsedPercentage)}% of its {name} limit",
-                    FormattableString.Invariant($"{config.Display(profile)} passed {(int)threshold}% of its {name} usage{resetText}."),
+                    StartsAgain(reset, at),
                     old => Seen(old) ? null : reset.HasValue ? new Memory { Window = reset } : new Memory { Until = at + Cooldown });
             }
         }
+    }
+
+    /// <summary>A usage alert's second line (its title says which account, which window and how full).</summary>
+    internal static string StartsAgain(double? reset, double now)
+    {
+        if (reset is not double at) return "When it starts again is not known.";
+        var minutes = (int)Math.Round((at - now) / 60, MidpointRounding.AwayFromZero);
+        static string Count(int n, string unit) => $"{n} {unit}{(n == 1 ? "" : "s")}";
+        static int Whole(double n) => (int)Math.Round(n, MidpointRounding.AwayFromZero);
+        var wait = minutes <= 0 ? "" : minutes < 60 ? $", in {Count(minutes, "minute")}"
+            : minutes < 48 * 60 ? $", in about {Count(Whole(minutes / 60.0), "hour")}"
+            : $", in about {Count(Whole(minutes / 1440.0), "day")}";
+        return $"Starts again at {ProfileLimits.Clock(at, now)}{wait}.";
     }
 
     internal static void Warmup(string profile, string title, string body, HopperEnvironment env, double now) =>

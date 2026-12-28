@@ -1108,7 +1108,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 85% of its 5-hour usage, reset at 05:00 (~2H).",
+              "body" : "Starts again at 05:00, in about 2 hours.",
               "id" : "@ID@",
               "kind" : "usage-warning",
               "mac" : true,
@@ -1164,7 +1164,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 97% of its 5-hour usage, reset at 05:01 (~2H).",
+              "body" : "Starts again at 05:01, in about 2 hours.",
               "id" : "@ID@",
               "kind" : "usage-critical",
               "mac" : true,
@@ -1198,7 +1198,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 97% of its 5-hour usage, reset at 05:03 (~2H).",
+              "body" : "Starts again at 05:03, in about 2 hours.",
               "id" : "@ID@",
               "kind" : "usage-critical",
               "mac" : true,
@@ -1245,7 +1245,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 97% of its 5-hour usage, reset at 05:00 (~2H).",
+              "body" : "Starts again at 05:00, in about 2 hours.",
               "id" : "@ID@",
               "kind" : "usage-critical",
               "mac" : true,
@@ -1255,7 +1255,7 @@
               "ts" : "@TS@"
             },
             {
-              "body" : "Main passed 85% of its weekly usage, reset at Sun 10:33 (~56H).",
+              "body" : "Starts again at Sun 10:33, in about 2 days.",
               "id" : "@ID@",
               "kind" : "usage-warning",
               "mac" : true,
@@ -1313,7 +1313,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 85% of its 5-hour usage.",
+              "body" : "When it starts again is not known.",
               "id" : "@ID@",
               "kind" : "usage-warning",
               "mac" : true,
@@ -1354,7 +1354,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 85% of its 5-hour usage.",
+              "body" : "When it starts again is not known.",
               "id" : "@ID@",
               "kind" : "usage-warning",
               "mac" : true,
@@ -1420,7 +1420,7 @@
           },
           "new_alerts" : [
             {
-              "body" : "Main passed 97% of its 5-hour usage, reset at 05:00 (~2H).",
+              "body" : "Starts again at 05:00, in about 2 hours.",
               "id" : "@ID@",
               "kind" : "usage-critical",
               "mac" : true,

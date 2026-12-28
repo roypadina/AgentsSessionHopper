@@ -45,7 +45,7 @@ internal static class PopupView
     private static Border Hairline(PopupContent c, Action<PopupRole> press, string? problem)
     {
         var words = V(0, SourceRow(c),
-            Title(c.Title, lines: 2).Margin(0, 7, 0, 3), Detail(c, problem), Meta(c)?.Margin(0, 4));
+            Title(c.Title, wrap: true).Margin(0, 7, 0, 3), Detail(c, problem), Meta(c)?.Margin(0, 4));
         FrameworkElement? number = null;
         if (c.Badge is { } badge)
         {
@@ -76,7 +76,7 @@ internal static class PopupView
             more.Visibility = open ? Visibility.Hidden : Visibility.Visible;
         }
         var buttons = H(6, primary is null ? null : ActionButton(primary, primary.Short, PDButtonKind.Filled, press), more);
-        var line = CompactLine(10, H(8, State(c), Badge(c, 20)), divider, Title(c.Title).Named(c.Spoken), buttons);
+        var line = CompactLine(10, H(8, State(c), Badge(c, 20)), divider, Title(c.Title, lines: 2).Named(c.Spoken), buttons);
         line.MinHeight = lineHeight - 2;
         var details = open ? V(6, Detail(c, problem, PDColor.Ink), Meta(c), Actions(c, press, skipPrimary: true)?.Margin(0, 4))
             : problem is null ? null : V(0, Detail(c, problem));
@@ -96,7 +96,7 @@ internal static class PopupView
             }.Named(c.Spoken);
         }
         var words = V(0, top,
-            open ? Title(c.Title).Margin(0, 6, 0, 3) : null,
+            open ? Title(c.Title, wrap: true).Margin(0, 6, 0, 3) : null,
             open || problem is not null ? Detail(c, problem) : null,
             open ? Meta(c)?.Margin(0, 3) : null);
         var card = Box(Fill(words, bottom: open ? Actions(c, press, shortLabels: true)?.Margin(0, 10) : null),
@@ -110,9 +110,9 @@ internal static class PopupView
     {
         var subject = c.Flow?.Subject;
         var source = subject is null ? SourceRow(c)
-            : Fill(Said(c.Title, PDFont.Meta, PDColor.SecondaryInk).Tip(c.Title),
+            : Fill(Said(c.Title, PDFont.Meta, PDColor.SecondaryInk, wrap: true).Tip(c.Title),
                 left: H(6, SourceRow(c), Dot()).Margin(0, 0, 6));
-        var words = V(0, source, Title(subject ?? c.Title).Margin(0, 6, 0, 2), Detail(c, problem),
+        var words = V(0, source, Title(subject ?? c.Title, wrap: true).Margin(0, 6, 0, 2), Detail(c, problem),
             c.Flow is { } flow ? Accounts(flow, c.Role, all: true).Margin(0, 10) : Meta(c)?.Margin(0, 4));
         return Box(Fill(words, bottom: Actions(c, press, shortLabels: true)?.Margin(0, 8)),
             PDColor.Surface, 2 * PDRadius.Window, stroke: PDColor.Stroke).WithPadding(14, 11, 14, 11);
@@ -130,8 +130,8 @@ internal static class PopupView
 
     internal static TextBlock Dot() => Text("·", PDFont.SmallStrong, PDColor.SecondaryInk);
 
-    internal static TextBlock Title(string title, int lines = 1) =>
-        Said(title, PDFont.BodyStrong with { Weight = FontWeights.Bold }, lines: lines).Tip(title);
+    internal static TextBlock Title(string title, int lines = 1, bool wrap = false) =>
+        Said(title, PDFont.BodyStrong with { Weight = FontWeights.Bold }, wrap: wrap, lines: lines).Tip(title);
 
     internal static PDPill State(PopupContent c) => new(c.State, Look.Glyph(c.Symbol), Look.Colour(c.Role), filled: true);
 
@@ -145,11 +145,11 @@ internal static class PopupView
     }
 
     internal static TextBlock Detail(PopupContent c, string? problem, string ink = PDColor.SecondaryInk) => problem is null
-        ? Said(c.Detail, PDFont.Meta, ink, lines: 2).Tip(c.Detail)
+        ? Said(c.Detail, PDFont.Meta, ink, wrap: true).Tip(c.Detail)
         : Said(problem, PDFont.Meta, PDColor.RoleInk(PDRole.Fix), wrap: true).Tip(problem);
 
     internal static TextBlock? Meta(PopupContent c) => c.Meta is { } meta
-        ? Said(meta, PDFont.Meta, PDColor.SecondaryInk).Tip(meta) : null;
+        ? Said(meta, PDFont.Meta, PDColor.SecondaryInk, wrap: true).Tip(meta) : null;
 
     private static FrameworkElement CompactLine(double gap, FrameworkElement state, FrameworkElement separator,
         FrameworkElement? title, FrameworkElement? trailing)
@@ -197,7 +197,7 @@ internal static class PopupView
     private static Border Account(PopupAccount account, Role signal)
     {
         var iconInk = account.Percent is null ? PDColor.RoleInk(Look.Colour(signal)) : PDColor.SecondaryInk;
-        var name = Said(account.Name, PDFont.BodyStrong).Tip(account.Name);
+        var name = Said(account.Name, PDFont.BodyStrong, wrap: true).Tip(account.Name);
         var title = Fill(name, left: Icon(Look.Glyph(account.Symbol), PDFont.Small.Size, iconInk).Margin(0, 0, 5));
         var caption = Said(account.Caption, PDFont.Caption, PDColor.SecondaryInk).Tip(account.Caption);
         var used = account.Used is { } usage ? Text(usage, PDFont.Caption, PDColor.SecondaryInk).Margin(4) : null;

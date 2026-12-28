@@ -195,4 +195,19 @@ final class SessionNameTests: XCTestCase {
         try FileIO.encode(SessionRecord(session: id, resume: id, pid: getpid(), child: 0, profile: "a", cwd: "/x", started: "t"), to: env.paths.session(id).record)
         XCTAssertEqual(HopperSnapshot.load(env.paths, home: box.home).names[id], "fix-the-tests")
     }
+
+    func test_startsAgainSaysWhenInPlainWords() {
+        let now = 1_000_000.0
+        func wait(_ minutes: Double) -> String {
+            Alerts.startsAgain(now + minutes * 60, now: now).replacingOccurrences(of: "Starts again at \(ProfileLimits.clock(now + minutes * 60, now: now))", with: "")
+        }
+        XCTAssertEqual(wait(1), ", in 1 minute.")
+        XCTAssertEqual(wait(45), ", in 45 minutes.")
+        XCTAssertEqual(wait(60), ", in about 1 hour.")
+        XCTAssertEqual(wait(125), ", in about 2 hours.")
+        XCTAssertEqual(wait(47 * 60), ", in about 47 hours.")
+        XCTAssertEqual(wait(72 * 60), ", in about 3 days.")
+        XCTAssertEqual(wait(-5), ".", "past: the time alone")
+        XCTAssertEqual(Alerts.startsAgain(nil, now: now), "When it starts again is not known.")
+    }
 }

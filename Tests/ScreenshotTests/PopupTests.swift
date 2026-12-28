@@ -138,8 +138,9 @@ final class PopupTests: XCTestCase {
         XCTAssertEqual(PopupBlockLayout.shown(Array(content.prefix(3)), room: 10_000), 3)
         XCTAssertEqual(PopupBlockLayout.shown(content, room: 100), 1, "the first always shows")
         let closed = content.map { ($0, false) }
-        XCTAssertEqual(PopupBlockLayout.height(closed, shown: 5), 40 + 5 * 57 + 45, "header, 5 rows, +N more")
-        XCTAssertEqual(PopupBlockLayout.height(Array(closed.prefix(2)), shown: 2), 40 + 2 * 57 + 6, "no +N more when all show")
+        let heights = content.prefix(5).map { PopupBlockLayout.rowHeight($0, open: false) }
+        XCTAssertEqual(PopupBlockLayout.height(closed, shown: 5), 40 + heights.reduce(0, +) + 5 + 45, "header, 5 rows, +N more")
+        XCTAssertEqual(PopupBlockLayout.height(Array(closed.prefix(2)), shown: 2), 40 + heights[0] + heights[1] + 2 + 6, "no +N more when all show")
 
         let model = BlockModel()
         model.rows = Self.rows(7)
@@ -260,6 +261,43 @@ final class PopupTests: XCTestCase {
     /// The app's accent is readable wherever the parts draw it, light, dark and Increase Contrast. The package tests the rest.
     func test_accentContrast() {
         XCTAssertEqual(Look.theme.contrastProblems(), [])
+    }
+
+    /// A usage alert: "OK" is its only button, no accounts. `name`: the profile.
+    static func usageAlert(_ name: String = "royp2", detail: String = "Starts again at 05:00, in about 2 hours.") -> PopupContent {
+        Popups.item(AlertRecord(kind: "usage-critical", profile: name, title: "\(name): 95% of its 5-hour limit", body: detail), percent: 95).content
+    }
+
+    static let longText = "This session's sessionhopper process holds 1.2 GB; a healthy one stays under 50 MB. Restart the session to free it (/exit, or Ctrl-C while it waits for a reset, then sessionhopper --resume) and please report it."
+
+    /// A chevron only when opening shows something: more parts, or text the closed row cuts.
+    func test_rowHasMore() {
+        XCTAssertFalse(PopupBlockLayout.hasMore(Self.usageAlert()))
+        XCTAssertFalse(PopupBlockLayout.hasMore(Self.usageAlert(detail: "A second line that needs two lines in a closed row, and nothing more than that, so there is no chevron.")))
+        XCTAssertTrue(PopupBlockLayout.hasMore(Self.usageAlert(detail: Self.longText)), "cut at two lines")
+        XCTAssertTrue(PopupBlockLayout.hasMore(Self.usageAlert(String(repeating: "Engineering team account ", count: 6))), "title cut at two lines")
+        XCTAssertTrue(PopupBlockLayout.hasMore(Popups.sample(.usageWarning).content), "a question: folders, accounts, other buttons")
+        XCTAssertTrue(PopupBlockLayout.hasMore(Popups.sample(.switched).content), "accounts")
+    }
+
+    /// A row is as high as its text: it grows when text wraps, and opening one with nothing more changes nothing.
+    func test_rowHeightFollowsText() {
+        let short = Self.usageAlert()
+        let closed = PopupBlockLayout.rowHeight(short, open: false)
+        XCTAssertEqual(closed, PopupBlockLayout.row, "one line each: the least")
+        XCTAssertEqual(PopupBlockLayout.rowHeight(short, open: true), closed, "no empty space under an urgent row")
+        let long = Self.usageAlert(detail: Self.longText)
+        XCTAssertGreaterThan(PopupBlockLayout.rowHeight(long, open: false), closed, "wraps to two lines")
+        XCTAssertGreaterThan(PopupBlockLayout.rowHeight(long, open: true), PopupBlockLayout.rowHeight(long, open: false), "open: all of it")
+    }
+
+    /// A single card grows for a long text and keeps its size for a short one.
+    func test_cardHeightFollowsText() {
+        for shape in PopupShape.allCases {
+            let short = shape.geometry(Self.usageAlert()).open.height
+            XCTAssertGreaterThan(shape.geometry(Self.usageAlert(detail: Self.longText + " " + Self.longText)).open.height, short, "\(shape)")
+            XCTAssertEqual(shape.geometry(Self.usageAlert("work")).open.height, short, "\(shape)")
+        }
     }
 
     /// The states in words, as shown and spoken.
