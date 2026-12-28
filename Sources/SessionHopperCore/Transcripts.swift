@@ -133,7 +133,7 @@ public enum Transcripts {
     public static func cwd(of url: URL) -> String? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
-        let data = (try? h.read(upToCount: 1024 * 1024)) ?? Data()
+        let data = head(h)
         let launchDir = url.deletingLastPathComponent().lastPathComponent
         var first: String?
         for line in data.split(separator: UInt8(ascii: "\n")) {
@@ -147,6 +147,23 @@ public enum Transcripts {
             if dirName(for: p) == launchDir { return p }
         }
         return first
+    }
+
+    /// The first megabyte, and on to the end of a line it cuts: a first message with a picture in it is one long line.
+    private static func head(_ h: FileHandle) -> Data {
+        let window = 1024 * 1024, newline = UInt8(ascii: "\n")
+        var data = (try? h.read(upToCount: window)) ?? Data()
+        while data.count >= window, data.last != newline, data.count < 32 * window, let more = try? h.read(upToCount: window), !more.isEmpty {
+            guard let end = more.firstIndex(of: newline) else { data += more; continue }
+            return data + more[...end]
+        }
+        return data
+    }
+
+    /// For a terminal: titles, prompts and folders can hold control characters, which would run there. Line ends stay.
+    public static func printable(_ s: String) -> String {
+        guard s.unicodeScalars.contains(where: { $0 != "\n" && $0.properties.generalCategory == .control }) else { return s }
+        return String(String.UnicodeScalarView(s.unicodeScalars.map { $0 != "\n" && $0.properties.generalCategory == .control ? " " : $0 }))
     }
 
     /// Did the conversation's last turn end with Claude Code's reply written? Decided by the last main-thread
@@ -228,7 +245,7 @@ public enum Transcripts {
     static func scan(_ url: URL) -> (prompt: String?, cwd: String?, sidechain: Bool, started: Date?) {
         guard let h = try? FileHandle(forReadingFrom: url) else { return (nil, nil, false, nil) }
         defer { try? h.close() }
-        let data = (try? h.read(upToCount: 1024 * 1024)) ?? Data()
+        let data = head(h)
         var cwd: String?
         var started: Date?
         for line in data.split(separator: UInt8(ascii: "\n")) {

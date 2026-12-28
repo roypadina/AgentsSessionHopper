@@ -217,7 +217,7 @@ func statusCommand(_ a: [String]) -> Int32 {
                     state += "; waits at most 10 min (SESSIONHOPPER_JOB_WAIT), or move now with `sessionhopper switch --now`"
                 }
             } else if let sug = x.suggestion, !sug.dismissed { state += ", suggest: \(HookHandler.suggestionText(sug).replacingOccurrences(of: "[sessionhopper] ", with: ""))" }
-            out("  \(x.record.session.prefix(8))  \(pad(x.record.profile, 10)) \(s.names[x.id].map { "\($0)  " } ?? "")\(env.tilde(x.record.cwd))  \(state)")
+            out("  \(x.record.session.prefix(8))  \(pad(x.record.profile, 10)) \(Transcripts.printable(s.names[x.id].map { "\($0)  " } ?? ""))\(Transcripts.printable(env.tilde(x.record.cwd)))  \(state)")
         }
     }
     if !s.events.isEmpty {
@@ -259,7 +259,7 @@ func resumable(limit: Int, allDirs: Bool) -> [Transcripts.Info] {
 func row(_ i: Transcripts.Info, allDirs: Bool) -> String {
     let age = ago(i.modified.timeIntervalSince1970, now: Date().timeIntervalSince1970)
     let dir = allDirs ? "[\(env.tilde(i.cwd ?? "?"))]  " : ""
-    return "\(pad(age, 8)) \(dir)" + [i.title, i.firstPrompt].compactMap { $0 }.joined(separator: " - ").prefix(74)
+    return Transcripts.printable("\(pad(age, 8)) \(dir)" + [i.title, i.firstPrompt].compactMap { $0 }.joined(separator: " - ").prefix(74)).replacingOccurrences(of: "\n", with: " ")
 }
 
 /// Bare `--resume` in a terminal: the numbered picker. Returns the chosen id.

@@ -58,6 +58,9 @@ enum FileIO {
         _ = bytes.withUnsafeBytes { Foundation.write(fd, $0.baseAddress, $0.count) }
     }
 
+    /// The lines of a log. Damaged bytes spoil their own line only, not the whole file.
+    static func lines(_ url: URL) -> [Substring] { String(decoding: read(url) ?? Data(), as: UTF8.self).split(separator: "\n") }
+
     /// Single-quoted for /bin/sh.
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 

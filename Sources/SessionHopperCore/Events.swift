@@ -116,9 +116,8 @@ public enum EventLog {
     /// Newest last.
     // shortcut: reads the whole file; fine for months of hand-offs, trim or tail-read when retention lands.
     public static func read(_ paths: StatePaths, last n: Int? = nil) -> [HopperEvent] {
-        guard let text = FileIO.readString(paths.events) else { return [] }
         let dec = JSONDecoder()
-        let all = text.split(separator: "\n").compactMap { try? dec.decode(HopperEvent.self, from: Data($0.utf8)) }
+        let all = FileIO.lines(paths.events).compactMap { try? dec.decode(HopperEvent.self, from: Data($0.utf8)) }
         return n.map { Array(all.suffix($0)) } ?? all
     }
 
@@ -138,10 +137,9 @@ public enum EventLog {
 extension EventLog {
     /// Drops entries older than `days`. Rewrites the file (temp + rename).
     public static func prune(_ paths: StatePaths, days: Int = 90, now: Date = Date()) {
-        guard let text = FileIO.readString(paths.events) else { return }
         let cutoff = now.addingTimeInterval(-Double(days) * 86400)
         let iso = ISO8601DateFormatter()
-        let lines = text.split(separator: "\n")
+        let lines = FileIO.lines(paths.events)
         let kept = lines.filter { line in
             guard let ts = FileIO.jsonObject(Data(line.utf8))?["ts"] as? String, let d = iso.date(from: ts) else { return true }
             return d >= cutoff

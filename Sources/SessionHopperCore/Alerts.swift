@@ -305,9 +305,8 @@ public enum Alerts {
 
     /// Newest last.
     public static func read(_ paths: StatePaths, last n: Int = 200) -> [AlertRecord] {
-        guard let text = FileIO.readString(paths.alerts) else { return [] }
         let dec = JSONDecoder()
-        return text.split(separator: "\n").suffix(n).compactMap { try? dec.decode(AlertRecord.self, from: Data($0.utf8)) }
+        return FileIO.lines(paths.alerts).suffix(n).compactMap { try? dec.decode(AlertRecord.self, from: Data($0.utf8)) }
     }
 
     /// `YYYYMMDD-HHMMSS-<4 hex>`, also the ntfy footer's `event`.

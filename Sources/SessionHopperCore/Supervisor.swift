@@ -68,7 +68,7 @@ public final class Supervisor {
         self.env = env
         self.opts = options
         self.adopted = adopt
-        self.say = say
+        self.say = { say(Transcripts.printable($0)) }
         self.evalInterval = max(env.pollInterval * 4, 0.5)
     }
 
