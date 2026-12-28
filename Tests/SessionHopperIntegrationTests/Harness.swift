@@ -19,7 +19,7 @@ final class Harness {
     var env: HopperEnvironment { HopperEnvironment(home: home, stateDir: state, selfPath: Harness.binary.path) }
 
     static let binary: URL = {
-        // The same tests drive the C# engine of Windows (`windows/Scripts/parity.sh`).
+        // The same tests drive the C# engine of Windows (`Scripts/parity.sh` in AgentsSessionHopper-Windows).
         if let other = ProcessInfo.processInfo.environment["ASH_TEST_BIN"], !other.isEmpty { return URL(fileURLWithPath: other) }
         #if os(macOS)
         let products = Bundle.allBundles.first { $0.bundlePath.hasSuffix(".xctest") }!.bundleURL.deletingLastPathComponent()

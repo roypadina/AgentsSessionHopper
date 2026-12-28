@@ -162,7 +162,7 @@ particular shell setup.
 **Linux (x86_64):** the `sessionhopper` CLI only, no menu-bar app. Built for servers that run
 `claude -p`; see [Servers, bots and Linux](#servers-bots-and-linux).
 
-**Windows 11 (x64):** in development; see [Windows](#windows).
+**Windows 11 (x64):** its own app, [AgentsSessionHopper-Windows](https://github.com/roypadina/AgentsSessionHopper-Windows) (no download yet).
 
 ## Install
 
@@ -335,25 +335,6 @@ binary). Every side-panel conversation then runs as a supervised session:
 - A move restarts Claude Code behind the panel: background tasks still running in that conversation
   stop with it.
 - A conversation is open in one place at a time: a second panel or a terminal on the same one is refused.
-
-## Windows
-
-The app and the command line in [`windows/`](windows/) do on Windows 11 what the Mac app does: the usage in the
-taskbar corner, the panel, the pop-ups, Settings, and moves of a running session in Windows Terminal, the classic
-console, Git Bash and the VS Code terminal. There is no release yet. To build it on a Mac, on Linux or in Git Bash
-with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
-
-```bash
-git clone --recurse-submodules https://github.com/roypadina/AgentsSessionHopper.git
-cd AgentsSessionHopper/windows
-Scripts/build.sh          # writes a ZIP to ../dist/windows
-```
-
-Unpack the ZIP on the PC and follow the [`README.md`](windows/install/README.md) in it. Installing changes nothing in
-your terminals or in Claude Code: **Setup** in the app shows what the wrapper would change, does it with one button and
-puts everything back with another.
-
-Not on Windows: shared MCP logins, and updates from inside the app.
 
 ## Servers, bots and Linux
 

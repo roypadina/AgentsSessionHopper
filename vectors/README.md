@@ -26,7 +26,7 @@ suites read them, so a difference between the engines fails a test instead of a 
 
 - `Tests/SessionHopperCoreTests/VectorTests.swift` computes every entry again and compares it with the files, on a Mac only: Foundation on Linux
   reads some odd JSON in its own way.
-- The C# tests in `windows/tests/Core` read the files (they are copied next to the test program, folder `vectors`).
+- The C# tests in [AgentsSessionHopper-Windows](https://github.com/roypadina/AgentsSessionHopper-Windows) (`tests/Core`) read the files (they are copied next to the test program, folder `vectors`).
 - Never edit a file by hand. After a wanted change of the Swift engine run `ASH_WRITE_VECTORS=1 swift test --filter VectorTests`, then read the
   diff: each changed line is something the C# engine has to do too.
 

@@ -1,7 +1,0 @@
-# Known bugs of the Mac engine that must not be in this one, because a move could lose work (windows/PORTING.md). They are run, and the part
-# that fails on the Mac has to pass here. One per line: Class/test  # reason
-# A reason that starts with "either:" lets the test fail as on the Mac too.
-SwitchRelaunchFailureTests/test_F03_allOtherProfilesLoggedOutLeavesTheSessionWhereItIs  # F-03. The sign-in of the target is asked for before the session is ended
-SwitchCrashSignalTests/test_C02_aStaleRecordWithAReusedPidDoesNotBlockResume  # either: C-02. The test plants a record without pidStart, and for such a record the id alone decides. The C# tests judge pidStart
-SwitchCrashSignalTests/test_C04_aReusedPidInClaudeCodesOwnRegistryDoesNotBlockResume  # either: C-04. The test plants an entry of Claude Code without a start time
-SwitchTurnEndTests/test_T02_aTurnThatContinuesAfterStopIsNotCut  # either: T-02. The stand-in names no version of Claude Code, so only the test's 0.5 s after a reply count. With the real one two tests on the PC cover it
