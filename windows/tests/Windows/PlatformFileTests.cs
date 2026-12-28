@@ -112,7 +112,8 @@ public sealed class PlatformFileTests : IDisposable
         WaitFor(() => jobs.Select((_, i) => P($"ready{i}")).All(File.Exists));
         var clock = Stopwatch.StartNew();
         files.Replace(P("go"), []);
-        foreach (var p in all) { Assert.True(p.WaitForExit(45_000)); Assert.Equal(0, p.ExitCode); }
+        // Every step is written through to the disk. Usually 12 to 20 s for all; GitHub's disk can crawl for a while (47 s seen).
+        foreach (var p in all) { Assert.True(p.WaitForExit(150_000)); Assert.Equal(0, p.ExitCode); }
         return clock.ElapsedMilliseconds;
     }
 

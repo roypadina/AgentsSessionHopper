@@ -201,6 +201,8 @@ final class SwitchQueueTests: QACase {
         try h.write("", "queued")
         guard h.must(h.waitFor("notice delivered") { h.read("notified") != nil }, "the notice hook never ran"),
               h.must(h.sessionFiles(sid).contains("warned"), "no warned file after the notice") else { return }
+        // The question still stands, so the session does not take back the "no" to it before it is read here.
+        try h.limits("default", five: 85)
         let r = try h.run(["switch", "--cancel", "--session", sid])
         XCTAssertEqual(r.code, 0, r.stderr)
         XCTAssertTrue(r.stdout.contains("Cancelled: session \(sid.prefix(8)) won't move to work at turn end."), r.stdout)
