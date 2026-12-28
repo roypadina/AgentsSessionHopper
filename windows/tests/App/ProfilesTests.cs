@@ -123,7 +123,7 @@ public sealed class ProfilesPageTests
         Assert.Null(w.Stored.Profile("new"));
     }
 
-    /// <summary>A key or token kept from an earlier profile of that name goes, and the page says so.</summary>
+    /// <summary>A key or token kept from an earlier profile of that name goes when one is added, and the page says so. A folder that is imported keeps it.</summary>
     [Fact]
     public async Task TestAnOldTokenOfThatNameGoes()
     {
@@ -134,8 +134,8 @@ public sealed class ProfilesPageTests
         w.Model.Refresh();
         var p = w.App.Settings.Profiles;
         Assert.True((await p.Import.Run()).Worked);
-        Assert.False(File.Exists(old));
-        Assert.Contains("still stored for new", p.Problem);
+        Assert.True(File.Exists(old));
+        Assert.Null(p.Problem);
 
         old = Path.Combine(w.Env.Paths.Root, "secrets", "client");
         FileIO.Write("an old token", old);

@@ -1,2 +1,3 @@
 # Tests of something that only a Mac or Linux has. They are not run. One per line: Class/test  # reason
-# Empty: what the integration tests use of the Mac (links, /bin/sh, signals, file modes) is in the Unix layer of the C# engine.
+# What the integration tests use of the Mac otherwise (links, /bin/sh, signals, file modes) is in the Unix layer of the C# engine.
+ConversationTests/testAForkBehindAWrapperScriptIsFollowed  # Here `claude` is always a program: the engine starts no .cmd or .bat (PORTING.md), so no script stands between

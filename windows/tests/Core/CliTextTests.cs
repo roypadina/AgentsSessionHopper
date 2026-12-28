@@ -196,22 +196,22 @@ public sealed class CliTextTests : IDisposable
         Assert.Equal(1, HopperConfig.Load(Paths).Profiles.Count(p => p.Dir == dir));
     }
 
-    /// <summary>The name was used before, for another account or an API key.</summary>
+    /// <summary>The name was used before, for another account or an API key. A folder that is imported is most likely that same profile.</summary>
     [Theory(Skip = NeedsMac, SkipUnless = nameof(HasMacPlatform))]
-    [InlineData("profiles add work --no-login")]
-    [InlineData("profiles import")]
-    public void AClaudeProfileDoesNotGetTheSecretOfAnEarlierOne(string words)
+    [InlineData("profiles add work --no-login", false)]
+    [InlineData("profiles import", true)]
+    public void AClaudeProfileDoesNotGetTheSecretOfAnEarlierOne(string words, bool keeps)
     {
         AddProfiles("other");
         var secrets = Path.Combine(Paths.Root, "secrets");
         Os.Files.StoreSecret(secrets, "work", "fake-old-token");
         Os.Files.StoreSecret(secrets, "other", "fake-own-token");
-        if (words.EndsWith("import", StringComparison.Ordinal)) Directory.CreateDirectory(Path.Combine(HomeDir, ".claude-work", "projects"));
+        if (keeps) Directory.CreateDirectory(Path.Combine(HomeDir, ".claude-work", "projects"));
         var (code, stdout, _) = Run(words.Split(' '));
         Assert.Equal(0, code);
-        Assert.Contains("Removed the key or token that was still stored for work, from an earlier profile of that name.\n", stdout);
+        Assert.Equal(!keeps, stdout.Contains("Removed the key or token that was still stored for work, from an earlier profile of that name.\n"));
         Assert.DoesNotContain("fake", stdout);
-        Assert.Null(Os.Files.ReadSecret(secrets, "work"));
+        Assert.Equal(keeps ? "fake-old-token" : null, Os.Files.ReadSecret(secrets, "work"));
         Assert.Equal("fake-own-token", Os.Files.ReadSecret(secrets, "other"));
     }
 
