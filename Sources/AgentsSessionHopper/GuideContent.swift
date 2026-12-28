@@ -295,7 +295,7 @@ struct GuidePicture: View {
         model.state.toggle(model.rows[1])
         let scale: CGFloat = 0.62
         return AlertBlockContent(model: model) { _, _ in }
-            .disabled(true)
+            .allowsHitTesting(false)
             .frame(width: PopupBlockLayout.width, height: model.height)
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: PopupBlockLayout.width * scale, height: model.height * scale, alignment: .topLeading)

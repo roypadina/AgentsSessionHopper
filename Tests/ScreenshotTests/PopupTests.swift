@@ -264,7 +264,7 @@ final class PopupTests: XCTestCase {
     }
 
     /// A usage alert: "OK" is its only button, no accounts. `name`: the profile.
-    static func usageAlert(_ name: String = "royp2", detail: String = "Starts again at 05:00, in about 2 hours.") -> PopupContent {
+    static func usageAlert(_ name: String = "work", detail: String = "Starts again at 05:00, in about 2 hours.") -> PopupContent {
         Popups.item(AlertRecord(kind: "usage-critical", profile: name, title: "\(name): 95% of its 5-hour limit", body: detail), percent: 95).content
     }
 

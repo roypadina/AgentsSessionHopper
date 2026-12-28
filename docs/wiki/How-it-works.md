@@ -43,7 +43,7 @@ Hooks ([docs](https://code.claude.com/docs/en/hooks)) keep track of the turn:
 | `StopFailure` with `error: "rate_limit"` | the account hit its limit |
 | `StopFailure` with `authentication_failed`, `oauth_org_not_allowed` or `account_on_hold` | this profile cannot run (for example its login expired): handled like a limit stop |
 | `Stop` and `SessionStart` (`asyncRewake`, `hook --guard-wait`) | the idle guard's waiter: waits for the supervisor, then exits 2 so Claude Code starts a turn with the guard text (Claude Code 2.1.345+) |
-| `SessionStart` | tells the agent (a few dozen tokens) that the session runs under AgentsSessionHopper and on which profile; with `source: "clear"`, `/clear` started a new conversation in the same process |
+| `SessionStart` | tells the agent (a few dozen tokens) that the session runs under AgentsSessionHopper and on which profile; with `source: "clear"`, `/clear` started a new conversation in the same process; `"resume"` or `"fork"` with another id: `/resume` or a copy went on in that conversation, and the next move follows it |
 
 ## The idle guard
 
