@@ -225,15 +225,17 @@ public sealed class PlatformFileTests : IDisposable
         int reads = 0, writes = 0, bad = 0;
         var slowest = 0L;
         var clock = Stopwatch.StartNew();
-        bool Going() => clock.Elapsed.TotalSeconds < 5;
+        // Five seconds, and on a slow disk until there is something to judge.
+        bool Enough() => Volatile.Read(ref writes) > 100 && Volatile.Read(ref reads) > 100;
+        bool Going() => clock.Elapsed.TotalSeconds < 5 || !Enough() && clock.Elapsed.TotalSeconds < Patience.Of(15);
         void Asker() { while (Going()) { if (!files.Exists(path) || files.Size(path) != 4000 || files.Modified(path) is null) Interlocked.Increment(ref bad); Interlocked.Increment(ref reads); } }
         void Reader() { while (Going()) { var t = Text(path); if (t is null || t.Length != 4000 || t.Any(c => c != t[0])) Interlocked.Increment(ref bad); Interlocked.Increment(ref reads); } }
         void Writer() { for (var n = 0; Going(); n++) { var (e, ms) = Timed(() => files.Replace(path, B(new string((char)('b' + n % 20), 4000)))); if (e is not null) Interlocked.Increment(ref bad); InterlockedMax(ref slowest, ms); Interlocked.Increment(ref writes); } }
         Together([Reader, Reader, Reader, Reader, Asker, Asker, Writer, Writer, Writer]);
         Assert.Equal(0, bad);
-        Assert.True(writes > 100 && reads > 100);
+        Assert.True(Enough(), $"{writes} replaced, {reads} read");
         Assert.Empty(Leftovers());
-        Note($"{writes} replaced, {reads} read in 5 s, 0 torn, 0 missing, 0 failed; slowest replace {slowest} ms");
+        Note($"{writes} replaced, {reads} read in {clock.Elapsed.TotalSeconds:0} s, 0 torn, 0 missing, 0 failed; slowest replace {slowest} ms");
     }
 
     /// <summary>

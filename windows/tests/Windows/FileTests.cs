@@ -33,10 +33,10 @@ public class FileTests
         using var t = new TestFolder();
         var file = t["state.json"];
         File.WriteAllText(file, new string('a', 4000));
-        int reads = 0, torn = 0, written = 0, busy = 0, denied = 0, lost = 0;
+        int reads = 0, torn = 0, written = 0, busy = 0, denied = 0, missing = 0, lost = 0;
         var why = "";
         var clock = Stopwatch.StartNew();
-        bool Going() => clock.Elapsed.TotalSeconds < 3;
+        bool Going() => clock.Elapsed.TotalSeconds < 3 || Volatile.Read(ref written) <= 100 && clock.Elapsed.TotalSeconds < Patience.Of(10);
         var threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
         {
             while (Going())
@@ -50,6 +50,8 @@ public class FileTests
                 }
                 // Rare but real: opened in the very moment of a replace, the old file answers "access denied". A reader has to try again.
                 catch (UnauthorizedAccessException) { Interlocked.Increment(ref denied); }
+                // On a busy computer the old file goes up to half a second before the new one has its name. The app waits for that: AFileThatIsJustBeingReplacedIsNotMissing.
+                catch (FileNotFoundException) { Interlocked.Increment(ref missing); }
                 catch (IOException e) { Interlocked.Increment(ref lost); why = $"{e.HResult:X8} {e.Message}"; }
             }
         })).Concat(Enumerable.Range(0, 3).Select(w => new Thread(() =>
@@ -63,10 +65,11 @@ public class FileTests
         }))).ToList();
         threads.ForEach(x => x.Start());
         threads.ForEach(x => x.Join());
-        TestFolder.Note($"{written} written, {busy} tried again; {reads} read, {torn} torn, {denied} denied, {lost} not found or busy {why}");
+        TestFolder.Note($"{written} written, {busy} tried again; {reads} read, {torn} torn, {denied} denied, {missing} not found, {lost} busy {why}");
         Assert.Equal(0, torn);
         Assert.Equal(0, lost);
-        Assert.True(written > 100);
+        Assert.True(File.Exists(file));
+        Assert.True(written > 100, $"{written} written");
         Assert.True(denied < reads / 100);
     }
 
