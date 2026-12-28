@@ -11,6 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A usage alert's second line now says when the limit starts again, for example "Starts again at 05:00, in about 2 hours", instead of repeating its title. Phone (ntfy) messages say the same.
 
 ### Fixed
+- One conversation can no longer be opened twice at the same moment, in a terminal or a VS Code panel: the second start is refused and takes nothing from the first.
+- After `/resume` inside Claude Code, a move goes on with the conversation you are in, not the one you left. The same after a `/clear` that could not be noted.
+- A session never moves to a profile that does not share its history, where it would have started empty. `switch` to one is refused and says why.
+- Your first prompt is not sent again after a move when options follow it on the command line.
+- VS Code panel: after a limit the turn is really done again on the next account instead of the panel staying silent. A forked conversation moves as itself, a turn Claude Code started by itself is not cut, and a second message sent during a turn is not lost.
+- Sharing a profile's history that was cut off (crash, power cut, quit) is finished the next time, so no conversation stays hidden in the backup folder. Of two copies of a conversation, the longer one that continues it wins.
+- A `config.json` that cannot be read is no longer replaced by the next change: nothing is saved over it, the message names the place in the file, and running sessions keep the settings they had.
+- `hold on` also stops a move or a park the app queued in the same moment, and "Cancelled" is only said when the move really did not begin.
+- A new Claude profile no longer runs on the key or token an earlier profile of the same name left behind, and settings copied into it come without the other profile's usage hooks.
+- The ntfy access token is only sent to the server it was stored for. Another server needs its own token.
+- A damaged move request no longer blocks automatic moves, and a clock that is set back no longer holds a move.
+- A conversation whose first message has a big picture is listed again, control characters in titles are not run by the terminal, and one damaged line no longer hides the whole log.
 - Pop-ups can be read in full: a row of several alerts wraps instead of being cut at one line, an opened row shows its text once with no empty space under it, the arrow shows only when there is more to see, and long profile names, session titles and messages wrap in single pop-ups too (Mac and Windows).
 - An idle session that redraws its status line no longer puts old usage numbers over newer ones, which made a full account look free and moved sessions there and back (#88, thanks @Dor-Sarel). After a limit reset on the account's page, the lower number still comes through.
 - A move that was queued automatically is checked again when it is about to run, and dropped if the account has filled up meanwhile. Moves you ask for always run.

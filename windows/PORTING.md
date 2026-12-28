@@ -6,42 +6,27 @@ and Swift differ, Swift wins, known bugs included (tests mark them with `knownBu
 
 | Mac test | On Windows |
 |---|---|
-| F-03, F-04 | A target that is not signed in or does not share `projects` is refused before the session is ended |
+| F-03 | A target that is not signed in is refused before the session is ended |
 | F-09 | A `claude` that is gone: no move. One that cannot be started after that: the resume command is printed |
 | C-02, C-04 | "Is it alive" compares the start time too (`pidStart` in the session record) |
 | T-02 | A Stop hook that keeps the turn alive does not count as the end of the turn |
-| T-05 | After `/clear` the transcript of the new conversation is read |
-| Q-15 | A broken request to move is removed, a queued one too |
-| G-05 | A `config.json` that cannot be read during a session: the session goes on with what it had |
 
 Other places where the two differ on purpose:
 
-- One conversation has one owner: a lock held from before the first look until the end (`Owner`), by a session and by a VS Code panel. A second start is
-  refused, also in a panel, with a sentence that says where the first one is, and takes nothing away from it.
-- `/resume` inside Claude Code is followed as `/clear` is; the vector "a resume does not change the conversation" keeps Swift's answer. A fork and
-  a `/resume` are followed only when our own Claude Code made them, not a background copy of `/fork`, and never because of a `SessionEnd`. The record
-  then names the new conversation.
-- A profile that cannot see the conversation is left out wherever one is chosen, also after parking and after a failed start. A conversation is looked
-  for with every profile, not only the first.
-- The first prompt is not sent again after a move, wherever it stands on the command line (vectors "ends with a flag", "empty prompt").
-- "Cancelled" is an error when the session has already taken the move, or when the file cannot be removed.
-- `hold on` writes the hold before it drops what the engine queued, and a held session drops the engine's own moves and parks when they would run.
+- A second start of a conversation is refused by both (`Owner`); here the sentence says where the first one is.
+- After `/resume` or `/clear` inside Claude Code the session record names the new conversation here; Swift keeps the first name in it and the new one in
+  `current`.
 - A session that the user leaves while a move is on its way is not started again: `SessionEnd` is one of our hooks here.
-- A VS Code panel follows the conversation Claude Code names, waits for a turn that Claude Code started by itself, takes along a message that was not
-  taken up yet, and drops a queued move when another one ran instead of it, and one that an earlier panel left.
-- A message in a VS Code panel is over when Claude Code says so in any way (its repeat, `command_lifecycle`, the names in a result), and is then never
-  sent again. A turn that is done again after a limit is sent under a new name: Claude Code skips a name the conversation has already.
-- A usage file that is busy counts as "usage unknown", as a missing one. A clock that was set back does not hold a move.
+- A usage file that is busy counts as "usage unknown", as a missing one.
 - A Claude Code that has to be ended by force takes everything with it that was started from the session, also an editor (after 10 seconds, as on the
   Mac): otherwise its commands would run on beside the resumed session.
-- `config.json` that is there and cannot be decoded is an error that names the file, and nothing saves over it; Swift reads it as empty. The
-  vectors (`config.json`, `decode`) keep Swift's answer.
-- `profiles share` that was cut off is finished the next time, also by `profiles add`. Of two copies of a conversation the shorter never wins.
+- `config.json` that is there and cannot be decoded: neither engine saves over it. Here reading it is an error that names the file; Swift says the same
+  sentence and goes on with what it read last, or with nothing. The vectors (`config.json`, `decode`) keep Swift's answer.
+- `profiles share` that fails half way puts the folder back here; in Swift the next `share` finishes it, as both do after a crash.
 - A key that is twice in a settings file of Claude Code: the last one counts, as in Claude Code. Swift takes the first.
-- A Claude profile added under a name that still has a stored key or token does not get it: it is removed, with a sentence.
-- `settings.json` copied into a new profile comes without our hooks and with the user's own status line.
-- Control characters in titles, prompts and folders are printed as spaces.
-- A first message longer than 1 MB (a picture) is read, a conversation in a linked folder is listed, and one damaged line does not hide a log.
+- A key or token left under the name of a removed profile is removed when a Claude profile is added under that name, not when a folder is imported. Here
+  every other save looks for one; Swift does it where a profile is added, because its keys are in the user's Keychain, which a test must never touch.
+- A conversation in a linked folder is listed.
 - `profiles import` compares folders, not their spelling.
 - A reset time after the year 9999 (milliseconds) is unknown.
 
