@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the app knows and does, without any window: it builds and runs its tests on every system. -->
+  <PropertyGroup>
+    <AssemblyName>SessionHopper.AppModel</AssemblyName>
+    <RootNamespace>SessionHopper.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/Core.csproj" />
+    <InternalsVisibleTo Include="AgentsSessionHopper" />
+    <InternalsVisibleTo Include="SessionHopper.App.Tests" />
+    <InternalsVisibleTo Include="Pictures" />
+  </ItemGroup>
+</Project>

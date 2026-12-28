@@ -51,6 +51,8 @@ jobs:
         working-directory: windows
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
@@ -62,6 +64,8 @@ jobs:
       # pseudo console. Without a claude.exe here the tests that need the real one are skipped.
       - name: Engine tests
         run: tests/Core/bin/Debug/net10.0/SessionHopper.Core.Tests.exe
+      - name: App model tests
+        run: tests/App/bin/Debug/net10.0/SessionHopper.App.Tests.exe
       # The single file people get, and a second one for the tests that replace it while it runs.
       - name: Command line
         run: |

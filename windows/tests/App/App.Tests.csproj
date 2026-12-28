@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SessionHopper.App.Tests</AssemblyName>
+    <RootNamespace>SessionHopper.App.Tests</RootNamespace>
+    <IsAotCompatible>false</IsAotCompatible>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/AppModel/AppModel.csproj" />
+    <Compile Include="../Core/TestFolders.cs" />
+    <Content Include="../../../vectors/**/*.json" LinkBase="vectors" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../Sources/AgentsSessionHopper/*.swift" LinkBase="swift" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
