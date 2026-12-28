@@ -17,8 +17,15 @@ final class PanelTests: QACase {
             who=default; [ -n "$CLAUDE_CONFIG_DIR" ] && who=work
             echo "$who $CLAUDE_CODE_ENTRYPOINT ${SID:-new}" >> "$T/panel-env"
             S=${SID:-5b0c7f2e-0000-4000-8000-00000000beef}
+            case " $* " in *" --fork-session "*) S=5b0c7f2e-0000-4000-8000-00000000f0f0;; esac
             mkdir -p "$T/home/.claude/projects/-w" && touch "$T/home/.claude/projects/-w/$S.jsonl"
             echo "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"$S\"}"
+            # behave "self": a turn claude starts by itself, over once `release-self` exists
+            if [ "$(cat "$T/behave-$who" 2>/dev/null)" = self ]; then
+              echo '{"type":"assistant","message":{"content":[{"type":"text","text":"a job is done"}]}}'
+              i=0; while [ ! -e "$T/release-self" ] && [ $i -lt 400 ]; do i=$((i+1)); nap 0.05; done
+              echo '{"type":"result","subtype":"success","is_error":false,"result":"own turn over"}'
+            fi
             n=0
             while IFS= read -r line; do
               echo "$who $line" >> "$T/panel-in"
@@ -27,6 +34,9 @@ final class PanelTests: QACase {
                   id=$(printf '%s' "$line" | sed 's/.*"request_id":"\([^"]*\)".*/\1/')
                   echo "{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"$id\"}}";;
                 *'"type":"user"'*)
+                  # as the real one: a message whose uuid the conversation has already is skipped, without a word
+                  uuid=$(printf '%s' "$line" | sed -n 's/.*"uuid":"\([^"]*\)".*/\1/p')
+                  [ -n "$uuid" ] && { grep -qxF "$uuid" "$T/known" 2>/dev/null && continue; echo "$uuid" >> "$T/known"; }
                   echo "$line"
                   # behave "hold": the n-th message is answered only once `release-<n>` exists (bounded to 20 s)
                   if [ "$(cat "$T/behave-$who" 2>/dev/null)" = hold ]; then
@@ -34,7 +44,7 @@ final class PanelTests: QACase {
                   fi
                   case "$(cat "$T/behave-$who" 2>/dev/null || echo ok)" in
                     ok|hold) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":4102444800}}}}'
-                        echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"panel answer from $who\"}";;
+                        echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"panel answer from $who\",\"user_message_uuid\":\"$uuid\"}";;
                     limit) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","rateLimitType":"five_hour","resetsAt":4102444800}}'
                         echo '{"type":"assistant","message":{"content":[{"type":"text","text":"You have hit your session limit"}]}}'
                         echo '{"type":"result","subtype":"success","is_error":true,"result":"You have hit your session limit"}';;
@@ -52,7 +62,7 @@ final class PanelTests: QACase {
         XCTAssertEqual(r.code, 0, r.stderr)
         XCTAssertTrue(r.stdout.hasPrefix(#"{"type":"system","subtype":"init""#), r.stdout)
         XCTAssertTrue(r.stdout.contains(#""request_id":"init-1""#), "the extension's own request is answered")
-        XCTAssertTrue(r.stdout.hasSuffix("\"panel answer from default\"}\n"), r.stdout)
+        XCTAssertTrue(r.stdout.contains("\"panel answer from default\""), r.stdout)
         XCTAssertEqual(h.read("panel-env"), "default claude-vscode new\n", "the extension's own variables survive")
         XCTAssertEqual(LimitStore.read("default", h.env.paths)?.fiveHour?.usedPercentage, 40)
         XCTAssertEqual(h.events().last.map { [$0.type, $0.to, $0.source] }, ["run", "default", "vscode"])
@@ -102,6 +112,77 @@ final class PanelTests: QACase {
         XCTAssertTrue(env.contains("SESSIONHOPPER_TO_LABEL=paid-key\n"), env)
         XCTAssertTrue(env.contains("SESSIONHOPPER_FROM_LABEL=default\n"), env)
         XCTAssertTrue(try h.run(["profiles"]).stdout.contains("paid-key (name: work)"))
+    }
+
+    /// Claude Code skips a message whose name (`uuid`) the conversation already has, and the failed one is in there.
+    func testATurnThatIsDoneAgainIsNotSkippedAsKnown() throws {
+        try h.write("limit", "behave-default")
+        let named = #"{"type":"user","uuid":"aaaa1111-0000-4000-8000-000000000001","message":{"role":"user","content":"hello"}}"#
+        let r = try h.run([claude] + flags, stdin: initialize + "\n" + named + "\n")
+        XCTAssertTrue(r.stdout.contains("panel answer from work"), "the turn was not done again: \(r.stdout)")
+        let known = (h.read("known") ?? "").split(separator: "\n").map(String.init)
+        XCTAssertEqual(known.count, 2, "sent again under a new name")
+        XCTAssertTrue(r.stdout.contains(#""user_message_uuid":"aaaa1111-0000-4000-8000-000000000001""#), "the panel knows its own name only: \(r.stdout)")
+        for k in known.dropFirst() { XCTAssertFalse(r.stdout.contains(k), "the new name reached the panel: \(r.stdout)") }
+    }
+
+    /// `--fork-session` makes a copy with an id of its own: a move goes on with the copy, not with its parent.
+    func testAForkMovesAsItself() throws {
+        let fork = "5b0c7f2e-0000-4000-8000-00000000f0f0"
+        let pipe = Pipe()
+        let run = try h.start([claude] + flags + ["--resume", sid, "--resume-session-at", "m1", "--fork-session"], input: pipe)
+        pipe.fileHandleForWriting.write(Data((initialize + "\n" + hello + "\n").utf8))
+        if h.waitFor("the record of the copy", timeout: 10, { Sessions.find(fork, self.h.env.paths) != nil }) {
+            XCTAssertNil(Sessions.find(sid, h.env.paths), "the parent is not what runs here")
+            h.must(try h.run(["switch", "work", "--session", fork]).code == 0, "switch failed")
+            h.waitFor("the move") { h.launches.count > 1 }
+            XCTAssertTrue(h.launches.last?.hasSuffix("--resume \(fork)") == true, h.launches.joined(separator: "\n"))
+            XCTAssertFalse(h.launches.last?.contains("--resume-session-at") == true, "said again it would cut off all that came since")
+        }
+        finish(run, pipe)
+        XCTAssertNil(Sessions.find(fork, h.env.paths))
+    }
+
+    /// A turn Claude Code starts by itself (a finished background job) has no message of the panel, and is a turn all the same.
+    func testATurnClaudeStartedByItselfIsNotCut() throws {
+        try h.write("self", "behave-default")
+        let pipe = Pipe()
+        let run = try h.start([claude] + flags, input: pipe)
+        pipe.fileHandleForWriting.write(Data((initialize + "\n").utf8))
+        guard h.must(h.waitFor("the panel session record") { Sessions.find(self.sid, self.h.env.paths) != nil }, "no session record") else { return }
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        h.quiet(4)   // two idle checks
+        XCTAssertTrue(h.events("switch").isEmpty, "the running turn was cut")
+        try h.write("", "release-self")
+        h.waitFor("the move after the turn") { !h.events("switch").isEmpty }
+        finish(run, pipe)
+    }
+
+    /// Sent during a turn, a second message waits in Claude Code: a move at the end of the first one must not lose it.
+    func testASecondMessageDuringATurnIsNotLost() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        h.must(try h.run(["switch", "work", "--session", sid]).code == 0, "switch failed")
+        pipe.fileHandleForWriting.write(Data(#"{"type":"user","message":{"role":"user","content":"second"}}"#.utf8 + [10]))
+        h.quiet(0.5)
+        try h.write("", "release-1")
+        h.quiet(1)
+        try h.write("", "release-2")
+        h.waitFor("the move") { !h.events("switch").isEmpty }
+        try? pipe.fileHandleForWriting.close()
+        let r = h.wait(run)
+        XCTAssertEqual(count(r.stdout, "\"panel answer from "), 2, "one of the two messages got no answer: \(r.stdout)")
+        XCTAssertEqual(count(r.stdout, "\"content\":\"second\""), 1, r.stdout)
+    }
+
+    /// Two panels (or a panel and a terminal) on one conversation: the second is refused and takes nothing away from the first.
+    func testAConversationIsOpenInOnePanelOnly() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        let second = try h.run([claude] + flags + ["--resume", sid], stdin: initialize + "\n")
+        XCTAssertEqual(second.code, 1, second.stdout)
+        XCTAssertTrue(second.stderr.contains("is open in another process"), second.stderr)
+        XCTAssertNotNil(Sessions.find(sid, h.env.paths), "the second one removed the record of the first")
+        finish(run, pipe)
+        XCTAssertFalse(h.sessionFiles(sid).contains("lock"), "\(h.sessionFiles(sid))")
     }
 
     func testAConfirmedSwitchMovesAtTheTurnEnd() throws {

@@ -82,8 +82,9 @@ public enum PanelWrapper {
         var i = 0
         while i < args.count {
             let a = args[i]
-            if ["--resume", "-r", "--session-id"].contains(a) { i += 2; continue }
-            if a.hasPrefix("--resume=") || a.hasPrefix("--session-id=") || ["--continue", "-c", "--fork-session"].contains(a) { i += 1; continue }
+            // `--resume-session-at` names the message to go back to: said again after a move it would cut off all that came since.
+            if ["--resume", "-r", "--session-id", "--resume-session-at"].contains(a) { i += 2; continue }
+            if a.hasPrefix("--resume=") || a.hasPrefix("--session-id=") || a.hasPrefix("--resume-session-at=") || ["--continue", "-c", "--fork-session"].contains(a) { i += 1; continue }
             out.append(a)
             i += 1
         }
@@ -107,14 +108,30 @@ final class PanelSession: @unchecked Sendable {
     private var childIn: FileHandle?
     /// What the extension sent at startup (`initialize`, later `set_*` requests): replayed to a new `claude`.
     private var setup: [(id: String, line: String)] = []
-    private var lastUserLine: String?
+    /// With `--replay-user-messages` claude repeats each message when it takes it up. Until then it waits here: a move must not lose it.
+    private var unread: [Message] = []
+    private struct Message { let uuid: String?, body: Data?, line: String }
+    private let echoes: Bool
+    /// The message of the running turn, for sending it again.
+    private var asked: String?
+    /// Claude Code skips a message whose name (`uuid`) the conversation has already. One that failed is in there too, so it is
+    /// sent again under a new name; the panel only ever sees its own.
+    private var renamed: [(name: String, own: String)] = []
     /// Answers to replayed requests, and the echo/init of a replayed start, are not the extension's business.
     private var swallowIDs: Set<String> = []
     private var swallowInit = false
     private var swallowEcho = false
     private var stdinClosed = false
-    /// A turn is running (a user message was sent, its result has not come).
+    /// A turn is running (a user message was sent, or claude started one by itself; its result has not come).
     private var busy = false
+    /// claude is at work: it said so itself, and a result will come. `busy` begins earlier, when a message is sent.
+    private var working = false
+    /// Uptime of the end of a turn after which messages still waited. claude picks a waiting message up at once; when it is
+    /// silent for `pickUpGrace` nothing runs, and a move may take the message along.
+    private var pickUpSince: TimeInterval?
+    private static let pickUpGrace: TimeInterval = 5
+    /// nil as long as claude has not named the conversation, and when another process has it: then it is run, but not moved.
+    private var owner: Owner?
     private var finished = false
     /// One move decision at a time (turn ends on the reader, idle checks on their own thread).
     private let moveLock = NSLock()
@@ -124,22 +141,41 @@ final class PanelSession: @unchecked Sendable {
         self.claude = claude
         self.args = args
         self.profile = profile
-        self.session = session
+        // claude makes a copy of the one that is named there, and says later which.
+        self.session = args.contains("--fork-session") ? nil : session
         self.env = env
         self.say = say
+        echoes = args.contains("--replay-user-messages")
     }
 
-    private var files: SessionFiles? { lock.sync { session }.map { env.paths.session($0) } }
+    private var files: SessionFiles? { lock.sync { heldFiles } }
+    /// `files`, under `lock`.
+    private var heldFiles: SessionFiles? { owner == nil ? nil : session.map { env.paths.session($0) } }
+    private static func state(_ f: SessionFiles) -> [URL] { [f.record, f.busy, f.pending, f.ctl, f.suggest, f.suggestShown] }
     /// The profile now in use (the idle watcher may change it).
     private var current: Profile { lock.sync { profile } }
 
     func run() -> Int32 {
+        if let session {
+            // A panel that is opened again waits for the one before: ended in the middle of a turn, that one takes a few seconds.
+            let end = ProcessInfo.processInfo.systemUptime + 6
+            while true {
+                owner = Owner.of(session, env.paths)
+                if owner != nil { break }
+                guard ProcessInfo.processInfo.systemUptime < end else { say(Owner.taken(session)); return 1 }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            // What was asked of an earlier process on this conversation is over with it.
+            let f = env.paths.session(session)
+            [f.pending, f.ctl].forEach(FileIO.remove)
+        }
+        defer { owner?.release() }
         guard spawn(args) else { return 127 }
         if session != nil { publish() }
         log(type: "run", from: nil, to: profile.name, trigger: session == nil ? "start" : "resume")
         Thread.detachNewThread { [self] in pumpStdin() }
         Thread.detachNewThread { [self] in watchIdle() }
-        defer { if let f = files { [f.record, f.busy, f.pending, f.ctl, f.suggest, f.suggestShown].forEach(FileIO.remove) } }
+        defer { if let f = files { Self.state(f).forEach(FileIO.remove) } }
         while true {
             guard let out = lock.sync({ child?.standardOutput as? Pipe }) else { break }
             var held: [String] = []   // output of a turn that is failing on a limit
@@ -177,16 +213,36 @@ final class PanelSession: @unchecked Sendable {
     // MARK: claude -> extension
 
     /// One line from `claude`. Returns true when the session moved to a new `claude` (stop reading the old one).
-    private func handle(_ line: String, held: inout [String]) -> Bool {
+    private func handle(_ raw: String, held: inout [String]) -> Bool {
+        let line = lock.sync { renamed }.reduce(raw) { $0.replacingOccurrences(of: $1.name, with: $1.own) }
         let obj = FileIO.jsonObject(Data(line.utf8))
         let type = obj?["type"] as? String
         if type == "control_response", let r = obj?["response"] as? [String: Any], let id = r["request_id"] as? String,
            lock.sync({ swallowIDs.remove(id) != nil }) { return false }
-        if type == "system", obj?["subtype"] as? String == "init" {
-            if let s = obj?["session_id"] as? String, lock.sync({ session == nil ? { session = s; return true }() : false }) { publish() }
+        let initial = type == "system" && obj?["subtype"] as? String == "init"
+        let message = type == "user" && Self.isMessage(obj)
+        lock.sync {
+            // Each of these belongs to a turn, also to one claude started by itself. A subagent in the background goes on without one.
+            let state = type == "command_lifecycle" ? obj?["state"] as? String : nil
+            let works = initial || ((type == "assistant" || type == "stream_event") && !(obj?["parent_tool_use_id"] is String)) || state == "started"
+            if works { working = true }
+            if works || message { turnRuns() } else if pickUpSince != nil { pickUpSince = ProcessInfo.processInfo.systemUptime }
+            if let state, ["completed", "cancelled", "discarded", "refused"].contains(state) { over(obj?["command_uuid"] as? String) }
+        }
+        if initial {
+            if let s = obj?["session_id"] as? String, lock.sync({ s == session ? false : { goOn(with: s); return true }() }) { publish() }
             if lock.sync({ let s = swallowInit; swallowInit = false; return s }) { return false }
         }
-        if type == "user", lock.sync({ let s = swallowEcho; swallowEcho = false; return s }) { return false }
+        if message {
+            if lock.sync({ () -> Bool in
+                if swallowEcho { swallowEcho = false; return true }
+                takenUp(line, obj)
+                return false
+            }) { return false }
+            // Also behind the news of a limit: the panel gets it now, since the one of the next profile is swallowed.
+            emit(line)
+            return false
+        }
 
         if type == "rate_limit_event", let info = obj?["rate_limit_info"] as? [String: Any] {
             let p = current
@@ -201,32 +257,114 @@ final class PanelSession: @unchecked Sendable {
         held.forEach { a.read(line: $0, now: FileIO.now()) }
         a.read(line: line, now: FileIO.now())
         let failure = OneShot.classify(a, now: FileIO.now())
-        switch failure {
-        case .limit, .credits, .login:
-            let p = current
-            OneShot.markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now())
-            let why = failure == .login ? "login" : failure == .credits ? "credits" : "limit"
-            let moved = moveLock.sync { () -> Bool in
+        let p = current
+        var why: String?
+        func moveOn(replayTurn: Bool) -> Bool {
+            guard let why else { return false }
+            return moveLock.sync {
                 // A profile the move finds not logged in is skipped: try the next one.
                 while let next = nextProfile(excluding: refused.union([p.name])) {
-                    if move(to: next, trigger: why, replayTurn: true) { return true }
+                    if move(to: next, trigger: why, replayTurn: replayTurn) { return true }
                     if !refused.contains(next.name) { return false }
                 }
                 return false
             }
-            if moved {
+        }
+        if failure != .none, failure != .other {
+            OneShot.markFull(p, failure, attempt: a, paths: env.paths, now: FileIO.now())
+            why = failure == .login ? "login" : failure == .credits ? "credits" : "limit"
+            if lock.sync({ asked != nil || !unread.isEmpty }), moveOn(replayTurn: true) {
                 held = []
                 return true
             }
-            say("\(p.name) cannot go on (\(why)) and no profile has room")
-        default: break
         }
-        lock.sync { busy = false }
-        if let f = files { FileIO.remove(f.busy) }
+        // Before the panel sees the result: what it sends next belongs to a new turn.
+        let noMessage = lock.sync { () -> Bool in
+            let none = asked == nil && unread.isEmpty
+            // Several messages can be answered in one turn. An older Claude Code names the last one only.
+            let done = (obj?["user_message_uuids"] as? [Any] ?? []).compactMap { $0 as? String } + [obj?["user_message_uuid"] as? String].compactMap { $0 }
+            unread.removeAll { $0.uuid.map(done.contains) ?? false }
+            asked = nil
+            working = false
+            if unread.isEmpty { turnIsOver() } else { pickUpSince = ProcessInfo.processInfo.systemUptime }
+            return none
+        }
         held.forEach(emit)
         held = []
         emit(line)
+        if let why {
+            // A turn claude started by itself: there is no message to send again.
+            if noMessage, moveOn(replayTurn: false) { return true }
+            say("\(p.name) cannot go on (\(why)) and no profile has room")
+        }
         return moveLock.sync { turnEnd() }
+    }
+
+    // MARK: turns and messages (all under `lock`)
+
+    /// What the user wrote; results of tools are of type `user` too.
+    private static func isMessage(_ obj: [String: Any]?) -> Bool {
+        !(obj?["parent_tool_use_id"] is String)
+            && ((obj?["message"] as? [String: Any])?["content"] as? [[String: Any]])?.contains { $0["type"] as? String == "tool_result" } != true
+    }
+
+    private static func body(_ obj: [String: Any]?) -> Data? {
+        (obj?["message"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0, options: .sortedKeys) }
+    }
+
+    private func turnRuns() {
+        pickUpSince = nil
+        if !busy, let f = heldFiles { FileIO.touch(f.busy) }
+        busy = true
+    }
+
+    private func turnIsOver() {
+        busy = false
+        pickUpSince = nil
+        if let f = heldFiles { FileIO.remove(f.busy) }
+    }
+
+    /// claude took a message up. It is known by its name, else by its text; an older extension names none, and then it is the first that waits.
+    private func takenUp(_ line: String, _ echo: [String: Any]?) {
+        let uuid = echo?["uuid"] as? String, body = Self.body(echo)
+        let at = unread.firstIndex { uuid != nil && $0.uuid == uuid } ?? unread.firstIndex { body != nil && $0.body == body }
+            ?? (unread.first.map { $0.uuid == nil } == true ? 0 : nil)
+        // Not one of ours: another session wrote to this one.
+        asked = at.map { unread.remove(at: $0).line } ?? line
+    }
+
+    /// claude is through with a message. It says so also of one it never repeats, as when a hook refuses it.
+    private func over(_ uuid: String?) {
+        unread.removeAll { uuid != nil && $0.uuid == uuid }
+        guard echoes, !working, unread.isEmpty else { return }
+        asked = nil   // no turn began for it, so no result will come
+        turnIsOver()
+    }
+
+    /// claude names the conversation it is on: a new one, a copy, or another one than before. What waits in the files of the one
+    /// before goes along; its record is ours to remove.
+    private func goOn(with id: String) {
+        let before = heldFiles, last = owner
+        session = id
+        owner = Owner.of(id, env.paths)
+        if let old = before {
+            if let f = heldFiles {
+                for (from, to) in [(old.pending, f.pending), (old.ctl, f.ctl), (old.hold, f.hold), (old.suggest, f.suggest)] { rename(from.path, to.path) }
+            }
+            Self.state(old).forEach(FileIO.remove)
+        }
+        last?.release()
+        if busy, let f = heldFiles { FileIO.touch(f.busy) }
+    }
+
+    private func send(_ line: String) { try? childIn?.write(contentsOf: Data((line + "\n").utf8)) }
+
+    /// `line` under a new name.
+    private func anew(_ line: String) -> String {
+        guard let own = FileIO.jsonObject(Data(line.utf8))?["uuid"] as? String, !own.isEmpty else { return line }
+        let name = UUID().uuidString.lowercased()
+        renamed.append((name, own))
+        return line.replacingOccurrences(of: own, with: name)
     }
 
     /// Like the terminal supervisor: an idle session acts on a confirmed move, or a policy move, without waiting
@@ -234,7 +372,10 @@ final class PanelSession: @unchecked Sendable {
     private func watchIdle() {
         while true {
             Thread.sleep(forTimeInterval: 2)
-            let (done, idle) = lock.sync { (finished || stdinClosed, !busy && session != nil) }
+            let (done, idle) = lock.sync { () -> (Bool, Bool) in
+                if let since = pickUpSince, ProcessInfo.processInfo.systemUptime - since >= Self.pickUpGrace { turnIsOver() }
+                return (finished || stdinClosed, !busy && session != nil)
+            }
             if done { return }
             if idle, moveLock.try() {
                 pooled { _ = turnEnd() }   // a pool per look: this thread lives as long as the panel
@@ -245,19 +386,21 @@ final class PanelSession: @unchecked Sendable {
 
     /// At a turn end: a confirmed move, else the policy (auto-move, a better priority freeing up, suggestions).
     private func turnEnd() -> Bool {
-        guard let f = files else { return false }
+        guard let f = files, !lock.sync({ busy }) else { return false }
         let config = HopperConfig.load(env.paths)
         let cur = current
-        if let req = FileIO.decode(PendingMove.self, from: f.ctl) ?? FileIO.decode(PendingMove.self, from: f.pending) {
+        let now = Supervisor.asked(f.ctl, f), queued = Supervisor.asked(f.pending, f)
+        if let req = now ?? queued {
+            let url = now == nil ? f.pending : f.ctl
             let to = req.to == PendingMove.anywhere ? nextProfile(excluding: [cur.name]) : config.profile(named: req.to)
-            guard let to, to.name != cur.name else { FileIO.remove(f.ctl); FileIO.remove(f.pending); return false }
-            // Kept until it happens: a message that arrived meanwhile defers it to the next turn end or idle check.
+            // Taken first: a cancel from here on is told that it is too late.
+            guard Supervisor.take(url, f, decided: req) != nil, let to, to.name != cur.name else { return false }
             guard move(to: to, trigger: req.trigger, replayTurn: false) else {
-                if refused.contains(to.name) { FileIO.remove(f.ctl); FileIO.remove(f.pending) }   // not logged in: dropped, not retried
+                // A message that arrived meanwhile defers it to the next turn end or idle check. Not logged in: dropped, not retried.
+                if !refused.contains(to.name), !FileIO.exists(url) { try? FileIO.encode(req, to: url) }
                 return false
             }
-            FileIO.remove(f.ctl)
-            FileIO.remove(f.pending)
+            if now != nil, let queued { _ = Supervisor.take(f.pending, f, decided: queued) }   // replaced by "move now"
             return true
         }
         let held = FileIO.exists(f.hold) || FileIO.exists(env.paths.holdAll)
@@ -299,8 +442,13 @@ final class PanelSession: @unchecked Sendable {
             say(Claude.notLoggedIn(to, env: env) + ", not moving there")
             return false
         }
+        if let s = lock.sync({ session }), let why = Control.notShared(Profiles.projects(current, home: env.home), to, home: env.home, conversation: s) {
+            refused.insert(to.name)
+            say(why)
+            return false
+        }
         lock.lock()
-        guard let s = session, replayTurn || !busy else { lock.unlock(); return false }
+        guard let s = session, owner != nil, replayTurn || !busy else { lock.unlock(); return false }
         let from = profile
         if let old = child, old.isRunning {
             try? childIn?.close()
@@ -312,14 +460,17 @@ final class PanelSession: @unchecked Sendable {
         if ok {
             // claude announces each turn with system/init; only a re-run turn already had its own.
             swallowInit = replayTurn
+            // One it had not taken up yet was not repeated to the panel either: that echo passes.
+            swallowEcho = replayTurn && echoes && asked != nil
             for (id, line) in setup {
                 swallowIDs.insert(id)
-                try? childIn?.write(contentsOf: Data((line + "\n").utf8))
+                send(line)
             }
-            if replayTurn, let u = lastUserLine {
-                swallowEcho = args.contains("--replay-user-messages")
-                try? childIn?.write(contentsOf: Data((u + "\n").utf8))
-            }
+            working = false
+            if replayTurn, let asked { send(anew(asked)) }
+            // The old one had not taken these up: they end with it. After a limit it may have begun with one, and failed again.
+            for m in unread { send(replayTurn ? anew(m.line) : m.line) }
+            if !unread.isEmpty { turnRuns() }
             if stdinClosed { try? childIn?.close() }
         }
         lock.unlock()
@@ -361,8 +512,8 @@ final class PanelSession: @unchecked Sendable {
             while let nl = pending.firstIndex(of: 0x0A) {
                 let line = String(decoding: pending[pending.startIndex..<nl], as: UTF8.self)
                 pending.removeSubrange(pending.startIndex...nl)
-                remember(line)
-                lock.sync { try? childIn?.write(contentsOf: Data((line + "\n").utf8)) }
+                // Kept and sent in one step: a move in between would send it twice.
+                lock.sync { send(remember(line)) }
             }
             return true
         }
@@ -374,21 +525,28 @@ final class PanelSession: @unchecked Sendable {
         }
     }
 
-    private func remember(_ line: String) {
-        guard let obj = FileIO.jsonObject(Data(line.utf8)) else { return }
+    /// Keeps what a move has to send again (under `lock`). Returns the line for the claude that runs now.
+    private func remember(_ line: String) -> String {
+        guard let obj = FileIO.jsonObject(Data(line.utf8)) else { return line }
         switch obj["type"] as? String {
         case "user":
-            lock.sync { lastUserLine = line; busy = true }
-            if let f = files { FileIO.touch(f.busy) }
+            if echoes { unread.append(Message(uuid: obj["uuid"] as? String, body: Self.body(obj), line: line)) } else { asked = line }
+            busy = true
+            if let f = heldFiles { FileIO.touch(f.busy) }
         case "control_request":
-            guard let id = obj["request_id"] as? String, let sub = (obj["request"] as? [String: Any])?["subtype"] as? String,
-                  sub == "initialize" || sub.hasPrefix("set_") else { return }
-            lock.sync {
+            guard let id = obj["request_id"] as? String, let request = obj["request"] as? [String: Any], let sub = request["subtype"] as? String else { break }
+            if sub == "initialize" || sub.hasPrefix("set_") {
                 setup.removeAll { existing in sub != "initialize" && existing.line.contains("\"subtype\":\"\(sub)\"") }
                 setup.append((id, line))
             }
+            // The user takes a waiting message back, or stops one: claude may know it under its new name.
+            if sub == "cancel_async_message", let uuid = request["message_uuid"] as? String { unread.removeAll { $0.uuid == uuid } }
+            if sub == "cancel_async_message" || sub == "interrupt" {
+                return renamed.reversed().reduce(line) { $0.replacingOccurrences(of: $1.own, with: $1.name) }
+            }
         default: break
         }
+        return line
     }
 
     // MARK: state
@@ -397,8 +555,8 @@ final class PanelSession: @unchecked Sendable {
 
     /// The session record `status`, the app, `switch` and `hold` read.
     private func publish() {
-        guard let s = session, let f = files else { return }
-        let pid = lock.sync { child?.processIdentifier ?? 0 }
+        guard let f = files else { return }
+        let (s, pid) = (f.id, lock.sync { child?.processIdentifier ?? 0 })
         try? FileIO.encode(SessionRecord(session: s, resume: s, pid: getpid(), child: pid, profile: profile.name,
                                          cwd: FileManager.default.currentDirectoryPath, started: FileIO.isoNow()), to: f.record)
     }
