@@ -55,6 +55,22 @@ internal sealed unsafe partial class WindowsFiles
         return stored;
     }
 
+    /// <summary>Windows' own replacing mixes the rights of both files: here the ones that were there come back to the letter.</summary>
+    internal static void WithItsRights(string path, Action replace)
+    {
+        var own = OwnRights(path);
+        replace();
+        if (own is null) return;
+        using var handle = Find(path, WriteDac) ?? throw Failed(FileNotFound, "write", path);
+        SetRights(handle, own, path);
+    }
+
+    private static void SetRights(SafeFileHandle handle, byte[] rights, string path)
+    {
+        fixed (byte* p = rights)
+            if (!SetKernelObjectSecurity(handle, DaclInformation, p)) throw Failed(Marshal.GetLastPInvokeError(), "write", path);
+    }
+
     private static byte[] Rights(SafeFileHandle handle, uint what)
     {
         GetKernelObjectSecurity(handle, what, null, 0, out var size);

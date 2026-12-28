@@ -203,6 +203,28 @@ public sealed class ShellSetupTests : IDisposable
         };
     }
 
+    /// <summary>A profile that was moved here from another folder has only rights of its own, none that its folder passes on.</summary>
+    [Fact]
+    public void AProfileFromAnotherFolderKeepsItsRights()
+    {
+        MachineClaude();
+        var from = Directory.CreateDirectory(Path.Combine(root, "from"));
+        var closed = new System.Security.AccessControl.DirectorySecurity();
+        closed.SetAccessRuleProtection(true, false);
+        closed.AddAccessRule(new(System.Security.Principal.WindowsIdentity.GetCurrent().User!, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        from.SetAccessControl(closed);
+        File.WriteAllText(Path.Combine(from.FullName, "p.ps1"), "function a {}");
+        Directory.CreateDirectory(Path.GetDirectoryName(Profile)!);
+        File.Move(Path.Combine(from.FullName, "p.ps1"), Profile);
+        from.Delete();
+        var before = Picture();
+        Assert.DoesNotContain("(I)", Run("icacls.exe", [Profile]));
+        WindowsShellSetup.Install(Places());
+        Assert.DoesNotContain("(I)", Run("icacls.exe", [Profile]));
+        WindowsShellSetup.Remove(Places());
+        Same(before);
+    }
+
     [Theory]
     [MemberData(nameof(Files))]
     public void ShellFilesComeBackByteForByte(string what, byte[]? profile, byte[]? rc)

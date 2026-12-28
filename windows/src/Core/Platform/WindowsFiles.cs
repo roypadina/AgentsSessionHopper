@@ -55,8 +55,7 @@ internal sealed unsafe partial class WindowsFiles : IFiles
                 : new FileInfo(temp).Create(FileMode.CreateNew, FileSystemRights.WriteData, FileShare.None, 1, FileOptions.WriteThrough, rights))
                 file.Write(data);
             using var handle = Find(temp, own is null ? Delete : Delete | WriteDac) ?? throw Failed(FileNotFound, "write", path);
-            fixed (byte* p = own)
-                if (p is not null && !SetKernelObjectSecurity(handle, DaclInformation, p)) throw Failed(Marshal.GetLastPInvokeError(), "write", path);
+            if (own is not null) SetRights(handle, own, path);
             Rename(handle, path, "write");
             placed = true;
         }
