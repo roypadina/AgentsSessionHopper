@@ -1104,7 +1104,6 @@
       ],
       "name" : "ends with a flag",
       "out" : [
-        "hello",
         "-c"
       ]
     },
@@ -1177,7 +1176,7 @@
       ],
       "name" : "empty prompt",
       "out" : [
-        "a"
+
       ]
     }
   ],

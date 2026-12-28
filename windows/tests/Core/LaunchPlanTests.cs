@@ -54,6 +54,8 @@ public sealed class LaunchPlanTests : IDisposable
     [InlineData("--new-flag|word|fix", "--new-flag|word")]
     [InlineData("--verbose|--|--model is a word here", "--verbose")]
     [InlineData("-w|feature|fix", "-w|feature")]
+    [InlineData("--managed-settings|{\"a\": 1}|--model|opus|fix", "--managed-settings|{\"a\": 1}|--model|opus")]
+    [InlineData("--prompt-suggestions|off", "--prompt-suggestions|off")]
     public void RelaunchDropsThePromptAnywhere(string args, string kept) => Assert.Equal(kept.Split('|'), LaunchPlan.RelaunchArgs(args.Split('|')));
 
     [Fact]
@@ -179,10 +181,8 @@ public sealed class LaunchPlanTests : IDisposable
     [Fact]
     public void Vectors_relaunch_args()
     {
-        // Swift leaves a prompt in front of a flag, and sends it again (windows/PORTING.md).
-        var here = new Dictionary<string, string[]> { ["ends with a flag"] = ["-c"], ["empty prompt"] = [] };
         foreach (var e in Vectors("relaunch_args"))
-            Assert.Equal(here.GetValueOrDefault((string)e["name"]!) ?? [.. Strings(e, "out")], LaunchPlan.RelaunchArgs(Strings(e, "args")));
+            Assert.Equal(Strings(e, "out"), LaunchPlan.RelaunchArgs(Strings(e, "args")));
     }
 
     [Fact]

@@ -55,14 +55,49 @@ public enum LaunchPlan {
         return (rest, merged)
     }
 
-    /// A trailing positional is the first prompt (`sessionhopper "fix the tests"`). It belongs to the first
-    /// launch only: a relaunch resumes the conversation, so sending it again would replay the task.
-    // shortcut: a flag value at the end (`--model opus`) is kept unless it has spaces;
-    // `--some-bool-flag word` would keep the prompt. Upgrade to a flag table if that bites.
+    // Flags of Claude Code (https://code.claude.com/docs/en/cli-reference): with a value, which may be optional; with all the words
+    // up to the next flag; without one.
+    private static let oneValue: Set<String> = [
+        "--advisor", "--agent", "--agents", "--append-subagent-system-prompt", "--append-subagent-system-prompt-file", "--append-system-prompt",
+        "--append-system-prompt-file", "--autocompact", "--correlation-id", "--debug", "-d", "--debug-file", "--effort", "--environment", "--exec",
+        "--fallback-model", "--from-pr", "--input-format", "--instruction-dirs", "--json-schema", "--managed-settings", "--max-budget-usd", "--max-turns",
+        "--metadata", "--model", "--name", "-n", "--output-format", "--permission-mode", "--permission-prompt-tool", "--permission-prompts",
+        "--plugin-dir", "--plugin-url", "--prompt-suggestions", "--ref",
+        "--remote-control", "--rc", "--remote-control-session-name-prefix", "--resume", "-r", "--resume-session-at", "--session-id",
+        "--setting-sources", "--settings", "--system-prompt", "--system-prompt-file", "--system-prompt-snapshot", "--teammate-mode", "--teleport",
+        "--worktree", "-w"
+    ]
+    private static let manyValues: Set<String> = [
+        "--add-dir", "--allowedTools", "--allowed-tools", "--betas", "--channels", "--dangerously-load-development-channels", "--disallowedTools",
+        "--disallowed-tools", "--file", "--mcp-config", "--tools"
+    ]
+    private static let noValue: Set<String> = [
+        "--allow-account-switch", "--allow-dangerously-skip-permissions", "--ax-screen-reader", "--bare", "--brief", "--chrome", "--continue", "-c",
+        "--dangerously-skip-permissions", "--desktop", "--disable-slash-commands", "--enable-auto-mode", "--exclude-dynamic-system-prompt-sections",
+        "--fork-session", "--forward-subagent-text", "--ide", "--include-hook-events", "--include-partial-messages", "--init", "--maintenance",
+        "--no-chrome", "--no-session-persistence", "--print", "-p", "--replay-user-messages", "--restricted", "--safe-mode",
+        "--strict-mcp-config", "--tmux", "--verbose"
+    ]
+
+    /// The first prompt (`sessionhopper "fix the tests" --model opus`) belongs to the first launch only: a relaunch resumes the
+    /// conversation, so sending it again would replay the task. It is every word that is not the value of a flag. No flag is ever dropped.
+    // shortcut: behind a flag these lists do not know, one word counts as its value and several words as the prompt.
     public static func relaunchArgs(_ args: [String]) -> [String] {
-        guard let last = args.last, !last.hasPrefix("-") else { return args }
-        let prev = args.count > 1 ? args[args.count - 2] : ""
-        return (!prev.hasPrefix("-") || last.contains(where: \.isWhitespace)) ? Array(args.dropLast()) : args
+        var rest: [String] = []
+        var flag = ""
+        for arg in args {
+            if arg == "--" { break }   // everything behind it is the prompt, also what looks like a flag
+            let spaced = arg.contains(where: \.isWhitespace)
+            if arg.hasPrefix("-"), !(oneValue.contains(flag) && spaced) {
+                rest.append(arg)
+                flag = arg
+                continue
+            }
+            let many = manyValues.contains(flag)
+            if many || oneValue.contains(flag) || (!flag.isEmpty && !noValue.contains(flag) && !flag.contains("=") && !spaced) { rest.append(arg) }
+            if !many { flag = "" }
+        }
+        return rest
     }
 
     /// Variables Claude Code sets for its own child processes. Cleared so a session started from inside

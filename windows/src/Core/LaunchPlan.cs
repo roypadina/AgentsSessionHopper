@@ -107,7 +107,7 @@ public static class LaunchPlan
     {
         "--advisor", "--agent", "--agents", "--append-subagent-system-prompt", "--append-subagent-system-prompt-file", "--append-system-prompt",
         "--append-system-prompt-file", "--autocompact", "--correlation-id", "--debug", "-d", "--debug-file", "--effort", "--environment", "--exec",
-        "--fallback-model", "--from-pr", "--input-format", "--json-schema", "--max-budget-usd", "--max-turns", "--metadata", "--model", "--name", "-n",
+        "--fallback-model", "--from-pr", "--input-format", "--instruction-dirs", "--json-schema", "--managed-settings", "--max-budget-usd", "--max-turns", "--metadata", "--model", "--name", "-n",
         "--output-format", "--permission-mode", "--permission-prompt-tool", "--permission-prompts", "--plugin-dir", "--plugin-url", "--ref",
         "--remote-control", "--rc", "--remote-control-session-name-prefix", "--resume", "-r", "--resume-session-at", "--session-id", "--setting-sources",
         "--settings", "--system-prompt", "--system-prompt-file", "--system-prompt-snapshot", "--teammate-mode", "--teleport", "--worktree", "-w",
@@ -122,7 +122,7 @@ public static class LaunchPlan
         "--allow-account-switch", "--allow-dangerously-skip-permissions", "--ax-screen-reader", "--bare", "--chrome", "--continue", "-c",
         "--dangerously-skip-permissions", "--disable-slash-commands", "--enable-auto-mode", "--exclude-dynamic-system-prompt-sections", "--fork-session",
         "--forward-subagent-text", "--ide", "--include-hook-events", "--include-partial-messages", "--init", "--maintenance", "--no-chrome",
-        "--no-session-persistence", "--print", "-p", "--prompt-suggestions", "--replay-user-messages", "--restricted", "--safe-mode",
+        "--no-session-persistence", "--print", "-p", "--brief", "--desktop", "--replay-user-messages", "--restricted", "--safe-mode",
         "--strict-mcp-config", "--tmux", "--verbose",
     };
 

@@ -271,8 +271,7 @@ final class SwitchQATablesTests: QACase {
         XCTAssertEqual(LaunchPlan.relaunchArgs(["fix the tests"]), [], "case 1: prompt dropped")
         XCTAssertEqual(LaunchPlan.relaunchArgs(["--model", "opus"]), ["--model", "opus"], "case 2: flag value kept")
         XCTAssertEqual(LaunchPlan.relaunchArgs(["--model", "opus", "fix"]), ["--model", "opus"], "case 3: prompt dropped, flag kept")
-        // Known limit (LaunchPlan.swift:55-56, "shortcut"): a boolean flag followed by a word keeps the word.
-        XCTAssertEqual(LaunchPlan.relaunchArgs(["--verbose", "word"]), ["--verbose", "word"], "case 4: documented shortcut")
+        XCTAssertEqual(LaunchPlan.relaunchArgs(["--verbose", "word"]), ["--verbose"], "case 4: a word behind a flag that takes none is the prompt")
     }
 
     // MARK: Q-13
