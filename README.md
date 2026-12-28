@@ -334,6 +334,7 @@ binary). Every side-panel conversation then runs as a supervised session:
   priority freeing up, or `sessionhopper switch` / the app's Move. `sessionhopper hold` works too.
 - A move restarts Claude Code behind the panel: background tasks still running in that conversation
   stop with it.
+- A conversation is open in one place at a time: a second panel or a terminal on the same one is refused.
 
 ## Windows
 

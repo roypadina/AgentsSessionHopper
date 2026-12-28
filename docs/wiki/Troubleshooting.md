@@ -17,6 +17,8 @@ sessionhopper doctor
 | Usage shows "–" | The profile has had no session since launch, or the plan has no usage windows (only Pro and Max report them). |
 | No suggestion appears | Another profile must be under the threshold; a held session is never moved; check `sessionhopper status`. |
 | "No conversation found with session ID" after a move | The profiles do not share `projects/`; see above. |
+| "session … is open in another process" | The conversation runs in another terminal or VS Code panel. End it there, or go on there. |
+| "config.json cannot be read" | The file has a mistake at the place the message names. Correct it, or rename it to start with new settings; nothing is saved until then. |
 | A queued move never happens | Run `sessionhopper status`: it shows what the move waits on. A turn that is still running holds it; so do background jobs, for 10 minutes at most. `sessionhopper switch --now` moves at once. |
 | `status` says a session is stalled | After a move, Claude Code did not start (45 s) or did not take the continue prompt (90 s). One that did not start is started once more by itself, which gets past a one-time notice such as "Claude in Chrome". Still stalled: look at its terminal, it may wait for an answer (for example whether to trust the folder), or exit it and run `sessionhopper --resume <id>`. The event log has a `stalled` event for each try. |
 | My status line disappeared | Run `sessionhopper doctor`; if you used `install-hooks`, `uninstall-hooks --profile X` restores it. |

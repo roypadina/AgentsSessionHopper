@@ -27,7 +27,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.32.6"
+    static let reviewedFor = "1.34.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -103,10 +103,10 @@ enum GuideApp {
                   text: "The menu-bar window has a card for each profile and a ring of their states in the header. Pop-ups keep their shapes in the new colours, and Island is no longer black. Settings has its pages in a sidebar.",
                   picture: "The menu-bar window in light and in dark, side by side: a ring in the header and a card each for Personal, Work and Team.", art: .look,
                   guide: "menu-bar"),
-        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.33.0", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.34.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "With no room on any account, a Handoff shows each account's name next to its reset time, also when that time is long. The Guide and What's New windows use the app's own colours.",
-                  picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder)
+                  text: "A conversation opens in one window at a time, and a move goes on with the one you are in. An idle session no longer makes a full account look free. Pop-ups show their whole text. All Release Notes has the rest.",
+                  picture: "One card headed 3 alerts with Dismiss All: Paid usage, Near limit opened with Work at 88% going to Personal, and Moved.", art: .alertGroup)
     ]
 }
 

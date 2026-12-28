@@ -135,14 +135,18 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
   `not logged in (sessionhopper login <profile>)`. Naming one (`-P`, `--only`, `--hold`, `run -P`,
   `delegate -P`) stops at once with that message when none of the named profiles is logged in. The first
   Claude profile is checked at each start but never shown as not logged in (it may run on an environment token).
-- `switch` refuses a profile that is not logged in; the session keeps running. Once a move has started, `switch --cancel` says there is no pending move and a `switch` sent meanwhile runs after the move.
+- `switch` refuses a profile that is not logged in, or that does not share this session's history (`projects/`); the session keeps running. Once a move has started, `switch --cancel` says that there is none to cancel or that it is too late, and a `switch` sent meanwhile runs after the move.
 - `switch --cancel` drops a pending move, also one you confirmed, and counts as "Not now" for its suggestion.
-  A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that.
+  A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that, and drops one that is queued already.
   The app has the same as **Cancel Move** in the session's menu.
+- A conversation runs in one place at a time: resuming one that is open in another terminal or VS Code panel is refused.
+- `config.json` that cannot be read is never saved over: commands name the place in the file, and running sessions keep
+  the settings they had. Correct it, or rename it to start with new settings.
 - `install-hooks` edits one profile's `settings.json` (with a backup) so sessions started with plain
   `claude` also report usage and limit stops. Optional; `uninstall-hooks` restores your status line.
 - `profiles share` never deletes: a folder with content becomes `<item>.ash-backup-<time>`, its files are
-  merged into the first profile (newer copy wins; the replaced one stays in the backup). It refuses while
+  merged into the first profile (newer copy wins, and of a conversation never a shorter one; the replaced one stays
+  in the backup). A share that was cut off is finished the next time. It refuses while
   `claude` runs on that profile. `--dry-run` shows the plan.
 - `profiles share` also links `sessions/`, Claude Code's list of running sessions. With one list, sessions on
   every account find each other: `@name`, `/peers` and messages between sessions work across accounts. This

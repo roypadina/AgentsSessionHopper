@@ -106,7 +106,7 @@ public sealed record SuggestionGroup
 
 public static class HopperInfo
 {
-    public const string Version = "1.33.0";
+    public const string Version = "1.34.0";
     public const string Repo = "https://github.com/roypadina/AgentsSessionHopper";
     public const string KoFi = "https://ko-fi.com/roypadina";
     public const string Disclaimer = "AgentsSessionHopper is an independent open-source tool. It is not made by, affiliated with, or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.";

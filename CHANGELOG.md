@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-28
+
 ### Changed
 - A usage alert's second line now says when the limit starts again, for example "Starts again at 05:00, in about 2 hours", instead of repeating its title. Phone (ntfy) messages say the same.
 
@@ -23,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The ntfy access token is only sent to the server it was stored for. Another server needs its own token.
 - A damaged move request no longer blocks automatic moves, and a clock that is set back no longer holds a move.
 - A conversation whose first message has a big picture is listed again, control characters in titles are not run by the terminal, and one damaged line no longer hides the whole log.
-- Pop-ups can be read in full: a row of several alerts wraps instead of being cut at one line, an opened row shows its text once with no empty space under it, the arrow shows only when there is more to see, and long profile names, session titles and messages wrap in single pop-ups too (Mac and Windows).
+- Pop-ups can be read in full: a row of several alerts wraps instead of being cut at one line, an opened row shows its text once with no empty space under it, the arrow shows only when there is more to see, and long profile names, session titles and messages wrap in single pop-ups too.
 - An idle session that redraws its status line no longer puts old usage numbers over newer ones, which made a full account look free and moved sessions there and back (#88, thanks @Dor-Sarel). After a limit reset on the account's page, the lower number still comes through.
 - A move that was queued automatically is checked again when it is about to run, and dropped if the account has filled up meanwhile. Moves you ask for always run.
 - A session that hits its limit while a move is queued now logs the limit, and an automatic move picks the account again instead of using the old choice.

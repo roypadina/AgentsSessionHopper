@@ -29,7 +29,8 @@ sessionhopper alerts test                              # a test alert on every c
 sessionhopper alerts ntfy off                          # stop, and forget the token and fallback
 ```
 
-The token and the fallback URL are kept in the Keychain (macOS) or a private file (Linux). The topic itself
+The token and the fallback URL are kept in the Keychain (macOS) or a private file (Linux). The token is sent only to the
+server that was set when you stored it: after a change of the server, store the new one's token. The topic itself
 sits in plain `config.json` in the state folder: on ntfy.sh, where the topic name is the only lock, keep that
 folder private. Each push holds the alert text (profile names, usage percent), this machine's short host name
 and the path of its send log; anyone who knows a public topic can read them. Every send attempt is one line

@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <!-- One version for both apps: Sources/SessionHopperCore, `HopperInfo.version`. -->
-    <Version>1.33.0</Version>
+    <Version>1.34.0</Version>
     <Company>Roy Padina</Company>
     <Product>AgentsSessionHopper</Product>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
