@@ -5,7 +5,7 @@ namespace SessionHopper.Platform;
 
 internal sealed unsafe partial class WindowsFiles
 {
-    private const uint GenericRead = 0x80000000, GenericWrite = 0x40000000, Delete = 0x00010000, Synchronize = 0x00100000, ReadControl = 0x00020000,
+    private const uint GenericRead = 0x80000000, GenericWrite = 0x40000000, Delete = 0x00010000, Synchronize = 0x00100000, ReadControl = 0x00020000, WriteDac = 0x00040000,
         ReadAttributes = 0x80, AppendData = 0x4;
     private const uint ShareRead = 1, ShareWrite = 2, ShareAll = 7;
     private const uint OpenExisting = 3, OpenAlways = 4;
@@ -100,6 +100,10 @@ internal sealed unsafe partial class WindowsFiles
     [LibraryImport("advapi32", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetKernelObjectSecurity(SafeFileHandle file, uint what, byte* data, int length, out int needed);
+
+    [LibraryImport("advapi32", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetKernelObjectSecurity(SafeFileHandle file, uint what, byte* data);
 
     [LibraryImport("kernel32", SetLastError = true)]
     private static partial uint GetFinalPathNameByHandleW(SafeFileHandle file, char* path, uint length, uint flags);

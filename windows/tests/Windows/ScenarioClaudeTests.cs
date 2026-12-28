@@ -133,8 +133,9 @@ public class ScenarioPanelTests
         public Panel(TestFolder t, params string[] more)
         {
             this.t = t;
-            Engine.Prepare(t, c => c.AutoMove = true);
             (Env, vars) = Engine.Settings(t, TestFolder.Claude!, []);
+            // A second panel of the same test finds the profiles there.
+            if (!File.Exists(Env.Paths.Config)) Engine.Prepare(t, c => c.AutoMove = true);
             Program = new PipedProcess(t.Program, [TestFolder.Claude!, .. flags, .. more], vars, t.Work, t.Job);
             t.Owns(Program);
             Program.Send("""{"type":"control_request","request_id":"init-1","request":{"subtype":"initialize","hooks":{}}}""");
@@ -149,9 +150,10 @@ public class ScenarioPanelTests
         public List<HopperEvent> Events(string type) => [.. EventLog.Read(Env.Paths).Where(e => e.Type == type)];
         public SessionRecord? Record => Sessions.Live(Env.Paths).FirstOrDefault()?.Record;
 
+        /// <summary>Named, as the extension does it: Claude Code reports on a message by its name.</summary>
         public void Ask(string text) => Program.Send(new JsonObject
         {
-            ["type"] = "user", ["session_id"] = "", ["parent_tool_use_id"] = null,
+            ["type"] = "user", ["uuid"] = Guid.NewGuid().ToString(), ["session_id"] = "", ["parent_tool_use_id"] = null,
             ["message"] = new JsonObject { ["role"] = "user", ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = text }) },
         }.ToJsonString());
 
@@ -225,6 +227,39 @@ public class ScenarioPanelTests
         p.Close();
     }
 
+    /// <summary>The user's own hook refuses a message sent during a turn: Claude Code neither repeats it nor names it in a result.</summary>
+    [ClaudeFact]
+    public void A_prompt_that_a_hook_refused_is_not_sent_again()
+    {
+        using var t = new TestFolder();
+        var log = t["asked.txt"];
+        var hook = t["refuse.cmd"];
+        File.WriteAllText(hook, $"@findstr REFUSE-THIS >> \"{log}\" && (echo no 1>&2 & exit /b 2)\r\n@exit /b 0\r\n");
+        var p = new Panel(t);
+        foreach (var file in new[] { Path.Combine(t.DefaultProfile, "settings.json"), Path.Combine(t.Home, ".claude-two", "settings.json") })
+        {
+            var settings = (JsonObject)JsonNode.Parse(File.ReadAllText(file))!;
+            settings["hooks"]!["UserPromptSubmit"]!.AsArray().Add(new JsonObject { ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = "cmd.exe", ["args"] = new JsonArray("/d", "/c", hook) }) });
+            File.WriteAllText(file, settings.ToJsonString());
+        }
+        // It reads its settings again a moment after they changed.
+        Thread.Sleep(3000);
+        p.Ask("[[bash sleep 3]] FIRST-ONE");
+        p.Until("the command", () => t.Api.Turns.Count == 1);
+        Thread.Sleep(500);
+        p.Ask("REFUSE-THIS");
+        p.Until("the result", () => p.Results.Length == 1);
+        Assert.Single(File.ReadAllLines(log));
+        Assert.DoesNotContain("REFUSE-THIS", p.Echoes);
+        Thread.Sleep(6000);
+        Assert.Equal(0, p.Run("switch", "two", "--session", p.Record!.Session).Code);
+        p.Until("the move", () => p.Record?.Profile == "two");
+        p.Ask("AFTER-IT");
+        p.Until("the next answer", () => p.Results.Length == 2);
+        Assert.Single(File.ReadAllLines(log));
+        p.Close();
+    }
+
     [ClaudeFact]
     public void A_prompt_during_a_turn_and_moves_between_turns()
     {
@@ -256,6 +291,33 @@ public class ScenarioPanelTests
         Assert.Single(p.Lines("result").Select(r => (string?)r["session_id"]).Distinct());
         Assert.Equal(responses, p.Lines("control_response").Count);
         p.Close();
+    }
+
+    /// <summary>A window is loaded again in the middle of a turn: the new panel waits for the end of the old one. One on an open conversation says where it is.</summary>
+    [ClaudeFact]
+    public void A_panel_waits_for_one_that_ends_and_not_for_one_that_stays()
+    {
+        using var t = new TestFolder();
+        var p = new Panel(t);
+        p.Ask("one");
+        p.Until("the record", () => p.Results.Length == 1 && p.Record != null);
+        var id = p.Record!.Session;
+        p.Ask("[[slow 40]] two");
+        p.Until("the turn", () => t.Api.Turns.Count == 2);
+        p.Program.CloseInput();
+        var clock = Stopwatch.StartNew();
+        var next = new Panel(t, "--resume", id);
+        Assert.NotNull(p.Program.Process.Wait(0));
+        TestFolder.Note($"a panel closed in a turn: the next one was up after {clock.ElapsedMilliseconds} ms");
+        next.Until("its record", () => next.Record?.Session == id);
+
+        clock.Restart();
+        var (code, text) = next.Run([TestFolder.Claude!, .. flags, "--resume", id]);
+        TestFolder.Note($"refused after {clock.ElapsedMilliseconds} ms: {text}");
+        Assert.Equal(1, code);
+        Assert.Contains($"folder {next.Env.Tilde(t.Work)}, profile default). Go on there, or end it there and open it here again.", text);
+        Assert.InRange(clock.ElapsedMilliseconds, 0, 8000);
+        next.Close();
     }
 
     /// <summary>The extension also asks the program for its version and the sign-in. That goes through as it is, with its exit code.</summary>

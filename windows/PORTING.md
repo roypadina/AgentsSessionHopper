@@ -17,9 +17,10 @@ and Swift differ, Swift wins, known bugs included (tests mark them with `knownBu
 Other places where the two differ on purpose:
 
 - One conversation has one owner: a lock held from before the first look until the end (`Owner`), by a session and by a VS Code panel. A second start is
-  refused, also in a panel, and takes nothing away from the first.
-- `/resume` inside Claude Code is followed as `/clear` is; the vector "a resume does not change the conversation" keeps Swift's answer. A fork is
-  followed only when our own Claude Code made it, not the background copy of `/fork`. The record then names the new conversation.
+  refused, also in a panel, with a sentence that says where the first one is, and takes nothing away from it.
+- `/resume` inside Claude Code is followed as `/clear` is; the vector "a resume does not change the conversation" keeps Swift's answer. A fork and
+  a `/resume` are followed only when our own Claude Code made them, not a background copy of `/fork`, and never because of a `SessionEnd`. The record
+  then names the new conversation.
 - A profile that cannot see the conversation is left out wherever one is chosen, also after parking and after a failed start. A conversation is looked
   for with every profile, not only the first.
 - The first prompt is not sent again after a move, wherever it stands on the command line (vectors "ends with a flag", "empty prompt").
@@ -28,6 +29,8 @@ Other places where the two differ on purpose:
 - A session that the user leaves while a move is on its way is not started again: `SessionEnd` is one of our hooks here.
 - A VS Code panel follows the conversation Claude Code names, waits for a turn that Claude Code started by itself, takes along a message that was not
   taken up yet, and drops a queued move when another one ran instead of it, and one that an earlier panel left.
+- A message in a VS Code panel is over when Claude Code says so in any way (its repeat, `command_lifecycle`, the names in a result), and is then never
+  sent again. A turn that is done again after a limit is sent under a new name: Claude Code skips a name the conversation has already.
 - A usage file that is busy counts as "usage unknown", as a missing one. A clock that was set back does not hold a move.
 - A Claude Code that has to be ended by force takes everything with it that was started from the session, also an editor (after 10 seconds, as on the
   Mac): otherwise its commands would run on beside the resumed session.

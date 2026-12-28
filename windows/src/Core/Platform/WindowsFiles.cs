@@ -35,11 +35,14 @@ internal sealed unsafe partial class WindowsFiles : IFiles
     internal void ReplacePrivate(string path, ReadOnlySpan<byte> data)
     {
         MakePrivateFolder(FolderOf(path));
-        Put(path, data, PrivateRights(new FileSecurity(), InheritanceFlags.None));
+        Put(path, data, null, PrivateRights(new FileSecurity(), InheritanceFlags.None));
     }
 
-    private static void Put(string path, ReadOnlySpan<byte> data, FileSecurity? rights)
+    /// <param name="own">The rights of the file that is replaced, taken over to the letter.</param>
+    private static void Put(string path, ReadOnlySpan<byte> data, byte[]? own, FileSecurity? rights = null)
     {
+        // A new file always gets what its folder passes on as well. So it starts closed, and gets the exact rights before it takes the name.
+        if (own is not null) rights = PrivateRights(new FileSecurity(), InheritanceFlags.None);
         var folder = FolderOf(path);
         Directory.CreateDirectory(folder);
         var temp = Path.Combine(folder, $".{Path.GetFileName(path)}.{Environment.ProcessId}-{Random.Shared.Next():x}.tmp");
@@ -51,7 +54,9 @@ internal sealed unsafe partial class WindowsFiles : IFiles
                 ? new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 0, FileOptions.WriteThrough)
                 : new FileInfo(temp).Create(FileMode.CreateNew, FileSystemRights.WriteData, FileShare.None, 1, FileOptions.WriteThrough, rights))
                 file.Write(data);
-            using var handle = Find(temp, Delete) ?? throw Failed(FileNotFound, "write", path);
+            using var handle = Find(temp, own is null ? Delete : Delete | WriteDac) ?? throw Failed(FileNotFound, "write", path);
+            fixed (byte* p = own)
+                if (p is not null && !SetKernelObjectSecurity(handle, DaclInformation, p)) throw Failed(Marshal.GetLastPInvokeError(), "write", path);
             Rename(handle, path, "write");
             placed = true;
         }

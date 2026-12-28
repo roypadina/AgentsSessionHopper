@@ -66,6 +66,81 @@ public sealed class PanelTests
         await run.Wait();
     }
 
+    private const string Named = """{"type":"user","uuid":"m-1","message":{"role":"user","content":"/compact"}}""";
+
+    /// <summary>Claude finished a message and named it, without repeating it. A move much later does not send it again.</summary>
+    [Theory]
+    [InlineData("lifecycle")]
+    [InlineData("result")]
+    public async Task AFinishedMessageIsNotSentAgainByALaterMove(string sign)
+    {
+        using var t = new PanelFixture();
+        t.Write("silent-default", sign);
+        using var run = t.Start();
+        run.Input.Send(Initialize, Named);
+        await Until(() => run.Output.Contains("done once"), "the result");
+        await Task.Delay(6000, TestContext.Current.CancellationToken);
+        t.Queue();
+        await Until(() => t.Events().Any(e => e.Type == "switch"), "the move");
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        run.Input.End();
+        await run.Wait();
+        Assert.Equal(["work " + Initialize], t.InputLines("work"));
+    }
+
+    /// <summary>A waiting command has begun and says nothing for long. A move waits for its end.</summary>
+    [Fact]
+    public async Task ACommandThatWorksInSilenceIsNotCut()
+    {
+        using var t = new PanelFixture();
+        using var run = await t.StartHeld();
+        run.Input.Send(Named);
+        t.Write("silent-default", "slow");
+        t.Queue();
+        t.Write("release-1", "");
+        await Until(() => t.Events().Any(e => e.Type == "switch"), "the move", 20);
+        Assert.True(FileIO.Exists(t.At("slow-done")), run.Output);
+        run.Input.End();
+        await run.Wait();
+        Assert.Equal(["work " + Initialize], t.InputLines("work"));
+    }
+
+    /// <summary>Claude skips a message whose name the conversation has already. The turn that is done again gets another one, and the panel sees its own.</summary>
+    [Fact]
+    public async Task ATurnThatIsDoneAgainIsNotSkippedAsKnown()
+    {
+        using var t = new PanelFixture();
+        t.Write("behave-default", "limit");
+        using var run = t.Start();
+        run.Input.Send(Initialize, Named);
+        await Until(() => run.Output.Contains("panel answer from work"), "the answer");
+        run.Input.End();
+        await run.Wait();
+        var sent = t.InputLines("work")[1];
+        Assert.DoesNotContain("m-1", sent);
+        Assert.DoesNotContain(FileIO.Str(FileIO.JsonObject(sent[5..]), "uuid")!, run.Output);
+        Assert.Contains("\"user_message_uuid\":\"m-1\"", run.Output);
+        Assert.Equal(1, Count(run.Output, """"content":"/compact""""));
+    }
+
+    /// <summary>It skips one without a result. The panel is free again.</summary>
+    [Fact]
+    public async Task ASkippedMessageDoesNotHoldAMove()
+    {
+        using var t = new PanelFixture();
+        using var run = t.Start();
+        run.Input.Send(Initialize, Hello);
+        await Until(() => run.Output.Contains("panel answer"), "the answer");
+        t.Write("known", "m-1\n");
+        run.Input.Send(Named);
+        await Until(() => run.Output.Contains("completed"), "the skip");
+        t.Queue();
+        await Until(() => t.Events().Any(e => e.Type == "switch"), "the move");
+        run.Input.End();
+        await run.Wait();
+        Assert.Equal(["work " + Initialize], t.InputLines("work"));
+    }
+
     [Fact]
     public async Task ABusyFileDoesNotEndThePanel()
     {
@@ -131,6 +206,8 @@ public sealed class PanelTests
     {
         using var t = new PanelFixture { Args = ["--resume", Sid] };
         var before = Owner.Of(Sid, t.Env.Paths)!;
+        Directory.CreateDirectory(Path.Combine(t.Default.Dir, "projects", "-w"));
+        File.WriteAllText(Path.Combine(t.Default.Dir, "projects", "-w", Sid + ".jsonl"), """{"type":"ai-title","aiTitle":"Fix the tests"}""" + "\n");
         using (var run = t.Start())
         {
             await Task.Delay(500, TestContext.Current.CancellationToken);
@@ -140,7 +217,8 @@ public sealed class PanelTests
             using var second = t.Start(patience: 300);
             await second.Wait();
             Assert.Equal(1, await second.Code);
-            Assert.Contains(second.Said, line => line.Contains("open in another process", StringComparison.Ordinal));
+            // One sentence: where it is open, and what to do.
+            Assert.Equal($"session {Sid} is open in another process (\"Fix the tests\", folder {t.Env.Tilde(Environment.CurrentDirectory)}, profile default). Go on there, or end it there and open it here again.", Assert.Single(second.Said));
             Assert.NotNull(Sessions.Find(Sid, t.Env.Paths));
             Assert.Single(t.Read("launches").TrimEnd().Split('\n'));
             run.Input.End();
@@ -590,9 +668,9 @@ public sealed class PanelTests
 
     private static int Count(string text, string needle) => text.Split(needle, StringSplitOptions.None).Length - 1;
 
-    private static async Task Until(Func<bool> seen, string what)
+    private static async Task Until(Func<bool> seen, string what, int seconds = 10)
     {
-        for (var deadline = Environment.TickCount64 + 10_000; !seen(); await Task.Delay(20))
+        for (var deadline = Environment.TickCount64 + seconds * 1000; !seen(); await Task.Delay(20))
             Assert.True(Environment.TickCount64 < deadline, what);
     }
 
@@ -727,6 +805,18 @@ public sealed class PanelTests
                   printf '{"type":"control_response","response":{"subtype":"success","request_id":"%s"}}\n' "$id";;
                 *'"type":"user"'*)
                   [ "$n" -ge 1 ] && [ -f "$P/deaf-$who" ] && while :; do sleep 0.05; done
+                  # As the real one: it reports on a message that has a name, and skips one whose name the conversation has already.
+                  uuid=$(printf '%s' "$line" | sed -n 's/.*"uuid":"\([^"]*\)".*/\1/p')
+                  state() { printf '{"type":"command_lifecycle","command_uuid":"%s","state":"%s"}\n' "$uuid" "$1"; }
+                  if [ -n "$uuid" ]; then
+                    if grep -qx "$uuid" "$P/known" 2>/dev/null; then printf '%s\n' "$line"; state completed; continue; fi
+                    echo "$uuid" >> "$P/known"
+                    case "$(cat "$P/silent-$who" 2>/dev/null)" in
+                      lifecycle) state started; state completed; echo '{"type":"result","subtype":"success","is_error":false,"result":"done once"}'; continue;;
+                      result) printf '{"type":"result","subtype":"success","is_error":false,"result":"done once","user_message_uuid":"%s"}\n' "$uuid"; continue;;
+                      slow) state started; sleep 8; : > "$P/slow-done"; printf '{"type":"result","subtype":"success","is_error":false,"result":"","user_message_uuid":"%s"}\n' "$uuid"; state completed; continue;;
+                    esac
+                  fi
                   printf '%s\n' "$line"
                   if [ -f "$P/stubborn-$who" ]; then
                     trap ': > "$P/terminate-$who"' TERM
@@ -754,7 +844,7 @@ public sealed class PanelTests
                     credits) echo '{"type":"result","subtype":"success","is_error":true,"result":"insufficient credits"}';;
                     *)
                       echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":4102444800}}}}'
-                      printf '{"type":"result","subtype":"success","is_error":false,"result":"panel answer from %s"}\n' "$who";;
+                      printf '{"type":"result","subtype":"success","is_error":false,"result":"panel answer from %s"%s}\n' "$who" "${uuid:+,\"user_message_uuid\":\"$uuid\"}";;
                   esac;;
               esac
             done

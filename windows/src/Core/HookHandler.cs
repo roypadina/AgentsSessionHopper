@@ -57,12 +57,11 @@ public static class HookHandler
         {
             var source = FileIO.Str(ev, "source");
             // `/resume` inside Claude Code goes on with another conversation, `--resume` with the same one. `/fork` starts a copy in the background,
-            // a process of its own: that one is not followed.
+            // a process of its own, which may later be started again with `--resume`: that one is not followed.
             var moved = sid is not null && source switch
             {
                 "clear" => true,
-                "resume" => sid != conversation,
-                "fork" => FileIO.Decode<SessionRecord>(files.Record) is not { Child: > 0 } || FromOurs(files),
+                "fork" or "resume" when sid != conversation => FileIO.Decode<SessionRecord>(files.Record) is not { Child: > 0 } || FromOurs(files),
                 _ => false,
             };
             if (!Conversations.Follow(files, env.Paths, token, moved ? sid : null)) return null;
@@ -79,8 +78,9 @@ public static class HookHandler
         if (sid is not null && sid != conversation)
         {
             // A nested Claude process may have inherited our environment. From our own one it means that its new conversation could not be written down.
+            // The end of one says nothing about where the session is: that of the conversation just left can come after the start of the next.
             if (agent is not null || !FromOurs(files)
-                || !Conversations.Follow(files, env.Paths, token, sid)) return null;
+                || (name != "SessionEnd" && !Conversations.Follow(files, env.Paths, token, sid))) return null;
         }
         switch (name)
         {

@@ -185,7 +185,7 @@ public sealed class Supervisor
         using var owner = Owner.Of(sessionID, env.Paths);
         if (owner is null || (!firstRun && Transcripts.LiveIDs(config, env.Paths).Contains(sessionID)))
         {
-            say(Owner.Taken(sessionID));
+            say(Owner.Taken(sessionID, env));
             return 1;
         }
         if (!firstRun)
@@ -318,7 +318,7 @@ public sealed class Supervisor
             var resumeID = Conversation(files);
             if (!Follow(files))
             {
-                say(Owner.Taken(resumeID));
+                say(Owner.Taken(resumeID, env));
                 SayHowToContinue(resumeID);
                 return 1;
             }

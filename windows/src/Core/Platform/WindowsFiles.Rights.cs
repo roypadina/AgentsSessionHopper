@@ -39,7 +39,7 @@ internal sealed unsafe partial class WindowsFiles
     /// The rights somebody gave this very file; the new file that replaces it must not open what was closed. Null: it has only what its
     /// folder passes on, and so will the new one.
     /// </summary>
-    private static FileSecurity? OwnRights(string path)
+    private static byte[]? OwnRights(string path)
     {
         byte[] stored;
         using (var handle = Find(path, ReadControl, flags: OpenItself))
@@ -50,9 +50,9 @@ internal sealed unsafe partial class WindowsFiles
         var rights = new RawSecurityDescriptor(stored, 0);
         if ((rights.ControlFlags & ControlFlags.DiscretionaryAclProtected) == 0
             && rights.DiscretionaryAcl is { } entries && entries.Cast<GenericAce>().All(e => (e.AceFlags & AceFlags.Inherited) != 0)) return null;
-        var own = new FileSecurity();
-        own.SetSecurityDescriptorBinaryForm(stored, AccessControlSections.Access);
-        return own;
+        // Windows keeps the mark "takes part in inheritance" only when it is asked to in the same call.
+        if ((rights.ControlFlags & ControlFlags.DiscretionaryAclAutoInherited) != 0) stored[3] |= (int)ControlFlags.DiscretionaryAclAutoInheritRequired >> 8;
+        return stored;
     }
 
     private static byte[] Rights(SafeFileHandle handle, uint what)

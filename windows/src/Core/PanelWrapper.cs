@@ -120,8 +120,11 @@ internal sealed class PanelSession
     private string? session;
     /// <summary>Null as long as Claude has not named the conversation, and when another process has it: then it is run, but not moved.</summary>
     private Owner? owner;
-    /// <summary>A panel that is opened again waits this long for the one before, which the extension gives about 7 seconds to end.</summary>
-    internal int OwnerPatience { get; init; } = 10_000;
+    /// <summary>
+    /// A panel that is opened again waits this long for the one before. Between turns that one ends in 0.1 seconds, in a turn after <see cref="TurnGrace"/>,
+    /// and after <see cref="EndGrace"/> more by force.
+    /// </summary>
+    internal int OwnerPatience { get; init; } = 6000;
     private ChildPipes? child;
     private readonly HashSet<string> refused = new(StringComparer.Ordinal);
     private readonly List<(string Id, string Subtype, byte[] Line)> setup = [];
@@ -131,12 +134,19 @@ internal sealed class PanelSession
     /// <summary>The message of the running turn, for sending it again.</summary>
     private byte[]? asked;
     private bool busy, swallowInit, swallowEcho, finished;
+    /// <summary>Claude is at work: it said so itself, and a result will come. <see cref="busy"/> begins earlier, when a message is sent.</summary>
+    private bool working;
     /// <summary>Since the end of a turn after which messages still waited.</summary>
     private long? pickUpSince;
     private long? stdinClosed;
     private readonly HashSet<string> swallowIDs = new(StringComparer.Ordinal);
     /// <summary>A move whose new Claude has not answered yet.</summary>
     private (string From, string Trigger, bool ReplayTurn)? switching;
+    /// <summary>
+    /// Claude Code skips a message whose name (<c>uuid</c>) the conversation has already. One that failed is in there too, so it is sent again under a new
+    /// name; the panel only ever sees its own.
+    /// </summary>
+    private readonly List<(string Name, string Own)> renamed = [];
     /// <summary>What the panel gets when no Claude answers the turn that is being done again.</summary>
     private List<byte[]>? failedTurn;
     /// <summary>Profiles that had this turn: each gets it once.</summary>
@@ -179,7 +189,7 @@ internal sealed class PanelSession
             for (var end = Environment.TickCount64 + OwnerPatience; (owner = Owner.Of(known, env.Paths)) is null; Thread.Sleep(100))
             {
                 if (Environment.TickCount64 < end) continue;
-                say(Owner.Taken(known));
+                say(Owner.Taken(known, env));
                 return 1;
             }
             // What was asked of an earlier process on this conversation is over with it.
@@ -255,6 +265,7 @@ internal sealed class PanelSession
             else held.Add(line);
             return false;
         }
+        foreach (var (name, own) in renamed) line = Replaced(line, name, own);
         var obj = FileIO.JsonObject(line);
         var type = FileIO.Str(obj, "type");
         if (type == "control_response" && FileIO.Obj(obj, "response") is { } response &&
@@ -269,8 +280,12 @@ internal sealed class PanelSession
         lock (gate)
         {
             // Each of these belongs to a turn, also to one Claude started by itself. A subagent in the background goes on without one.
-            if (init || message || (type is "assistant" or "stream_event" && FileIO.Str(obj, "parent_tool_use_id") is null)) TurnRuns();
+            var works = init || (type is "assistant" or "stream_event" && FileIO.Str(obj, "parent_tool_use_id") is null)
+                || (type == "command_lifecycle" && FileIO.Str(obj, "state") == "started");
+            if (works) working = true;
+            if (works || message) TurnRuns();
             else if (pickUpSince is not null) pickUpSince = Environment.TickCount64;
+            if (type == "command_lifecycle" && FileIO.Str(obj, "state") is "completed" or "cancelled" or "discarded" or "refused") Over(FileIO.Str(obj, "command_uuid"));
         }
         if (type != "control_response") ConfirmMove();
         if (init)
@@ -338,11 +353,13 @@ internal sealed class PanelSession
         bool answered;
         lock (gate)
         {
-            // Several messages can be answered in one turn.
-            if (trigger is null && FileIO.Arr(obj, "user_message_uuids") is { } ids)
-                unread.RemoveAll(m => FileIO.Str(m.Message, "uuid") is { } id && ids.Any(i => i is JsonValue v && v.TryGetValue<string>(out var s) && s == id));
             answered = asked is null && unread.Count == 0;
+            // Several messages can be answered in one turn. An older Claude Code names the last one only.
+            var ids = FileIO.Arr(obj, "user_message_uuids")?.Select(i => i is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).ToList() ?? [];
+            ids.Add(FileIO.Str(obj, "user_message_uuid"));
+            unread.RemoveAll(m => FileIO.Str(m.Message, "uuid") is { } id && ids.Contains(id));
             asked = null;
+            working = false;
             if (unread.Count > 0) pickUpSince = Environment.TickCount64;
             else TurnIsOver();
         }
@@ -373,6 +390,16 @@ internal sealed class PanelSession
         // Not one of ours: another session wrote to this one.
         asked = at < 0 ? line : unread[at].Line;
         if (at >= 0) unread.RemoveAt(at);
+    }
+
+    /// <summary>Claude is through with a message. It says so also of one that it never repeats, as when a hook refuses it, and of one that it skips.</summary>
+    private void Over(string? id)
+    {
+        unread.RemoveAll(m => id is not null && FileIO.Str(m.Message, "uuid") == id);
+        if (!echoes || working || unread.Count > 0) return;
+        // No turn began for it, so no result will come.
+        asked = null;
+        TurnIsOver();
     }
 
     /// <summary>
@@ -521,9 +548,10 @@ internal sealed class PanelSession
                 swallowIDs.Add(requestId);
                 child!.Send(line);
             }
-            if (replayTurn && asked is not null) child!.Send(asked);
-            // The old one had not taken these up: they end with it.
-            foreach (var (line, _) in unread) child!.Send(line);
+            working = false;
+            if (replayTurn && asked is not null) child!.Send(Anew(asked, FileIO.JsonObject(asked)));
+            // The old one had not taken these up: they end with it. After a limit it may have begun with one, and failed again.
+            foreach (var (line, message) in unread) child!.Send(replayTurn ? Anew(line, message) : line);
             if (unread.Count > 0) TurnRuns();
             if (stdinClosed is not null) child!.CloseInput();
             if (Files is { } f) FileIO.Remove(f.Suggest);
@@ -532,6 +560,19 @@ internal sealed class PanelSession
 
         string Projects(Profile p) => Path.Combine(p.ExportConfigDir ? p.Dir : Path.Combine(env.Home, ".claude"), "projects");
     }
+
+    private byte[] Anew(byte[] line, JsonObject? message)
+    {
+        if (FileIO.Str(message, "uuid") is not { Length: > 0 } own) return line;
+        var name = Guid.NewGuid().ToString();
+        renamed.Add((name, own));
+        return Replaced(line, own, name);
+    }
+
+    /// <summary>Latin-1 keeps every byte as it is.</summary>
+    private static byte[] Replaced(byte[] line, string from, string to) =>
+        line.AsSpan().IndexOf(Encoding.UTF8.GetBytes(from)) < 0 ? line
+            : Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(line).Replace(from, to, StringComparison.Ordinal));
 
     private bool Spawn(IReadOnlyList<string> childArgs, Profile target)
     {
@@ -571,10 +612,15 @@ internal sealed class PanelSession
                         continue;
                     }
                     Remember(line, obj);
-                    // The user takes a waiting message back.
-                    if (FileIO.Obj(obj, "request") is { } request && FileIO.Str(request, "subtype") == "cancel_async_message" && FileIO.Str(request, "message_uuid") is { } id)
+                    // The user takes a waiting message back, or stops one: Claude may know it under its new name.
+                    var request = FileIO.Obj(obj, "request");
+                    var subtype = FileIO.Str(request, "subtype");
+                    if (subtype == "cancel_async_message" && FileIO.Str(request, "message_uuid") is { } id)
                         unread.RemoveAll(m => FileIO.Str(m.Message, "uuid") == id);
-                    child.Send(line);
+                    var named = line;
+                    if (subtype is "cancel_async_message" or "interrupt")
+                        for (var i = renamed.Count - 1; i >= 0; i--) named = Replaced(named, renamed[i].Own, renamed[i].Name);
+                    child.Send(named);
                 }
             }
         }

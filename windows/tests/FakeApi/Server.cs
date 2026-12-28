@@ -33,7 +33,10 @@ public sealed class Server : IDisposable
     /// <summary>What the answers say about the account: percent used, and when it starts again.</summary>
     public double FiveHour { get; set; } = 42;
     public double SevenDay { get; set; } = 17;
-    public long ResetsAt { get; } = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+    public long ResetsAt { get; set; } = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeSeconds();
+
+    /// <summary>A tool this request is answered with, and its input. Null: an ordinary answer.</summary>
+    public Func<Request, (string Name, JsonObject Input)?>? Tool { get; set; }
 
     public int Port { get; }
     public string Url => $"http://127.0.0.1:{Port}";
@@ -104,7 +107,8 @@ public sealed class Server : IDisposable
         var isMessage = path.StartsWith("/v1/messages", StringComparison.Ordinal) && !path.Contains("count_tokens");
         var main = isMessage && tools > 3;
         var model = j?["model"]?.ToString();
-        Note(new Request(DateTime.Now, method, path, model, messages?.Count ?? 0, tools, main, body));
+        var request = new Request(DateTime.Now, method, path, model, messages?.Count ?? 0, tools, main, body);
+        Note(request);
 
         if (path.Contains("count_tokens")) { Send(s, "200 OK", "application/json", """{"input_tokens":10}"""); return; }
         if (!isMessage) { Send(s, "200 OK", "application/json", """{"data":[]}"""); return; }
@@ -154,15 +158,16 @@ public sealed class Server : IDisposable
         }
 
         Event("message_start", new JsonObject { ["message"] = message });
-        var tool = kind is "bash" or "background";
+        var named = isMessage ? Tool?.Invoke(request) : null;
+        var tool = named != null || kind is "bash" or "background";
         Block(0, new JsonObject { ["type"] = "text", ["text"] = "" }, [.. text.Chunk(16_000).Select(c => new JsonObject { ["type"] = "text_delta", ["text"] = new string(c) })]);
         if (kind == "slow") Thread.Sleep(TimeSpan.FromSeconds(double.Parse(arg, System.Globalization.CultureInfo.InvariantCulture)));
         Event("content_block_stop", new JsonObject { ["index"] = 0 });
         if (tool)
         {
-            var input = new JsonObject { ["command"] = arg, ["description"] = "Test command", ["timeout"] = 600_000 };
+            var input = named?.Input ?? new JsonObject { ["command"] = arg, ["description"] = "Test command", ["timeout"] = 600_000 };
             if (kind == "background") input["run_in_background"] = true;
-            Block(1, new JsonObject { ["type"] = "tool_use", ["id"] = "toolu_" + Guid.NewGuid().ToString("N"), ["name"] = "Bash", ["input"] = new JsonObject() },
+            Block(1, new JsonObject { ["type"] = "tool_use", ["id"] = "toolu_" + Guid.NewGuid().ToString("N"), ["name"] = named?.Name ?? "Bash", ["input"] = new JsonObject() },
                   new JsonObject { ["type"] = "input_json_delta", ["partial_json"] = input.ToJsonString() });
             Event("content_block_stop", new JsonObject { ["index"] = 1 });
         }

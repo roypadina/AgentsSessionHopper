@@ -88,6 +88,13 @@ public sealed class MoveTests : IDisposable
         HookHandler.Handle(Encoding.UTF8.GetBytes(json), env with { Vars = vars }, null);
     }
 
+    /// <summary>/resume in the claude we started: the test runs the hook itself, so the record names the parent of the test as that claude.</summary>
+    private void Resume(SessionFiles files, string id)
+    {
+        FileIO.Encode(FileIO.Decode<SessionRecord>(files.Record)! with { Child = Os.Processes.Parent }, files.Record);
+        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"resume","session_id":"{{id}}"}""");
+    }
+
     private static void Move(SessionFiles files, string to) => FileIO.Encode(new PendingMove(to, "confirm", "cli"), files.Pending);
 
     /// <summary>The user types /resume in Claude Code, picks another conversation and works in it. Then a move comes.</summary>
@@ -99,7 +106,7 @@ public sealed class MoveTests : IDisposable
         const string other = Other;
         var transcript = At($"home/.claude/projects/-w/{other}.jsonl");
         File.WriteAllText(transcript, "{\"type\":\"user\",\"message\":{\"content\":\"long work\"}}\n");
-        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"resume","session_id":"{{other}}"}""");
+        Resume(files, other);
         Hook(files, $$"""{"hook_event_name":"UserPromptSubmit","prompt":"long work","session_id":"{{other}}"}""");
         var busy = File.Exists(files.Busy);
         Move(files, "work");
@@ -337,14 +344,14 @@ public sealed class MoveTests : IDisposable
         Saved(Other);
         var (first, _) = Start();
         var files = Up();
-        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"resume","session_id":"{{Other}}"}""");
+        Resume(files, Other);
         Until(() => Sessions.Live(env.Paths) is [{ Record.Resume: Other }], "the record names it");
         var second = Start(new LaunchOptions { SessionID = Other });
         Assert.True(second.Thread.Join(5000));
         Assert.Contains($"session {Other} is open in another process", Said);
         Assert.Single(Launches);
         // Back to the first one: the other is free again.
-        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"resume","session_id":"{{files.Id}}"}""");
+        Resume(files, files.Id);
         Until(() => Sessions.Live(env.Paths)[0].Record.Resume == files.Id, "the record names the first one again");
         var third = Start(new LaunchOptions { SessionID = Other });
         Until(() => Launches.Length == 2, "the other one opens");
@@ -363,7 +370,7 @@ public sealed class MoveTests : IDisposable
         Until(() => Launches.Length == 2 && Sessions.Live(env.Paths).Count == 2, "the second window");
         var files = env.Paths.Session(Sessions.Live(env.Paths).Single(s => s.Id != Other).Id);
         Until(() => File.Exists(files.Started), "it is up");
-        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"resume","session_id":"{{Other}}"}""");
+        Resume(files, Other);
         Move(files, "work");
         Until(() => EventLog.Read(env.Paths).Exists(e => e.Type == "cancelled"), "the refusal");
         Assert.Contains("open in another process", EventLog.Read(env.Paths).Single(e => e.Type == "cancelled").Detail);
@@ -410,17 +417,37 @@ public sealed class MoveTests : IDisposable
         Assert.Equal(ours, File.Exists(files.Busy));
     }
 
-    /// <summary><c>/fork</c> starts a copy in the background, a program of its own with the same hooks. The session stays on its conversation.</summary>
+    /// <summary>
+    /// <c>/fork</c> starts a copy in the background, a program of its own with the same hooks, and it may be started again with <c>--resume</c>. The
+    /// session stays on its conversation.
+    /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void OnlyAForkOfOurOwnClaudeIsFollowed(bool ours)
+    [InlineData("fork", true)]
+    [InlineData("fork", false)]
+    [InlineData("resume", true)]
+    [InlineData("resume", false)]
+    public void OnlyAForkOrResumeOfOurOwnClaudeIsFollowed(string source, bool ours)
     {
         var files = env.Paths.Session(Guid.NewGuid().ToString());
         FileIO.Write("token", files.Launch);
         FileIO.Encode(new SessionRecord(files.Id, files.Id, Environment.ProcessId, ours ? Os.Processes.Parent : 1, "default", "/", FileIO.IsoNow()), files.Record);
-        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"fork","session_id":"{{Other}}"}""");
+        Hook(files, $$"""{"hook_event_name":"SessionStart","source":"{{source}}","session_id":"{{Other}}"}""");
         Assert.Equal(ours ? Other : files.Id, Conversations.Of(files));
+    }
+
+    /// <summary>The end of the conversation that was left is told after the start of the next one. An /exit of our own claude counts all the same.</summary>
+    [Fact]
+    public void ALateEndOfTheConversationThatWasLeftDoesNotLeadBack()
+    {
+        var files = env.Paths.Session(Guid.NewGuid().ToString());
+        FileIO.Write("token", files.Launch);
+        FileIO.Encode(new SessionRecord(files.Id, files.Id, Environment.ProcessId, Os.Processes.Parent, "default", "/", FileIO.IsoNow()), files.Record);
+        Resume(files, Other);
+        Hook(files, $$"""{"hook_event_name":"SessionEnd","reason":"resume","session_id":"{{files.Id}}"}""");
+        Assert.Equal(Other, Conversations.Of(files));
+        Assert.False(File.Exists(files.Leaving));
+        Hook(files, $$"""{"hook_event_name":"SessionEnd","reason":"prompt_input_exit","session_id":"33333333-2222-4333-8444-555555555555"}""");
+        Assert.True(File.Exists(files.Leaving));
     }
 
     /// <summary>The new claude ends at once, and the only one left with room keeps its conversations in a folder of its own.</summary>

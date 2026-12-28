@@ -37,6 +37,8 @@ using SessionHopper.FakeClaude;
 // After the last step it waits, plays the turns a waiting hook asks for, and ends on Ctrl-Break, twice Ctrl-C or the end of a stream input.
 if (args is ["--stay", var seconds]) { Thread.Sleep(int.Parse(seconds) * 1000); return 0; }
 Console.OutputEncoding = new UTF8Encoding(false);
+// Claude Code reads a pipe as UTF-8, whatever code page the console has.
+if (Console.IsInputRedirected) Console.SetIn(new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false)));
 return new Fake(args).Run();
 
 namespace SessionHopper.FakeClaude

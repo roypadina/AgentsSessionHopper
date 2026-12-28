@@ -343,13 +343,14 @@ public sealed class PlatformFileTests : IDisposable
                 var (error, ms) = Timed(() => files.Replace(path, B("new")));
                 Note($"{Path.GetFileName(path)}: {ms} ms, {error?.Message.Replace(root, "…")}");
                 Assert.IsType<UnauthorizedAccessException>(error);
-                Assert.True(ms < 1000);
+                // The last one is refused only when it is replaced, and there a reader could be in the way.
+                Assert.True(ms < (path == P("closed", "file") ? 4000 : 1000));
             }
         }
         finally { SetRights(P("closed"), new(me, FileSystemRights.FullControl, InheritanceFlags.ObjectInherit, 0, AccessControlType.Allow)); }
         Assert.Equal("old", File.ReadAllText(P("fixed")));
         Assert.Equal("old", File.ReadAllText(P("closed", "file")));
-        Assert.Equal([], Leftovers().Where(f => !f.StartsWith(P("closed"), StringComparison.Ordinal)));
+        Assert.Empty(Leftovers());
     }
 
     private static void SetRights(string path, FileSystemAccessRule rule)
@@ -395,6 +396,18 @@ public sealed class PlatformFileTests : IDisposable
         Assert.Equal(before, Sddl(plain));
         Assert.Equal("4", Text(plain));
         Note($"closed: {before}");
+
+        // Moved here from another folder: it has only entries of its own, and what this folder passes on would open it further.
+        Directory.CreateDirectory(P("from"));
+        SetRights(P("from"), new(WindowsIdentity.GetCurrent().User!, FileSystemRights.FullControl, AccessControlType.Allow));
+        File.WriteAllText(P("from", "file"), "");
+        File.Move(P("from", "file"), P("moved"));
+        before = Sddl(P("moved"));
+        Assert.DoesNotContain(";ID;", before);
+        files.Replace(P("moved"), B("5"));
+        Assert.Equal(before, Sddl(P("moved")));
+        Assert.Equal("5", Text(P("moved")));
+        Note($"moved here: {before}");
     }
 
     // Read and look

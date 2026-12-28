@@ -203,7 +203,18 @@ internal sealed class Owner : IDisposable
         FileIO.Remove(path);
     }
 
-    internal static string Taken(string conversation) => $"session {conversation} is open in another process. End it there first.";
+    /// <summary>Where it is open, as far as the record of its holder says, and what to do.</summary>
+    internal static string Taken(string conversation, HopperEnvironment env)
+    {
+        var where = "";
+        if (Sessions.Live(env.Paths).Find(s => s.Record.Session == conversation || s.Record.Resume == conversation)?.Record is { } record)
+        {
+            var config = HopperConfig.Known(env.Paths);
+            var title = config?.Profile(record.Profile) is { } profile ? Transcripts.CachedTitle(conversation, Profiles.Projects(profile, env.Home)) : null;
+            where = Transcripts.Printable($" ({(title is null ? "" : $"\"{title}\", ")}folder {env.Tilde(record.Cwd)}, profile {config?.Display(record.Profile) ?? record.Profile})");
+        }
+        return $"session {conversation} is open in another process{where}. Go on there, or end it there and open it here again.";
+    }
 }
 
 /// <summary>
