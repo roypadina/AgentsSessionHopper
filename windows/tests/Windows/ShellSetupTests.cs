@@ -92,6 +92,14 @@ public sealed class ShellSetupTests : IDisposable
         return all.Append(UserPath is { } p ? $"{p.Kind} {Convert.ToHexString(p.Data)}" : "no PATH").ToString();
     }
 
+    /// <summary>Everything is as in <paramref name="before"/>; else the first line that is not, whole.</summary>
+    private void Same(string before)
+    {
+        string[] was = before.Split('\n'), now = Picture().Split('\n');
+        var i = was.Zip(now).TakeWhile(l => l.First == l.Second).Count();
+        if (i < Math.Max(was.Length, now.Length)) Assert.Fail($"line {i}\n  was: {was.ElementAtOrDefault(i)}\n  now: {now.ElementAtOrDefault(i)}\n  file: {was.Take(i + 1).LastOrDefault(l => !l.StartsWith(' '))}");
+    }
+
     /// <summary>In a folder without programs: cmd looks in its current folder before PATH, and the tests' own one has a claude.exe.</summary>
     private static string Run(string exe, string[] args, Dictionary<string, string>? env = null)
     {
@@ -140,7 +148,7 @@ public sealed class ShellSetupTests : IDisposable
         Assert.True(RawValue.Same(now, UserPath));
 
         Assert.Equal(["Everything is back exactly as it was before."], WindowsShellSetup.Remove(Places()));
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.False(File.Exists(Record));
         Assert.StartsWith("Nothing to remove", Assert.Single(WindowsShellSetup.Remove(Places())));
     }
@@ -153,7 +161,7 @@ public sealed class ShellSetupTests : IDisposable
         WindowsShellSetup.Install(Places());
         Assert.EndsWith(@"\shim;C:\Tools", UserPath!.String);
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
     }
 
     [Fact]
@@ -162,7 +170,7 @@ public sealed class ShellSetupTests : IDisposable
         UserPath = new(3, [1, 2, 3]);
         var before = Picture();
         Assert.Throws<HopperException>(() => WindowsShellSetup.Install(Places()));
-        Assert.Equal(before, Picture());
+        Same(before);
     }
 
     [Fact]
@@ -208,7 +216,7 @@ public sealed class ShellSetupTests : IDisposable
         var before = Picture();
 
         var plan = WindowsShellSetup.Plan(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.False(plan.On);
         Assert.Equal(5, plan.Changes.Count);
         Assert.Equal($"Makes {Command}, the same program under its own name, so that you can type sessionhopper in every new terminal.", plan.Changes[1]);
@@ -229,7 +237,7 @@ public sealed class ShellSetupTests : IDisposable
         }
 
         Assert.Equal(["Everything is back exactly as it was before."], WindowsShellSetup.Remove(Places()));
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.Equal(profile is not null, Directory.Exists(Path.Combine(root, "cloud")));
     }
 
@@ -286,7 +294,7 @@ public sealed class ShellSetupTests : IDisposable
         Assert.False(File.Exists(Profile));
         Assert.Equal("a=1\n", File.ReadAllText(Rc));
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
     }
 
     [Fact]
@@ -321,7 +329,7 @@ public sealed class ShellSetupTests : IDisposable
         WindowsShellSetup.Install(Places());
         Assert.True(File.Exists(Command));
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.True(File.Exists(Shim));
     }
 
@@ -342,7 +350,7 @@ public sealed class ShellSetupTests : IDisposable
         Assert.Null(UserPath);
         Assert.False(File.Exists(Shim));
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.False(File.Exists(Record));
     }
 
@@ -356,7 +364,7 @@ public sealed class ShellSetupTests : IDisposable
         Directory.CreateDirectory(Record);  // a folder where the record belongs
         var before = Picture();
         Assert.Contains("nothing was changed", Assert.Throws<HopperException>(() => WindowsShellSetup.Install(Places())).Message);
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.Equal(0, announced);
     }
 
@@ -369,7 +377,7 @@ public sealed class ShellSetupTests : IDisposable
         File.SetAttributes(Rc, FileAttributes.ReadOnly);  // PowerShell's profile is written before it
         var before = Picture();
         Assert.EndsWith("Everything is back as it was.", Assert.Throws<HopperException>(() => WindowsShellSetup.Install(Places())).Message);
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.False(File.Exists(Record));
     }
 
@@ -385,7 +393,7 @@ public sealed class ShellSetupTests : IDisposable
         Assert.Null(UserPath);
         Assert.True(File.Exists(Record));
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
         Assert.False(File.Exists(Record));
     }
 
@@ -402,7 +410,7 @@ public sealed class ShellSetupTests : IDisposable
         // The folders made for the profile file are not known any more; empty ones stay.
         Assert.False(File.Exists(Profile));
         TestFolders.Remove(Path.Combine(root, "cloud"));
-        Assert.Equal(before, Picture());
+        Same(before);
     }
 
     [Fact]
@@ -419,7 +427,7 @@ public sealed class ShellSetupTests : IDisposable
         WindowsShellSetup.Install(Places());
         Assert.True(File.Exists(Profile));
         WindowsShellSetup.Remove(Places());
-        Assert.Equal(before, Picture());
+        Same(before);
     }
 
     [Fact]

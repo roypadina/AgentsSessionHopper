@@ -62,5 +62,10 @@ jobs:
       # pseudo console. Without a claude.exe here the tests that need the real one are skipped.
       - name: Engine tests
         run: tests/Core/bin/Debug/net10.0/SessionHopper.Core.Tests.exe
+      # The single file people get, and a second one for the tests that replace it while it runs.
+      - name: Command line
+        run: |
+          dotnet publish src/Cli -p:PublishProfile=win -o tests/Windows/bin/Debug/net10.0/engine
+          dotnet publish src/Cli -p:PublishProfile=win -p:Version=99.0.0 -p:PublishTrimmed=false -o tests/Windows/bin/Debug/net10.0/engine-next
       - name: Windows tests
         run: tests/Windows/bin/Debug/net10.0/SessionHopper.Windows.Tests.exe

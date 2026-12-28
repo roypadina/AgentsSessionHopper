@@ -34,6 +34,7 @@ public class FileTests
         var file = t["state.json"];
         File.WriteAllText(file, new string('a', 4000));
         int reads = 0, torn = 0, written = 0, busy = 0, denied = 0, lost = 0;
+        var why = "";
         var clock = Stopwatch.StartNew();
         bool Going() => clock.Elapsed.TotalSeconds < 3;
         var threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
@@ -49,7 +50,7 @@ public class FileTests
                 }
                 // Rare but real: opened in the very moment of a replace, the old file answers "access denied". A reader has to try again.
                 catch (UnauthorizedAccessException) { Interlocked.Increment(ref denied); }
-                catch (IOException) { Interlocked.Increment(ref lost); }
+                catch (IOException e) { Interlocked.Increment(ref lost); why = $"{e.HResult:X8} {e.Message}"; }
             }
         })).Concat(Enumerable.Range(0, 3).Select(w => new Thread(() =>
         {
@@ -62,7 +63,7 @@ public class FileTests
         }))).ToList();
         threads.ForEach(x => x.Start());
         threads.ForEach(x => x.Join());
-        TestFolder.Note($"{written} written, {busy} tried again; {reads} read, {torn} torn, {denied} denied, {lost} not found or busy");
+        TestFolder.Note($"{written} written, {busy} tried again; {reads} read, {torn} torn, {denied} denied, {lost} not found or busy {why}");
         Assert.Equal(0, torn);
         Assert.Equal(0, lost);
         Assert.True(written > 100);
