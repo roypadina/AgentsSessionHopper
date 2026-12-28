@@ -72,10 +72,10 @@ public enum Profiles {
 
         let projects = baseDir.appendingPathComponent("projects")
         try fm.createDirectory(at: projects, withIntermediateDirectories: true)
-        did.append(link(dir.appendingPathComponent("projects"), to: projects.resolvingSymlinksInPath()))
+        did.append(link(dir.appendingPathComponent("projects"), to: projects.resolvingSymlinksInPath(), base: base?.name ?? "default"))
         if shareSetup {
             for item in sharedSetup where fm.fileExists(atPath: baseDir.appendingPathComponent(item).path) {
-                did.append(link(dir.appendingPathComponent(item), to: baseDir.appendingPathComponent(item).resolvingSymlinksInPath()))
+                did.append(link(dir.appendingPathComponent(item), to: baseDir.appendingPathComponent(item).resolvingSymlinksInPath(), base: base?.name ?? "default"))
             }
             let settings = dir.appendingPathComponent("settings.json")
             let baseSettings = baseDir.appendingPathComponent("settings.json")
@@ -87,15 +87,16 @@ public enum Profiles {
         return did
     }
 
-    private static func link(_ at: URL, to target: URL) -> String {
+    private static func link(_ at: URL, to target: URL, base: String) -> String {
         let fm = FileManager.default
         if let dest = try? fm.destinationOfSymbolicLink(atPath: at.path) {
             return URL(fileURLWithPath: dest).resolvingSymlinksInPath().path == target.path ? "\(at.lastPathComponent): already linked" : "\(at.lastPathComponent): links elsewhere, left alone"
         }
         if fm.fileExists(atPath: at.path) { return "\(at.lastPathComponent): exists, left alone" }
         do {
+            let finished = try Setup.finishShare(at, into: target, base: base)
             try fm.createSymbolicLink(at: at, withDestinationURL: target)
-            return "linked \(at.lastPathComponent)"
+            return finished ?? "linked \(at.lastPathComponent)"
         } catch {
             return "\(at.lastPathComponent): could not link (\(error.localizedDescription))"
         }

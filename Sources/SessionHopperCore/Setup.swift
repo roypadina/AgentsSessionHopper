@@ -43,6 +43,8 @@ public enum Setup {
     /// an empty folder is replaced by the link; a folder with content is moved to `<item>.ash-backup-<time>`,
     /// its files copied into the base (on a clash the newer file wins; the base's older copy goes into the
     /// backup too), then linked. `dryRun` only reports. Refuses while `claude` runs on that profile.
+    /// When a crash or a power cut ended a share between the move and the link, the backup is all that shows it: as long as the
+    /// item is not linked, every backup of it is merged (again, which changes nothing for what is there already) before the link is made.
     /// `sessions` (the live-session registry) is not merged: with no `claude` running there, its entries are of ended sessions.
     public static func share(_ profile: Profile, base: Profile, items: [String] = Profiles.sharedSetup,
                              dryRun: Bool, now: Date = Date(), configDir: (Int32) -> String? = configDir(of:)) throws -> [String] {
@@ -68,51 +70,99 @@ public enum Setup {
                 continue
             }
             var isDir: ObjCBool = false
+            var left = backups(of: at)
             if fm.fileExists(atPath: at.path, isDirectory: &isDir) {
                 let empty = isDir.boolValue && ((try? fm.contentsOfDirectory(atPath: at.path)) ?? []).filter { $0 != ".DS_Store" }.isEmpty
                 let backup = dir.appendingPathComponent("\(item).ash-backup-\(stamp)")
                 if empty {
-                    did.append("\(item): empty folder replaced by a link")
+                    did.append(left.isEmpty ? "\(item): empty folder replaced by a link" : finished(item, left, base.name))
                     if !dryRun { try fm.removeItem(at: at) }
                 } else {
                     let merged = isDir.boolValue && item != "sessions"
-                    did.append("\(item): moved to \(backup.lastPathComponent)" + (merged ? ", its files merged into \(base.name)" : isDir.boolValue ? "" : "; \(base.name)'s copy is used"))
+                    did.append("\(item): moved to \(backup.lastPathComponent)" + (merged ? ", its files\(left.isEmpty ? "" : " and those left in \(names(left))") merged into \(base.name)" : isDir.boolValue ? "" : "; \(base.name)'s copy is used"))
                     if !dryRun {
                         try fm.moveItem(at: at, to: backup)
-                        if merged { try merge(backup, into: target, keepReplacedIn: backup.appendingPathComponent(".replaced-in-\(base.name)")) }
+                        if merged { left.append(backup) }
                     }
                 }
             } else {
-                did.append("\(item): linked")
+                did.append(left.isEmpty ? "\(item): linked" : finished(item, left, base.name))
             }
-            if !dryRun { try fm.createSymbolicLink(at: at, withDestinationURL: target) }
+            if dryRun { continue }
+            for from in left { try merge(from, into: target, base: base.name) }
+            try fm.createSymbolicLink(at: at, withDestinationURL: target)
         }
         return did
     }
 
-    /// Copies every file under `from` into `into`. On a clash the newer file wins; a replaced file is kept
-    /// under `keepReplacedIn` (same relative path). Never deletes.
-    static func merge(_ from: URL, into: URL, keepReplacedIn: URL) throws {
+    /// Folders that `share` moved away for a merge, oldest first.
+    private static func backups(of at: URL) -> [URL] {
+        let dir = at.deletingLastPathComponent(), item = at.lastPathComponent
+        guard item != "sessions" else { return [] }
+        return ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix(item + ".ash-backup-") }.sorted()
+            .map { dir.appendingPathComponent($0) }.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+    }
+    private static func names(_ backups: [URL]) -> String { backups.map(\.lastPathComponent).joined(separator: ", ") }
+    private static func finished(_ item: String, _ backups: [URL], _ base: String) -> String {
+        "\(item): an earlier share did not finish; the files in \(names(backups)) merged into \(base), then linked"
+    }
+
+    /// For a missing `at` that is about to be linked: finishes a share that was cut off. nil: there was none.
+    static func finishShare(_ at: URL, into target: URL, base: String) throws -> String? {
+        let left = backups(of: at)
+        for from in left { try merge(from, into: target, base: base) }
+        return left.isEmpty ? nil : finished(at.lastPathComponent, left, base)
+    }
+
+    /// Copies every file under `from` into `into`. On a clash the newer file wins, and of a conversation never a shorter one; a
+    /// replaced file is kept in `from` under `.replaced-in-<base>` (same relative path). Never deletes. Can be cut off at any
+    /// point and done again.
+    static func merge(_ from: URL, into: URL, base: String) throws {
+        let replaced = ".replaced-in-"
         let fm = FileManager.default
         guard let walker = fm.enumerator(at: from, includingPropertiesForKeys: [.isRegularFileKey, .contentModificationDateKey]) else { return }
-        let fromPath = from.standardizedFileURL.path, skip = keepReplacedIn.standardizedFileURL.path
+        let fromPath = from.standardizedFileURL.path
         for case let url as URL in walker {
             let path = url.standardizedFileURL.path
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                  path.hasPrefix(fromPath + "/"), !path.hasPrefix(skip) else { continue }
+                  path.hasPrefix(fromPath + "/"), !path.hasPrefix(fromPath + "/" + replaced) else { continue }
             let rel = String(path.dropFirst(fromPath.count + 1))
-            let real = url
-            let dest = into.appendingPathComponent(rel)
+            // Under another name until it is whole and on the disk: half a copy would pass for the conversation.
+            let dest = into.appendingPathComponent(rel), part = URL(fileURLWithPath: dest.path + ".ash-copy")
             try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if fm.fileExists(atPath: dest.path) {
-                func mtime(_ u: URL) -> Date { (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
-                guard mtime(real) > mtime(dest) else { continue }
-                let keep = keepReplacedIn.appendingPathComponent(rel)
-                try fm.createDirectory(at: keep.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try fm.moveItem(at: dest, to: keep)
+            FileIO.remove(part)
+            let clash = fm.fileExists(atPath: dest.path)
+            if clash, !wins(url, over: dest) { continue }
+            do {
+                try fm.copyItem(at: url, to: part)
+                if let h = try? FileHandle(forWritingTo: part) { try? h.synchronize(); try? h.close() }
+                if clash {
+                    var keep = from.appendingPathComponent(replaced + base).appendingPathComponent(rel)
+                    try fm.createDirectory(at: keep.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    var n = 1
+                    while fm.fileExists(atPath: keep.path) { n += 1; keep = from.appendingPathComponent(replaced + base).appendingPathComponent("\(rel).\(n)") }
+                    try fm.moveItem(at: dest, to: keep)
+                }
+                try fm.moveItem(at: part, to: dest)
+            } catch {
+                FileIO.remove(part)
+                throw error
             }
-            try fm.copyItem(at: real, to: dest)
         }
+    }
+
+    private static func wins(_ file: URL, over dest: URL) -> Bool {
+        let newer = (FileIO.modified(file) ?? 0) > (FileIO.modified(dest) ?? 0)
+        guard file.pathExtension == "jsonl" else { return newer }
+        // Conversations only grow. One that is the beginning of the other is the older one, whatever the dates say.
+        func size(_ u: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPath: u.path))?[.size] as? NSNumber)?.intValue ?? 0 }
+        let mine = size(file), theirs = size(dest)
+        return mine >= theirs && (newer || (mine > theirs && starts(file, with: dest)))
+    }
+
+    private static func starts(_ file: URL, with beginning: URL) -> Bool {
+        guard let a = try? Data(contentsOf: file, options: .alwaysMapped), let b = try? Data(contentsOf: beginning, options: .alwaysMapped) else { return false }
+        return a.starts(with: b)
     }
 
     // MARK: - The `claude` alias in the user's shell

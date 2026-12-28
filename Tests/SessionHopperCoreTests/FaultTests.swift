@@ -37,6 +37,124 @@ final class FaultTests: XCTestCase {
         }
     }
 
+    // MARK: A share that a crash or a power cut ended
+
+    private let full = "line 1\nline 2\nline 3\n", stamp = "20261227-101112"
+
+    private func two() -> (base: Profile, work: Profile) {
+        (Profile(name: "default", dir: sb.profileDir(".claude").path, exportConfigDir: false),
+         Profile(name: "work", dir: sb.profileDir(".claude-work").path, exportConfigDir: true))
+    }
+
+    func testAShareThatWasCutOffIsFinished() throws {
+        for cut in ["folder moved away, nothing copied", "some files copied", "a copy half written", "a copy half written under its final name",
+                    "the base's older file moved aside, the newer not in place yet", "everything copied, not linked",
+                    "an empty folder where the link should be", "Claude Code made a new folder and wrote into it"] {
+            let sb = Sandbox()
+            let base = sb.profileDir(".claude"), work = sb.profileDir(".claude-work")
+            let b = Profile(name: "default", dir: base.path, exportConfigDir: false), w = Profile(name: "work", dir: work.path, exportConfigDir: true)
+            let projects = work.appendingPathComponent("projects"), target = base.appendingPathComponent("projects")
+            let backup = work.appendingPathComponent("projects.ash-backup-\(stamp)")
+            try fm.removeItem(at: projects)
+            for n in ["1", "2", "3"] { put(full + n, backup.appendingPathComponent("-a/\(n).jsonl"), age: 100) }
+            put("line 1\n", target.appendingPathComponent("-a/2.jsonl"), age: 500)
+            put("only in the base", target.appendingPathComponent("-b/9.jsonl"), age: 500)
+            func copied(_ n: String) throws {
+                let to = target.appendingPathComponent("-a/\(n).jsonl")
+                try? fm.removeItem(at: to)
+                try fm.copyItem(at: backup.appendingPathComponent("-a/\(n).jsonl"), to: to)
+            }
+            switch cut {
+            case "some files copied": try copied("1")
+            case "a copy half written": put("line 1\nli", target.appendingPathComponent("-a/1.jsonl.ash-copy"))
+            case "a copy half written under its final name": put("line 1\nli", target.appendingPathComponent("-a/1.jsonl"))
+            case "the base's older file moved aside, the newer not in place yet":
+                put("line 1\n", backup.appendingPathComponent(".replaced-in-default/-a/2.jsonl"), age: 500)
+                try fm.removeItem(at: target.appendingPathComponent("-a/2.jsonl"))
+            case "everything copied, not linked": for n in ["1", "2", "3"] { try copied(n) }
+            case "an empty folder where the link should be": try fm.createDirectory(at: projects, withIntermediateDirectories: true)
+            case "Claude Code made a new folder and wrote into it":
+                put("new", projects.appendingPathComponent("-c/7.jsonl"))
+                put("line 9\n", projects.appendingPathComponent("-a/3.jsonl"))
+            default: break
+            }
+            func isLink() -> Bool { (try? fm.destinationOfSymbolicLink(atPath: projects.path)) != nil }
+
+            let plan = try Setup.share(w, base: b, dryRun: true)
+            XCTAssertTrue(plan.contains { $0.hasPrefix("projects: ") && $0.contains(backup.lastPathComponent) }, "\(cut): \(plan)")
+            XCTAssertFalse(isLink(), "\(cut): a dry run changes nothing")
+
+            let did = try Setup.share(w, base: b, dryRun: false)
+            XCTAssertTrue(did.contains { $0.hasPrefix("projects: ") && $0.contains(backup.lastPathComponent) }, "\(cut): \(did)")
+            XCTAssertTrue(isLink(), cut)
+            for n in ["1", "2", "3"] {
+                XCTAssertEqual(text(projects.appendingPathComponent("-a/\(n).jsonl")), full + n, "\(cut): \(n)")
+                XCTAssertEqual(text(backup.appendingPathComponent("-a/\(n).jsonl")), full + n, "\(cut): the backup of \(n) stays")
+            }
+            XCTAssertEqual(text(projects.appendingPathComponent("-b/9.jsonl")), "only in the base", cut)
+            if cut.hasPrefix("Claude Code made") { XCTAssertEqual(text(projects.appendingPathComponent("-c/7.jsonl")), "new") }
+            let all = try fm.subpathsOfDirectory(atPath: target.path)
+            XCTAssertFalse(all.contains { $0.hasSuffix(".ash-copy") || $0.contains(".replaced") }, "\(cut): \(all)")
+            XCTAssertTrue(try Setup.share(w, base: b, dryRun: false).allSatisfy { $0.hasSuffix("already shared") }, cut)
+        }
+    }
+
+    /// The place for a replaced copy can be taken by the one of an earlier try: both stay, and the search for a free name ends.
+    func testACopyThatWasReplacedEarlierIsNotReplacedItself() throws {
+        let (b, w) = two()
+        let work = URL(fileURLWithPath: w.dir), base = URL(fileURLWithPath: b.dir), backup = work.appendingPathComponent("projects.ash-backup-\(stamp)")
+        try fm.removeItem(at: work.appendingPathComponent("projects"))
+        put(full, backup.appendingPathComponent("-a/1.jsonl"), age: 10)
+        for (n, name) in ["1.jsonl", "1.jsonl.2"].enumerated() { put("earlier \(n)", backup.appendingPathComponent(".replaced-in-default/-a/\(name)")) }
+        put("old", base.appendingPathComponent("projects/-a/1.jsonl"), age: 500)
+        _ = try Setup.share(w, base: b, dryRun: false)
+        let kept = ["1.jsonl", "1.jsonl.2", "1.jsonl.3"].map { text(backup.appendingPathComponent(".replaced-in-default/-a/\($0)")) }
+        XCTAssertEqual(kept, ["earlier 0", "earlier 1", "old"])
+        XCTAssertEqual(text(base.appendingPathComponent("projects/-a/1.jsonl")), full)
+    }
+
+    func testAddingAProfileFinishesACutOffShareToo() throws {
+        let (b, w) = two()
+        let work = URL(fileURLWithPath: w.dir)
+        try fm.removeItem(at: work.appendingPathComponent("projects"))
+        put(full, work.appendingPathComponent("projects.ash-backup-\(stamp)/-a/1.jsonl"))
+        let did = try Profiles.create(name: "work", dir: work, base: b, home: sb.home, shareSetup: false)
+        XCTAssertTrue(did.contains { $0.contains("projects.ash-backup-\(stamp)") }, "\(did)")
+        XCTAssertEqual(text(work.appendingPathComponent("projects/-a/1.jsonl")), full)
+    }
+
+    func testABackupOfTheRegistryOrAFileIsNotMerged() throws {
+        let (b, w) = two()
+        let work = URL(fileURLWithPath: w.dir), base = URL(fileURLWithPath: b.dir)
+        put("{}", work.appendingPathComponent("sessions.ash-backup-\(stamp)/1.json"))
+        put("# base", base.appendingPathComponent("CLAUDE.md"))
+        put("# mine", work.appendingPathComponent("CLAUDE.md.ash-backup-\(stamp)"))
+        let did = try Setup.share(w, base: b, dryRun: false)
+        XCTAssertTrue(did.contains("sessions: linked"), "\(did)")
+        XCTAssertTrue(did.contains("CLAUDE.md: linked"), "\(did)")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: base.appendingPathComponent("sessions").path), [])
+        XCTAssertEqual(text(base.appendingPathComponent("CLAUDE.md")), "# base")
+    }
+
+    func testAMergeNeverPutsAnOlderOrShorterConversationOverAnother() throws {
+        for (mine, myAge, theirs, theirAge, expected) in [
+            ("a\nb\n", 10.0, "a\n", 500.0, "a\nb\n"),           // ours is newer and longer
+            ("a\nb\n", 500, "a\nb\nc\n", 10, "a\nb\nc\n"),      // the base went on with it
+            ("a\nb\n", 500, "a\n", 10, "a\nb\n"),               // the base has only its beginning, whatever its date says
+            ("a\n", 10, "a\nb\nc\n", 500, "a\nb\nc\n"),         // newer by date, but shorter
+            ("a\nb\nc\n", 500, "x\n", 10, "x\n")                // older, and not the same conversation: the base's stays, ours is in the backup
+        ] {
+            let sb = Sandbox()
+            let base = sb.profileDir(".claude"), work = sb.profileDir(".claude-work")
+            put(mine, work.appendingPathComponent("projects/-a/1.jsonl"), age: myAge)
+            put(theirs, base.appendingPathComponent("projects/-a/1.jsonl"), age: theirAge)
+            _ = try Setup.share(Profile(name: "work", dir: work.path, exportConfigDir: true), base: Profile(name: "default", dir: base.path, exportConfigDir: false), dryRun: false)
+            XCTAssertEqual(text(base.appendingPathComponent("projects/-a/1.jsonl")), expected, "\(mine) \(theirs)")
+            let kept = try fm.subpathsOfDirectory(atPath: work.path).filter { $0.hasSuffix("1.jsonl") }.compactMap { text(work.appendingPathComponent($0)) }
+            XCTAssertTrue(Set([mine, theirs]).isSubset(of: kept + [expected]), "nothing is lost: \(kept)")
+        }
+    }
+
     // MARK: Conversations and logs
 
     /// A picture in the first message makes one long line.
