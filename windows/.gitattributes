@@ -1,0 +1,2 @@
+# Texts in the code go to people and to Claude as they are: a checkout on Windows must not give them other line ends.
+* text=auto eol=lf
