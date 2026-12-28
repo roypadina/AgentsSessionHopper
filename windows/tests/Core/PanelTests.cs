@@ -226,6 +226,43 @@ public sealed class PanelTests
         }
     }
 
+    /// <summary>Nothing of such a run is saved: it runs beside any other one, touches none of its files, and hands a limit to its caller.</summary>
+    [Fact]
+    public async Task ARunThatSavesNothingNeedsNoTurnAndIsNotMoved()
+    {
+        using var t = new PanelFixture { Args = ["--no-session-persistence", "--session-id", Sid] };
+        using var other = Owner.Of(Sid, t.Env.Paths);
+        t.Queue();
+        var request = FileIO.ReadString(t.Env.Paths.Session(Sid).Pending);
+        t.Write("behave-default", "limit");
+        using var run = t.Start(patience: 300);
+        run.Input.Send(Hello);
+        await Until(() => run.Output.Contains("session limit"), "the limit");
+        run.Input.End();
+        await run.Wait();
+        Assert.Contains(run.Said, line => line.Contains("this run is not saved"));
+        Assert.DoesNotContain(t.Events(), e => e.Type == "switch");
+        Assert.Equal(request, FileIO.ReadString(t.Env.Paths.Session(Sid).Pending));
+        Assert.Equal(2, Directory.GetFiles(t.Env.Paths.SessionsDir).Length);
+    }
+
+    /// <summary>Claude names the conversation of such a run later: that takes no lock and makes no files either.</summary>
+    [Fact]
+    public async Task ARunThatSavesNothingKeepsNoFilesWhenClaudeNamesIt()
+    {
+        using var t = new PanelFixture { Args = ["--no-session-persistence"] };
+        t.Write("behave-default", "hold");
+        using var run = t.Start();
+        run.Input.Send(Initialize, Hello);
+        await Until(() => t.InputLines("default").Contains("default " + Hello), "hello reached Claude");
+        await Until(() => run.Output.Contains(Sid), "the name");
+        Assert.True(!Directory.Exists(t.Env.Paths.SessionsDir) || Directory.GetFiles(t.Env.Paths.SessionsDir).Length == 0);
+        t.Write("release-1", "");
+        await Until(() => run.Output.Contains("panel answer"), "the answer");
+        run.Input.End();
+        await run.Wait();
+    }
+
     /// <summary>Claude takes long to pick the second message up. A move goes ahead, and the message with it.</summary>
     [Fact]
     public async Task AMessageThatClaudeNeverTookUpGoesWithTheMove()

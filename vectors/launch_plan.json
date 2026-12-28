@@ -1180,6 +1180,140 @@
       ]
     }
   ],
+  "saves_nothing" : [
+    {
+      "args" : [
+        "--no-session-persistence"
+      ],
+      "name" : "alone",
+      "out" : true
+    },
+    {
+      "args" : [
+        "-p",
+        "hi",
+        "--session-id",
+        "s",
+        "--no-session-persistence"
+      ],
+      "name" : "last",
+      "out" : true
+    },
+    {
+      "args" : [
+        "--no-session-persistence",
+        "-p",
+        "hi"
+      ],
+      "name" : "first",
+      "out" : true
+    },
+    {
+      "args" : [
+        "--tools",
+        "",
+        "--no-session-persistence"
+      ],
+      "name" : "behind a value",
+      "out" : true
+    },
+    {
+      "args" : [
+        "--resume",
+        "--no-session-persistence"
+      ],
+      "name" : "behind a flag whose value may be left out",
+      "out" : true
+    },
+    {
+      "args" : [
+        "--resume",
+        "s",
+        "--no-session-persistence"
+      ],
+      "name" : "behind the value it has",
+      "out" : true
+    },
+    {
+      "args" : [
+        "--new-flag",
+        "--no-session-persistence"
+      ],
+      "name" : "behind a flag nobody knows",
+      "out" : true
+    },
+    {
+      "args" : [
+
+      ],
+      "name" : "none",
+      "out" : false
+    },
+    {
+      "args" : [
+        "-p",
+        "hi",
+        "--session-id",
+        "s"
+      ],
+      "name" : "not there",
+      "out" : false
+    },
+    {
+      "args" : [
+        "-p",
+        "use --no-session-persistence here"
+      ],
+      "name" : "in the prompt",
+      "out" : false
+    },
+    {
+      "args" : [
+        "-p",
+        "--",
+        "--no-session-persistence"
+      ],
+      "name" : "the prompt itself",
+      "out" : false
+    },
+    {
+      "args" : [
+        "--append-system-prompt",
+        "--no-session-persistence"
+      ],
+      "name" : "value of another flag",
+      "out" : false
+    },
+    {
+      "args" : [
+        "--allowedTools",
+        "--no-session-persistence"
+      ],
+      "name" : "first of many values",
+      "out" : false
+    },
+    {
+      "args" : [
+        "--no-session-persistence=true"
+      ],
+      "name" : "with a value, which claude refuses",
+      "out" : false
+    },
+    {
+      "args" : [
+        "--no-session-persist"
+      ],
+      "name" : "cut short, refused too",
+      "out" : false
+    },
+    {
+      "args" : [
+        "--No-Session-Persistence"
+      ],
+      "name" : "other case",
+      "out" : false
+    }
+  ],
   "settings" : [
     {
       "language" : "en-US",

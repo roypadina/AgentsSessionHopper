@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Programs that start Claude Code with `--no-session-persistence` can overlap two runs of the same conversation again. Nothing of such a run is saved, so the second one is no longer refused.
+
 ## [1.34.0] - 2026-12-28
 
 ### Changed

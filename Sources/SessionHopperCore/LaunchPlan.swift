@@ -100,6 +100,24 @@ public enum LaunchPlan {
         return rest
     }
 
+    /// `oneValue` flags that also stand alone: a flag behind them is not their value.
+    private static let optionalValue: Set<String> = [
+        "--debug", "-d", "--from-pr", "--prompt-suggestions", "--remote-control", "--rc", "--resume", "-r", "--teleport", "--worktree", "-w"
+    ]
+
+    /// `claude` writes no conversation of this run, so nobody can damage or resume it. It takes this one spelling only; as the value of
+    /// another flag or in the prompt it is just a word.
+    public static func savesNothing(_ args: [String]) -> Bool {
+        var isValue = false
+        for arg in args {
+            if isValue { isValue = false; continue }
+            if arg == "--" { return false }
+            if arg == "--no-session-persistence" { return true }
+            isValue = manyValues.contains(arg) || (oneValue.contains(arg) && !optionalValue.contains(arg))
+        }
+        return false
+    }
+
     /// Variables Claude Code sets for its own child processes. Cleared so a session started from inside
     /// another Claude Code session behaves like one started from a plain terminal.
     public static let scrubbed = [

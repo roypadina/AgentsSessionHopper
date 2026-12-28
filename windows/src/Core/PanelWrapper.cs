@@ -120,6 +120,8 @@ internal sealed class PanelSession
     private string? session;
     /// <summary>Null as long as Claude has not named the conversation, and when another process has it: then it is run, but not moved.</summary>
     private Owner? owner;
+    /// <summary>False with <c>--no-session-persistence</c>: any number of such runs may use one name at the same time, and none is moved.</summary>
+    private readonly bool saves;
     /// <summary>
     /// A panel that is opened again waits this long for the one before. Between turns that one ends in 0.1 seconds, in a turn after <see cref="TurnGrace"/>,
     /// and after <see cref="EndGrace"/> more by force.
@@ -177,6 +179,7 @@ internal sealed class PanelSession
         this.start = start;
         this.loggedIn = loggedIn;
         echoes = args.Contains("--replay-user-messages");
+        saves = !LaunchPlan.SavesNothing(args);
     }
 
     private SessionFiles? Files => session is { } id && owner is not null ? env.Paths.Session(id) : null;
@@ -184,7 +187,7 @@ internal sealed class PanelSession
 
     internal int Run()
     {
-        if (session is { } known)
+        if (saves && session is { } known)
         {
             for (var end = Environment.TickCount64 + OwnerPatience; (owner = Owner.Of(known, env.Paths)) is null; Thread.Sleep(100))
             {
@@ -367,7 +370,7 @@ internal sealed class PanelSession
         {
             // A turn Claude started by itself: there is no message to send again.
             if (answered && MoveAfterFailure(trigger, replayTurn: false)) return true;
-            say($"{profile.Name} cannot go on ({trigger}) and no profile has room");
+            say($"{profile.Name} cannot go on ({trigger}) and {(saves ? "no profile has room" : "this run is not saved, so it cannot move")}");
         }
         tried.Clear();
         return TurnEnd();
@@ -410,7 +413,7 @@ internal sealed class PanelSession
     {
         var (before, held) = (Files, owner);
         session = id;
-        owner = Owner.Of(id, env.Paths);
+        owner = saves ? Owner.Of(id, env.Paths) : null;
         if (before is { } old)
         {
             if (Files is { } f)
@@ -436,6 +439,7 @@ internal sealed class PanelSession
 
     private bool MoveAfterFailure(string trigger, bool replayTurn)
     {
+        if (!saves) return false;
         while (NextProfile([.. tried, profile.Name]) is { } next)
         {
             if (Move(next, trigger, replayTurn)) return true;

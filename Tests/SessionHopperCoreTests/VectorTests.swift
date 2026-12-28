@@ -447,6 +447,24 @@ final class VectorTests: XCTestCase {
                                               ("prompt behind a flag value", ["--model", "opus", "hello"]), ("a tab counts as white space", ["--x", "a\tb"]), ("a no-break space too", ["--x", "a\u{A0}b"]), ("prompt that starts with a dash", ["-x y"]), ("empty prompt", ["a", ""])]
         groups["relaunch_args"] = each(relaunch) { ["name": $0.0, "args": $0.1, "out": LaunchPlan.relaunchArgs($0.1)] }
 
+        let unsaved: [(String, [String])] = [("alone", ["--no-session-persistence"]),
+                                             ("last", ["-p", "hi", "--session-id", "s", "--no-session-persistence"]),
+                                             ("first", ["--no-session-persistence", "-p", "hi"]),
+                                             ("behind a value", ["--tools", "", "--no-session-persistence"]),
+                                             ("behind a flag whose value may be left out", ["--resume", "--no-session-persistence"]),
+                                             ("behind the value it has", ["--resume", "s", "--no-session-persistence"]),
+                                             ("behind a flag nobody knows", ["--new-flag", "--no-session-persistence"]),
+                                             ("none", []),
+                                             ("not there", ["-p", "hi", "--session-id", "s"]),
+                                             ("in the prompt", ["-p", "use --no-session-persistence here"]),
+                                             ("the prompt itself", ["-p", "--", "--no-session-persistence"]),
+                                             ("value of another flag", ["--append-system-prompt", "--no-session-persistence"]),
+                                             ("first of many values", ["--allowedTools", "--no-session-persistence"]),
+                                             ("with a value, which claude refuses", ["--no-session-persistence=true"]),
+                                             ("cut short, refused too", ["--no-session-persist"]),
+                                             ("other case", ["--No-Session-Persistence"])]
+        groups["saves_nothing"] = each(unsaved) { ["name": $0.0, "args": $0.1, "out": LaunchPlan.savesNothing($0.1)] }
+
         struct C { var name: String, jobs: [String] = [], crons: [String] = [], limit = false, login = false, from = "a", to = "b", template: String? = nil, stale = false, wind = false, schedules = false }
         let prompts = [
             C(name: "cut off"), C(name: "jobs and schedules", jobs: ["shell 1 - make", "x"], crons: ["*/5 * * * * - check"]), C(name: "jobs may be old", jobs: ["x"], stale: true), C(name: "limit", limit: true), C(name: "login", login: true),

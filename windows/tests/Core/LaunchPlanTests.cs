@@ -179,6 +179,13 @@ public sealed class LaunchPlanTests : IDisposable
     }
 
     [Fact]
+    public void Vectors_saves_nothing()
+    {
+        foreach (var e in Vectors("saves_nothing"))
+            Assert.True(FileIO.Bool(e, "out") == LaunchPlan.SavesNothing(Strings(e, "args")), FileIO.Str(e, "name"));
+    }
+
+    [Fact]
     public void Vectors_relaunch_args()
     {
         foreach (var e in Vectors("relaunch_args"))

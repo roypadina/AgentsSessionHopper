@@ -152,6 +152,29 @@ public static class LaunchPlan
         return rest;
     }
 
+    /// <summary><see cref="OneValue"/> flags that also stand alone: a flag behind them is not their value.</summary>
+    private static readonly HashSet<string> OptionalValue = new(StringComparer.Ordinal)
+    {
+        "--debug", "-d", "--from-pr", "--prompt-suggestions", "--remote-control", "--rc", "--resume", "-r", "--teleport", "--worktree", "-w",
+    };
+
+    /// <summary>
+    /// Claude writes no conversation of this run, so nobody can damage or resume it. It takes this one spelling only; as the value of another flag or
+    /// in the prompt it is just a word.
+    /// </summary>
+    public static bool SavesNothing(IReadOnlyList<string> args)
+    {
+        var isValue = false;
+        foreach (var arg in args)
+        {
+            if (isValue) { isValue = false; continue; }
+            if (arg == "--") return false;
+            if (arg == "--no-session-persistence") return true;
+            isValue = ManyValues.Contains(arg) || (OneValue.Contains(arg) && !OptionalValue.Contains(arg));
+        }
+        return false;
+    }
+
     /// <summary>
     /// Variables Claude Code sets for its own child processes. Cleared so a session started from inside another Claude Code session behaves
     /// like one started from a plain terminal.

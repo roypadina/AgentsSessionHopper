@@ -40,7 +40,7 @@ final class PanelTests: QACase {
                   echo "$line"
                   # behave "hold": the n-th message is answered only once `release-<n>` exists (bounded to 20 s)
                   if [ "$(cat "$T/behave-$who" 2>/dev/null)" = hold ]; then
-                    n=$((n+1)); i=0; while [ ! -e "$T/release-$n" ] && [ $i -lt 400 ]; do i=$((i+1)); nap 0.05; done
+                    n=$((n+1)); echo "$n" >> "$T/held"; i=0; while [ ! -e "$T/release-$n" ] && [ $i -lt 400 ]; do i=$((i+1)); nap 0.05; done
                   fi
                   case "$(cat "$T/behave-$who" 2>/dev/null || echo ok)" in
                     ok|hold) echo '{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","unifiedWindows":{"five_hour":{"utilization":0.4,"resetsAt":4102444800}}}}'
@@ -183,6 +183,59 @@ final class PanelTests: QACase {
         XCTAssertNotNil(Sessions.find(sid, h.env.paths), "the second one removed the record of the first")
         finish(run, pipe)
         XCTAssertFalse(h.sessionFiles(sid).contains("lock"), "\(h.sessionFiles(sid))")
+    }
+
+    /// Nothing of such a run is saved: a program may start the next one while the one before still ends.
+    func testRunsThatSaveNothingMayOverlap() throws {
+        let args = [claude] + flags + ["-p", "--no-session-persistence", "--session-id", sid]
+        try h.write("hold", "behave-default")
+        // Two at work: one is told its name, the other gets the same one from claude.
+        let pipes = [Pipe(), Pipe()]
+        let runs = try zip([args, Array(args.dropLast(2))], pipes).map { try h.start($0, input: $1) }
+        pipes.forEach { $0.fileHandleForWriting.write(Data((hello + "\n").utf8)) }
+        guard h.must(h.waitFor("both claudes hold") { self.h.read("held") == "1\n1\n" }, "hello never reached claude") else { return }
+        XCTAssertEqual(h.sessionFiles(sid), [], "files two runs would share")
+        try h.write("ok", "behave-default")
+        let began = Date()
+        let second = try h.run(args, stdin: hello + "\n")
+        XCTAssertEqual(second.code, 0, second.stderr)
+        XCTAssertTrue(second.stdout.contains("panel answer from default"), second.stdout)
+        XCTAssertLessThan(Date().timeIntervalSince(began), 5, "it waited for the others")
+        try h.write("", "release-1")
+        pipes.forEach { try? $0.fileHandleForWriting.close() }
+        for run in runs { XCTAssertTrue(h.wait(run).stdout.contains("panel answer from default")) }
+    }
+
+    private func contents() throws -> [String: Data] {
+        let dir = h.env.paths.sessionsDir
+        return try Dictionary(uniqueKeysWithValues: FileManager.default.contentsOfDirectory(atPath: dir.path).map { ($0, try Data(contentsOf: dir.appendingPathComponent($0))) })
+    }
+
+    /// Beside one that is saved it takes nothing away, and one that is saved is still refused: also when the words are only the value of a flag.
+    func testARunThatSavesNothingLeavesTheSavedOneAlone() throws {
+        guard let (run, pipe) = try startHeld() else { return }
+        try FileIO.encode(PendingMove(to: "work", trigger: "confirm", source: "cli"), to: h.env.paths.session(sid).pending)
+        guard h.must(h.waitFor("claude holds") { self.h.read("held") != nil }, "it never held") else { return }
+        try h.write("ok", "behave-default")
+        let before = try contents()
+        let beside = try h.run([claude] + flags + ["--no-session-persistence", "--resume", sid], stdin: hello + "\n")
+        XCTAssertEqual(beside.code, 0, beside.stderr)
+        XCTAssertEqual(try contents(), before, "it touched the files of the saved one")
+        let words = try h.run([claude] + flags + ["--append-system-prompt", "--no-session-persistence", "--session-id", sid], stdin: hello + "\n")
+        XCTAssertEqual(words.code, 1, words.stdout)
+        XCTAssertTrue(words.stderr.contains("is open in another process"), words.stderr)
+        finish(run, pipe)
+    }
+
+    /// It cannot be resumed, so a move would lose the answer: the caller gets the limit, and its next start another profile.
+    func testARunThatSavesNothingIsNotMoved() throws {
+        try h.write("limit", "behave-default")
+        let args = [claude] + flags + ["--no-session-persistence", "--session-id", sid]
+        let r = try h.run(args, stdin: hello + "\n")
+        XCTAssertTrue(r.stdout.contains("You have hit your session limit"), r.stdout)
+        XCTAssertTrue(r.stderr.contains("this run is not saved"), r.stderr)
+        XCTAssertEqual(h.events("switch").count, 0)
+        XCTAssertTrue(try h.run(args, stdin: hello + "\n").stdout.contains("panel answer from work"))
     }
 
     func testAConfirmedSwitchMovesAtTheTurnEnd() throws {

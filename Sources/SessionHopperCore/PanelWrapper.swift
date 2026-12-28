@@ -130,7 +130,9 @@ final class PanelSession: @unchecked Sendable {
     /// silent for `pickUpGrace` nothing runs, and a move may take the message along.
     private var pickUpSince: TimeInterval?
     private static let pickUpGrace: TimeInterval = 5
-    /// nil as long as claude has not named the conversation, and when another process has it: then it is run, but not moved.
+    /// False with `--no-session-persistence`: any number of such runs may use one name at the same time.
+    private let saves: Bool
+    /// nil as long as claude has not named the conversation, when another process has it, and when it is not saved: then it is run, but not moved.
     private var owner: Owner?
     private var finished = false
     /// One move decision at a time (turn ends on the reader, idle checks on their own thread).
@@ -146,6 +148,7 @@ final class PanelSession: @unchecked Sendable {
         self.env = env
         self.say = say
         echoes = args.contains("--replay-user-messages")
+        saves = !LaunchPlan.savesNothing(args)
     }
 
     private var files: SessionFiles? { lock.sync { heldFiles } }
@@ -156,7 +159,7 @@ final class PanelSession: @unchecked Sendable {
     private var current: Profile { lock.sync { profile } }
 
     func run() -> Int32 {
-        if let session {
+        if let session, saves {
             // A panel that is opened again waits for the one before: ended in the middle of a turn, that one takes a few seconds.
             let end = ProcessInfo.processInfo.systemUptime + 6
             while true {
@@ -260,7 +263,7 @@ final class PanelSession: @unchecked Sendable {
         let p = current
         var why: String?
         func moveOn(replayTurn: Bool) -> Bool {
-            guard let why else { return false }
+            guard let why, saves else { return false }
             return moveLock.sync {
                 // A profile the move finds not logged in is skipped: try the next one.
                 while let next = nextProfile(excluding: refused.union([p.name])) {
@@ -295,7 +298,7 @@ final class PanelSession: @unchecked Sendable {
         if let why {
             // A turn claude started by itself: there is no message to send again.
             if noMessage, moveOn(replayTurn: false) { return true }
-            say("\(p.name) cannot go on (\(why)) and no profile has room")
+            say("\(p.name) cannot go on (\(why)) and " + (saves ? "no profile has room" : "this run is not saved, so it cannot move"))
         }
         return moveLock.sync { turnEnd() }
     }
@@ -346,7 +349,7 @@ final class PanelSession: @unchecked Sendable {
     private func goOn(with id: String) {
         let before = heldFiles, last = owner
         session = id
-        owner = Owner.of(id, env.paths)
+        owner = saves ? Owner.of(id, env.paths) : nil
         if let old = before {
             if let f = heldFiles {
                 for (from, to) in [(old.pending, f.pending), (old.ctl, f.ctl), (old.hold, f.hold), (old.suggest, f.suggest)] { rename(from.path, to.path) }
