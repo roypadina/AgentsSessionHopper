@@ -152,7 +152,7 @@ internal sealed class Desktop : IOutside, IDisposable
     {
         if (panel is not null) return;
         var content = PanelView.Make(app.Panel);
-        var window = new PDPanelWindow(PanelModel.Width, SystemParameters.WorkArea.Height)
+        var window = new PDPanelWindow(PanelModel.Width, PDScreen.Room().Height)
         {
             Content = content,
             Fits = true,
