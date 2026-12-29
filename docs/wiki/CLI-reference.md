@@ -142,7 +142,7 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
 - `switch --cancel` drops a pending move, also one you confirmed, and counts as "Not now" for its suggestion.
   A move the engine queued (move without asking, park) can come back at the next usage update; `hold on` stops that, and drops one that is queued already.
   The app has the same as **Cancel Move** in the session's menu.
-- A conversation runs in one place at a time: resuming one that is open in another terminal or VS Code panel is refused.
+- A conversation runs in one place at a time: resuming one that is open in another terminal or VS Code panel is refused. Runs with `--no-session-persistence` save nothing and may overlap.
 - `config.json` that cannot be read is never saved over: commands name the place in the file, and running sessions keep
   the settings they had. Correct it, or rename it to start with new settings.
 - `install-hooks` edits one profile's `settings.json` (with a backup) so sessions started with plain
