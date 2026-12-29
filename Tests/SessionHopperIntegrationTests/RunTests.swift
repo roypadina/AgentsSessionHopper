@@ -216,6 +216,29 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(h.events().map(\.type).suffix(2), ["limit", "run"])
     }
 
+    /// Work started inside an API-key session: one that names that profile, or is a plain `claude`, stays on its key. One on a Claude
+    /// profile does not take the key along.
+    func testRunsStartedInsideAnAPIKeySession() throws {
+        try addGateway()
+        XCTAssertEqual(try h.run(["config", "gateway", "manual"]).code, 0)
+        let gw = try XCTUnwrap(HopperConfig.load(h.env.paths).profile(named: "gw"))
+        let inside = Gateway.environment(gw, key: "sk-or-test").merging(["SESSIONHOPPER_PROFILE": "gw", "SESSIONHOPPER_SESSION_ID": sid]) { a, _ in a }
+        let onKey = "gw https://openrouter.ai/api sk-or-test true"
+
+        var r = try h.run(["run", "-P", "gw", "--only", "--", "-p", "--model", "opus"], extraEnv: inside)
+        XCTAssertEqual(r.stdout, "answer from gw\n", r.stderr)
+        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), onKey)
+        XCTAssertTrue(h.launches.last?.contains("--model anthropic/claude-opus-5") == true)
+
+        r = try h.run(["shim", "-p"], extraEnv: inside)
+        XCTAssertTrue(r.stdout.contains("answer from gw"), r.stderr)
+        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), onKey)
+
+        r = try h.run(["run", "-P", "work", "--only", "--", "-p"], extraEnv: inside)
+        XCTAssertEqual(r.stdout, "answer from work\n", r.stderr)
+        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map { $0.trimmingCharacters(in: .whitespaces) }, "work")
+    }
+
     func testGatewayWithoutKeyIsSkipped() throws {
         XCTAssertEqual(try h.run(["profiles", "add", "gw", "--openrouter", "--key-file", h.t.appendingPathComponent("missing.key").path]).code, 0)
         try h.write("limit", "behave-default")
