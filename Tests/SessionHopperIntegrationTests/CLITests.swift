@@ -23,6 +23,11 @@ final class CLITests: XCTestCase {
             let result = try h.run(["alerts", "status"])
             XCTAssertEqual(result.code, 0, result.stderr)
             XCTAssertEqual(result.stdout.split(separator: "\n").first, "ntfy: https://example.invalid/\(abbreviated)")
+            let json = try h.run(["status", "--json"])
+            XCTAssertEqual(json.code, 0, json.stderr)
+            let alerts = ((try JSONSerialization.jsonObject(with: Data(json.stdout.utf8)) as? [String: Any])?["config"] as? [String: Any])?["alerts"] as? [String: Any]
+            XCTAssertEqual(alerts?["ntfyTopic"] as? String, abbreviated)
+            XCTAssertEqual(HopperConfig.load(h.env.paths).alerts.ntfyTopic, topic, "the setting stays whole")
         }
     }
 

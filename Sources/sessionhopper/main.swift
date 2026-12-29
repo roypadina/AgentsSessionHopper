@@ -179,8 +179,9 @@ func statusCommand(_ a: [String]) -> Int32 {
     let json = has("--json", in: &a)
     // Text: profiles marked "not logged in" or never sampled are checked now; JSON reads the last check, for scripts that poll.
     if !json { Claude.recheckUnknown(HopperConfig.load(env.paths).profiles, env: env) }
-    let s = HopperSnapshot.load(env.paths, home: env.home, events: 5)
+    var s = HopperSnapshot.load(env.paths, home: env.home, events: 5)
     if json {
+        s.config.alerts.ntfyTopic = s.config.alerts.shortTopic   // for display: the setting itself is in config.json
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         out(String(data: (try? enc.encode(s)) ?? Data(), encoding: .utf8) ?? "{}")
@@ -828,10 +829,9 @@ func alertsCommand(_ a: [String]) -> Int32 {
         die("usage: sessionhopper alerts [status|set …|ntfy …|test|log]")
     }
     let s = config.alerts
-    if s.ntfyOn, let server = s.ntfyServer, let topic = s.ntfyTopic {
-        let preview = topic.prefix(min(4, topic.count / 2))
+    if s.ntfyOn, let server = s.ntfyServer, let topic = s.shortTopic {
         let access = s.ntfyTokenFits && (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : ""
-        out("ntfy: \(server)/\(preview)…\(access)")
+        out("ntfy: \(server)/\(topic)\(access)")
     } else {
         out("ntfy: not set up")
     }

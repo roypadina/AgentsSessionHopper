@@ -69,6 +69,8 @@ public struct AlertSettings: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// What a command shows of the topic: at most its first 4 characters. On ntfy.sh the name is the only lock.
+    public var shortTopic: String? { ntfyTopic.map { $0.isEmpty ? $0 : $0.prefix(min(4, $0.count / 2)) + "…" } }
     public var ntfyOn: Bool { !(ntfyServer ?? "").isEmpty && !(ntfyTopic ?? "").isEmpty }
 
     public struct Effective: Equatable, Sendable {

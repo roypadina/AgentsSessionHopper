@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A bug report or feature request you have typed but not sent is back when you open the window again after a quit, an update or a crash. It is kept only on this Mac.
+- `status --json` shows only the start of the ntfy topic, as `alerts status` does. The field stays; the whole topic is in Settings › Alerts.
 
 ## [1.34.2] - 2026-12-29
 
