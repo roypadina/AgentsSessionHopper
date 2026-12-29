@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.2] - 2026-12-29
+
 ### Fixed
-- Settings, Setup, the help and the wiki now name everything the app and the command use the network for.
+- The text about network use was incomplete: Settings › Alerts called ntfy alerts the only requests besides the update check. Settings, Setup, the help and the wiki now name everything the app and the command use the network for.
 - When the settings file cannot be read, the app says so at once, and sends no usage data until it can.
 - Quitting, updating or logging out waits up to 30 seconds for a cloud job change or a skill installation to finish. If a result is not known by then, the log says what to check.
 - A choice in the app keeps what a cloud job or the command saved a moment before.
