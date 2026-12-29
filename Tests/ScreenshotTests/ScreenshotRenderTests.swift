@@ -111,7 +111,8 @@ final class ScreenshotRenderTests: XCTestCase {
         XCTAssertEqual(results.count, 1)
         XCTAssertEqual(results.first?.logins.map(\.state), [.notChecked])
         XCTAssertEqual(model.config.profiles.map(\.name), original.profiles.map(\.name) + ["team"])
-        try await model.undoProfileFile(XCTUnwrap(ProfileImport.planUndo(env: env)))
+        let warning = try await model.undoProfileFile(XCTUnwrap(ProfileImport.planUndo(env: env)))
+        XCTAssertNil(warning)
         XCTAssertEqual(model.config, original)
     }
 

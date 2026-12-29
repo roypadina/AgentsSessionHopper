@@ -619,7 +619,7 @@ func profileFileCommand(_ a: [String]) -> Int32 {
             guard let undo = try ProfileImport.planUndo(env: env) else { out("There is no profile import to undo."); return 0 }
             undo.sentences.forEach(out)
             guard confirm("Undo this import?", yes: a.count == 3) else { return 1 }
-            try ProfileImport.undo(undo, env: env)
+            if let warning = try ProfileImport.undo(undo, env: env) { say(warning) }
             out("Import undone.")
             return 0
         }

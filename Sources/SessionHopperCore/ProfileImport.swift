@@ -117,9 +117,13 @@ public enum ProfileImport {
             let spellings = byFolder[ProfileFile.fold(folder)] ?? []
             let spelling = spellings.count == 1 ? spellings[0] : folder
             let dir = env.home.appendingPathComponent(spelling)
+            let kind = FileIO.kind(dir)
+            guard kind == .missing || kind == .directory else {
+                facts.places[entry.name] = .init(.unsafe, spelling: spelling)
+                continue
+            }
             let path = foldedPath(dir.path)
             let owner = owners.first { $0.0 == path }?.1
-            let kind = FileIO.kind(dir)
             let status: Facts.Folder
             if homeEntries == nil || spellings.count > 1 || isStore(dir.path, source.config, home: env.home) {
                 status = .unsafe
@@ -129,7 +133,7 @@ public enum ProfileImport {
                 status = looksLikeProfile(dir, home: env.home) ? .profile : .unsafe
             }
             facts.places[entry.name] = .init(status, spelling: spelling, owner: owner)
-            if owner == nil { facts.storedKeys[entry.name] = storedKey(entry.name, env) }
+            if owner == nil, status != .unsafe { facts.storedKeys[entry.name] = storedKey(entry.name, env) }
         }
         return facts
     }
@@ -141,8 +145,7 @@ public enum ProfileImport {
     static func isStore(_ path: String, _ config: HopperConfig, home: URL) -> Bool {
         let place = foldedPath(path)
         return [McpShare.store(config, home: home), home.appendingPathComponent(".claude-mcp-store").path].contains {
-            let store = foldedPath($0)
-            return place == store || place.hasPrefix(store + "/")
+            McpShare.foldersOverlap(place, foldedPath($0))
         }
     }
 
@@ -207,12 +210,12 @@ public enum ProfileImport {
                 plan.leftOut.append("\(display) is '\(owner)' here. To use the name '\(entry.name)', remove '\(owner)' from the list (its folder and sign-in stay) and import again.")
             } else if let other = claimed[ProfileFile.fold(folder)] {
                 plan.leftOut.append("\(display) is used by '\(other)' in this import. Export profiles with different folders and try again.")
+            } else if place.folder == .unsafe || !ProfileFile.validFolder(spelling) || ProfileFile.fold(spelling) != ProfileFile.fold(folder) {
+                plan.leftOut.append("\(display) cannot be used for '\(entry.name)'. Check that it is a Claude profile folder with no links to its settings or sign-in files, or move it aside and import again.")
             } else if facts.storedKeys[entry.name] == .present {
                 plan.leftOut.append("A key or token is still stored for '\(entry.name)'. Run sessionhopper profiles key \(entry.name) --remove and import again.")
             } else if facts.storedKeys[entry.name] != .absent {
                 plan.leftOut.append("Could not check for a stored key or token for '\(entry.name)'. Check the credential store and import again.")
-            } else if place.folder == .unsafe || !ProfileFile.validFolder(spelling) || ProfileFile.fold(spelling) != ProfileFile.fold(folder) {
-                plan.leftOut.append("\(display) cannot be used for '\(entry.name)'. Check that it is a Claude profile folder with no links to its settings or sign-in files, or move it aside and import again.")
             } else if local.contains(where: { $0.label.map(ProfileFile.fold) == name }) {
                 plan.leftOut.append("'\(entry.name)' is already a label here. Change that label and import again.")
             } else if let reason = conflict(entry) {
@@ -375,6 +378,28 @@ public enum ProfileImport {
         }
     }
 
+    private struct ProjectsLink {
+        let name: String
+        let item: Created
+        let projects: URL
+        let target: URL
+        let targetIdentity: FileIO.Identity
+
+        func verify() throws {
+            guard FileIO.kind(item.url) == .link, FileIO.identity(item.url) == item.identity,
+                  resolvedPath(item.url) == target.path, resolvedPath(projects) == target.path,
+                  FileIO.kind(target) == .directory, FileIO.identity(target) == targetIdentity else {
+                throw HopperError("The projects link for '\(name)' could not be verified.")
+            }
+        }
+    }
+
+    private static func resolvedPath(_ url: URL) -> String? {
+        guard let resolved = realpath(url.path, nil) else { return nil }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
     private static func locked<T>(_ paths: StatePaths, _ work: () throws -> T) throws -> T {
         do { try FileIO.fm.createDirectory(at: paths.root, withIntermediateDirectories: true) }
         catch { throw HopperError("The profile import could not be started. Check the settings folder and try again.") }
@@ -429,7 +454,7 @@ public enum ProfileImport {
             var created: [Created] = []
             var saved = false
             do {
-                try makeFolders(plan, env: env, makeFolder: makeFolder, created: &created)
+                let links = try makeFolders(plan, env: env, makeFolder: makeFolder, created: &created)
                 let metadata = Backup(added: plan.added.map(\.name),
                                       madeFolders: created.filter(\.directory).map { env.tilde($0.url.path) },
                                       hadConfig: plan.source.bytes != nil, beforeByteCount: before.count,
@@ -456,6 +481,7 @@ public enum ProfileImport {
                               return spellings[ProfileFile.fold(folder)] == [folder]
                           }) else { throw diskChanged }
                 }
+                for link in links { try link.verify() }
                 guard configMatches(plan.source.bytes, at: env.paths) else { throw stale }
                 try save(after, env.paths.config)
                 saved = true
@@ -477,12 +503,12 @@ public enum ProfileImport {
     }
 
     private static func makeFolders(_ plan: Plan, env: HopperEnvironment, makeFolder: (URL) throws -> Void,
-                                    created: inout [Created]) throws {
-        guard !plan.newFolders.isEmpty else { return }
+                                    created: inout [Created]) throws -> [ProjectsLink] {
+        guard !plan.newFolders.isEmpty else { return [] }
         let home = env.home
         guard let base = plan.source.config.profiles.first(where: { !$0.isGateway })
             ?? plan.added.first(where: { ProfileFile.fold(URL(fileURLWithPath: $0.dir).lastPathComponent) == ".claude" })
-            ?? plan.added.first else { return }
+            ?? plan.added.first else { return [] }
         let baseDir = Profiles.effectiveDirectory(base, home: home)
         let newBase = plan.newFolders.contains { $0.name == base.name }
         func make(_ url: URL) throws -> Created {
@@ -501,24 +527,25 @@ public enum ProfileImport {
             }
             created.append(try make(projects))
         }
-        guard let resolved = realpath(projects.path, nil) else { throw HopperError("The base projects folder cannot be used. Check it and import again.") }
-        defer { free(resolved) }
-        let target = URL(fileURLWithPath: String(cString: resolved))
+        guard let resolved = resolvedPath(projects) else { throw HopperError("The base projects folder cannot be used. Check it and import again.") }
+        let target = URL(fileURLWithPath: resolved)
         guard FileIO.kind(target) == .directory, !isStore(target.path, plan.next, home: home),
               let identity = FileIO.identity(target) else {
             throw HopperError("The base projects folder cannot be used. Check it and import again.")
         }
+        var links: [ProjectsLink] = []
         for p in plan.newFolders where p.name != base.name {
             let dir = URL(fileURLWithPath: p.dir)
             created.append(try make(dir))
             let link = dir.appendingPathComponent("projects")
             try FileIO.fm.createSymbolicLink(at: link, withDestinationURL: target)
-            created.append(try Created(link, directory: false))
-            guard FileIO.kind(link) == .link, FileIO.identity(link.resolvingSymlinksInPath()) == identity,
-                  FileIO.identity(projects.resolvingSymlinksInPath()) == identity else {
-                throw HopperError("The projects link for '\(p.name)' could not be verified.")
-            }
+            let item = try Created(link, directory: false)
+            created.append(item)
+            let verification = ProjectsLink(name: p.name, item: item, projects: projects, target: target, targetIdentity: identity)
+            try verification.verify()
+            links.append(verification)
         }
+        return links
     }
 
     /// Call on a background worker after applying. Uncertain checks leave the signed-out mark in place.
@@ -574,10 +601,11 @@ public enum ProfileImport {
         guard let before = backupBytes(meta.hadConfig ? "before.json" : "no-before", in: latest),
               before.count == meta.beforeByteCount, ProfileFile.checksum(before) == meta.beforeChecksum,
               meta.hadConfig || before.isEmpty,
-              before.isEmpty || (try? JSONDecoder().decode(HopperConfig.self, from: before)) != nil
+              let original = before.isEmpty ? HopperConfig() : try? JSONDecoder().decode(HopperConfig.self, from: before)
         else { throw unreadableBackup }
-        let removed = meta.added.compactMap(config.profile(named:))
-        guard removed.count == meta.added.count else { throw unreadableBackup }
+        let originalNames = Set(original.profiles.map(\.name))
+        let removed = config.profiles.filter { !originalNames.contains($0.name) }
+        guard removed.map(\.name) == meta.added else { throw unreadableBackup }
         let sentences = ["Restore the settings from before the import."] + removed.map {
             "Remove '\($0.name)' from the list. Its folder and sign-in stay at \(env.tilde($0.dir))."
         }
@@ -586,26 +614,36 @@ public enum ProfileImport {
         return undo
     }
 
-    public static func undo(_ plan: Undo, env: HopperEnvironment) throws {
+    /// Returns the warning to show when settings were restored but the removal ledger could not be written.
+    public static func undo(_ plan: Undo, env: HopperEnvironment) throws -> String? {
         try undo(plan, env: env, running: Profiles.hasRunningSession)
     }
 
-    static func undo(_ plan: Undo, env: HopperEnvironment, running: (Set<String>, StatePaths) -> Bool) throws {
+    static func undo(_ plan: Undo, env: HopperEnvironment, running: (Set<String>, StatePaths) -> Bool) throws -> String? {
         try locked(env.paths) {
             guard let latest = try planUndo(env: env), latest.backup == plan.backup, latest.before == plan.before,
                   latest.after == plan.after, latest.removed == plan.removed else { throw stale }
-            let complete = plan.backup.appendingPathComponent("complete.json")
-            let undone = plan.backup.appendingPathComponent("undone.json")
-            guard rename(complete.path, undone.path) == 0 else { throw HopperError("The import backup could not be updated. \(manualUndo)") }
-            do {
-                try checkUndo(plan, env: env, running: running)
-                try checkUndoBytes(plan, env: env)
-                try restore(plan.before, at: env.paths.config)
-            } catch {
-                _ = rename(undone.path, complete.path)
-                throw error
+            func restoreBackup() throws {
+                let complete = plan.backup.appendingPathComponent("complete.json")
+                let undone = plan.backup.appendingPathComponent("undone.json")
+                guard rename(complete.path, undone.path) == 0 else { throw HopperError("The import backup could not be updated. \(manualUndo)") }
+                do {
+                    try checkUndo(plan, env: env, running: running)
+                    try checkUndoBytes(plan, env: env)
+                    try restore(plan.before, at: env.paths.config)
+                } catch {
+                    _ = rename(undone.path, complete.path)
+                    throw error
+                }
             }
-            for profile in plan.removed { Gateway.recordRemoval(profile, paths: env.paths) }
+            if plan.removed.isEmpty {
+                try restoreBackup()
+                return nil
+            }
+            return try Gateway.withRemovalLock(env.paths) {
+                try restoreBackup()
+                return Gateway.recordRemovals(plan.removed, paths: env.paths) ? nil : Gateway.unrecordedRemoval
+            }
         }
     }
 

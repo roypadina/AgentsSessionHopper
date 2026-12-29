@@ -203,7 +203,7 @@ final class ProfileImportTests: XCTestCase {
 
         let undo = try XCTUnwrap(ProfileImport.planUndo(env: env))
         XCTAssertTrue(undo.sentences.contains { $0.contains("~/.claude-work") })
-        try ProfileImport.undo(undo, env: env)
+        XCTAssertNil(try ProfileImport.undo(undo, env: env))
         XCTAssertFalse(FileIO.exists(env.paths.config))
         XCTAssertNil(try ProfileImport.planUndo(env: env))
         XCTAssertTrue(FileIO.exists(work))
@@ -252,7 +252,7 @@ final class ProfileImportTests: XCTestCase {
         XCTAssertEqual(now.alerts.rules["Default"]?["paid"], AlertRule(mac: true))
         XCTAssertEqual(now.alerts.rules["Default"]?["switch"], AlertRule(mac: true))
         XCTAssertFalse(FileIO.exists(box.home.appendingPathComponent(".claude-work/settings.json")))
-        try ProfileImport.undo(XCTUnwrap(ProfileImport.planUndo(env: env)), env: env)
+        XCTAssertNil(try ProfileImport.undo(XCTUnwrap(ProfileImport.planUndo(env: env)), env: env))
         XCTAssertEqual(try Data(contentsOf: env.paths.config), before)
     }
 
@@ -324,6 +324,89 @@ final class ProfileImportTests: XCTestCase {
         XCTAssertEqual(FileIO.kind(a), .missing)
         XCTAssertEqual(FileIO.kind(b.appendingPathComponent("projects")), .missing)
         XCTAssertEqual(FileIO.readString(b.appendingPathComponent("outside-write")), "keep")
+    }
+
+    func testRechecksProjectsLinkAndTargetBeforeSaving() throws {
+        enum Change: CaseIterable { case replacedLink, redirectedLink, replacedTarget }
+        for change in Change.allCases {
+            let box = Sandbox(), env = box.env()
+            let base = box.profileDir(".claude")
+            let target = base.appendingPathComponent("projects")
+            let other = box.profileDir(".claude-other").appendingPathComponent("projects")
+            var config = HopperConfig()
+            config.profiles = [Profile(name: "default", dir: base.path, exportConfigDir: false)]
+            try source(box, config)
+            let before = try Data(contentsOf: env.paths.config)
+            let preview = try plan(box, list([[("name", "\"a\"")], [("name", "\"b\"")]]))
+            let a = box.home.appendingPathComponent(".claude-a")
+            let b = box.home.appendingPathComponent(".claude-b")
+            let link = a.appendingPathComponent("projects")
+            let replacement = change == .redirectedLink ? other : target
+            let key: ProfileImport.KeyCheck = { name, _ in
+                // The first key lookup is the preview recheck. Change history only after both links are made.
+                if change == .replacedTarget, name == "a", FileIO.kind(b.appendingPathComponent("projects")) == .link {
+                    do {
+                        try FileIO.fm.moveItem(at: target, to: box.root.appendingPathComponent("original-target"))
+                        try FileIO.makePrivateDirectory(target)
+                    } catch { XCTFail("could not set up projects replacement: \(error)") }
+                }
+                return .absent
+            }
+
+            XCTAssertThrowsError(try ProfileImport.apply(preview, env: env, storedKey: key, makeFolder: { path in
+                if path == b, change != .replacedTarget {
+                    try FileIO.fm.moveItem(at: link, to: box.root.appendingPathComponent("original-link"))
+                    try FileIO.fm.createSymbolicLink(at: link, withDestinationURL: replacement)
+                }
+                try FileIO.makePrivateDirectory(path)
+            }, save: { _, _ in XCTFail("saved after the first projects link or its target changed") })) {
+                XCTAssertEqual(String(describing: $0), "The projects link for 'a' could not be verified.")
+            }
+            XCTAssertEqual(try Data(contentsOf: env.paths.config), before)
+            XCTAssertFalse(LoginStore.signedOut("a", env.paths))
+            XCTAssertFalse(LoginStore.signedOut("b", env.paths))
+            XCTAssertFalse(ProfileImport.hasUndoBackup(env.paths))
+            XCTAssertEqual(FileIO.kind(b), .missing)
+            if change == .replacedTarget {
+                XCTAssertEqual(FileIO.kind(a), .missing)
+            } else {
+                XCTAssertEqual(link.resolvingSymlinksInPath().path, replacement.resolvingSymlinksInPath().path)
+            }
+        }
+    }
+
+    func testLinkToOwnedFolderIsRefusedBeforeLookingUpItsOwner() throws {
+        let box = Sandbox()
+        let base = box.profileDir(".claude")
+        try FileIO.fm.createSymbolicLink(at: box.home.appendingPathComponent(".claude-alias"), withDestinationURL: base)
+        var config = HopperConfig()
+        config.profiles = [Profile(name: "base", dir: base.path, exportConfigDir: false)]
+        try source(box, config)
+        let preview = try plan(box, list([[("name", "\"alias\"")]]), key: { _, _ in
+            XCTFail("a folder that cannot be used does not need a stored-key check")
+            return .unknown
+        })
+        XCTAssertEqual(preview.leftOut.count, 1)
+        XCTAssertTrue(preview.leftOut.first?.contains("~/.claude-alias cannot be used") == true)
+        XCTAssertTrue(preview.adds.isEmpty)
+    }
+
+    func testFolderContainingMCPStoreCannotBeUsed() throws {
+        let box = Sandbox()
+        let nested = box.profileDir(".claude-nested")
+        let store = nested.appendingPathComponent("vault")
+        try FileIO.makePrivateDirectory(store)
+        var config = HopperConfig()
+        config.mcpStore = store.path
+        try source(box, config)
+        let preview = try plan(box, list([[("name", "\"nested\"")]]))
+        XCTAssertEqual(preview.leftOut.count, 1)
+        XCTAssertTrue(preview.leftOut.first?.contains("~/.claude-nested cannot be used") == true)
+        XCTAssertTrue(preview.adds.isEmpty)
+
+        config.profiles.append(Profile(name: "nested", dir: nested.path, exportConfigDir: true))
+        let file = try ProfileFile.read(ProfileFile.export(config: config, home: box.home).data)
+        XCTAssertNil(file.profiles.first { $0.name == "nested" }?.folder)
     }
 
     func testStaleConfigAndLiveSessionRefuse() throws {
@@ -431,6 +514,59 @@ final class ProfileImportTests: XCTestCase {
         }))
         XCTAssertTrue(ProfileImport.hasUndoBackup(env.paths))
         XCTAssertEqual(try Data(contentsOf: env.paths.config), changed)
+    }
+
+    func testUndoRejectsMetadataThatConcealsAnAddedProfile() throws {
+        let box = Sandbox(), env = box.env()
+        let base = box.profileDir(".claude")
+        var config = HopperConfig()
+        config.profiles = [Profile(name: "base", dir: base.path, exportConfigDir: false)]
+        try source(box, config)
+        _ = try ProfileImport.apply(plan(box, list([[("name", "\"new\"")]])), env: env, storedKey: noKey)
+        let undo = try XCTUnwrap(ProfileImport.planUndo(env: env))
+        let after = try Data(contentsOf: env.paths.config)
+        let backup = try XCTUnwrap(FileIO.fm.contentsOfDirectory(at: env.paths.backupsDir, includingPropertiesForKeys: nil).first)
+        let metadata = backup.appendingPathComponent("complete.json")
+        var json = try XCTUnwrap(FileIO.jsonObject(FileIO.read(metadata)))
+        let id = UUID().uuidString
+        let session = SessionRecord(session: id, resume: id, pid: getpid(), child: 0, profile: "new", cwd: box.home.path, started: "")
+        try FileIO.encode(session, to: env.paths.session(id).record)
+        for names in [[], ["base"]] as [[String]] {
+            json["added"] = names
+            try JSONSerialization.data(withJSONObject: json).write(to: metadata)
+            XCTAssertThrowsError(try ProfileImport.planUndo(env: env)) {
+                XCTAssertTrue(String(describing: $0).contains("backup could not be read"))
+            }
+            XCTAssertThrowsError(try ProfileImport.undo(undo, env: env))
+            XCTAssertEqual(try Data(contentsOf: env.paths.config), after)
+        }
+    }
+
+    func testUndoHoldsRemovalLockAndReportsLedgerFailures() throws {
+        let box = Sandbox(), env = box.env()
+        _ = try ProfileImport.apply(plan(box, list([[("name", "\"new\"")]])), env: env, storedKey: noKey)
+        let undo = try XCTUnwrap(ProfileImport.planUndo(env: env))
+        let after = try Data(contentsOf: env.paths.config)
+        let lock = URL(fileURLWithPath: env.paths.removedProfiles.path + ".lock")
+        try FileIO.makePrivateDirectory(lock)
+        XCTAssertThrowsError(try ProfileImport.undo(undo, env: env)) {
+            XCTAssertTrue(String(describing: $0).contains("removal records could not be locked"))
+        }
+        XCTAssertEqual(try Data(contentsOf: env.paths.config), after)
+        XCTAssertTrue(ProfileImport.hasUndoBackup(env.paths))
+        try FileIO.fm.removeItem(at: lock)
+        try FileIO.makePrivateDirectory(env.paths.removedProfiles)
+        let warning = try ProfileImport.undo(undo, env: env, running: { _, _ in
+            let other = open(lock.path, O_RDWR | O_CLOEXEC)
+            guard other >= 0 else { XCTFail("undo has not acquired the ledger lock"); return false }
+            defer { close(other) }
+            XCTAssertEqual(flock(other, LOCK_EX | LOCK_NB), -1)
+            XCTAssertEqual(errno, EWOULDBLOCK)
+            return false
+        })
+        XCTAssertEqual(warning, Gateway.unrecordedRemoval)
+        XCTAssertFalse(FileIO.exists(env.paths.config))
+        XCTAssertFalse(ProfileImport.hasUndoBackup(env.paths))
     }
 
     func testBackupParentMustBeARealFolder() throws {

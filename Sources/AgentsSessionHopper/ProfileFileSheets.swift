@@ -291,27 +291,37 @@ private struct UndoProfileImportSheet: View {
     let done: () -> Void
     @State private var working = false
     @State private var problem: String?
+    @State private var restored = false
 
     var body: some View {
-        PDSetupSheet("Undo the Latest Import?", scrolls: true) {
-            ProfileFileLines("", plan.sentences)
+        PDSetupSheet(restored ? "Import Undone" : "Undo the Latest Import?", scrolls: true) {
+            if restored, let problem { PDProblem(problem) }
+            else { ProfileFileLines("", plan.sentences) }
         } leading: {
-            if let problem { PDProblem(problem) }
+            if !restored, let problem { PDProblem(problem) }
         } buttons: {
-            Button("Cancel", action: cancel).pdButton(tip: "Keep the current settings (Esc)").keyboardShortcut(.cancelAction)
-                .disabled(working)
-            Button(working ? "Restoring…" : "Undo Import") {
-                guard !working else { return }
-                working = true
-                problem = nil
-                Task {
-                    defer { working = false }
-                    do { try await model.undoProfileFile(plan); done() }
-                    catch { problem = String(describing: error) }
+            if restored {
+                Button("Done", action: done).pdButton(.filled, tip: "Close the undo result (↩)").keyboardShortcut(.defaultAction)
+            } else {
+                Button("Cancel", action: cancel).pdButton(tip: "Keep the current settings (Esc)").keyboardShortcut(.cancelAction)
+                    .disabled(working)
+                Button(working ? "Restoring…" : "Undo Import") {
+                    guard !working else { return }
+                    working = true
+                    problem = nil
+                    Task {
+                        defer { working = false }
+                        do {
+                            if let warning = try await model.undoProfileFile(plan) {
+                                restored = true
+                                problem = warning
+                            } else { done() }
+                        } catch { problem = String(describing: error) }
+                    }
                 }
+                .pdButton(.filled, tip: "Restore the settings from before the import (↩)").keyboardShortcut(.defaultAction)
+                .disabled(working || model.profileFileWriting)
             }
-            .pdButton(.filled, tip: "Restore the settings from before the import (↩)").keyboardShortcut(.defaultAction)
-            .disabled(working || model.profileFileWriting)
         }
         .interactiveDismissDisabled(working)
         .profileSheet(height: 400)

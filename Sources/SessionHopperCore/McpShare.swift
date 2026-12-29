@@ -66,20 +66,22 @@ public enum McpShare {
         return nil
     }
 
-    /// Asked before every use, not only when the store is chosen: its folder may have become a link to a profile since.
-    private static func overlapRefusal(_ dir: String, config: HopperConfig, env: HopperEnvironment, allowLegacy: Bool = false) -> String? {
+    static func foldersOverlap(_ a: String, _ b: String) -> Bool {
         func contains(_ parent: String, _ child: String) -> Bool {
             parent == child || child.hasPrefix(parent == "/" ? "/" : parent + "/")
         }
-        func overlaps(_ a: String, _ b: String) -> Bool { contains(a, b) || contains(b, a) }
+        return contains(a, b) || contains(b, a)
+    }
 
+    /// Asked before every use, not only when the store is chosen: its folder may have become a link to a profile since.
+    private static func overlapRefusal(_ dir: String, config: HopperConfig, env: HopperEnvironment, allowLegacy: Bool = false) -> String? {
         let storeURL = URL(fileURLWithPath: dir)
         let path = resolvedPath(storeURL)
         for profile in [env.home.appendingPathComponent(".claude").path] + config.profiles.map(\.dir) {
             let profileURL = URL(fileURLWithPath: profile)
-            guard overlaps(path, resolvedPath(profileURL)) else { continue }
+            guard foldersOverlap(path, resolvedPath(profileURL)) else { continue }
             // Keep stores explicitly placed in a profile folder by older versions.
-            if allowLegacy, overlaps(storeURL.standardizedFileURL.path, profileURL.standardizedFileURL.path) { continue }
+            if allowLegacy, foldersOverlap(storeURL.standardizedFileURL.path, profileURL.standardizedFileURL.path) { continue }
             return "the shared MCP store overlaps a profile folder: \(env.tilde(profile))"
         }
         return nil

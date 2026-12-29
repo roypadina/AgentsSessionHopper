@@ -277,17 +277,36 @@ public enum Gateway {
         let gatewayVariables: [String]
     }
 
-    static func recordRemoval(_ profile: Profile, paths: StatePaths) {
-        let time = FileIO.now()
-        let lock = open(paths.removedProfiles.path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        guard lock >= 0 else { return }
+    static let unrecordedRemoval = "The removal could not be noted for sessions that are still open: end them, or a run started inside one can still use this profile's sign-in."
+
+    static func withRemovalLock<T>(_ paths: StatePaths, _ work: () throws -> T) throws -> T {
+        let problem = HopperError("The profile removal records could not be locked. Check the settings folder and try again.")
+        let lock = open(paths.removedProfiles.path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard lock >= 0 else { throw problem }
         defer { close(lock) }
-        guard flock(lock, LOCK_EX) == 0 else { return }  // held for one small write only
-        let variables = profile.isGateway ? environment(profile, key: "").keys.sorted() : []
+        var info = stat()
+        guard fstat(lock, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
+              flock(lock, LOCK_EX) == 0 else { throw problem }
+        return try work()
+    }
+
+    static func recordRemoval(_ profile: Profile, paths: StatePaths) {
+        _ = try? withRemovalLock(paths) { recordRemovals([profile], paths: paths) }
+    }
+
+    /// The caller holds the ledger lock while making the config change and adding its removal records.
+    static func recordRemovals(_ profiles: [Profile], paths: StatePaths) -> Bool {
+        let time = FileIO.now()
+        let removals = profiles.map { profile in
+            let variables = profile.isGateway ? environment(profile, key: "").keys.sorted() : []
+            return Removal(name: profile.name, time: time, gatewayVariables: variables)
+        }
         let records = FileIO.decode([Removal].self, from: paths.removedProfiles) ?? []
-        let latest = (records + [Removal(name: profile.name, time: time, gatewayVariables: variables)])
-            .sorted { $0.time < $1.time }.suffix(20)
-        if let data = try? JSONEncoder().encode(Array(latest)) { try? writePrivate(data, to: paths.removedProfiles) }
+        let latest = (records + removals).sorted { $0.time < $1.time }.suffix(20)
+        do {
+            try writePrivate(JSONEncoder().encode(Array(latest)), to: paths.removedProfiles)
+            return true
+        } catch { return false }
     }
 
     private static func removalForSession(_ e: [String: String], paths: StatePaths) -> Removal? {

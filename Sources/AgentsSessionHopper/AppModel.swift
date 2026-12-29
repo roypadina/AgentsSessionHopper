@@ -377,9 +377,10 @@ final class AppModel: ObservableObject {
         return result
     }
 
-    func undoProfileFile(_ plan: ProfileImport.Undo) async throws {
-        try await writeProfileFile { try ProfileImport.undo(plan, env: $0) }
+    func undoProfileFile(_ plan: ProfileImport.Undo) async throws -> String? {
+        let warning = try await writeProfileFile { try ProfileImport.undo(plan, env: $0) }
         loggedIn = loggedIn.filter { config.profile(named: $0.key) != nil }
+        return warning
     }
 
     func writeProfileFile<T: Sendable>(_ write: @escaping @Sendable (HopperEnvironment) throws -> T) async throws -> T {
