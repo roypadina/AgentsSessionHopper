@@ -111,11 +111,13 @@ final class InstallerTests: XCTestCase {
         let p = Profile(name: "w", dir: dir.path, exportConfigDir: true)
         let env = sb.env(), url = dir.appendingPathComponent("settings.json"), saved = env.paths.savedStatusLine("w")
         try HookInstaller.install(p, env: env)
-        let installed = FileIO.read(url)
-        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
-        XCTAssertThrowsError(try HookInstaller.uninstall(p, env: env))
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-        XCTAssertEqual(FileIO.read(url), installed)
+        // A folder in its place cannot be read by anyone; root (CI on Linux) reads a file without any rights.
+        let aside = dir.appendingPathComponent("aside.json")
+        try FileManager.default.moveItem(at: url, to: aside)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        XCTAssertThrowsError(try HookInstaller.uninstall(p, env: env)) { XCTAssertTrue("\($0)".contains("cannot be read"), "\($0)") }
+        try FileManager.default.removeItem(at: url)
+        try FileManager.default.moveItem(at: aside, to: url)
 
         try FileIO.write("{ broken", to: saved)
         try HookInstaller.uninstall(p, env: env)
