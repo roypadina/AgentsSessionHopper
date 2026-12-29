@@ -72,9 +72,9 @@ enum FileIO {
 
     static func now() -> Double { Date().timeIntervalSince1970 }
 
-    static func isoNow() -> String {
+    static func isoNow(fractionalSeconds: Bool = false) -> String {
         let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
+        f.formatOptions = fractionalSeconds ? [.withInternetDateTime, .withFractionalSeconds] : [.withInternetDateTime]
         f.timeZone = .current
         return f.string(from: Date())
     }

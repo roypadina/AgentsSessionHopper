@@ -199,6 +199,46 @@ public enum Gateway {
                                             sampledAt: now), profile: p.name, paths)
     }
 
+    private struct Removal: Codable {
+        let name: String
+        let time: Double
+        let gatewayVariables: [String]
+    }
+
+    static func recordRemoval(_ profile: Profile, paths: StatePaths) {
+        let time = FileIO.now()
+        let lock = open(paths.removedProfiles.path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+        guard lock >= 0 else { return }
+        defer { close(lock) }
+        guard flock(lock, LOCK_EX) == 0 else { return }  // held for one small write only
+        let variables = profile.isGateway ? environment(profile, key: "").keys.sorted() : []
+        let records = FileIO.decode([Removal].self, from: paths.removedProfiles) ?? []
+        let latest = (records + [Removal(name: profile.name, time: time, gatewayVariables: variables)])
+            .sorted { $0.time < $1.time }.suffix(20)
+        if let data = try? JSONEncoder().encode(Array(latest)) { try? writePrivate(data, to: paths.removedProfiles) }
+    }
+
+    private static func removalForSession(_ e: [String: String], paths: StatePaths) -> Removal? {
+        guard let name = e["SESSIONHOPPER_PROFILE"], let id = e["SESSIONHOPPER_SESSION_ID"], UUID(uuidString: id) != nil,
+              let records = FileIO.decode([Removal].self, from: paths.removedProfiles) else { return nil }
+        let files = paths.session(id)
+        if let launch = e["SESSIONHOPPER_LAUNCH"], let current = FileIO.readString(files.launch), launch != current { return nil }
+        guard let session = FileIO.decode(SessionRecord.self, from: files.record), session.profile == name,
+              session.session == id, session.child > 0 else { return nil }
+
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let start = formatter.date(from: session.started)?.timeIntervalSince1970 {
+            return records.first { $0.name == name && $0.time >= start }
+        }
+        // Older records can only identify a launch to the second. A removal in that same second is ambiguous.
+        formatter.formatOptions = [.withInternetDateTime]
+        guard let start = formatter.date(from: session.started)?.timeIntervalSince1970,
+              let removal = records.first(where: { $0.name == name && $0.time >= start }),
+              removal.time >= start + 1 else { return nil }
+        return removal
+    }
+
     /// Claude profiles on a server. Claude Code ranks `CLAUDE_CODE_OAUTH_TOKEN` above the login in a profile's
     /// own folder (https://code.claude.com/docs/en/authentication), so a token in the caller's environment would
     /// run every profile on one account. A profile's own stored token (`profiles key`, a `claude setup-token`)
@@ -208,7 +248,10 @@ public enum Gateway {
     public static func applyClaudeToken(_ e: inout [String: String], _ p: Profile, env: HopperEnvironment, share: Bool = true) {
         if p.isGateway { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil; e[tokenOwner] = nil; return }
         // Started inside one of our API-key sessions: its key would win over this profile's account.
-        if let name = e["SESSIONHOPPER_PROFILE"],
+        let removal = removalForSession(e, paths: env.paths)
+        if let removal {
+            for name in removal.gatewayVariables { e[name] = nil }
+        } else if let name = e["SESSIONHOPPER_PROFILE"],
            let inherited = HopperConfig.load(env.paths).profile(named: name), inherited.isGateway {
             for key in environment(inherited, key: "").keys { e[key] = nil }
         }
@@ -217,7 +260,7 @@ public enum Gateway {
             e[tokenOwner] = p.name
         } else {
             let owns = e[tokenOwner].map { $0 == p.name } ?? ownsEnvToken(p, env: env)
-            if !owns { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil }
+            if !owns || (removal != nil && e[tokenOwner] == removal?.name) { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil }
             e[tokenOwner] = e["CLAUDE_CODE_OAUTH_TOKEN"]?.isEmpty == false ? p.name : nil
         }
         if share { McpShare.apply(&e, p, env: env) }

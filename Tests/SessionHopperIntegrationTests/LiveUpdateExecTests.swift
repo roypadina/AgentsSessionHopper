@@ -6,7 +6,13 @@ import XCTest
 final class LiveUpdateExecTests: XCTestCase {
     var h: Harness!
 
-    override func setUpWithError() throws { h = try Harness() }
+    override func setUpWithError() throws {
+        h = try Harness()
+        let missing = h.t.appendingPathComponent("missing-key").path
+        try h.config { c in
+            for i in c.profiles.indices { c.profiles[i].keyFile = missing }
+        }
+    }
     override func tearDown() { h.cleanup() }
 
     func copyOfTheBinary() throws -> URL {
@@ -37,8 +43,13 @@ final class LiveUpdateExecTests: XCTestCase {
         try h.scenario(Self.longTurn)
         let run = try h.start([], exe: exe, extraEnv: ["SESSIONHOPPER_LIVE_UPDATE": "1", "SESSIONHOPPER_LIVE_UPDATE_CHECK": "0.2"])
         guard h.waitFor("claude up", { h.read("parent-1") != nil }) else { _ = h.wait(run); return }
+        let record = h.env.paths.session(h.sid).record
+        guard h.waitFor("session record", { FileIO.exists(record) }) else { try h.write("", "go"); _ = h.wait(run); return }
+        let started = FileIO.decode(SessionRecord.self, from: record)?.started
+        XCTAssertNotNil(started)
         try replace(exe)
         let adopted = h.waitFor("live_update event", timeout: 10) { !h.events("live_update").isEmpty }
+        XCTAssertEqual(FileIO.decode(SessionRecord.self, from: record)?.started, started)
         try h.write("", "go")
         let r = h.wait(run)
         XCTAssertTrue(adopted, r.stderr)

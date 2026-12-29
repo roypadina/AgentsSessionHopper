@@ -103,6 +103,7 @@ public struct StatePaths: Sendable {
     public init(root: URL) { self.root = root }
 
     public var config: URL { root.appendingPathComponent("config.json") }
+    var removedProfiles: URL { root.appendingPathComponent("removed-profiles.json") }
     /// The switch log, one JSON object per line.
     public var events: URL { root.appendingPathComponent("events.jsonl") }
     public var holdAll: URL { root.appendingPathComponent("hold-all") }

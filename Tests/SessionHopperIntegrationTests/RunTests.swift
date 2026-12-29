@@ -292,6 +292,96 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map { $0.trimmingCharacters(in: .whitespaces) }, "work")
     }
 
+    func testRecreatedProfileDoesNotInheritRemovedProfilesToken() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
+        let replacement = HopperConfig.load(h.env.paths)
+        try h.write(String(decoding: JSONEncoder().encode(replacement), as: UTF8.self), "replacement.json")
+        let oldKey = h.t.appendingPathComponent("old-token")
+        try Gateway.writePrivate(Data("fake-old-token".utf8), to: oldKey)
+        try h.config { $0.profiles[0].keyFile = oldKey.path }
+        try h.scenario(#"""
+            if [ -n "$SESSIONHOPPER_SESSION_ID" ]; then
+              [ "$CLAUDE_CODE_OAUTH_TOKEN" = fake-old-token ] || exit 2
+              until [ -s "$SESSIONHOPPER_STATE_DIR/sessions/$SESSIONHOPPER_SESSION_ID.json" ]; do sleep .02; done
+              "$SESSIONHOPPER_BIN" profiles remove default > "$T/removed" || exit 2
+              mv "$T/replacement.json" "$SESSIONHOPPER_STATE_DIR/config.json" || exit 2
+              "$SESSIONHOPPER_BIN" run -P default --only -- -p > "$T/nested" || exit 2
+            else
+              echo "${CLAUDE_CODE_OAUTH_TOKEN:-none}" > "$T/nested-token"
+              echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            fi
+            exit 0
+            """#)
+        let r = try h.run(["--only", "default"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.read("nested"), "ok\n")
+        XCTAssertEqual(h.read("nested-token"), "none\n")
+    }
+
+    func testRunFromRemovedApiProfileDoesNotCarryItsGatewayEnvironment() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
+        try addGateway()
+        try h.scenario(#"""
+            if [ -n "$SESSIONHOPPER_SESSION_ID" ]; then
+              [ "$ANTHROPIC_AUTH_TOKEN" = sk-or-test ] || exit 2
+              until [ -s "$SESSIONHOPPER_STATE_DIR/sessions/$SESSIONHOPPER_SESSION_ID.json" ]; do sleep .02; done
+              "$SESSIONHOPPER_BIN" profiles remove gw > "$T/removed" || exit 2
+              "$SESSIONHOPPER_BIN" run -P work --only -- -p > "$T/nested" || exit 2
+            else
+              echo "${ANTHROPIC_AUTH_TOKEN:-none} ${ANTHROPIC_BASE_URL:-none} ${ANTHROPIC_DEFAULT_OPUS_MODEL:-none}" > "$T/nested-route"
+              echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            fi
+            exit 0
+            """#)
+        let r = try h.run(["--only", "gw"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.read("nested"), "ok\n")
+        XCTAssertEqual(h.read("nested-route"), "none none none\n")
+        let ledger = h.env.paths.removedProfiles
+        let data = try Data(contentsOf: ledger)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("sk-or-test"))
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: ledger.path)[.posixPermissions] as? Int, 0o600)
+        let records = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        XCTAssertEqual(records.last?.keys.sorted(), ["gatewayVariables", "name", "time"])
+        XCTAssertTrue((records.last?["gatewayVariables"] as? [String])?.contains("ANTHROPIC_DEFAULT_OPUS_MODEL") == true)
+    }
+
+    func testSessionsStartedAfterRemovalKeepMatchingShellCredentials() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
+        let original = HopperConfig.load(h.env.paths)
+        let value = "fake-reused-credential"
+        let stored = h.t.appendingPathComponent("reused.key")
+        try Gateway.writePrivate(Data(value.utf8), to: stored)
+        try h.scenario(#"""
+            if [ -n "$SESSIONHOPPER_SESSION_ID" ]; then
+              until [ -s "$SESSIONHOPPER_STATE_DIR/sessions/$SESSIONHOPPER_SESSION_ID.json" ]; do sleep .02; done
+              "$SESSIONHOPPER_BIN" run -P default --only -- -p > "$T/nested" || exit 2
+            else
+              echo "${CLAUDE_CODE_OAUTH_TOKEN:-none} ${ANTHROPIC_AUTH_TOKEN:-none} ${ANTHROPIC_API_KEY:-none} ${ANTHROPIC_BASE_URL:-none}" > "$T/nested-credentials"
+              echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            fi
+            exit 0
+            """#)
+        // Work has a missing key file. Removing it still succeeds.
+        XCTAssertEqual(try h.run(["profiles", "remove", "work"]).code, 0)
+        try h.config { $0.profiles[0].keyFile = stored.path }
+        XCTAssertEqual(try h.run(["profiles", "remove", "default"]).code, 0)
+        try original.save(h.env.paths)
+        XCTAssertEqual(try h.run(["--only", "default"], extraEnv: ["CLAUDE_CODE_OAUTH_TOKEN": value]).code, 0)
+        XCTAssertEqual(h.read("nested-credentials"), "\(value) none none none\n")
+
+        try h.config {
+            $0.profiles[0].kind = Gateway.openRouter
+            $0.profiles[0].keyFile = stored.path
+        }
+        XCTAssertEqual(try h.run(["profiles", "remove", "default"]).code, 0)
+        try original.save(h.env.paths)
+        XCTAssertEqual(try h.run(["--only", "default"], extraEnv: [
+            "ANTHROPIC_AUTH_TOKEN": value, "ANTHROPIC_API_KEY": "fake-user-key", "ANTHROPIC_BASE_URL": "https://example.invalid"
+        ]).code, 0)
+        XCTAssertEqual(h.read("nested-credentials"), "none \(value) fake-user-key https://example.invalid\n")
+    }
+
     func testGatewayWithoutKeyIsSkipped() throws {
         XCTAssertEqual(try h.run(["profiles", "add", "gw", "--openrouter", "--key-file", h.t.appendingPathComponent("missing.key").path]).code, 0)
         try h.write("limit", "behave-default")

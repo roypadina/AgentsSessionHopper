@@ -441,6 +441,38 @@ final class WarmupTests: XCTestCase {
         XCTAssertEqual(s.launches.count, 3)
     }
 
+    func testTheCallersTokenKeepsItsProfileWhenAPassIsReordered() throws {
+        let s = try Stub()
+        let now = Date().timeIntervalSince1970
+        let key = s.sb.root.appendingPathComponent("no-key").path
+        try s.config {
+            $0.profiles = ["wu-a", "wu-b"].map { Profile(name: $0, dir: s.sb.profileDir(".claude-\($0)").path, exportConfigDir: true, keyFile: key) }
+            $0.profiles.reverse()
+        }
+        s.sb.write(try String(contentsOf: s.env.paths.config, encoding: .utf8), "reordered.json")
+        try s.config {
+            $0.profiles.reverse()
+            $0.warmup.enabled = true
+            $0.warmup.mode = "fixed"
+            $0.warmup.time = Warmup.hhmm(Calendar.current.component(.hour, from: Date(timeIntervalSince1970: now)) * 60
+                                         + Calendar.current.component(.minute, from: Date(timeIntervalSince1970: now)))
+        }
+        s.sb.write(try String(contentsOf: s.bin, encoding: .utf8).replacingOccurrences(of: "cat > /dev/null", with: """
+            cat > /dev/null
+            echo "${CLAUDE_CODE_OAUTH_TOKEN:-none}" >> "$D/tokens"
+            cp "$D/reordered.json" "\(s.env.paths.config.path)"
+            """), "claude")
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: s.bin.path)
+        s.reset(floor(now / 600) * 600 + Warmup.window)
+        s.env.vars["CLAUDE_CODE_OAUTH_TOKEN"] = "made-up"
+        for name in ["wu-a", "wu-b"] {
+            try FileIO.encode(ProfileLimits(fiveHour: nil, sevenDay: LimitWindow(usedPercentage: 30, resetsAt: 4102444800), sampledAt: now - 7200),
+                              to: s.env.paths.limits(name))
+        }
+        let r = Warmup.tick(env: s.env, stop: Terminator(handleSignals: false), now: now)
+        XCTAssertEqual(FileIO.readString(s.sb.root.appendingPathComponent("tokens")), "made-up\nnone\n", r.lines.joined())
+    }
+
     func testManualSendRefusedOnAWeeklyFullAccount() throws {
         let s = try Stub()
         let now = Date().timeIntervalSince1970

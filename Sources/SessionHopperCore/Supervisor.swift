@@ -218,8 +218,9 @@ public final class Supervisor {
             userTargetAt = Date(timeIntervalSince1970: a.userTargetAt)
             extraNoted = a.extraNoted
             child.set(a.child)
+            let started = FileIO.decode(SessionRecord.self, from: files.record)?.started ?? FileIO.isoNow()
             try? FileIO.encode(SessionRecord(session: sessionID, resume: a.resumeID, pid: getpid(), child: a.child, profile: profile.name,
-                                             cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
+                                             cwd: fm.currentDirectoryPath, started: started), to: files.record)
             EventLog.append(HopperEvent(type: "live_update", session: a.resumeID, cwd: fm.currentDirectoryPath, from: profile.name, to: profile.name,
                                         trigger: "live_update", source: "engine", detail: "now \(HopperInfo.version)"), env.paths)
             say("updated to \(HopperInfo.version) without restarting the session")
@@ -365,6 +366,7 @@ public final class Supervisor {
             childEnv["SESSIONHOPPER_LAUNCH"] = token
             if guarded { childEnv[IdleGuard.scopeVar] = "1" }
             if child.terminating { return 128 + SIGTERM }   // SIGTERM/SIGHUP came while no child ran (a move's pre-check)
+            let started = FileIO.isoNow(fractionalSeconds: true)
             let pid: pid_t
             do {
                 pid = try Spawn.run(env.claudeBin, args: args, env: childEnv)
@@ -387,7 +389,7 @@ public final class Supervisor {
             current = profile
             extraNoted = nil
             try? FileIO.encode(SessionRecord(session: sessionID, resume: resumeID, pid: getpid(), child: pid, profile: profile.name,
-                                             cwd: fm.currentDirectoryPath, started: FileIO.isoNow()), to: files.record)
+                                             cwd: fm.currentDirectoryPath, started: started), to: files.record)
 
             liveBase = AdoptState(sessionID: sessionID, resumeID: resumeID, child: pid, current: profile.name, previous: previous?.name,
                                   launches: launches, request: request, waiterOK: waiterOK, guarded: guarded, blocked: [:], userTarget: nil,

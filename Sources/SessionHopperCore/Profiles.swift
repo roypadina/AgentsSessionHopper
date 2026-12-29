@@ -44,6 +44,15 @@ public enum Profiles {
         return nil
     }
 
+    /// Remove a profile from the list, leaving its folder and stored credentials in place.
+    public static func remove(_ name: String, paths: StatePaths) throws {
+        var config = HopperConfig.load(paths)
+        guard let profile = config.profile(named: name) else { throw HopperError("no profile named '\(name)'") }
+        config.profiles.removeAll { $0.name == name }
+        try config.save(paths)
+        Gateway.recordRemoval(profile, paths: paths)
+    }
+
     public static func isValidName(_ name: String) -> Bool {
         !name.isEmpty && name.count <= 32 && name.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
     }

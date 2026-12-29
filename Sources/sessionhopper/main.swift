@@ -152,8 +152,8 @@ let usage = """
       sessionhopper shim [claude args...]       for cmux/IDEs: interactive runs are supervised, the rest
                                               go straight to claude (or link the binary as *-shim)
 
-    Not affiliated with Anthropic. It starts the unmodified `claude`, never reads your Claude login, and makes
-    no network requests of its own (`refresh` and warm-up run `claude`, one small request per profile). A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
+    Not affiliated with Anthropic. The CLI sends configured ntfy alerts and runs the unmodified `claude`
+    for sessions, usage refresh, warm-up, and cloud jobs. It never reads your Claude login. A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
     With `mcp share` on, it also keeps the shared MCP store free of account logins and backs up its MCP logins (key names only shown).
     """
 
@@ -462,8 +462,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
         if dry { out("Dry run: nothing changed. Run again without --dry-run to apply.") }
     case "remove":
         guard let name = a.first, config.profile(named: name) != nil else { die("usage: sessionhopper profiles remove <name>") }
-        config.profiles.removeAll { $0.name == name }
-        save()
+        do { try Profiles.remove(name, paths: env.paths) } catch { die("\(error)") }
         out("Removed \(name) from the list. Its folder and login are untouched.")
     case "label":
         guard a.count >= 2 else { die("usage: sessionhopper profiles label <name> <text>|--clear   (display name only; the profile name stays)") }
@@ -829,7 +828,13 @@ func alertsCommand(_ a: [String]) -> Int32 {
         die("usage: sessionhopper alerts [status|set …|ntfy …|test|log]")
     }
     let s = config.alerts
-    out("ntfy: " + (s.ntfyOn ? "\(s.ntfyServer ?? "")/\(s.ntfyTopic ?? "")" + (s.ntfyTokenFits && (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : "") : "not set up"))
+    if s.ntfyOn, let server = s.ntfyServer, let topic = s.ntfyTopic {
+        let preview = topic.prefix(min(4, topic.count / 2))
+        let access = s.ntfyTokenFits && (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : ""
+        out("ntfy: \(server)/\(preview)…\(access)")
+    } else {
+        out("ntfy: not set up")
+    }
     out("\(pad("", 16)) " + AlertKind.allCases.map { pad($0.rawValue, 16) }.joined())
     for name in [AlertSettings.everyProfile] + config.profiles.map(\.name) {
         let shown = AlertKind.kinds(gateway: config.profile(named: name)?.isGateway)

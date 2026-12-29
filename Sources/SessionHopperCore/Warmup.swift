@@ -540,6 +540,7 @@ public enum Warmup {
     /// while (not logged in, no 5-hour window) or it runs on extra usage). Under a file lock; a pass already running elsewhere makes this one a no-op.
     public static func tick(env: HopperEnvironment, stop: Terminator, now: Double = Date().timeIntervalSince1970, force: String? = nil,
                             source: String = "engine", cal: Calendar = .current) -> TickResult {
+        let env = Gateway.markingCallerToken(env)
         var out = TickResult()
         guard let fd = lock(env.paths) else { out.lines = ["another warm-up pass is running"]; return out }
         defer { close(fd) }

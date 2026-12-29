@@ -55,6 +55,37 @@ final class GatewayTests: XCTestCase {
         XCTAssertFalse(Gateway.validURL("ftp://x"))
     }
 
+    func testARemovalIsRecordedWhileAnotherOneHoldsTheLock() throws {
+        let box = Sandbox(), paths = box.env().paths
+        try FileManager.default.createDirectory(at: paths.root, withIntermediateDirectories: true)
+        let lock = open(paths.removedProfiles.path + ".lock", O_CREAT | O_RDWR, 0o600)
+        XCTAssertEqual(flock(lock, LOCK_EX), 0)
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) { close(lock) }
+        Gateway.recordRemoval(Profile(name: "gone", dir: "/x", exportConfigDir: true), paths: paths)
+        XCTAssertTrue(FileIO.readString(paths.removedProfiles)?.contains("gone") == true)
+    }
+
+    func testMissingOrBrokenRemovalHistoryLeavesCredentialsAlone() throws {
+        let box = Sandbox()
+        let id = "00000000-0000-0000-0000-000000000008"
+        let p = Profile(name: "work", dir: box.home.path, exportConfigDir: false,
+                        keyFile: box.root.appendingPathComponent("missing-key").path)
+        let vars = [
+            "SESSIONHOPPER_SESSION_ID": id, "SESSIONHOPPER_PROFILE": p.name,
+            Gateway.tokenOwner: p.name, "CLAUDE_CODE_OAUTH_TOKEN": "fake-oauth",
+            "ANTHROPIC_AUTH_TOKEN": "fake-api-token", "ANTHROPIC_BASE_URL": "https://example.invalid"
+        ]
+        let env = box.env(vars)
+        try FileIO.encode(SessionRecord(session: id, resume: id, pid: getpid(), child: getpid(), profile: p.name,
+                                        cwd: box.root.path, started: "2025-01-01T00:00:00.000Z"), to: env.paths.session(id).record)
+        var e = vars
+        Gateway.applyClaudeToken(&e, p, env: env, share: false)
+        XCTAssertEqual(e, vars)
+        try FileIO.write("[{ broken", to: env.paths.removedProfiles)
+        Gateway.applyClaudeToken(&e, p, env: env, share: false)
+        XCTAssertEqual(e, vars)
+    }
+
     func testModelAliasIsRewritten() {
         let p = gateway(models: ["opus": "anthropic/claude-opus-5"])
         XCTAssertEqual(Gateway.modelArgs(["-p", "--model", "opus"], p), ["-p", "--model", "anthropic/claude-opus-5"])

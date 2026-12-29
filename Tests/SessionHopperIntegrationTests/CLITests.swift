@@ -12,6 +12,21 @@ final class CLITests: XCTestCase {
                     "home/.claude/projects/\(Transcripts.dirName(for: cwd))/\(id).jsonl")
     }
 
+    func testAlertsStatusAbbreviatesTheTopic() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "Windows currently prints the full topic")
+        for (topic, abbreviated) in [("demo-private-test-topic", "demo…"), ("abcd", "ab…"), ("x", "…")] {
+            try h.config {
+                $0.alerts.ntfyServer = "https://example.invalid"
+                $0.alerts.ntfyTopic = topic
+                // Test status without looking for a token in the real Keychain.
+                $0.alerts.ntfyTokenServer = "https://other.example.invalid"
+            }
+            let result = try h.run(["alerts", "status"])
+            XCTAssertEqual(result.code, 0, result.stderr)
+            XCTAssertEqual(result.stdout.split(separator: "\n").first, "ntfy: https://example.invalid/\(abbreviated)")
+        }
+    }
+
     func testImportFoundBothProfiles() {
         let c = HopperConfig.load(h.env.paths)
         XCTAssertEqual(c.profiles.map(\.name), ["default", "work"])
