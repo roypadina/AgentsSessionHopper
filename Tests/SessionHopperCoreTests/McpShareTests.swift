@@ -46,7 +46,8 @@ final class McpShareTests: XCTestCase {
     func testAnotherProfilesTokenIsNotInherited() throws {
         let box = Sandbox()
         var c = HopperConfig()
-        c.profiles = [Profile(name: "first", dir: "/p/first", exportConfigDir: false, keyFile: box.root.appendingPathComponent("missing-key").path), Profile(name: "second", dir: "/p/second", exportConfigDir: true)]
+        let missingKey = box.root.appendingPathComponent("missing-key").path
+        c.profiles = [Profile(name: "first", dir: "/p/first", exportConfigDir: false, keyFile: missingKey), Profile(name: "second", dir: "/p/second", exportConfigDir: true, keyFile: missingKey)]
         let env = fileEnv(box, ["CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat01-second", Gateway.tokenOwner: "second"])
         try c.save(env.paths)
         var e = env.vars
@@ -56,6 +57,29 @@ final class McpShareTests: XCTestCase {
         plain[Gateway.tokenOwner] = nil
         Gateway.applyClaudeToken(&plain, c.profiles[0], env: env)
         XCTAssertEqual(plain["CLAUDE_CODE_OAUTH_TOKEN"], "sk-ant-oat01-second", "a caller's own token still goes to the first profile")
+        XCTAssertEqual(plain[Gateway.tokenOwner], "first")
+        var owner = env.vars
+        Gateway.applyClaudeToken(&owner, c.profiles[1], env: env)
+        XCTAssertEqual(owner["CLAUDE_CODE_OAUTH_TOKEN"], env.vars["CLAUDE_CODE_OAUTH_TOKEN"])
+        XCTAssertEqual(owner[Gateway.tokenOwner], "second")
+        owner["CLAUDE_CODE_OAUTH_TOKEN"] = nil
+        Gateway.applyClaudeToken(&owner, c.profiles[1], env: env)
+        XCTAssertNil(owner[Gateway.tokenOwner])
+    }
+
+    func testFailedAuthOnTheMarkedProfileIsNotRecorded() throws {
+        let box = Sandbox()
+        let token = "fake-caller-token"
+        var env = fileEnv(box, ["CLAUDE_CODE_OAUTH_TOKEN": token, Gateway.tokenOwner: "second"])
+        box.write("#!/bin/sh\n[ \"$CLAUDE_CODE_OAUTH_TOKEN\" = \"\(token)\" ] && exit 1\nexit 0\n", "claude")
+        env.claudeBin = box.root.appendingPathComponent("claude").path
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: env.claudeBin)
+        let missingKey = box.root.appendingPathComponent("missing-key").path
+        let first = Profile(name: "first", dir: "/p/first", exportConfigDir: false, keyFile: missingKey)
+        let second = Profile(name: "second", dir: "/p/second", exportConfigDir: true, keyFile: missingKey)
+        try HopperConfig().with { $0.profiles = [first, second] }.save(env.paths)
+        XCTAssertEqual(Claude.isLoggedIn(second, env: env), false)
+        XCTAssertFalse(LoginStore.signedOut(second.name, env.paths))
     }
 
     func testInvalidJsonAndEmptyStoreAreLeftAlone() {
@@ -79,7 +103,7 @@ final class McpShareTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         try JSONSerialization.data(withJSONObject: mcp.merging(["claudeAiOauth": ["accessToken": "x"]]) { a, _ in a }).write(to: creds)
 
-        XCTAssertEqual(try McpShare.guardStore(dir, env: env), ["removed an account login from the shared MCP store"])
+        XCTAssertEqual(try McpShare.guardStore(dir, config: HopperConfig(), env: env), ["removed an account login from the shared MCP store"])
         XCTAssertEqual(keys(FileIO.jsonObject(FileIO.read(creds))), ["mcpOAuth"])
         let backup = URL(fileURLWithPath: dir + "/mcp-backup.json")
         XCTAssertEqual(McpShare.servers(FileIO.jsonObject(FileIO.read(backup)) ?? [:]), ["atlassian", "context7"])
@@ -87,12 +111,12 @@ final class McpShareTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: dir)[.posixPermissions] as? Int, 0o700)
 
         try FileManager.default.removeItem(at: creds) // `/logout`
-        XCTAssertTrue(try McpShare.guardStore(dir, env: env).joined().contains("mcp restore"))
+        XCTAssertTrue(try McpShare.guardStore(dir, config: HopperConfig(), env: env).joined().contains("mcp restore"))
         XCTAssertFalse(FileManager.default.fileExists(atPath: creds.path))
         XCTAssertEqual(McpShare.servers(FileIO.jsonObject(FileIO.read(backup)) ?? [:]), ["atlassian", "context7"])
 
         try Data("{not json".utf8).write(to: creds)
-        XCTAssertEqual(try McpShare.guardStore(dir, env: env), ["the shared MCP store is not valid JSON; left alone"])
+        XCTAssertEqual(try McpShare.guardStore(dir, config: HopperConfig(), env: env), ["the shared MCP store is not valid JSON; left alone"])
         XCTAssertEqual(String(decoding: FileIO.read(creds)!, as: UTF8.self), "{not json")
     }
 
@@ -100,7 +124,7 @@ final class McpShareTests: XCTestCase {
         let box = Sandbox()
         let dir = box.root.appendingPathComponent("store")
         try FileManager.default.createDirectory(at: dir.appendingPathComponent(".credentials.json"), withIntermediateDirectories: true)
-        XCTAssertThrowsError(try McpShare.guardStore(dir.path, env: fileEnv(box)))
+        XCTAssertThrowsError(try McpShare.guardStore(dir.path, config: HopperConfig(), env: fileEnv(box)))
     }
 
     func testProfileCannotBeCreatedInDefaultOrConfiguredStore() throws {
@@ -221,7 +245,21 @@ final class McpShareTests: XCTestCase {
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         box.write("{}", "elsewhere.json")
         try FileManager.default.createSymbolicLink(atPath: dir + "/.credentials.json", withDestinationPath: box.root.appendingPathComponent("elsewhere.json").path)
-        XCTAssertThrowsError(try McpShare.guardStore(dir, env: fileEnv(box)))
+        XCTAssertThrowsError(try McpShare.guardStore(dir, config: HopperConfig(), env: fileEnv(box)))
+    }
+
+    func testGuardRefusesAStoreLinkedIntoAProfileBeforeCreatingIt() throws {
+        let box = Sandbox()
+        let profile = box.profileDir(".claude-work")
+        let alias = box.root.appendingPathComponent("alias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: profile)
+        let dir = alias.appendingPathComponent("nested").path
+        let env = fileEnv(box)
+        let config = HopperConfig().with {
+            $0.profiles = [Profile(name: "work", dir: profile.path, exportConfigDir: true, keyFile: box.root.appendingPathComponent("missing-key").path)]
+        }
+        XCTAssertThrowsError(try McpShare.guardStore(dir, config: config, env: env))
+        XCTAssertFalse(FileIO.exists(profile.appendingPathComponent("nested")))
     }
 
     func testHookGuardIsANoOpOutsideTheStore() {
@@ -252,24 +290,55 @@ final class McpShareTests: XCTestCase {
             Profile(name: "own", dir: "/p/own", exportConfigDir: true, keyFile: tokenFile)
         ]
         // Started from inside a shared session: the inherited store must not leak into other profiles.
-        let env = fileEnv(box, [McpShare.envVar: store, "DISABLE_LOGIN_COMMAND": "1", "DISABLE_LOGOUT_COMMAND": "1"])
+        let startedWith = "SESSIONHOPPER_MCP_STORE"
+        let env = fileEnv(box, [McpShare.envVar: store, startedWith: store, "DISABLE_LOGIN_COMMAND": "1", "DISABLE_LOGOUT_COMMAND": "1"])
         try c.save(env.paths)
         func child(_ i: Int) -> [String: String] {
             LaunchPlan.childEnvironment(base: env.vars, profile: c.profiles[i], sessionID: "s", env: env, userStatusCommand: nil)
         }
         let shared = child(1)
         XCTAssertEqual(shared[McpShare.envVar], store)
+        XCTAssertEqual(shared[startedWith], store)
         XCTAssertEqual(shared["DISABLE_LOGIN_COMMAND"], "1")
         XCTAssertEqual(shared["DISABLE_LOGOUT_COMMAND"], "1")
         XCTAssertEqual(shared["CLAUDE_CODE_OAUTH_TOKEN"], "sk-ant-oat01-test")
         for i in [0, 2, 3] {
             let e = child(i)
             XCTAssertNil(e[McpShare.envVar], c.profiles[i].name)
+            XCTAssertNil(e[startedWith], c.profiles[i].name)
             XCTAssertNil(e["DISABLE_LOGOUT_COMMAND"], c.profiles[i].name)
         }
         XCTAssertTrue(McpShare.hasToken(c.profiles[1], env: env))
         XCTAssertFalse(McpShare.hasToken(c.profiles[2], env: env))
         XCTAssertTrue(McpShare.inSharedSession(env))
+    }
+
+    func testApiOverridesTurnOffSharing() throws {
+        let box = Sandbox()
+        let key = box.root.appendingPathComponent("token")
+        try Gateway.writePrivate(Data("fake-setup-token".utf8), to: key)
+        let p = Profile(name: "shared", dir: "/p/shared", exportConfigDir: true, keyFile: key.path, mcpShare: true)
+        let gateway = Profile(name: "api", dir: "/p/api", exportConfigDir: true, kind: Gateway.openRouter, keyFile: key.path)
+        let config = HopperConfig().with { $0.profiles = [p, gateway] }
+        try config.save(box.env().paths)
+        for name in ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"] {
+            let env = fileEnv(box, [name: "fake-override"])
+            var e = env.vars
+            Gateway.applyClaudeToken(&e, p, env: env)
+            XCTAssertNil(e[McpShare.envVar], name)
+            XCTAssertEqual(McpShare.statusLines(config, env: env).filter { $0.contains("sessions started here do not share") },
+                           ["(\(name) is set here: sessions started here do not share)"])
+        }
+        var empty = ["ANTHROPIC_AUTH_TOKEN": ""]
+        Gateway.applyClaudeToken(&empty, p, env: fileEnv(box))
+        XCTAssertNotNil(empty[McpShare.envVar])
+        var inherited = Gateway.environment(gateway, key: "fake-key")
+        inherited["SESSIONHOPPER_PROFILE"] = gateway.name
+        Gateway.applyClaudeToken(&inherited, p, env: fileEnv(box))
+        XCTAssertNotNil(inherited[McpShare.envVar], "the API-key profile's overrides were removed")
+        var inside = Gateway.environment(gateway, key: "fake-key")
+        inside["SESSIONHOPPER_PROFILE"] = gateway.name
+        XCTAssertFalse(McpShare.statusLines(config, env: fileEnv(box, inside)).contains { $0.contains("do not share") })
     }
 
     func testConfigWithoutTheNewKeysStillLoads() throws {

@@ -80,7 +80,7 @@ public final class Supervisor {
     private let adopted: AdoptState?
 
     public init(env: HopperEnvironment, options: LaunchOptions, say: @escaping (String) -> Void, adopt: AdoptState? = nil) {
-        self.env = env
+        self.env = Gateway.markingCallerToken(env)
         self.opts = options
         self.adopted = adopt
         self.say = { say(Transcripts.printable($0)) }
@@ -583,6 +583,8 @@ public final class Supervisor {
         // hangup still reaches claude directly. Blocking them would need every thread's mask, upgrade if it ever matters.
         let argv: [String] = [env.selfPath, "__adopt", files.adopt.path, String(state.child)]
         var cargs = argv.map { strdup($0) } + [nil]
+        // The next version must not mark the caller's token anew: the order may have changed since the start.
+        if let owner = env.vars[Gateway.tokenOwner] { setenv(Gateway.tokenOwner, owner, 1) }
         execv(exe, &cargs)
         let err = String(cString: strerror(errno))
         cargs.forEach { free($0) }

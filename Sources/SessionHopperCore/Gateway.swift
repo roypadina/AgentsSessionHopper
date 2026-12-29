@@ -144,6 +144,9 @@ public enum Gateway {
         return (try? FileManager.default.removeItem(atPath: p.keyFile.map(expand) ?? defaultKeyFile(p, env: env).path)) != nil
     }
 
+    /// With one of these set, Claude Code does not run on the account's token.
+    public static let apiOverrides = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]
+
     /// Variables that send this `claude` to the gateway. Set even when the caller's environment has them.
     public static func environment(_ p: Profile, key: String) -> [String: String] {
         // In interactive mode Claude Code asks once whether to use ANTHROPIC_API_KEY; the answer is remembered.
@@ -199,8 +202,8 @@ public enum Gateway {
     /// Claude profiles on a server. Claude Code ranks `CLAUDE_CODE_OAUTH_TOKEN` above the login in a profile's
     /// own folder (https://code.claude.com/docs/en/authentication), so a token in the caller's environment would
     /// run every profile on one account. A profile's own stored token (`profiles key`, a `claude setup-token`)
-    /// wins; else the caller's token is kept only for the first Claude profile and removed for the others, which
-    /// then use their own login. Never passed to a gateway profile.
+    /// wins; else the caller's token stays with its marked profile, or the first Claude profile if unmarked.
+    /// Never passed to a gateway profile.
     /// `share`: then point an opted-in token profile at the shared MCP login store (`McpShare.apply`).
     public static func applyClaudeToken(_ e: inout [String: String], _ p: Profile, env: HopperEnvironment, share: Bool = true) {
         if p.isGateway { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil; e[tokenOwner] = nil; return }
@@ -213,21 +216,30 @@ public enum Gateway {
             e["CLAUDE_CODE_OAUTH_TOKEN"] = t
             e[tokenOwner] = p.name
         } else {
-            // A token inherited from another profile's session (a `run` started by a tool in it) is that profile's
-            // account, not the caller's: never hand it on.
-            let inherited = e[tokenOwner].map { $0 != p.name } ?? false
-            if inherited || !ownsEnvToken(p, env: env) { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil }
-            e[tokenOwner] = nil
+            let owns = e[tokenOwner].map { $0 == p.name } ?? ownsEnvToken(p, env: env)
+            if !owns { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil }
+            e[tokenOwner] = e["CLAUDE_CODE_OAUTH_TOKEN"]?.isEmpty == false ? p.name : nil
         }
         if share { McpShare.apply(&e, p, env: env) }
     }
 
-    /// Set next to a stored token we pass on: names the profile it belongs to.
+    /// Names the profile the token belongs to, even after a reorder.
     public static let tokenOwner = "SESSIONHOPPER_TOKEN_PROFILE"
 
-    /// The caller's `CLAUDE_CODE_OAUTH_TOKEN` belongs to the first Claude (non-gateway) profile.
+    /// An unmarked `CLAUDE_CODE_OAUTH_TOKEN` belongs to the first Claude (non-gateway) profile.
     public static func ownsEnvToken(_ p: Profile, env: HopperEnvironment) -> Bool {
         HopperConfig.load(env.paths).profiles.first { !$0.isGateway }?.name == p.name
+    }
+
+    /// Capture ownership for processes that may start another child after the user reorders profiles.
+    static func markingCallerToken(_ env: HopperEnvironment) -> HopperEnvironment {
+        var env = env
+        if env.vars["CLAUDE_CODE_OAUTH_TOKEN"]?.isEmpty != false {
+            env.vars[tokenOwner] = nil
+        } else if env.vars[tokenOwner] == nil {
+            env.vars[tokenOwner] = HopperConfig.load(env.paths).profiles.first { !$0.isGateway }?.name
+        }
+        return env
     }
 
     static func credentialsDir(_ env: HopperEnvironment) -> String? {

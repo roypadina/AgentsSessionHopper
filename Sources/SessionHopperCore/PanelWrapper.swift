@@ -56,6 +56,7 @@ public enum PanelWrapper {
     }
 
     public static func run(env: HopperEnvironment, args: [String], say: @escaping (String) -> Void) -> Int32 {
+        let env = Gateway.markingCallerToken(env)
         let claude = args[0]
         let rest = Array(args.dropFirst())
         let config = HopperConfig.load(env.paths)

@@ -15,6 +15,8 @@ import CryptoKit
 /// are turned off for these sessions.
 public enum McpShare {
     public static let envVar = "CLAUDE_SECURESTORAGE_CONFIG_DIR"
+    /// Names the store a session was started with: it stays a shared one when the user picks another store meanwhile.
+    static let startedWith = "SESSIONHOPPER_MCP_STORE"
     public static let defaultStore = "~/.claude-mcp-store"
     static let accountKey = "claudeAiOauth"
     static let mcpKey = "mcpOAuth"
@@ -53,17 +55,7 @@ public enum McpShare {
     }
 
     public static func storeRefusal(_ dir: String, config: HopperConfig, env: HopperEnvironment) -> String? {
-        let path = resolvedPath(URL(fileURLWithPath: dir))
-        let profiles = [env.home.appendingPathComponent(".claude").path] + config.profiles.map(\.dir)
-        func contains(_ parent: String, _ child: String) -> Bool {
-            parent == child || child.hasPrefix(parent == "/" ? "/" : parent + "/")
-        }
-        for profile in profiles {
-            let folder = resolvedPath(URL(fileURLWithPath: profile))
-            if contains(path, folder) || contains(folder, path) {
-                return "the shared MCP store overlaps a profile folder: \(env.tilde(profile))"
-            }
-        }
+        if let why = overlapRefusal(dir, config: config, env: env) { return why }
         do {
             if case .object(let obj) = try backend(dir, env: env).read(), obj[accountKey] != nil {
                 return "that folder's store already holds a Claude account login"
@@ -74,7 +66,30 @@ public enum McpShare {
         return nil
     }
 
-    /// The profile's `claude` gets a Claude account token: its own stored setup-token, or the caller's for the first profile.
+    /// Asked before every use, not only when the store is chosen: its folder may have become a link to a profile since.
+    private static func overlapRefusal(_ dir: String, config: HopperConfig, env: HopperEnvironment, allowLegacy: Bool = false) -> String? {
+        func contains(_ parent: String, _ child: String) -> Bool {
+            parent == child || child.hasPrefix(parent == "/" ? "/" : parent + "/")
+        }
+        func overlaps(_ a: String, _ b: String) -> Bool { contains(a, b) || contains(b, a) }
+
+        let storeURL = URL(fileURLWithPath: dir)
+        let path = resolvedPath(storeURL)
+        for profile in [env.home.appendingPathComponent(".claude").path] + config.profiles.map(\.dir) {
+            let profileURL = URL(fileURLWithPath: profile)
+            guard overlaps(path, resolvedPath(profileURL)) else { continue }
+            // Keep stores explicitly placed in a profile folder by older versions.
+            if allowLegacy, overlaps(storeURL.standardizedFileURL.path, profileURL.standardizedFileURL.path) { continue }
+            return "the shared MCP store overlaps a profile folder: \(env.tilde(profile))"
+        }
+        return nil
+    }
+
+    private static func apiOverride(_ vars: [String: String]) -> String? {
+        Gateway.apiOverrides.first { vars[$0]?.isEmpty == false }
+    }
+
+    /// The profile's `claude` gets its stored setup-token or a caller token belonging to this profile.
     public static func hasToken(_ p: Profile, env: HopperEnvironment) -> Bool {
         var e = env.vars
         Gateway.applyClaudeToken(&e, p, env: env, share: false)
@@ -85,10 +100,13 @@ public enum McpShare {
     /// Claude profile that runs on a token: without one, the account login itself would land in the shared store.
     /// A store the guard cannot check (locked, symlinked) is not used: the profile then runs on its own store.
     static func apply(_ e: inout [String: String], _ p: Profile, env: HopperEnvironment) {
-        guard p.mcpShare == true, !p.isGateway, !(e["CLAUDE_CODE_OAUTH_TOKEN"] ?? "").isEmpty else { return }
-        let dir = store(HopperConfig.load(env.paths), env: env)
-        guard (try? guardStore(dir, env: env)) != nil else { return }
+        guard p.mcpShare == true, !p.isGateway, !(e["CLAUDE_CODE_OAUTH_TOKEN"] ?? "").isEmpty,
+              apiOverride(e) == nil else { return }
+        let config = HopperConfig.load(env.paths)
+        let dir = store(config, env: env)
+        guard (try? guardStore(dir, config: config, env: env)) != nil else { return }
         e[envVar] = dir
+        e[startedWith] = dir
         e["DISABLE_LOGIN_COMMAND"] = "1"
         e["DISABLE_LOGOUT_COMMAND"] = "1"
     }
@@ -96,12 +114,14 @@ public enum McpShare {
     /// This process runs inside a session that uses the shared store (set by `apply`, inherited by hooks and tools).
     public static func inSharedSession(_ env: HopperEnvironment) -> Bool {
         guard let d = env.vars[envVar], !d.isEmpty else { return false }
-        return d == store(HopperConfig.load(env.paths), env: env)
+        return d == env.vars[startedWith] || d == store(HopperConfig.load(env.paths), env: env)
     }
 
     /// SessionStart / Stop hooks: check the shared store for changes.
     static func guardIfShared(_ env: HopperEnvironment) {
-        if inSharedSession(env), let d = env.vars[envVar] { _ = try? guardStore(d, env: env) }
+        if inSharedSession(env), let d = env.vars[envVar] {
+            _ = try? guardStore(d, config: HopperConfig.load(env.paths), env: env)
+        }
     }
 
     /// `mcp status` / `doctor`: per Claude profile whether it shares, then the store (names only).
@@ -112,8 +132,12 @@ public enum McpShare {
                 : "\(p.name): share is on, but it has no setup-token, so it keeps its own MCP logins. Run: sessionhopper login \(p.name) --token"
         }
         let sharing = config.profiles.contains { $0.mcpShare == true }
-        if sharing || showStore { lines += describe(store(config, env: env), env: env) }
+        if sharing || showStore { lines += describe(store(config, env: env), config: config, env: env) }
         if sharing {
+            // As a session would get them: those of our own API-key sessions are removed for a Claude profile.
+            var vars = env.vars
+            if let p = config.profiles.first(where: { $0.mcpShare == true }) { Gateway.applyClaudeToken(&vars, p, env: env, share: false) }
+            if let name = apiOverride(vars) { lines.append("(\(name) is set here: sessions started here do not share)") }
             lines.append("(MCP logins a profile made before it shared stay in its own store: log in once more with /mcp in a shared session)")
         }
         return lines
@@ -192,7 +216,9 @@ public enum McpShare {
         return out
     }
 
-    private static func withLock<T>(_ dir: String, _ body: () throws -> T) throws -> T {
+    private static func withLock<T>(_ dir: String, config: HopperConfig, env: HopperEnvironment, _ body: () throws -> T) throws -> T {
+        // An open session's earlier store may have become a new profile's folder.
+        if let why = overlapRefusal(dir, config: config, env: env, allowLegacy: isStore(dir, config, home: env.home)) { throw HopperError(why) }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         chmod(dir, 0o700)
         let lock = open(dir + "/.guard.lock", O_RDWR | O_CREAT, 0o600)
@@ -210,8 +236,8 @@ public enum McpShare {
     /// Runs `plan` on the store in `dir` under a lock (Claude Code sessions on several profiles share it).
     /// Throws when the store cannot be checked: the caller then does not use it.
     @discardableResult
-    public static func guardStore(_ dir: String, env: HopperEnvironment) throws -> [String] {
-        try withLock(dir) { try guardStore(backend(dir, env: env)) }
+    public static func guardStore(_ dir: String, config: HopperConfig, env: HopperEnvironment) throws -> [String] {
+        try withLock(dir, config: config, env: env) { try guardStore(backend(dir, env: env)) }
     }
 
     static func guardStore(_ b: StoreBackend) throws -> [String] {
@@ -250,8 +276,8 @@ public enum McpShare {
     private static let accountTooLarge = "kept the account login because the shared MCP store is too large to rewrite"
     private static let backupTooLarge = "the MCP logins are too large for a backup"
 
-    public static func restore(_ dir: String, env: HopperEnvironment) throws -> [String] {
-        try withLock(dir) { try restore(backend(dir, env: env)) }
+    public static func restore(_ dir: String, config: HopperConfig, env: HopperEnvironment) throws -> [String] {
+        try withLock(dir, config: config, env: env) { try restore(backend(dir, env: env)) }
     }
 
     static func restore(_ b: StoreBackend) throws -> [String] {
@@ -267,13 +293,14 @@ public enum McpShare {
         let saved = logins(try b.readBackup())
         guard !saved.isEmpty else { throw HopperError("there are no MCP logins in the backup") }
         obj[mcpKey] = saved
+        obj.removeValue(forKey: accountKey)
         guard try before.matches(b.read()) else { throw HopperError("the shared MCP store changed while restoring; try again") }
         try b.write(obj)
         return servers(obj)
     }
 
-    public static func clear(_ dir: String, env: HopperEnvironment) throws {
-        try withLock(dir) {
+    public static func clear(_ dir: String, config: HopperConfig, env: HopperEnvironment) throws {
+        try withLock(dir, config: config, env: env) {
             let b = backend(dir, env: env)
             try b.adoptOldBackup()
             try b.removeBackup()
@@ -282,9 +309,12 @@ public enum McpShare {
     }
 
     /// Key names and MCP server names in the store, for `mcp status` and `doctor`.
-    public static func describe(_ dir: String, env: HopperEnvironment) -> [String] {
+    public static func describe(_ dir: String, config: HopperConfig, env: HopperEnvironment) -> [String] {
         let b = backend(dir, env: env)
         var lines = ["store \(env.tilde(dir)) (\(b.name))"]
+        if let why = overlapRefusal(dir, config: config, env: env, allowLegacy: true) {
+            return lines + ["not used, each profile keeps its own MCP logins: \(why)"]
+        }
         var current: [String: Any]?
         switch Result(catching: { try b.read() }) {
         case .failure(let e): lines.append("cannot read it: \(e)")

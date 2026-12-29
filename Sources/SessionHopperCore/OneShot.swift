@@ -228,6 +228,7 @@ public enum OneShot {
     /// Runs the turn. `stdin` streams the caller's input to each attempt, from its start.
     public static func run(env: HopperEnvironment, prefer: [String], only: Bool, args callerArgs: [String], stdin: InputFeed,
                            say: (String) -> Void) -> Int32 {
+        let env = Gateway.markingCallerToken(env)
         let config = HopperConfig.load(env.paths)
         guard !config.profiles.isEmpty else { say("no profiles yet. Run: sessionhopper profiles import"); return 1 }
         guard let claude = Claude.locate(env) else { say("claude not found on PATH"); return 127 }

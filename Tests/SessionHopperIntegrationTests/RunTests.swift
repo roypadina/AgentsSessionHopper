@@ -9,6 +9,10 @@ final class RunTests: XCTestCase {
 
     override func setUpWithError() throws {
         h = try Harness()
+        let missingKey = h.t.appendingPathComponent("missing-key").path
+        try h.config { c in
+            for i in c.profiles.indices { c.profiles[i].keyFile = missingKey }
+        }
         try h.scenario(#"""
             who=default; [ -n "$CLAUDE_CONFIG_DIR" ] && who=work; [ -n "$ANTHROPIC_BASE_URL" ] && who=gw
             echo "$who $ANTHROPIC_BASE_URL $ANTHROPIC_AUTH_TOKEN $ENABLE_TOOL_SEARCH" >> "$T/run-env"
@@ -129,6 +133,57 @@ final class RunTests: XCTestCase {
         XCTAssertEqual(h.read("tokens")?.split(separator: "\n").last, "work work-token")
     }
 
+    func testNestedRunDoesNotGetTheOldFirstProfilesTokenAfterReordering() throws {
+        try h.scenario(#"""
+            echo "${CLAUDE_CONFIG_DIR:-default} ${CLAUDE_CODE_OAUTH_TOKEN:-none}" >> "$T/tokens"
+            if [ -z "$CLAUDE_CONFIG_DIR" ]; then
+              "$SESSIONHOPPER_BIN" profiles order work,default > "$T/order" || exit 2
+              "$SESSIONHOPPER_BIN" run -P work --only -- -p > "$T/nested" || exit 2
+            fi
+            echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            exit 0
+            """#)
+        let r = try h.run(["run", "-P", "default", "--only", "--", "-p"],
+                          extraEnv: ["CLAUDE_CODE_OAUTH_TOKEN": "fake-caller-token"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.read("order"), "Order: work, default\n")
+        XCTAssertEqual(h.read("nested"), "ok\n")
+        XCTAssertEqual(h.read("tokens"), "default fake-caller-token\n\(h.workDir.path) none\n")
+    }
+
+    func testTheRetryOfARunDoesNotGetTheOldFirstProfilesTokenAfterReordering() throws {
+        try h.scenario(#"""
+            echo "${CLAUDE_CONFIG_DIR:-default} ${CLAUDE_CODE_OAUTH_TOKEN:-none}" >> "$T/tokens"
+            if [ -z "$CLAUDE_CONFIG_DIR" ]; then
+              "$SESSIONHOPPER_BIN" profiles order work,default > "$T/order" || exit 2
+              echo '{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","rateLimitType":"five_hour","resetsAt":4102444800}}'
+              echo '{"type":"result","subtype":"success","is_error":true,"result":"You have hit your session limit"}'; exit 1
+            fi
+            echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            exit 0
+            """#)
+        let r = try h.run(["run", "--", "-p"], extraEnv: ["CLAUDE_CODE_OAUTH_TOKEN": "fake-caller-token"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.read("tokens"), "default fake-caller-token\n\(h.workDir.path) none\n")
+    }
+
+    func testSupervisedMoveDoesNotReassignTheCallerTokenAfterReordering() throws {
+        try h.scenario(#"""
+            echo "${CLAUDE_CONFIG_DIR:-default} ${CLAUDE_CODE_OAUTH_TOKEN:-none}" >> "$T/tokens"
+            if [ "$N" = 1 ]; then
+              "$SESSIONHOPPER_BIN" profiles order work,default > "$T/order" || exit 2
+              "$SESSIONHOPPER_BIN" switch work --now > "$T/switch" || exit 2
+              sleep 5
+            else
+              exit 0
+            fi
+            """#)
+        let r = try h.run([], extraEnv: ["CLAUDE_CODE_OAUTH_TOKEN": "fake-caller-token"])
+        XCTAssertEqual(r.code, 0, r.stderr)
+        XCTAssertEqual(h.read("order"), "Order: work, default\n")
+        XCTAssertEqual(h.read("tokens"), "default fake-caller-token\n\(h.workDir.path) none\n")
+    }
+
     func testRunStaysOnTheProfileThatServedTheLastTurnAmongEqualPriorities() throws {
         try h.write("limit", "behave-default")
         XCTAssertEqual(try h.run(["run", "--", "-p"]).stdout, "answer from work\n")
@@ -222,17 +277,15 @@ final class RunTests: XCTestCase {
         try addGateway()
         XCTAssertEqual(try h.run(["config", "gateway", "manual"]).code, 0)
         let gw = try XCTUnwrap(HopperConfig.load(h.env.paths).profile(named: "gw"))
-        let inside = Gateway.environment(gw, key: "sk-or-test").merging(["SESSIONHOPPER_PROFILE": "gw", "SESSIONHOPPER_SESSION_ID": sid]) { a, _ in a }
-        let onKey = "gw https://openrouter.ai/api sk-or-test true"
-
+        let inside = Gateway.environment(gw, key: "sk-or-inherited").merging(["SESSIONHOPPER_PROFILE": "gw", "SESSIONHOPPER_SESSION_ID": sid]) { a, _ in a }
         var r = try h.run(["run", "-P", "gw", "--only", "--", "-p", "--model", "opus"], extraEnv: inside)
         XCTAssertEqual(r.stdout, "answer from gw\n", r.stderr)
-        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), onKey)
+        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), "gw https://openrouter.ai/api sk-or-test true")
         XCTAssertTrue(h.launches.last?.contains("--model anthropic/claude-opus-5") == true)
 
         r = try h.run(["shim", "-p"], extraEnv: inside)
         XCTAssertTrue(r.stdout.contains("answer from gw"), r.stderr)
-        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), onKey)
+        XCTAssertEqual(h.read("run-env")?.split(separator: "\n").last.map(String.init), "gw https://openrouter.ai/api sk-or-inherited true")
 
         r = try h.run(["run", "-P", "work", "--only", "--", "-p"], extraEnv: inside)
         XCTAssertEqual(r.stdout, "answer from work\n", r.stderr)

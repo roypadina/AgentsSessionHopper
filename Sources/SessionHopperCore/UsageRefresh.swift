@@ -26,6 +26,7 @@ public enum UsageRefresh {
     /// any probe failed. `stop`: the CLI's Ctrl-C handler; the app passes one without signal handling.
     @discardableResult
     public static func run(_ profiles: [Profile], env: HopperEnvironment, stop: Terminator) -> (lines: [String], ok: Bool) {
+        let env = Gateway.markingCallerToken(env)
         guard Claude.locate(env) != nil else { return (["claude not found on PATH"], false) }
         var lines: [String] = [], ok = true
         for p in profiles {

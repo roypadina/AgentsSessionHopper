@@ -10,6 +10,7 @@ final class McpShareCLITests: XCTestCase {
         let h = try Harness()
         defer { h.cleanup() }
         try h.write(saved, store + "/mcp-backup.json")
+        try h.write(#"{"claudeAiOauth":{"accessToken":"fake-account"},"other":true}"#, store + "/.credentials.json")
         try h.write("keep", store + "/unrelated")
         let status = try h.run(["mcp", "status"], extraEnv: fileBackend)
         XCTAssertTrue(status.stdout.contains("mcp restore"))
@@ -18,7 +19,8 @@ final class McpShareCLITests: XCTestCase {
         XCTAssertEqual(restored.code, 0, restored.stderr)
         XCTAssertTrue(restored.stdout.contains("example"))
         XCTAssertFalse(restored.stdout.contains("fake-sign-in"))
-        XCTAssertNotNil(h.read(store + "/.credentials.json"))
+        let restoredStore = try XCTUnwrap(h.read(store + "/.credentials.json"))
+        XCTAssertEqual(FileIO.jsonObject(Data(restoredStore.utf8))?.keys.sorted(), ["mcpOAuth", "other"])
 
         let occupied = try h.run(["mcp", "restore"], extraEnv: fileBackend)
         XCTAssertNotEqual(occupied.code, 0)
@@ -91,6 +93,56 @@ final class McpShareCLITests: XCTestCase {
         try h.config { $0.mcpStore = h.workDir.path }
         let unchanged = try h.run(["mcp", "store", h.workDir.path], extraEnv: fileBackend)
         XCTAssertEqual(unchanged.code, 0, unchanged.stderr)
+        XCTAssertFalse(unchanged.stdout.contains("not used"))
+        XCTAssertEqual(try h.run(["mcp", "clear"], extraEnv: fileBackend).code, 0)
+    }
+
+    func testStoreLinkedToDefaultProfileIsNeverUsed() throws {
+        let h = try Harness()
+        defer { h.cleanup() }
+        let alias = h.t.appendingPathComponent("store-alias")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: h.defaultDir)
+        try h.config { $0.mcpStore = alias.path }
+        try h.write(saved, "home/.claude/mcp-backup.json")
+        for command in ["restore", "clear"] {
+            let r = try h.run(["mcp", command], extraEnv: fileBackend)
+            XCTAssertNotEqual(r.code, 0)
+            XCTAssertTrue(r.stderr.contains("overlaps a profile folder"), r.stderr)
+        }
+        let status = try h.run(["mcp", "status"], extraEnv: fileBackend)
+        XCTAssertTrue(status.stdout.contains("not used, each profile keeps its own MCP logins:"))
+        XCTAssertNil(h.read("home/.claude/.guard.lock"))
+        XCTAssertNil(h.read("home/.claude/.credentials.json"))
+        XCTAssertEqual(h.read("home/.claude/mcp-backup.json"), saved)
+    }
+
+    func testOpenSessionStillGuardsItsStoreAfterChangingStores() throws {
+        let h = try Harness()
+        defer { h.cleanup() }
+        let oldStore = McpShare.store(HopperConfig.load(h.env.paths), env: h.env)
+        let newStore = h.t.appendingPathComponent("new-store").path
+        let switched = try h.run(["mcp", "store", newStore], extraEnv: fileBackend)
+        XCTAssertEqual(switched.code, 0, switched.stderr)
+        let shared = fileBackend.merging([McpShare.envVar: oldStore, "SESSIONHOPPER_MCP_STORE": oldStore]) { _, new in new }
+        let logout = try h.run(["shim", "auth", "logout"], extraEnv: shared)
+        XCTAssertTrue(logout.stderr.contains("blocked"), logout.stderr)
+        XCTAssertNil(h.read("auths"))
+        try h.write(saved, store + "/.credentials.json")
+        _ = try h.run(["hook"], extraEnv: shared, stdin: #"{"hook_event_name":"SessionStart","session_id":"aaaaaaaa-0000-0000-0000-000000000009"}"#)
+        XCTAssertNotNil(h.read(store + "/mcp-backup.json"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: newStore))
+    }
+
+    func testOpenSessionLeavesItsOldStoreAloneOnceItIsAProfile() throws {
+        let h = try Harness()
+        defer { h.cleanup() }
+        let old = h.home.appendingPathComponent("old-store").path
+        try h.config { $0.profiles.append(Profile(name: "new", dir: old, exportConfigDir: true)) }
+        let login = #"{"claudeAiOauth":{"accessToken":"fake-account"}}"#
+        try h.write(login, "home/old-store/.credentials.json")
+        let shared = fileBackend.merging([McpShare.envVar: old, "SESSIONHOPPER_MCP_STORE": old]) { _, new in new }
+        _ = try h.run(["hook"], extraEnv: shared, stdin: #"{"hook_event_name":"Stop","session_id":"aaaaaaaa-0000-0000-0000-000000000009"}"#)
+        XCTAssertEqual(h.read("home/old-store/.credentials.json"), login)
     }
 
     func testDamagedConfigStopsClear() throws {

@@ -26,6 +26,7 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   there is no backup. If the store is deleted in that case, sign in again.
 - A profile without a token keeps its own MCP logins, even with sharing on. A token profile loses claude.ai
   connectors and Remote Control, so keep a profile that needs those on its normal login and out of sharing.
+- Sessions with a non-empty `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, or `ANTHROPIC_BASE_URL` keep their own MCP logins.
 - `login --token` asks you to sign in in a **private browser window**: a window already signed in to another
   account makes a token that works but bills that account. It then compares usage and reset times with your
   other profiles and warns if two look like the same account (Claude Code shows no email for a token login).

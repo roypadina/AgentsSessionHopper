@@ -70,7 +70,7 @@ public enum Doctor {
         let claudePath = Claude.locate(env)
         let subs = config.profiles.filter { !$0.isGateway }
         if env.vars["CLAUDE_CODE_OAUTH_TOKEN"].map({ !$0.isEmpty }) == true, subs.count > 1 {
-            add(.info, "CLAUDE_CODE_OAUTH_TOKEN is set: it is used for \(subs[0].name) only. The other Claude profiles use their own stored token (sessionhopper profiles key <name>) or their own login.")
+            add(.info, "CLAUDE_CODE_OAUTH_TOKEN is set: it is used for \(env.vars[Gateway.tokenOwner] ?? subs[0].name) only. The other Claude profiles use their own stored token (sessionhopper profiles key <name>) or their own login.")
         }
         for p in config.profiles {
             let tag = "\(p.name) (\(env.tilde(p.dir)))"

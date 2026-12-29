@@ -125,6 +125,7 @@ public enum Profiles {
         env["CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG"] = "1"
         // Inherited from a session on the shared MCP store: each profile's logins live in its own folder, and only
         // an opted-in token profile gets the store back (`McpShare.apply`). `claude auth login` must never write there.
+        env[McpShare.startedWith] = nil
         if env.removeValue(forKey: McpShare.envVar) != nil {
             env["DISABLE_LOGIN_COMMAND"] = nil
             env["DISABLE_LOGOUT_COMMAND"] = nil
@@ -153,12 +154,14 @@ public enum Claude {
         // A gateway profile needs no Claude login, only its API key.
         if profile.isGateway { return (try? Gateway.key(profile, env: env)) != nil }
         guard let claude = locate(env) else { return nil }
-        let r = Shell.run(claude, ["auth", "status"], timeout: 15, env: authEnvironment(profile, env: env))
+        let authVars = authEnvironment(profile, env: env)
+        let r = Shell.run(claude, ["auth", "status"], timeout: 15, env: authVars)
         // 1 = "not logged in"; anything else (our timeout 124, a claude that would not start, a signal) tells nothing.
         guard r.status == 0 || r.status == 1 else { return nil }
         // A profile that runs on the caller's `CLAUDE_CODE_OAUTH_TOKEN` reads differently in callers without it (the
         // menu-bar app, the panel): its "not logged in" stays this caller's answer, never the shared mark.
-        if r.status == 0 || (try? Gateway.key(profile, env: env)) != nil || !Gateway.ownsEnvToken(profile, env: env) {
+        if r.status == 0 || (try? Gateway.key(profile, env: env)) != nil ||
+            (!Gateway.ownsEnvToken(profile, env: env) && authVars[Gateway.tokenOwner] != profile.name) {
             LoginStore.record(profile.name, loggedIn: r.status == 0, env.paths)
         }
         return r.status == 0

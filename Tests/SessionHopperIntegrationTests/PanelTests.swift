@@ -13,6 +13,10 @@ final class PanelTests: QACase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
+        let missingKey = h.t.appendingPathComponent("missing-key").path
+        try h.config { c in
+            for i in c.profiles.indices { c.profiles[i].keyFile = missingKey }
+        }
         try h.scenario(#"""
             who=default; [ -n "$CLAUDE_CONFIG_DIR" ] && who=work
             echo "$who $CLAUDE_CODE_ENTRYPOINT ${SID:-new}" >> "$T/panel-env"
@@ -84,6 +88,20 @@ final class PanelTests: QACase {
         XCTAssertTrue(h.launches.last?.contains("--resume \(sid)") == true, h.launches.joined(separator: "\n"))
         XCTAssertEqual(h.events().last.map { [$0.type, $0.from, $0.to, $0.trigger] }, ["switch", "default", "work", "limit"])
         XCTAssertTrue(r.stderr.contains("moved this conversation from default to work (limit)"), r.stderr)
+    }
+
+    func testAMoveAfterReorderingDoesNotGetTheOldFirstProfilesToken() throws {
+        try h.scenario(try String(contentsOf: h.t.appendingPathComponent("scenario"), encoding: .utf8)
+            .replacingOccurrences(of: "S=${SID:-", with: """
+                echo "$who ${CLAUDE_CODE_OAUTH_TOKEN:-none}" >> "$T/tokens"
+                [ $who = default ] && "$SESSIONHOPPER_BIN" profiles order work,default > /dev/null
+                S=${SID:-
+                """))
+        try h.write("limit", "behave-default")
+        let r = try h.run([claude] + flags, extraEnv: ["CLAUDE_CODE_OAUTH_TOKEN": "fake-caller-token", "SESSIONHOPPER_BIN": Harness.binary.path],
+                          stdin: initialize + "\n" + hello + "\n")
+        XCTAssertTrue(r.stdout.contains("panel answer from work"), r.stderr)
+        XCTAssertEqual(h.read("tokens"), "default fake-caller-token\nwork none\n")
     }
 
     func testALimitMoveOntoAnAPIKeyGivesAPaidAlertAndLabelsToTheHook() throws {

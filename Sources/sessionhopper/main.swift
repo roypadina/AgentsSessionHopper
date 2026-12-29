@@ -678,7 +678,7 @@ func tokenLogin(_ p: Profile) -> Int32 {
     out("1. Open the link below in a PRIVATE browser window and sign in as \(who).")
     out("   (A window already signed in to another account makes a token that works but bills that account.)")
     out("2. Copy the token it prints at the end (starts with \(SetupToken.prefix)).")
-    let apiOverrides = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]
+    let apiOverrides = Gateway.apiOverrides
     var e = env.vars
     for k in apiOverrides + ["CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_LOGIN_COMMAND", "DISABLE_LOGOUT_COMMAND"] { e[k] = nil }
     e["CLAUDE_CONFIG_DIR"] = tmp.path
@@ -869,7 +869,7 @@ func mcpCommand(_ a: [String]) -> Int32 {
             if let refusal = McpShare.storeRefusal(dir, config: config, env: env) { die(refusal) }
             // The old store takes its backup first, so the new one can never get it.
             if config.profiles.contains(where: { $0.mcpShare == true }) {
-                _ = try? McpShare.guardStore(oldStore, env: env)
+                _ = try? McpShare.guardStore(oldStore, config: config, env: env)
             }
             do { try McpShare.settleOldBackup(oldStore, env: env) } catch { die("the store was not changed: \(error)") }
         }
@@ -878,13 +878,13 @@ func mcpCommand(_ a: [String]) -> Int32 {
     case "restore":
         guard a.count == 1 else { die(usage) }
         do {
-            let servers = try McpShare.restore(oldStore, env: env)
+            let servers = try McpShare.restore(oldStore, config: config, env: env)
             out("Restored MCP logins for " + servers.joined(separator: ", "))
         } catch { die("\(error)") }
         return 0
     case "clear":
         guard a.count == 1 else { die(usage) }
-        do { try McpShare.clear(oldStore, env: env) } catch { die("\(error)") }
+        do { try McpShare.clear(oldStore, config: config, env: env) } catch { die("\(error)") }
         out("Cleared the shared MCP store and its backup on this computer. Open sessions may keep their logins until they restart.")
         return 0
     case "status": break
