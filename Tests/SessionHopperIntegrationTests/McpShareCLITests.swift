@@ -89,7 +89,11 @@ final class McpShareCLITests: XCTestCase {
             XCTAssertTrue(refused.stderr.contains("profile") || refused.stderr.contains("account login"), refused.stderr)
         }
         XCTAssertNil(HopperConfig.load(h.env.paths).mcpStore)
+    }
 
+    func testAProfileFolderChosenByAnOlderVersionStaysTheStore() throws {
+        let h = try Harness()
+        defer { h.cleanup() }
         try h.config { $0.mcpStore = h.workDir.path }
         let unchanged = try h.run(["mcp", "store", h.workDir.path], extraEnv: fileBackend)
         XCTAssertEqual(unchanged.code, 0, unchanged.stderr)

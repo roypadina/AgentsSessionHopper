@@ -76,6 +76,7 @@
         "SESSIONHOPPER_PROFILE" : "a",
         "SESSIONHOPPER_SESSION_ID" : "sid",
         "SESSIONHOPPER_STATE_DIR" : "@ROOT@/state",
+        "SESSIONHOPPER_TOKEN_PROFILE" : "a",
         "SESSIONHOPPER_USER_STATUSLINE" : "mine"
       },
       "profile" : "a",

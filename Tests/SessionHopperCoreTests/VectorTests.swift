@@ -490,11 +490,7 @@ final class VectorTests: XCTestCase {
             ("without CLAUDE_CONFIG_DIR", "d", base, nil), ("API key", "k", base, nil), ("API key missing", "g", base, nil), ("OpenRouter", "o", base, nil)
         ]
         groups["child_environment"] = try each(children) { c in
-            var e = LaunchPlan.childEnvironment(base: c.2, profile: try XCTUnwrap(config.profile(named: c.1)), sessionID: "sid", env: box.env(), userStatusCommand: c.3)
-            // shortcut: the Windows engine has no mark for the caller's token yet; when it does, delete this and write the vectors again
-            if c.0 == "first Claude profile keeps the caller's token" {
-                XCTAssertEqual(e.removeValue(forKey: Gateway.tokenOwner), c.1)
-            }
+            let e = LaunchPlan.childEnvironment(base: c.2, profile: try XCTUnwrap(config.profile(named: c.1)), sessionID: "sid", env: box.env(), userStatusCommand: c.3)
             return ["name": c.0, "key_files": ["@ROOT@/k.key": "made-up-key\n"], "config": unroot(["profiles": list] as Obj, box), "profile": c.1, "base": c.2, "session": "sid", "self_path": box.env().selfPath, "user_status_line": opt(c.3), "out": unroot(e, box)]
         }
         try check("launch_plan.json", groups)
