@@ -405,7 +405,7 @@ public enum OneShot {
 public final class Terminator: @unchecked Sendable {
     private let lock = NSLock()
     private var _child: Process?
-    private var _requested = false
+    private var requestedSignal: Int32?
     private var sources: [DispatchSourceSignal] = []
 
     /// `handleSignals: false` (the app): no process-wide signal handling, only `child` for a timeout.
@@ -422,14 +422,23 @@ public final class Terminator: @unchecked Sendable {
 
     var child: Process? {
         get { lock.lock(); defer { lock.unlock() }; return _child }
-        set { lock.lock(); _child = newValue; lock.unlock() }
+        set {
+            lock.lock()
+            _child = newValue
+            let sig = requestedSignal
+            lock.unlock()
+            if let sig, let c = newValue, c.isRunning { kill(c.processIdentifier, sig) }
+        }
     }
 
-    var requested: Bool { lock.lock(); defer { lock.unlock() }; return _requested }
+    var requested: Bool { lock.lock(); defer { lock.unlock() }; return requestedSignal != nil }
+
+    /// Stop a headless child before app exit so its output can be drained and any confirmed result saved.
+    public func cancelChild() { fire(SIGKILL) }
 
     private func fire(_ sig: Int32) {
         lock.lock()
-        _requested = true
+        requestedSignal = sig
         let c = _child
         lock.unlock()
         if let c, c.isRunning { kill(c.processIdentifier, sig) }

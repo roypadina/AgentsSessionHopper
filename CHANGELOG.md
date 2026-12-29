@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Settings, Setup, the help and the wiki now name everything the app and the command use the network for.
+- When the settings file cannot be read, the app says so at once, and sends no usage data until it can.
+- Quitting, updating or logging out waits up to 30 seconds for a cloud job change or a skill installation to finish. If a result is not known by then, the log says what to check.
+- A choice in the app keeps what a cloud job or the command saved a moment before.
+- A move at the end of a turn no longer waits for a slow check of the shared MCP logins.
+- Installing or removing the hooks keeps your own hooks and status line, also when two profiles share one folder.
+- Runs started from an open terminal session use the intended Claude sign-in after a profile is removed.
+- Warm-up keeps a `CLAUDE_CODE_OAUTH_TOKEN` from your shell with its profile when you reorder the profiles.
+- `alerts status` shows only the start of the ntfy topic.
+
 ## [1.34.1] - 2026-12-29
 
 ### Changed

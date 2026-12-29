@@ -285,6 +285,7 @@ public enum Setup {
         if add.status != 0, !add.stdout.lowercased().contains("already") {
             throw HopperError("\(profile.name): marketplace add failed: \(add.stdout.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))")
         }
+        try Task.checkCancellation()
         let inst = Shell.run("exec \(cli) plugin install \(plugin) --scope user 2>&1", timeout: 120, env: e)
         guard inst.status == 0 else {
             throw HopperError("\(profile.name): plugin install failed: \(inst.stdout.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300))")

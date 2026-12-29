@@ -40,7 +40,10 @@ public struct HopperSnapshot: Codable, Equatable, Sendable {
     }
 
     public static func load(_ paths: StatePaths, home: URL, events n: Int = 5) -> HopperSnapshot {
-        let config = HopperConfig.load(paths)
+        load(paths, home: home, events: n, config: HopperConfig.load(paths))
+    }
+
+    public static func load(_ paths: StatePaths, home: URL, events n: Int, config: HopperConfig) -> HopperSnapshot {
         var emails: [String: String] = [:]   // a loop, not uniqueKeysWithValues: a hand-edited config may repeat a name
         for p in config.profiles where emails[p.name] == nil { emails[p.name] = Profiles.email(of: p, home: home) }
         let sessions = Sessions.live(paths)

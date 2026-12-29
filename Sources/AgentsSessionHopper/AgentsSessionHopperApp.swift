@@ -56,7 +56,7 @@ struct AgentsSessionHopperApp: App {
         DebugHook.install(model: model)
         #endif
         DispatchQueue.main.async {
-            WelcomeWindow.showIfNeeded(model: model)
+            if model.configReadProblem == nil { WelcomeWindow.showIfNeeded(model: model) }
             model.checkLogins()
         }
         return model
@@ -200,8 +200,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
 
+    @MainActor func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        SettingsWindow.model?.requestTermination { sender.reply(toApplicationShouldTerminate: true) } ?? .terminateNow
+    }
+
     /// Opening AgentsSessionHopper again (Finder, Raycast) shows Settings: the way in when the icon is hidden (MBX-8).
     @MainActor func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if SettingsWindow.model?.configReadProblem != nil {
+            SettingsWindow.show(.general)
+            return true
+        }
         if !flag { SettingsWindow.show() }
         if ProcessInfo.processInfo.environment["ASH_DEBUG_OPEN"] == nil { GuideLauncher.userOpenedApp() }  // opens what a login launch held back
         return true

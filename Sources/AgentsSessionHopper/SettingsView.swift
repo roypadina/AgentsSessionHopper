@@ -34,6 +34,8 @@ struct SettingsView: View {
         case alerts = "Alerts", profiles = "Profiles", commandLine = "Command line", log = "Log", about = "About"
     }
 
+    static let networkUse = "The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you send, and anonymous usage data you can turn off. Usage refresh, warm-up and cloud jobs run through Claude Code."
+
     /// The window's width, and the page's beside the sidebar.
     static let width: CGFloat = 780, pageWidth: CGFloat = 583
 
@@ -752,6 +754,7 @@ private struct GeneralSettings: View {
 
     var body: some View {
         PDPane {
+            if let err = model.configReadProblem { PDProblem(err) }
             PDGroup {
                 LaunchAtLoginToggle(line: true)
                 PDToggle("Notify me when a session should move", isOn: $notifications)
@@ -790,12 +793,12 @@ private struct GeneralSettings: View {
                         .onChange(of: usageData) { _, on in UsageData.enabled = on }
                 }
             }
-            PDGroup("Setup", caption: "AgentsSessionHopper makes no network requests of its own (besides ntfy alerts and API-key spend you turn on, the update check you allow, and anonymous usage data you can switch off above, and the bug reports you send) and never reads your Claude login. Usage comes from what Claude Code shows its own status line; a profile not seen for 6 hours (or every profile, on Refresh) is checked with one tiny `claude -p` on Haiku, a small request on that account; opt-in warm-up sends the same.") {
+            PDGroup("Setup", caption: SettingsView.networkUse) {
                 PDLine("Profiles, logins and shell") {
                     Button("Run Setup Again…") { OnboardingWindow.show(model: model) }.pdButton(small: true, tip: "Open the setup window")
                 }
             }
-            if let err = model.lastError { PDProblem(err) }
+            if model.configReadProblem == nil, let err = model.lastError { PDProblem(err) }
         }
         .onAppear { usageData = UsageData.enabled }
     }
@@ -848,7 +851,7 @@ private struct AlertsSettings: View {
     var body: some View {
         let s = model.config.alerts
         PDPane {
-            PDGroup("ntfy", caption: "Alerts can also go to your phone through ntfy (ntfy.sh or your own server): the only requests the app sends besides the update check, and only while a topic is set. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.") {
+            PDGroup("ntfy", caption: "Send alerts to your phone through ntfy.sh or your own server. Clear the topic to turn ntfy off. Press Return to store the token in the Keychain.") {
                 PDField("Server", text: $server, prompt: "https://ntfy.sh")
                     .onChange(of: server) { _, _ in apply() }
                 PDField("Topic", text: $topic, prompt: "none: ntfy off")

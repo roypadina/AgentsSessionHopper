@@ -228,6 +228,17 @@ final class SupportPromptTests: XCTestCase {
         XCTAssertFalse(r2.trouble, "the limit stop a retry got past")
     }
 
+    func testSuccessfulRetryDoesNotClearAnotherSessionsFailure() {
+        var c = HopCounter()
+        _ = c.update(snapshot([], at: t0))
+        let failed = event("run", "failed", at: t0 + 1, from: "a", to: "b", trigger: "error")
+        let limit = event("limit", "recovered", at: t0 + 2, from: "a")
+        let served = event("run", "recovered", at: t0 + 3, from: "a", to: "b", trigger: "ok")
+        let result = c.update(snapshot([failed, limit, served], at: t0 + 4))
+        XCTAssertEqual(result.hops, 1)
+        XCTAssertTrue(result.trouble, "Close an open card when another session failed in the same poll")
+    }
+
     func testCalmOnlyWhenNothingNeedsTheUser() {
         var config = HopperConfig()
         config.profiles = [Profile(name: "a", dir: "/Users/me/.claude", exportConfigDir: false),

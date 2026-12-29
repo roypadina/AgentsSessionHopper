@@ -3,14 +3,16 @@ import PadinaDesignSystem
 import SessionHopperCore
 import SwiftUI
 
-/// Reads the engine's state directory every couple of seconds and writes the user's choices back
-/// through the same files the CLI uses. No network, no credentials: only that directory, plus a tiny `claude -p`
-/// per profile whose usage is over 6 hours old (`UsageRefresh`), on Refresh, for an opt-in warm-up (`Warmup`), or a cloud job you ask for (`CloudJob`). The one exception is opt-in:
-/// API-key spend (`SpendFetch`), read with the profiles' own keys and an optional Anthropic Admin key.
+/// Reads the engine's state directory every couple of seconds and writes through the same files the CLI uses.
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var snapshot: HopperSnapshot
-    @Published var lastError: String?
+    @Published private(set) var configReadProblem: String?
+    @Published private var actionError: String?
+    var lastError: String? {
+        get { configReadProblem ?? actionError }
+        set { actionError = newValue }
+    }
     #if DEBUG
     /// Debug hook only (DebugHook.swift): sample suggestion cards in the menu-bar window, in memory, never saved.
     @Published var debugGroups: [SuggestionGroup] = []
@@ -24,7 +26,13 @@ final class AppModel: ObservableObject {
 
     init(env: HopperEnvironment, autoRefresh: Bool = true) {
         self.env = env
-        snapshot = HopperSnapshot.load(env.paths, home: env.home, events: 200)
+        var problem: String?
+        let config = HopperConfig.load(env.paths, problem: &problem)
+        snapshot = HopperSnapshot.load(env.paths, home: env.home, events: 200, config: config)
+        configReadProblem = problem
+        for event in snapshot.events where event.trigger == "cloud" || event.trigger == "cloud-interrupted" {
+            if let name = event.to { cloudErrors[name] = event.trigger == "cloud-interrupted" ? event.detail : nil }
+        }
         guard autoRefresh else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
@@ -42,6 +50,74 @@ final class AppModel: ObservableObject {
         spendTimer = Timer.scheduledTimer(withTimeInterval: Spend.pollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshSpend() }
         }
+    }
+
+    // MARK: Quit, including Sparkle and log-out
+
+    private var closing = false
+    private var quitReply: (() -> Void)?
+    private var stopTimer: Timer?
+    private var quitTimer: Timer?
+    private var skillInstall: Task<Void, Never>?
+    private var cloudOperations: [String: (stop: Terminator, action: String)] = [:]
+
+    /// Cap the wait at the shortest child timeout (30 s for plugin list; install steps get 120 s, cloud jobs 300 s).
+    /// Reserve the last 5 s to drain Claude's cloud response and save any confirmed result.
+    func requestTermination(wait: TimeInterval = 25, drain: TimeInterval = 5,
+                            reply: @escaping () -> Void) -> NSApplication.TerminateReply {
+        if quitReply != nil { return .terminateLater }
+        closing = true
+        guard !cloudOperations.isEmpty || skillInstall != nil else { return .terminateNow }
+        quitReply = reply
+        let stopTimer = Timer(timeInterval: wait, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.skillInstall?.cancel()
+                for operation in self.cloudOperations.values { operation.stop.cancelChild() }
+            }
+        }
+        let quitTimer = Timer(timeInterval: wait + drain, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                for (name, operation) in self.cloudOperations {
+                    self.recordCloudInterruption(name, action: operation.action)
+                }
+                if self.skillInstall != nil {
+                    EventLog.append(HopperEvent(type: "setup", source: "menu",
+                                                detail: "Skill installation interrupted at quit. Open Setup to check which profiles have it."),
+                                    self.env.paths)
+                }
+                self.finishTermination()
+            }
+        }
+        self.stopTimer = stopTimer
+        self.quitTimer = quitTimer
+        for timer in [stopTimer, quitTimer] {
+            for mode in Self.quitRunLoopModes { RunLoop.main.add(timer, forMode: mode) }
+        }
+        return .terminateLater
+    }
+
+    // AppKit runs its modal event loop after .terminateLater. Deliver work completion there too.
+    private nonisolated static let quitRunLoopModes: [RunLoop.Mode] = [.common, .modalPanel]
+
+    private func finishTerminationIfIdle() {
+        if cloudOperations.isEmpty, skillInstall == nil { finishTermination() }
+    }
+
+    private func finishTermination() {
+        guard let reply = quitReply else { return }
+        quitReply = nil
+        stopTimer?.invalidate()
+        quitTimer?.invalidate()
+        reply()
+    }
+
+    private func recordCloudInterruption(_ name: String, action: String, error: String? = nil) {
+        let detail = "Cloud job \(action) did not finish cleanly before quit. Check claude.ai/code/routines before trying again."
+            + (error.map { " \($0)" } ?? "")
+        EventLog.append(HopperEvent(type: "warmup", to: name, trigger: "cloud-interrupted", source: "menu", detail: detail),
+                        env.paths)
     }
 
     // MARK: API-key spend (opt-in)
@@ -66,6 +142,7 @@ final class AppModel: ObservableObject {
     /// Reads spend when the user turned it on; `force` (Refresh, Settings) still waits 60 s between checks.
     /// `rerun`: a check already running runs again after it (an Admin key saved or removed); Refresh is dropped.
     func refreshSpend(force: Bool = false, rerun: Bool = false) {
+        guard !closing else { return }
         guard showSpend else { spend = [:]; spendUSD = [:]; spendErrors = []; spendCheckedAt = nil; spendStartedAt = nil; return }
         let profiles = config.profiles.filter { $0.kind == Gateway.anthropic || $0.kind == Gateway.openRouter }
         if profiles.isEmpty { return }
@@ -96,6 +173,7 @@ final class AppModel: ObservableObject {
 
     /// Fresh usage from Claude itself (`UsageRefresh`): every Claude profile, or only those with no sample in 6 h.
     func refreshUsage(onlyStale: Bool = false) {
+        guard !closing else { return }
         if !onlyStale { refreshSpend(force: true) }
         guard !refreshing, !warming else { return }
         let config = config, env = env
@@ -123,6 +201,7 @@ final class AppModel: ObservableObject {
     /// One warm-up pass (`Warmup.tick`), off the main thread. Never at the same time as the usage refresh; a busy
     /// minute is simply skipped.
     func tickWarmup() {
+        guard !closing else { return }
         guard config.warmupOn else { setAwake(nil); return }
         guard !refreshing, !warming else { return }
         warming = true
@@ -139,21 +218,33 @@ final class AppModel: ObservableObject {
 
     /// Creates (`time` set) or turns off (`time` nil) a profile's claude.ai scheduled job, off the main thread.
     func cloudJob(_ name: String, time: Int?) {
-        guard let p = config.profile(named: name), !cloudBusy.contains(name) else { return }
+        guard !closing, configReadProblem == nil, let p = config.profile(named: name), !cloudBusy.contains(name) else { return }
+        let stop = Terminator(handleSignals: false)
+        let action = time == nil ? "turn-off (\(p.warmup?.cloudJobId ?? "no stored ID"))" : "creation"
+        cloudOperations[name] = (stop, action)
         cloudBusy.insert(name)
         cloudErrors[name] = nil
         let env = env
         Task.detached {
             var err: String?
             do {
-                let stop = Terminator(handleSignals: false)
                 if let time {
                     _ = try CloudJob.create(p, time: time, days: nil, delivery: "both", replace: false, env: env, stop: stop, source: "menu")
                 } else {
                     try CloudJob.off(p, env: env, stop: stop, source: "menu")
                 }
             } catch { err = "\(error)" }
-            await MainActor.run { self.cloudBusy.remove(name); self.cloudErrors[name] = err; self.refresh() }
+            let error = err
+            RunLoop.main.perform(inModes: Self.quitRunLoopModes) {
+                MainActor.assumeIsolated {
+                    if self.quitReply != nil, let error { self.recordCloudInterruption(name, action: action, error: error) }
+                    self.cloudOperations[name] = nil
+                    self.cloudBusy.remove(name)
+                    self.cloudErrors[name] = error
+                    self.finishTerminationIfIdle()
+                    if !self.closing { self.refresh() }
+                }
+            }
         }
     }
 
@@ -170,7 +261,10 @@ final class AppModel: ObservableObject {
     var notifier: Notifier?
 
     func refresh() {
-        let s = HopperSnapshot.load(env.paths, home: env.home, events: 200)
+        var problem: String?
+        let config = HopperConfig.load(env.paths, problem: &problem)
+        if configReadProblem != problem { configReadProblem = problem }
+        let s = HopperSnapshot.load(env.paths, home: env.home, events: 200, config: config)
         if s != snapshot { snapshot = s }
         notifier?.update(s)
     }
@@ -246,7 +340,8 @@ final class AppModel: ObservableObject {
     var holdAll: Bool { FileManager.default.fileExists(atPath: env.paths.holdAll.path) }
 
     func update(_ change: (inout HopperConfig) -> Void) {
-        var c = config
+        // The file, not what was read up to 2 s ago: a cloud job or the CLI may have saved since.
+        var c = HopperConfig.load(env.paths)
         change(&c)
         act { try c.save(env.paths) }
     }
@@ -319,7 +414,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Off the list only: the folder, its login and any stored key stay.
-    func removeProfile(_ name: String) { update { $0.profiles.removeAll { $0.name == name } } }
+    func removeProfile(_ name: String) { act { try Profiles.remove(name, paths: env.paths) } }
 
     /// nil = the default for its kind (Claude 1, API keys 10).
     func setPriority(_ name: String, _ value: Int?) {
@@ -405,23 +500,38 @@ final class AppModel: ObservableObject {
 
     /// `claude plugin …` per profile takes seconds each: off the main thread.
     func checkPlugins(install: Bool = false) {
-        guard !busy else { return }
+        guard !closing, !busy else { return }
         busy = true
         let env = env, profiles = config.profiles
-        Task.detached {
+        let task = Task.detached {
             var state: [String: Bool] = [:], log: [String] = []
             for p in profiles {
+                if Task.isCancelled { break }
                 if install, Setup.pluginInstalled(p, env: env) != true {
+                    if Task.isCancelled { break }
                     do { log.append(try Setup.installPlugin(p, env: env)) } catch { log.append("\(error)") }
                 }
+                if Task.isCancelled { break }
                 if let v = Setup.pluginInstalled(p, env: env) { state[p.name] = v }
             }
-            await MainActor.run {
-                self.pluginState = state
-                if install { self.setupLog = log.isEmpty ? ["The skill is in every profile."] : log }
-                self.busy = false
+            let installed = state
+            let interrupted = Task.isCancelled
+            let messages = interrupted ? log + ["Skill installation interrupted. Open Setup to check which profiles have it."]
+                : log.isEmpty ? ["The skill is in every profile."] : log
+            RunLoop.main.perform(inModes: Self.quitRunLoopModes) {
+                MainActor.assumeIsolated {
+                    self.pluginState = installed
+                    if install { self.setupLog = messages }
+                    if interrupted, self.quitReply != nil {
+                        EventLog.append(HopperEvent(type: "setup", source: "menu", detail: messages.joined(separator: " ")), env.paths)
+                    }
+                    self.busy = false
+                    if install { self.skillInstall = nil }
+                    self.finishTerminationIfIdle()
+                }
             }
         }
+        if install { skillInstall = task }
     }
 
     func runDoctor() {

@@ -165,11 +165,24 @@ public struct HopperConfig: Codable, Equatable, Sendable {
 
     /// A file that cannot be read now (`problem`) must not take a running session's profiles away: then what this process read last.
     public static func load(_ paths: StatePaths) -> HopperConfig {
+        var problem: String?
+        return load(paths, problem: &problem)
+    }
+
+    /// Reports the read problem from the same bytes that supplied the config or caused its fallback.
+    public static func load(_ paths: StatePaths, problem: inout String?) -> HopperConfig {
+        problem = nil
         guard let data = content(paths) else { return HopperConfig() }
         lastLock.lock()
         defer { lastLock.unlock() }
-        if let c = try? JSONDecoder().decode(HopperConfig.self, from: data) { lastRead[paths.config.path] = c }
-        return lastRead[paths.config.path] ?? HopperConfig()
+        do {
+            let config = try JSONDecoder().decode(HopperConfig.self, from: data)
+            lastRead[paths.config.path] = config
+            return config
+        } catch {
+            problem = readProblem(paths, error: error)
+            return lastRead[paths.config.path] ?? HopperConfig()
+        }
     }
     /// nil: no file, or an empty one. One that is there and may not be opened gives what cannot be decoded.
     private static func content(_ paths: StatePaths) -> Data? {
@@ -183,15 +196,20 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     /// Why the file cannot be read, and what to do. nil: it can, or there is none.
     public static func problem(_ paths: StatePaths) -> String? {
         guard let data = content(paths) else { return nil }
+        do { _ = try JSONDecoder().decode(HopperConfig.self, from: data); return nil }
+        catch { return readProblem(paths, error: error) }
+    }
+
+    private static func readProblem(_ paths: StatePaths, error: any Error) -> String {
         let place: String
-        do { _ = try JSONDecoder().decode(HopperConfig.self, from: data); return nil } catch let e as DecodingError {
+        if let e = error as? DecodingError {
             func at(_ path: [CodingKey]) -> String { path.isEmpty ? "" : " (at \(path.map { $0.intValue.map(String.init) ?? $0.stringValue }.joined(separator: ".")))" }
             switch e {
             case .keyNotFound(let key, let c): place = at(c.codingPath + [key])
             case .typeMismatch(_, let c), .valueNotFound(_, let c), .dataCorrupted(let c): place = at(c.codingPath)
             @unknown default: place = ""
             }
-        } catch { place = "" }
+        } else { place = "" }
         return "\(paths.config.path) cannot be read\(place). Correct it, or rename it to start with new settings; until then no setting is saved."
     }
 

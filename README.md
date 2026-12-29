@@ -536,14 +536,11 @@ Scheduled runs use your subscription usage like any session.
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
   credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
   and never sends it anywhere itself; remove it before you paste command output publicly.
-- **It makes no network requests of its own** to Anthropic or anyone else. The exceptions: the bug reports and feature requests you send from the app, and one anonymous usage report a day in release builds (you can turn it off; see [Privacy](#privacy)). The rest is
-  opt-in. The update check, only with your permission: the app asks once (on its second launch)
-  whether to check automatically, and with your yes downloads the release feed from GitHub once a day,
-  sending nothing about you. (The optional skill install runs Claude Code's own `claude plugin install`,
+- **Network use.** The app sends bug reports and feature requests when you submit them, and one anonymous usage report a day in release builds (you can turn it off). The app checks GitHub for releases when you ask it to or enable automatic checks. (The optional skill install runs Claude Code's own `claude plugin install`,
   which downloads it from GitHub.) Alerts you send to ntfy go to the server and topic you set, and only there.
   API-key spend is opt-in too (Settings → General → API-Key Spend): when you turn it on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item).
   To refresh usage it runs `claude`: one tiny `claude -p` on Haiku per profile, a request to Anthropic on that account that uses a little of its usage and can start an idle account's 5-hour window. It runs by itself for a profile not seen for 6 hours, or when you click Refresh / run `sessionhopper refresh`.
-  Warm-up (opt-in) runs `claude` too: one tiny `claude -p` per due send, the same probe, on that account.
+  Local warm-up (opt-in) uses the same probe. Creating, listing or turning off a cloud warm-up job uses Claude Code on that account.
 - **It does not raise any account's limits.** With warm-up on (opt-in) it sends one small message so an account's
   5-hour window starts before you do; each window keeps the same allowance. Otherwise each account keeps its own
   and you decide when a conversation continues elsewhere. With session rules you may let an agent use `sessionhopper delegate`:
@@ -555,7 +552,7 @@ change at any time. If you run it for a bot or service, check Anthropic's terms 
 
 ## Privacy
 
-The app's own network access is the opt-in update check, the ntfy alerts you set up, the API-key spend you turn on, a bug report or feature request when you send one, and one anonymous usage report a day (see below; a usage refresh and the opt-in warm-up run `claude`, see above). The CLI and the Linux build send nothing. State lives in `~/Library/Application Support/AgentsSessionHopper/`
+The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you submit, and anonymous usage data you can turn off (see below). The CLI also sends configured ntfy alerts. Both use Claude Code for usage refresh, warm-up, and cloud jobs. State lives in `~/Library/Application Support/AgentsSessionHopper/`
 (Linux: `~/.local/state/agents-session-hopper/`)
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when

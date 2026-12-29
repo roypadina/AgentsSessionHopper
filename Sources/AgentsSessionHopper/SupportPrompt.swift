@@ -74,22 +74,26 @@ struct HopCounter {
     /// Hops confirmed by this snapshot, how many of them may arm the card (not onto a pay-per-use profile or by a
     /// session on extra usage: no tip ask next to a fresh bill), whether something went wrong (a park, a limit stop, a stalled or failed relaunch,
     /// high memory use, a failed `run`), whether a session went on with paid extra usage, and the warm-up sends that started a 5-hour
-    /// window (never arm). Kept apart from `trouble`: a retried `run` clears that.
+    /// window (never arm). A successful retry clears trouble for its own session in this poll.
     mutating func update(_ s: HopperSnapshot) -> (hops: Int, arms: Int, trouble: Bool, paidExtra: Bool, warmups: Int) {
         let fresh = seen.map { seen in s.events.filter { !seen.contains($0.id) } } ?? []
         seen = (seen ?? []).union(s.events.map(\.id))
-        var hops = 0, arms = 0, trouble = false, paidExtra = false, warmups = 0
+        var hops = 0, arms = 0, paidExtra = false, warmups = 0
+        var troubled = Set<String?>()
         var extraIDs = onExtra  // a local copy: the closure cannot capture a mutating self
         let paid = { (e: HopperEvent) in e.to.flatMap(s.config.profile(named:))?.isGateway == true || extraIDs.contains(e.session ?? "") }
         for e in fresh {
             if !["suggest", "extra", "warmup", "guard_done", "guard_wait", "guard_nudge"].contains(e.type) { pending.removeAll { $0.session == e.session } }
             switch e.type {
             case "switch" where e.to != nil: pending.append(e)
-            case "run" where e.trigger == "error": trouble = true
+            case "run" where e.trigger == "error":
+                troubled.insert(e.session)
             case "run" where e.from != nil:  // the limit stop before a retry that worked
-                hops += 1; trouble = false
+                hops += 1
+                if let session = e.session { troubled.remove(session) }
                 if !paid(e) { arms += 1 }
-            case "park", "limit", "stalled", "relaunch_failed", "guard_giveup", "memory": trouble = true
+            case "park", "limit", "stalled", "relaunch_failed", "guard_giveup", "memory":
+                troubled.insert(e.session)
             case "warmup" where e.detail?.hasPrefix("started the window") == true: warmups += 1  // Warmup.verify's verified start only
             case "extra":
                 paidExtra = true
@@ -108,7 +112,7 @@ struct HopCounter {
             }
             return true
         }
-        return (hops, arms, trouble, paidExtra, warmups)
+        return (hops, arms, !troubled.isEmpty, paidExtra, warmups)
     }
 }
 
@@ -214,7 +218,7 @@ final class SupportPrompt {
         let (n, arms, trouble, paidExtra, w) = counter.update(s)
         if n > 0 { UserDefaults.standard.set(hops + n, forKey: Self.hopsKey); UsageData.count("hops", by: n) }
         if w > 0 { UserDefaults.standard.set(warmups + w, forKey: Self.warmupsKey); UsageData.count("warmups", by: w) }
-        if let model { UsageData.sendIfDue(installDate: installDate, settings: model.usageSettings()) }
+        if let model { UsageData.sendIfDue(installDate: installDate, settings: model.usageSettings(for: s)) }
         if arms > 0 { armedAt = Date(); armedSpend = model?.spendUSD ?? [:] }
         if n > arms { armedAt = nil }  // a move onto a pay-per-use profile: no tip ask next to a fresh bill
         if trouble || paidExtra {  // paid extra usage: no tip ask next to a fresh bill

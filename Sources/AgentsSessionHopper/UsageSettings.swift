@@ -64,8 +64,9 @@ enum UsageSettings {
 
 extension AppModel {
     /// The config part plus the app's own switches (menu-bar mode, shortcut, login item).
-    func usageSettings() -> [String: String] {
-        var s = UsageSettings.snapshot(config)
+    func usageSettings(for snapshot: HopperSnapshot? = nil) -> [String: String]? {
+        guard configReadProblem == nil else { return nil }
+        var s = UsageSettings.snapshot((snapshot ?? self.snapshot).config)
         let mode = UserDefaults.standard.string(forKey: MenuBarLabel.modeKey) ?? ""
         // No mode saved: the menu falls back to the old percent switch (on = fullest, off = off), as Settings shows it.
         s["menuBarMode"] = MenuBarLabel.Mode(rawValue: mode)?.rawValue

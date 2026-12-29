@@ -101,7 +101,7 @@ enum UsageData {
     nonisolated static func launchCounts(wasRunning: Bool) -> [String] { wasRunning ? ["launches", "uncleanExits"] : ["launches"] }
 
     /// Call often (each app tick): sends at most once per UTC day, retries a failure after an hour.
-    static func sendIfDue(installDate: Date?, settings: @autoclosure () -> [String: String], now: Date = Date()) {
+    static func sendIfDue(installDate: Date?, settings: @autoclosure () -> [String: String]?, now: Date = Date()) {
         let url = endpoint()
         guard active, now >= retryAfter,
               UserDefaults.standard.string(forKey: sentDayKey) != day(now),
@@ -110,9 +110,9 @@ enum UsageData {
         guard let firstSeen = UserDefaults.standard.object(forKey: firstSeenKey) as? Date else {
             return UserDefaults.standard.set(now, forKey: firstSeenKey)
         }
-        guard now >= firstSeen.addingTimeInterval(86400) else { return }
+        guard now >= firstSeen.addingTimeInterval(86400), let settings = settings() else { return }
         let counts = UserDefaults.standard.dictionary(forKey: countsKey) as? [String: Int] ?? [:]
-        let report = report(installDate: installDate, settings: settings(), counts: counts, now: now)
+        let report = report(installDate: installDate, settings: settings, counts: counts, now: now)
         guard let body = try? JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]) else { return }
         retryAfter = now.addingTimeInterval(3600)  // also blocks a second send while this one is in flight
         var request = post(target, slug: slug)

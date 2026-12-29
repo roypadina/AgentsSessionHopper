@@ -66,6 +66,7 @@ public enum CloudJob {
     /// One `claude -p` on `p` that may call RemoteTrigger (and the `schedule` skill when `skill`).
     /// `bypass`: create and update ask for permission, and -p cannot answer; list runs without asking.
     static func drive(_ p: Profile, prompt: String, skill: Bool, bypass: Bool, env: HopperEnvironment, stop: Terminator) -> OneShot.Attempt {
+        guard !stop.requested else { var a = OneShot.Attempt(); a.exit = 128 + SIGTERM; return a }
         guard let claude = Claude.locate(env) else { var a = OneShot.Attempt(); a.exit = 127; a.stderr = "claude not found on PATH"; return a }
         let childEnv = LaunchPlan.childEnvironment(base: env.vars, profile: p, sessionID: "", env: env, userStatusCommand: nil)
         // Only these tools exist in the child, so skipping the permission prompt (bypass) reaches nothing else.
@@ -137,15 +138,15 @@ public enum CloudJob {
             if failed { throw HopperError("claude.ai refused the cloud job (HTTP \(creates.last?.status ?? 0)): \(creates.last?.body.map { String($0.prefix(300)) } ?? "")") }
             throw HopperError("the create call's result was not read (\(why(a))): a cloud job may exist anyway. Check with `sessionhopper warmup cloud list \(p.name)` before trying again")
         }
-        var c = HopperConfig.load(env.paths)
         let hhmm = Warmup.hhmm(minutes)
-        edit(&c, p) { w in
-            w.cloudJobId = t.id
-            w.scheduledTime = hhmm
-            w.scheduledDays = days
-            w.delivery = delivery
-        }
-        try c.save(env.paths)
+        do {
+            try saveWarmup(p, paths: env.paths) { w in
+                w.cloudJobId = t.id
+                w.scheduledTime = hhmm
+                w.scheduledDays = days
+                w.delivery = delivery
+            }
+        } catch { throw HopperError("Cloud job \(t.id) was created, but could not be saved: \(error)") }
         EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: "cloud job created \(t.id) \(hhmm)"), env.paths)
         return Created(trigger: t, time: hhmm, extra: creates.count - 1)
     }
@@ -165,12 +166,12 @@ public enum CloudJob {
         guard gone || a.remote.contains(where: ok) else {
             throw HopperError("cloud job \(id) was not turned off: \(a.remote.last?.body.map { String($0.prefix(300)) } ?? why(a))")
         }
-        var c = HopperConfig.load(env.paths)
-        edit(&c, p) { w in
-            w.cloudJobId = nil
-            w.delivery = "local"
-        }
-        try c.save(env.paths)
+        do {
+            try saveWarmup(p, paths: env.paths) { w in
+                w.cloudJobId = nil
+                w.delivery = "local"
+            }
+        } catch { throw HopperError("Cloud job \(id) is off or gone, but settings could not be saved: \(error)") }
         EventLog.append(HopperEvent(type: "warmup", to: p.name, trigger: "cloud", source: source, detail: gone ? "cloud job \(id) gone, forgotten" : "cloud job turned off \(id)"), env.paths)
         return (id, gone)
     }
@@ -191,10 +192,19 @@ public enum CloudJob {
         return (o.values.compactMap { $0 as? [[String: Any]] }.flatMap { $0.compactMap { trigger($0) } }, warning)
     }
 
-    static func edit(_ c: inout HopperConfig, _ p: Profile, _ change: (inout WarmupSettings) -> Void) {
-        guard let i = c.profiles.firstIndex(where: { $0.name == p.name }) else { return }
-        var w = c.profiles[i].warmup ?? WarmupSettings()
-        change(&w)
-        c.profiles[i].warmup = w
+    private static let saveLock = NSLock()
+
+    private static func saveWarmup(_ p: Profile, paths: StatePaths, _ change: (inout WarmupSettings) -> Void) throws {
+        // Cloud operations for different profiles can finish together in the app.
+        saveLock.lock()
+        defer { saveLock.unlock() }
+        var config = HopperConfig.load(paths)
+        guard let i = config.profiles.firstIndex(where: { $0.name == p.name && $0.dir == p.dir }) else {
+            throw HopperError("the profile changed while the cloud job was running")
+        }
+        var warmup = config.profiles[i].warmup ?? WarmupSettings()
+        change(&warmup)
+        config.profiles[i].warmup = warmup
+        try config.save(paths)
     }
 }

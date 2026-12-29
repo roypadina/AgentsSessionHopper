@@ -33,7 +33,7 @@ struct PopoverView: View {
                 #if DEBUG
                 ForEach(model.debugGroups) { SuggestionCard(model: model, group: $0) }
                 #endif
-                if model.config.profiles.isEmpty {
+                if model.config.profiles.isEmpty, model.configReadProblem == nil {
                     PDEmpty("No profiles yet", icon: "person.2.fill", role: .news) {
                         Button("Set Up Profiles…") { OnboardingWindow.show(model: model) }
                             .pdButton(.filled, tip: "Add your Claude accounts")
