@@ -31,7 +31,7 @@ through `SESSIONHOPPER_STATE_DIR`, `SESSIONHOPPER_HOME` and `SESSIONHOPPER_CLAUD
 ## Layout
 
 - `Sources/SessionHopperCore` — the engine: profiles, limits, hand-off policy, hooks,
-  status-line bridge, supervisor, doctor. No UI, no network.
+  status-line bridge, supervisor, doctor. No UI; network only for ntfy alerts.
 - `Sources/sessionhopper` — the CLI.
 - `Sources/AgentsSessionHopper` — the SwiftUI menu-bar app.
 - `Tests/SessionHopperCoreTests` — unit tests.

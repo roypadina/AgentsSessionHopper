@@ -12,7 +12,7 @@ let package = Package(
         .executable(name: "sessionhopper", targets: ["sessionhopper"])
     ],
     targets: [
-        // Engine: profiles, limits, hand-off policy, hooks, status-line bridge, supervisor. No UI, no network.
+        // Engine: profiles, limits, hand-off policy, hooks, status-line bridge, supervisor. No UI; network only for ntfy alerts.
         .target(name: "SessionHopperCore"),
         // The CLI (`sessionhopper`). Ships inside the app bundle at Contents/Helpers/.
         .executableTarget(name: "sessionhopper", dependencies: ["SessionHopperCore"]),

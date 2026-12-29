@@ -153,7 +153,7 @@ let usage = """
                                               go straight to claude (or link the binary as *-shim)
 
     Not affiliated with Anthropic. The CLI sends configured ntfy alerts and runs the unmodified `claude`
-    for sessions, usage refresh, warm-up, and cloud jobs. It never reads your Claude login. A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
+    for sessions, usage refresh, login checks, warm-up, cloud jobs and the optional skill install. It never reads your Claude login. A key or setup-token you store with `profiles key` is handed only to that profile's `claude` (and, with API-key spend on in the app, an OpenRouter key also to OpenRouter's key-usage endpoint).
     With `mcp share` on, it also keeps the shared MCP store free of account logins and backs up its MCP logins (key names only shown).
     """
 

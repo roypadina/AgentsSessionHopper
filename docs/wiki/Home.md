@@ -17,7 +17,7 @@ Start here: [Installation](Installation) → [Getting started](Getting-started).
 > endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.
 >
 > It starts the official, unmodified `claude`, never reads, copies or sends your Claude login or Claude Code's Keychain items (except opt-in [shared MCP logins](Shared-MCP-logins)),
-> and uses the network for updates, configured [ntfy alerts](Alerts), optional API-key spend, reports you send, and anonymous usage data [you can turn off](Privacy-and-terms). Usage refresh, [warm-up](Warm-up) and cloud jobs run through Claude Code. (A key or setup-token you store for a profile goes only to that profile's `claude`, and with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint.) Use it only with accounts that are yours, never shared with anyone.
+> and uses the network for updates, configured [ntfy alerts](Alerts), optional API-key spend, reports you send, and anonymous usage data [you can turn off](Privacy-and-terms). Usage refresh, login checks, [warm-up](Warm-up), cloud jobs and the optional skill install run through Claude Code. (A key or setup-token you store for a profile goes only to that profile's `claude`, and with API-key spend on, an OpenRouter key also to OpenRouter's key-usage endpoint.) Use it only with accounts that are yours, never shared with anyone.
 > See [Privacy and terms](Privacy-and-terms).
 
 ## Support

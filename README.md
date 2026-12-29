@@ -552,7 +552,7 @@ change at any time. If you run it for a bot or service, check Anthropic's terms 
 
 ## Privacy
 
-The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you submit, and anonymous usage data you can turn off (see below). The CLI also sends configured ntfy alerts. Both use Claude Code for usage refresh, warm-up, and cloud jobs. State lives in `~/Library/Application Support/AgentsSessionHopper/`
+The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you submit, and anonymous usage data you can turn off (see below). The CLI also sends configured ntfy alerts. Both use Claude Code for usage refresh, login checks, warm-up, cloud jobs and the optional skill install. State lives in `~/Library/Application Support/AgentsSessionHopper/`
 (Linux: `~/.local/state/agents-session-hopper/`)
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when

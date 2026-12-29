@@ -34,7 +34,7 @@ struct SettingsView: View {
         case alerts = "Alerts", profiles = "Profiles", commandLine = "Command line", log = "Log", about = "About"
     }
 
-    static let networkUse = "The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you send, and anonymous usage data you can turn off. Usage refresh, warm-up and cloud jobs run through Claude Code."
+    static let networkUse = "The app uses the network for updates, configured ntfy alerts, optional API-key spend, reports you send, and anonymous usage data you can turn off. Usage refresh, login checks, warm-up, cloud jobs and the optional skill install run through Claude Code."
 
     /// The window's width, and the page's beside the sidebar.
     static let width: CGFloat = 780, pageWidth: CGFloat = 583
