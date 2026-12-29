@@ -13,7 +13,6 @@ final class CLITests: XCTestCase {
     }
 
     func testAlertsStatusAbbreviatesTheTopic() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "Windows currently prints the full topic")
         for (topic, abbreviated) in [("demo-private-test-topic", "demo…"), ("abcd", "ab…"), ("x", "…")] {
             try h.config {
                 $0.alerts.ntfyServer = "https://example.invalid"

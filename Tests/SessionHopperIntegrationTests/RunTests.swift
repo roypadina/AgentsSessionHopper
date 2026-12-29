@@ -293,7 +293,6 @@ final class RunTests: XCTestCase {
     }
 
     func testRecreatedProfileDoesNotInheritRemovedProfilesToken() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
         let replacement = HopperConfig.load(h.env.paths)
         try h.write(String(decoding: JSONEncoder().encode(replacement), as: UTF8.self), "replacement.json")
         let oldKey = h.t.appendingPathComponent("old-token")
@@ -319,7 +318,6 @@ final class RunTests: XCTestCase {
     }
 
     func testRunFromRemovedApiProfileDoesNotCarryItsGatewayEnvironment() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
         try addGateway()
         try h.scenario(#"""
             if [ -n "$SESSIONHOPPER_SESSION_ID" ]; then
@@ -347,7 +345,6 @@ final class RunTests: XCTestCase {
     }
 
     func testSessionsStartedAfterRemovalKeepMatchingShellCredentials() throws {
-        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses Swift removal bookkeeping")
         let original = HopperConfig.load(h.env.paths)
         let value = "fake-reused-credential"
         let stored = h.t.appendingPathComponent("reused.key")
