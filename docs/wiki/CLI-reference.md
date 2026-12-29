@@ -55,7 +55,10 @@ sessionhopper login <profile> --token     make a `claude setup-token` for it in 
                                           (several lines are fine), check it works and is not another profile's account
 sessionhopper mcp share on|off <profile...>  share one MCP login store between profiles that run on a
                                           setup-token; /login and /logout are off there (see Shared MCP logins)
-sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
+sessionhopper mcp status                 which profiles share and which MCP servers are signed in
+sessionhopper mcp store <dir>|default    choose the shared MCP store folder
+sessionhopper mcp restore                restore this store's MCP login backup
+sessionhopper mcp clear                  delete this store's MCP logins and backup
 sessionhopper alerts [status]             which alerts go where: Mac pop-up and/or ntfy, per profile
 sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|memory|all> [mac on|off]
                         [ntfy on|off] [active-only on|off]
@@ -152,6 +155,10 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
   every account find each other: `@name`, `/peers` and messages between sessions work across accounts. This
   relies on undocumented Claude Code behaviour; `doctor` shows it per profile (cross-account messaging on/off).
   A session moved to another profile keeps the name you gave it with `/rename`.
+- A deleted shared MCP store stays deleted until you run `mcp restore` or sign in again.
+  The next sign-in replaces the backup, and a new store folder starts empty. On a Mac, up to about 4 KB
+  of sign-ins (often 2 to 4 servers) can be backed up. With more sign-ins there is no backup, so if
+  the store is deleted, sign in again. After `mcp clear`, restart open sessions to drop any logins they still hold.
 - `shell install` picks the file from `$SHELL`: zsh `~/.zshrc` (or `$ZDOTDIR`), bash `~/.bash_profile` (else
   `~/.bashrc`), tcsh `~/.tcshrc` (else `~/.cshrc`), fish its own `~/.config/fish/conf.d/sessionhopper.fish`.
   A symlinked startup file is edited at its target. `--force` adds the line even if you define `claude`

@@ -273,7 +273,7 @@ final class AppModel: ObservableObject {
     /// Profiles on disk that are not in the list yet.
     var discovered: [Profile] {
         let known = Set(config.profiles.map(\.dir))
-        return Profiles.discover(home: env.home).filter { !known.contains($0.dir) }
+        return Profiles.discover(home: env.home).filter { !known.contains($0.dir) && !McpShare.isStore($0.dir, config, home: env.home) }
     }
 
     func importDiscovered() { update { $0.profiles += discovered } }

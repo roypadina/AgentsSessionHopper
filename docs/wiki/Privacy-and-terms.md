@@ -19,7 +19,7 @@ accounts.
   The optional Anthropic Admin key for spend is the one other secret.
 - The one exception is opt-in [shared MCP logins](Shared-MCP-logins): there it reads and rewrites the
   shared store (on macOS a Claude Code Keychain item), removes an account login that landed in it, and
-  copies the MCP logins to a local backup (a private file on Linux, a Keychain item on macOS); nothing is
+  copies the MCP logins to a local backup (a private file on Linux, a Keychain item of up to about 4 KB on macOS); nothing is
   sent anywhere. `login --token` takes the token you paste and sends one tiny request per Claude profile
   to check it.
 - [Alerts](Alerts) you send to ntfy go only to the server and topic you set (and the fallback topic, if

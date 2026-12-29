@@ -31,6 +31,8 @@ public enum Gateway {
     }
     /// macOS Keychain service; the account is the profile name.
     public static let keychainService = "agents-session-hopper"
+    /// Where 1.34.0 and older kept the shared MCP backup in that service. Never a profile's key.
+    static let legacyMcpBackupAccount = ".mcp-backup"
 
     /// Default key file where there is no Keychain: `${XDG_CONFIG_HOME:-~/.config}/agents-session-hopper/<profile>.key`.
     public static func defaultKeyFile(_ p: Profile, env: HopperEnvironment) -> URL {
@@ -54,23 +56,36 @@ public enum Gateway {
     /// `$CREDENTIALS_DIRECTORY/<profile>` (`LoadCredential=`), else the default key file.
     /// Files must be owned by this user and closed to group and others.
     public static func key(_ p: Profile, env: HopperEnvironment) throws -> String {
-        if let f = p.keyFile { return try readKeyFile(expand(f)) }
+        guard p.name != legacyMcpBackupAccount else { throw HopperError("that profile name is reserved") }
+        if let f = p.keyFile { return try checkedKey(readKeyFile(expand(f))) }
         #if os(macOS)
+        return try checkedKey(keychainKey(p))
+        #else
+        if let dir = credentialsDir(env), FileManager.default.fileExists(atPath: "\(dir)/\(p.name)") {
+            return try checkedKey(readKeyFile("\(dir)/\(p.name)"))
+        }
+        return try checkedKey(readKeyFile(defaultKeyFile(p, env: env).path))
+        #endif
+    }
+
+    #if os(macOS)
+    private static func keychainKey(_ p: Profile) throws -> String {
         let r = Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-a", p.name, "-w"], timeout: 10)
         let k = r.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
         guard r.status == 0, !k.isEmpty else { throw HopperError("\(p.name): no key in the Keychain. Add it: sessionhopper profiles key \(p.name) < keyfile") }
         return k
-        #else
-        if let dir = credentialsDir(env), FileManager.default.fileExists(atPath: "\(dir)/\(p.name)") {
-            return try readKeyFile("\(dir)/\(p.name)")
-        }
-        return try readKeyFile(defaultKeyFile(p, env: env).path)
-        #endif
+    }
+    #endif
+
+    private static func checkedKey(_ key: String) throws -> String {
+        guard FileIO.jsonObject(Data(key.utf8)) == nil else { throw HopperError("a JSON object cannot be used as a profile key") }
+        return key
     }
 
     /// Stores `key` where `key(_:env:)` reads it. The key never goes on a command line.
     @discardableResult
     public static func storeKey(_ key: String, for p: Profile, env: HopperEnvironment) throws -> String {
+        guard p.name != legacyMcpBackupAccount else { throw HopperError("that profile name is reserved") }
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !k.isEmpty, k.count <= 512, k.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "-_.:/".contains($0)) }) else {
             throw HopperError("that does not look like an API key or token (letters, digits, - _ . only)")
@@ -89,30 +104,44 @@ public enum Gateway {
     }
 
     /// A Claude profile that is new in the list must not get the key or token of an earlier profile of that name: a stored token
-    /// wins over its sign-in. Called where the user adds it,
-    /// before it is in the list; not for an import, whose folder is most likely that same profile. Returns a sentence for the user, nil when there was none.
+    /// wins over its sign-in. A new API-key profile must not get a setup-token; an API key stays. Called where the user adds it,
+    /// not for an import, whose folder is most likely that same profile. Returns a sentence for the user, nil when there was none.
     public static func forgetOldKey(_ p: Profile, env: HopperEnvironment) -> String? {
-        guard !p.isGateway, p.keyFile == nil else { return nil }
+        guard p.keyFile == nil, p.name != legacyMcpBackupAccount else { return nil }
         #if os(macOS)
         // The Keychain is the real user's, whatever home a test plays: nothing is deleted from it then.
-        guard let real = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }), env.home.standardizedFileURL.path == URL(fileURLWithPath: real).standardizedFileURL.path,
-              Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-a", p.name], timeout: 10).status == 0 else { return nil }
+        guard let real = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }),
+              env.home.standardizedFileURL.path == URL(fileURLWithPath: real).standardizedFileURL.path else { return nil }
+        if p.isGateway {
+            guard (try? keychainKey(p))?.hasPrefix(SetupToken.prefix) == true else { return nil }
+        } else {
+            guard Shell.run("/usr/bin/security", ["find-generic-password", "-s", keychainService, "-a", p.name], timeout: 10).status == 0 else { return nil }
+        }
         #else
-        guard FileIO.exists(defaultKeyFile(p, env: env)) else { return nil }
+        let path = defaultKeyFile(p, env: env)
+        guard FileIO.exists(path) else { return nil }
+        if p.isGateway {
+            guard (try? readKeyFile(path.path))?.hasPrefix(SetupToken.prefix) == true else { return nil }
+        }
         #endif
-        deleteKey(p, env: env)
-        return "Removed the key or token that was still stored for \(p.name), from an earlier profile of that name."
+        guard deleteStoredKey(p, env: env) else { return nil }
+        let kind = p.isGateway ? "setup-token" : "key or token"
+        return "Removed the \(kind) that was still stored for \(p.name), from an earlier profile of that name."
     }
 
     /// Removes what `storeKey` stored for `p` (Keychain item or key file). Missing is fine.
     public static func deleteKey(_ p: Profile, env: HopperEnvironment) {
+        _ = deleteStoredKey(p, env: env)
+    }
+
+    private static func deleteStoredKey(_ p: Profile, env: HopperEnvironment) -> Bool {
+        guard p.name != legacyMcpBackupAccount else { return false }
         #if os(macOS)
         if p.keyFile == nil {
-            _ = Shell.run("/usr/bin/security", ["delete-generic-password", "-s", keychainService, "-a", p.name], timeout: 15)
-            return
+            return Shell.run("/usr/bin/security", ["delete-generic-password", "-s", keychainService, "-a", p.name], timeout: 15).status == 0
         }
         #endif
-        try? FileManager.default.removeItem(atPath: p.keyFile.map(expand) ?? defaultKeyFile(p, env: env).path)
+        return (try? FileManager.default.removeItem(atPath: p.keyFile.map(expand) ?? defaultKeyFile(p, env: env).path)) != nil
     }
 
     /// Variables that send this `claude` to the gateway. Set even when the caller's environment has them.
@@ -175,6 +204,11 @@ public enum Gateway {
     /// `share`: then point an opted-in token profile at the shared MCP login store (`McpShare.apply`).
     public static func applyClaudeToken(_ e: inout [String: String], _ p: Profile, env: HopperEnvironment, share: Bool = true) {
         if p.isGateway { e["CLAUDE_CODE_OAUTH_TOKEN"] = nil; e[tokenOwner] = nil; return }
+        // Started inside one of our API-key sessions: its key would win over this profile's account.
+        if let name = e["SESSIONHOPPER_PROFILE"],
+           let inherited = HopperConfig.load(env.paths).profile(named: name), inherited.isGateway {
+            for key in environment(inherited, key: "").keys { e[key] = nil }
+        }
         if let t = try? key(p, env: env) {
             e["CLAUDE_CODE_OAUTH_TOKEN"] = t
             e[tokenOwner] = p.name

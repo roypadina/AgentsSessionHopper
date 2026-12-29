@@ -405,8 +405,14 @@ sessionhopper mcp status                  # which profiles share, which MCP serv
   is undocumented, so `doctor` checks your `claude` still knows it.
 - `/login` and `/logout` are turned off in those sessions (`/logout` would delete everyone's MCP logins), and
   `claude auth login|logout` / `setup-token` are refused there. A guard runs before each launch and at session
-  start and end: it removes an account login that got into the store, backs up the MCP part (a private file
-  on Linux, a Keychain item on macOS) and puts it back if the store was deleted or emptied.
+  start and end. It removes any account login it can and saves the MCP logins in a private file on Linux
+  or in the Keychain on macOS.
+- A deleted store stays deleted until you run `sessionhopper mcp restore` or sign in again. The next sign-in
+  replaces the backup. A new store folder starts empty. Use `sessionhopper mcp clear` to delete both the
+  store and its backup. Restart open sessions to drop any logins
+  they still hold, also the ones that were open while you updated from 1.34.0 or older.
+- On a Mac, the backup holds up to about 4 KB of sign-ins (often 2 to 4 servers). With more sign-ins
+  there is no backup. If the store is deleted in that case, sign in again.
 - A profile without a token keeps its own MCP logins, even with sharing on. A token profile loses claude.ai
   connectors and Remote Control, so keep a profile that needs those on its normal login and out of sharing.
 - `login --token` asks you to sign in in a **private browser window**: a window already signed in to another
@@ -517,7 +523,8 @@ Scheduled runs use your subscription usage like any session.
 - **It never reads, copies or sends** your Claude login or Claude Code's Keychain items. Login always
   happens in Claude Code's own flow. The one exception is opt-in [shared MCP logins](#shared-mcp-logins-opt-in):
   there it reads and rewrites the shared store (on macOS a Claude Code Keychain item), removes an account
-  login that landed in it, and copies the MCP logins to a local backup; nothing is sent anywhere.
+  login that landed in it, and copies the MCP logins to a local backup
+  (on a Mac only up to about 4 KB, see there); nothing is sent anywhere.
   `login --token` takes the token you paste, deletes the throwaway Keychain item Claude Code may leave, and
   sends one tiny request per Claude profile to check the token and the account. The only secrets it handles are ones you give it with `sessionhopper
   profiles key`: an API key (OpenRouter, Anthropic or a gateway), or on a server a `claude setup-token` for a profile. Each is kept in

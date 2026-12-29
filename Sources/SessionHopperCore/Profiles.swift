@@ -9,6 +9,8 @@ public enum Profiles {
         return names.filter { $0 == ".claude" || $0.hasPrefix(".claude-") || ($0.hasPrefix(".claude") && $0.dropFirst(7).allSatisfy(\.isNumber)) }
             .sorted { ($0 == ".claude" ? "" : $0) < ($1 == ".claude" ? "" : $1) }
             .compactMap { entry -> Profile? in
+                let name = name(forDir: entry)
+                guard !name.hasPrefix(".") else { return nil }
                 let dir = home.appendingPathComponent(entry)
                 var isDir: ObjCBool = false
                 guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue else { return nil }
@@ -18,7 +20,7 @@ public enum Profiles {
                 let lower = entry.lowercased()
                 guard entry == ".claude" || !["backup", "swap", "bak", "tmp"].contains(where: lower.contains),
                       entry == ".claude" || markers.contains(where: { fm.fileExists(atPath: dir.appendingPathComponent($0).path) }) else { return nil }
-                return Profile(name: name(forDir: entry), dir: dir.path, exportConfigDir: entry != ".claude")
+                return Profile(name: name, dir: dir.path, exportConfigDir: entry != ".claude")
             }
     }
 
@@ -71,6 +73,9 @@ public enum Profiles {
     public static func create(name: String, dir: URL, base: Profile?, home: URL, shareSetup: Bool, paths: StatePaths? = nil) throws -> [String] {
         let fm = FileManager.default
         guard isValidName(name) else { throw HopperError("profile names use letters, digits, - and _ (max 32)") }
+        guard !McpShare.isStore(dir.path, paths.map(HopperConfig.load) ?? HopperConfig(), home: home) else {
+            throw HopperError("the shared MCP store cannot be used as a profile folder")
+        }
         var did: [String] = []
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let baseDir = URL(fileURLWithPath: base?.dir ?? home.appendingPathComponent(".claude").path)

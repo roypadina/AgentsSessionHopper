@@ -102,7 +102,10 @@ let usage = """
                                               (several lines are fine), check it works and is not another profile's account
       sessionhopper mcp share on|off <profile...>  share one MCP login store (Atlassian, Slack, … logged in once) between
                                               profiles that run on a setup-token; /login and /logout are off there
-      sessionhopper mcp status | mcp store <dir>|default  which profiles share, what the store holds (names only)
+      sessionhopper mcp status                 which profiles share and which MCP servers are signed in
+      sessionhopper mcp store <dir>|default    choose the shared MCP store folder
+      sessionhopper mcp restore                restore this store's MCP login backup
+      sessionhopper mcp clear                  delete this store's MCP logins and backup
       sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
       sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|memory|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
@@ -419,7 +422,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
         }
     case "import":
         let known = Set(config.profiles.map(\.dir))
-        let new = Profiles.discover(home: env.home).filter { !known.contains($0.dir) }
+        let new = Profiles.discover(home: env.home).filter { !known.contains($0.dir) && !McpShare.isStore($0.dir, config, home: env.home) }
         config.profiles += new
         save()
         out(new.isEmpty ? "Nothing new found." : "Added: " + new.map { "\($0.name) (\(env.tilde($0.dir)))" }.joined(separator: ", "))
@@ -591,6 +594,10 @@ func addGateway(_ name: String, _ kind: String, _ a: inout [String], _ config: i
     if let r = resets, !["daily", "weekly", "monthly"].contains(r) { die("--resets is daily, weekly or monthly") }
     let p = Profile(name: name, dir: base.dir, exportConfigDir: base.exportConfigDir, kind: kind,
                     keyFile: take("--key-file", from: &a), models: models.isEmpty ? nil : models, baseURL: url, resets: resets)
+    if let note = Gateway.forgetOldKey(p, env: env) { out(note) }
+    if p.keyFile == nil, (try? Gateway.key(p, env: env))?.hasPrefix(SetupToken.prefix) == true {
+        die("a Claude setup-token is stored for \(name) (\(Gateway.keySource(p, env: env))), not an API key. Remove it or use another name.")
+    }
     config.profiles.append(p)
     do { try config.save(env.paths) } catch { die("\(error)") }
     out("Added \(name): \(Gateway.kindName(p)), pay per use, used only when no Claude profile has room. Runs in \(env.tilde(base.dir)).")
@@ -671,8 +678,9 @@ func tokenLogin(_ p: Profile) -> Int32 {
     out("1. Open the link below in a PRIVATE browser window and sign in as \(who).")
     out("   (A window already signed in to another account makes a token that works but bills that account.)")
     out("2. Copy the token it prints at the end (starts with \(SetupToken.prefix)).")
+    let apiOverrides = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]
     var e = env.vars
-    for k in ["CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "DISABLE_LOGIN_COMMAND", "DISABLE_LOGOUT_COMMAND"] { e[k] = nil }
+    for k in apiOverrides + ["CLAUDE_CODE_OAUTH_TOKEN", "DISABLE_LOGIN_COMMAND", "DISABLE_LOGOUT_COMMAND"] { e[k] = nil }
     e["CLAUDE_CONFIG_DIR"] = tmp.path
     e[McpShare.envVar] = tmp.path
     let status = Claude.runInTerminal(claude, ["setup-token"], env: e)
@@ -687,8 +695,11 @@ func tokenLogin(_ p: Profile) -> Int32 {
     do { try Gateway.writePrivate(Data(token.utf8), to: file) } catch { fail("\(error)") }
     var trial = p
     trial.keyFile = file.path
+    trial.mcpShare = nil
+    var trialEnv = env
+    for k in apiOverrides { trialEnv.vars[k] = nil }
     let stop = Terminator()
-    let check = UsageRefresh.run([trial], env: env, stop: stop)
+    let check = UsageRefresh.run([trial], env: trialEnv, stop: stop)
     guard check.ok else { fail("Claude rejected the token (\(check.lines.joined(separator: "; "))). Nothing stored; run this again.") }
     do { out("Stored in \(try Gateway.storeKey(token, for: p, env: env)).") } catch { fail("\(error)") }
 
@@ -833,9 +844,12 @@ func alertsCommand(_ a: [String]) -> Int32 {
     return 0
 }
 
-/// `mcp share on|off <profile...>`, `mcp status`, `mcp store <dir>|default`.
+/// `mcp share on|off <profile...>`, `mcp status`, `mcp store <dir>|default`, `mcp restore`, `mcp clear`.
 func mcpCommand(_ a: [String]) -> Int32 {
+    let usage = "usage: sessionhopper mcp [status|share on|off <profile...>|store <dir>|default|restore|clear]"
+    if let why = HopperConfig.problem(env.paths) { die(why) }
     var config = HopperConfig.load(env.paths)
+    let oldStore = McpShare.store(config, env: env)
     func save() { do { try config.save(env.paths) } catch { die("\(error)") } }
     switch a.first ?? "status" {
     case "share":
@@ -849,12 +863,34 @@ func mcpCommand(_ a: [String]) -> Int32 {
     case "store":
         guard a.count == 2 else { die("usage: sessionhopper mcp store <dir>|default") }
         // Absolute, so the store (and its Keychain name) is the same from every folder.
-        config.mcpStore = a[1] == "default" ? nil : URL(fileURLWithPath: (a[1] as NSString).expandingTildeInPath).standardizedFileURL.path
+        config.mcpStore = a[1] == "default" ? nil : a[1]
+        let dir = McpShare.store(config, env: env)
+        if dir != oldStore {
+            if let refusal = McpShare.storeRefusal(dir, config: config, env: env) { die(refusal) }
+            // The old store takes its backup first, so the new one can never get it.
+            if config.profiles.contains(where: { $0.mcpShare == true }) {
+                _ = try? McpShare.guardStore(oldStore, env: env)
+            }
+            do { try McpShare.settleOldBackup(oldStore, env: env) } catch { die("the store was not changed: \(error)") }
+        }
+        if config.mcpStore != nil { config.mcpStore = dir }
         save()
+    case "restore":
+        guard a.count == 1 else { die(usage) }
+        do {
+            let servers = try McpShare.restore(oldStore, env: env)
+            out("Restored MCP logins for " + servers.joined(separator: ", "))
+        } catch { die("\(error)") }
+        return 0
+    case "clear":
+        guard a.count == 1 else { die(usage) }
+        do { try McpShare.clear(oldStore, env: env) } catch { die("\(error)") }
+        out("Cleared the shared MCP store and its backup on this computer. Open sessions may keep their logins until they restart.")
+        return 0
     case "status": break
-    default: die("usage: sessionhopper mcp [status|share on|off <profile...>|store <dir>|default]")
+    default: die(usage)
     }
-    McpShare.statusLines(config, env: env).forEach(out)
+    McpShare.statusLines(config, env: env, showStore: true).forEach(out)
     return 0
 }
 
