@@ -119,9 +119,21 @@ public enum McpShare {
 
     /// SessionStart / Stop hooks: check the shared store for changes.
     static func guardIfShared(_ env: HopperEnvironment) {
+        // Leave time for the rest of the hook's 10-second budget.
+        let deadline = ProcessInfo.processInfo.systemUptime + 5
         if inSharedSession(env), let d = env.vars[envVar] {
-            _ = try? guardStore(d, config: HopperConfig.load(env.paths), env: env)
+            let config = HopperConfig.load(env.paths)
+            _ = try? withLock(d, config: config, env: env, deadline: deadline) {
+                try guardStore(backend(d, env: env, deadline: deadline), deadline: deadline)
+            }
         }
+    }
+
+    fileprivate static func timeLeft(until deadline: TimeInterval?) throws -> TimeInterval {
+        guard let deadline else { return 15 }
+        let left = deadline - ProcessInfo.processInfo.systemUptime
+        guard left > 0 else { throw HopperError("the shared MCP store check ran out of time") }
+        return left
     }
 
     /// `mcp status` / `doctor`: per Claude profile whether it shares, then the store (names only).
@@ -216,20 +228,22 @@ public enum McpShare {
         return out
     }
 
-    private static func withLock<T>(_ dir: String, config: HopperConfig, env: HopperEnvironment, _ body: () throws -> T) throws -> T {
+    private static func withLock<T>(_ dir: String, config: HopperConfig, env: HopperEnvironment,
+                                    deadline: TimeInterval? = nil, _ body: () throws -> T) throws -> T {
         // An open session's earlier store may have become a new profile's folder.
         if let why = overlapRefusal(dir, config: config, env: env, allowLegacy: isStore(dir, config, home: env.home)) { throw HopperError(why) }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         chmod(dir, 0o700)
-        let lock = open(dir + "/.guard.lock", O_RDWR | O_CREAT, 0o600)
+        let lock = open(dir + "/.guard.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
         guard lock >= 0 else { throw HopperError("cannot open \(dir)/.guard.lock") }
         defer { close(lock) }
         var tries = 0
         while flock(lock, LOCK_EX | LOCK_NB) != 0 {
             tries += 1
             guard tries < 100 else { throw HopperError("the shared MCP store is locked by another process") }
-            usleep(100_000)
+            usleep(UInt32(min(100_000, try timeLeft(until: deadline) * 1_000_000)))
         }
+        _ = try timeLeft(until: deadline)
         return try body()
     }
 
@@ -240,7 +254,7 @@ public enum McpShare {
         try withLock(dir, config: config, env: env) { try guardStore(backend(dir, env: env)) }
     }
 
-    static func guardStore(_ b: StoreBackend) throws -> [String] {
+    static func guardStore(_ b: StoreBackend, deadline: TimeInterval? = nil) throws -> [String] {
         let before = try b.read()
         var oversizedBackup = false
         if case .object(let obj) = before {
@@ -248,13 +262,16 @@ public enum McpShare {
             oversizedBackup = !mcp.isEmpty && !b.backupFits([mcpKey: mcp])
         }
         // A backup that cannot be read must not cost the session its working logins.
+        _ = try timeLeft(until: deadline)
         try? b.adoptOldBackup()
+        _ = try timeLeft(until: deadline)
         let backup = (try? b.readBackup()) ?? nil
+        _ = try timeLeft(until: deadline)
         var out = plan(before, backup: backup)
         guard oversizedBackup || out.store != nil || out.backup != nil else { return out.notes }
         // Claude Code doesn't take our lock: if it wrote meanwhile (an MCP token refresh), leave its write; the next run retries.
         guard try before.matches(b.read()) else { return ["the shared MCP store changed while checking it; will try again next time"] }
-        if oversizedBackup { try? b.removeBackup() }
+        _ = try timeLeft(until: deadline)
         if let obj = out.store {
             if b.fits(obj) {
                 try b.write(obj)
@@ -263,8 +280,11 @@ public enum McpShare {
             }
         }
         if oversizedBackup {
+            _ = try timeLeft(until: deadline)
+            try? b.removeBackup()
             out.notes.append(backupTooLarge)
         } else if let obj = out.backup {
+            _ = try timeLeft(until: deadline)
             do { try b.writeBackup(obj) } catch { out.notes.append("the MCP logins could not be backed up: \(error)") }
         }
         return out.notes
@@ -353,9 +373,9 @@ public enum McpShare {
 
     /// Where Claude Code keeps the store for `dir`: a file on Linux, a Keychain item on macOS.
     /// `SESSIONHOPPER_MCP_BACKEND=file` forces the file (tests never touch the Keychain).
-    static func backend(_ dir: String, env: HopperEnvironment) -> StoreBackend {
+    static func backend(_ dir: String, env: HopperEnvironment, deadline: TimeInterval? = nil) -> StoreBackend {
         #if os(macOS)
-        if env.vars["SESSIONHOPPER_MCP_BACKEND"] != "file" { return KeychainStore(dir: dir, user: env.vars["USER"] ?? NSUserName()) }
+        if env.vars["SESSIONHOPPER_MCP_BACKEND"] != "file" { return KeychainStore(dir: dir, user: env.vars["USER"] ?? NSUserName(), deadline: deadline) }
         #endif
         return FileStore(dir: dir)
     }
@@ -420,6 +440,7 @@ struct FileStore: StoreBackend {
 struct KeychainStore: StoreBackend {
     let dir: String
     let user: String
+    let deadline: TimeInterval?
     var name: String { "Keychain item \(service)" }
     var service: String { Self.service(for: dir) }
     var backupAccount: String { String(service.suffix(8)) }
@@ -431,33 +452,33 @@ struct KeychainStore: StoreBackend {
         return "Claude Code-credentials-" + hash.prefix(8)
     }
 
-    private static func read(account: String, service: String) throws -> Data? {
-        let r = Shell.run("/usr/bin/security", ["find-generic-password", "-a", account, "-w", "-s", service], timeout: 15)
+    private func read(account: String, service: String) throws -> Data? {
+        let r = Shell.run("/usr/bin/security", ["find-generic-password", "-a", account, "-w", "-s", service], timeout: try McpShare.timeLeft(until: deadline))
         if r.status == 44 { return nil }
         guard r.status == 0 else { throw HopperError("cannot read the Keychain item \(service) (security exit \(r.status))") }
-        return decode(r.stdout)
+        return Self.decode(r.stdout)
     }
 
-    func read() throws -> McpShare.Contents { McpShare.parse(try Self.read(account: user, service: service)) }
+    func read() throws -> McpShare.Contents { McpShare.parse(try read(account: user, service: service)) }
     func fits(_ obj: [String: Any]) -> Bool { Self.fits(obj, account: user, service: service) }
-    func write(_ obj: [String: Any]) throws { try Self.add(account: user, service: service, data: McpShare.json(obj)) }
-    func removeStore() throws { try Self.remove(account: user, service: service) }
+    func write(_ obj: [String: Any]) throws { try add(account: user, service: service, data: McpShare.json(obj)) }
+    func removeStore() throws { try remove(account: user, service: service) }
     /// 1.34.0 and older kept one backup for all stores: it becomes this store's, the one that was in use.
     func adoptOldBackup() throws {
         let old = Gateway.legacyMcpBackupAccount
-        guard let data = try Self.read(account: old, service: Gateway.keychainService) else { return }
-        if try Self.read(account: backupAccount, service: Self.backupService) == nil,
+        guard let data = try read(account: old, service: Gateway.keychainService) else { return }
+        if try read(account: backupAccount, service: Self.backupService) == nil,
            let obj = FileIO.jsonObject(data), backupFits(obj) {
             try writeBackup(obj)
         }
-        try Self.remove(account: old, service: Gateway.keychainService)
+        try remove(account: old, service: Gateway.keychainService)
     }
     func readBackup() throws -> [String: Any]? {
-        FileIO.jsonObject(try Self.read(account: backupAccount, service: Self.backupService))
+        FileIO.jsonObject(try read(account: backupAccount, service: Self.backupService))
     }
     func backupFits(_ obj: [String: Any]) -> Bool { Self.fits(obj, account: backupAccount, service: Self.backupService) }
-    func writeBackup(_ obj: [String: Any]) throws { try Self.add(account: backupAccount, service: Self.backupService, data: McpShare.json(obj)) }
-    func removeBackup() throws { try Self.remove(account: backupAccount, service: Self.backupService) }
+    func writeBackup(_ obj: [String: Any]) throws { try add(account: backupAccount, service: Self.backupService, data: McpShare.json(obj)) }
+    func removeBackup() throws { try remove(account: backupAccount, service: Self.backupService) }
 
     private static func fits(_ obj: [String: Any], account: String, service: String) -> Bool {
         guard let data = try? McpShare.json(obj) else { return false }
@@ -490,8 +511,10 @@ struct KeychainStore: StoreBackend {
 
     /// `security -i` reads the command from stdin, so the secret is never on a command line (`ps`). Never argv, also when it
     /// does not fit; and not `SecItemUpdate`, after which `security` (so Claude Code) no longer reads the item silently. Read back after.
-    static func add(account: String, service: String, data: Data) throws {
-        guard let line = addCommand(account: account, service: service, data: data) else {
+    private func add(account: String, service: String, data: Data) throws {
+        _ = try McpShare.timeLeft(until: deadline)
+        // Once begun, a change gets its full time: one that is cut off could still land after the lock is gone.
+        guard let line = Self.addCommand(account: account, service: service, data: data) else {
             throw HopperError("too large to write the Keychain item \(service) safely")
         }
         let r = Shell.run("/usr/bin/security", ["-i"], stdin: line, timeout: 15)
@@ -501,7 +524,8 @@ struct KeychainStore: StoreBackend {
         }
     }
 
-    private static func remove(account: String, service: String) throws {
+    private func remove(account: String, service: String) throws {
+        _ = try McpShare.timeLeft(until: deadline)
         let r = Shell.run("/usr/bin/security", ["delete-generic-password", "-a", account, "-s", service], timeout: 15)
         guard r.status == 0 || r.status == 44 else {
             throw HopperError("cannot remove the Keychain item \(service) (security exit \(r.status))")
@@ -510,7 +534,7 @@ struct KeychainStore: StoreBackend {
 
     /// Removes the item Claude Code may leave for a throwaway folder (`login --token`).
     static func remove(dir: String, user: String) {
-        try? remove(account: user, service: service(for: dir))
+        try? KeychainStore(dir: dir, user: user, deadline: nil).removeStore()
     }
 }
 #endif

@@ -68,6 +68,89 @@ final class InstallerTests: XCTestCase {
         XCTAssertFalse((try FileManager.default.contentsOfDirectory(atPath: env.paths.backupsDir.path)).isEmpty, "a backup per write")
     }
 
+    func testInstallAndUninstallKeepCommandsThatMentionSessionhopper() throws {
+        let status = "my-sessionhopper-tools statusline"
+        let user = ["type": "command", "command": "echo /some/path/sessionhopper hook"]
+        let old = ["type": "command", "command": "'/Old App/bin/sessionhopper' hook --profile w"]
+        let settings = try JSONSerialization.data(withJSONObject: [
+            "statusLine": ["type": "command", "command": status],
+            "hooks": ["StopFailure": [["matcher": "rate_limit", "hooks": [old, user]]]]
+        ])
+        let dir = sb.profileDir(".claude-w", settings: String(decoding: settings, as: UTF8.self))
+        let p = Profile(name: "w", dir: dir.path, exportConfigDir: true)
+        let env = sb.env()
+        let url = dir.appendingPathComponent("settings.json")
+
+        XCTAssertFalse(HookInstaller.isInstalled(p))
+        try HookInstaller.install(p, env: env)
+        let installed = try XCTUnwrap(FileIO.jsonObject(FileIO.read(url)))
+        let groups = try XCTUnwrap((installed["hooks"] as? [String: Any])?["StopFailure"] as? [[String: Any]])
+        XCTAssertEqual(groups.count, 2)
+        XCTAssertEqual(groups.first?["hooks"] as? [[String: String]], [user])
+        try HookInstaller.uninstall(p, env: env)
+        let restored = try XCTUnwrap(FileIO.jsonObject(FileIO.read(url)))
+        XCTAssertEqual((restored["statusLine"] as? [String: String])?["command"], status)
+        let remaining = (restored["hooks"] as? [String: Any])?["StopFailure"] as? [[String: Any]]
+        XCTAssertEqual(remaining?.first?["matcher"] as? String, "rate_limit")
+        XCTAssertEqual(remaining?.first?["hooks"] as? [[String: String]], [user])
+        XCTAssertEqual(remaining?.count, 1)
+    }
+
+    func testRecognizesCommandsFromEarlierInstalls() {
+        let installed = HookInstaller.hookCommand("/Old App's/bin/sessionhopper", profile: "work")
+        XCTAssertTrue(StatusLineBridge.isOurs(installed, kind: "hook"))
+        XCTAssertTrue(StatusLineBridge.isOurs("sessionhopper statusline", kind: "statusline"))
+        XCTAssertTrue(StatusLineBridge.isOurs("'/old/bin/sessionhopper-shim' statusline", kind: "statusline"))
+        XCTAssertTrue(StatusLineBridge.isOurs("'\(sb.env().selfPath)' hook --guard-wait", kind: "hook"))
+        XCTAssertFalse(StatusLineBridge.isOurs("sessionhopper statusline-extra", kind: "statusline"))
+        XCTAssertFalse(StatusLineBridge.isOurs("sessionhopper hook --profile work # mine", kind: "hook"))
+    }
+
+    func testUninstallKeepsWhatItCannotRead() throws {
+        let dir = sb.profileDir(".claude-w", settings: original)
+        let p = Profile(name: "w", dir: dir.path, exportConfigDir: true)
+        let env = sb.env(), url = dir.appendingPathComponent("settings.json"), saved = env.paths.savedStatusLine("w")
+        try HookInstaller.install(p, env: env)
+        let installed = FileIO.read(url)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: url.path)
+        XCTAssertThrowsError(try HookInstaller.uninstall(p, env: env))
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        XCTAssertEqual(FileIO.read(url), installed)
+
+        try FileIO.write("{ broken", to: saved)
+        try HookInstaller.uninstall(p, env: env)
+        XCTAssertEqual(FileIO.readString(saved), "{ broken")
+    }
+
+    func testUninstallRestoresStatusLineThroughEitherNameForOneFolder() throws {
+        let dir = sb.profileDir(".claude-w", settings: original)
+        let first = Profile(name: "first", dir: dir.path, exportConfigDir: true)
+        let second = Profile(name: "second", dir: dir.path, exportConfigDir: true)
+        let env = sb.env()
+        for (installed, removed) in [(second, first), (first, second)] {
+            try HookInstaller.install(installed, env: env)
+            XCTAssertEqual(StatusLineBridge.effectiveUserStatusLine(cwd: sb.home.path, profile: removed, paths: env.paths)?["command"] as? String,
+                           "~/.claude/sl.sh")
+            try HookInstaller.uninstall(removed, env: env)
+            XCTAssertEqual(FileIO.jsonObject(FileIO.read(dir.appendingPathComponent("settings.json"))) as NSDictionary?,
+                           json(original) as NSDictionary?)
+            XCTAssertFalse(FileIO.exists(env.paths.savedStatusLine(installed.name)))
+        }
+    }
+
+    func testInstallingThroughASecondNameCarriesTheSavedStatusLineForward() throws {
+        let dir = sb.profileDir(".claude-w", settings: original)
+        let first = Profile(name: "first", dir: dir.path, exportConfigDir: true)
+        let second = Profile(name: "second", dir: dir.path, exportConfigDir: true)
+        let env = sb.env()
+        try HookInstaller.install(first, env: env)
+        try HookInstaller.install(second, env: env)
+        XCTAssertEqual(FileIO.jsonObject(FileIO.read(env.paths.savedStatusLine(second.name)))?["command"] as? String, "~/.claude/sl.sh")
+        try HookInstaller.uninstall(second, env: env)
+        XCTAssertEqual(FileIO.jsonObject(FileIO.read(dir.appendingPathComponent("settings.json"))) as NSDictionary?,
+                       json(original) as NSDictionary?)
+    }
+
     func testInstallWithoutSettingsAndUninstallLeavesEmptyObject() throws {
         let dir = sb.profileDir(".claude-n")
         let p = Profile(name: "n", dir: dir.path, exportConfigDir: true)

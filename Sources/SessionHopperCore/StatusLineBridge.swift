@@ -44,16 +44,41 @@ public enum StatusLineBridge {
         for url in candidates {
             guard let sl = FileIO.jsonObject(FileIO.read(url))?["statusLine"] as? [String: Any] else { continue }
             if isOurs(sl["command"] as? String, kind: "statusline") {
-                return FileIO.jsonObject(FileIO.read(paths.savedStatusLine(profile.name)))
+                return savedStatusLine(sl["command"] as? String, fallback: profile.name, paths: paths)
+                    .flatMap { FileIO.jsonObject(FileIO.read($0)) }
             }
             return sl
         }
         return nil
     }
 
+    static func savedStatusLine(_ command: String?, fallback: String, paths: StatePaths) -> URL? {
+        guard let ours = ourCommand(command), ours.kind == "statusline" else { return nil }
+        let name = ours.profile ?? fallback
+        guard !name.isEmpty, !name.contains("/") else { return nil }
+        return paths.savedStatusLine(name)
+    }
+
     static func isOurs(_ command: String?, kind: String) -> Bool {
-        guard let command else { return false }
-        return command.contains("sessionhopper") && command.contains(" \(kind)")
+        ourCommand(command)?.kind == kind
+    }
+
+    /// Match the command we emit, including old installation paths and the pre-1.18.1 shim.
+    private static func ourCommand(_ command: String?) -> (kind: String, profile: String?)? {
+        guard let match = command?.wholeMatch(of: #/[ \t]*('(?:[^']|'\\'')*'|"[^"\r\n]*"|[^\s'";&|<>$`\\]+)[ \t]+(hook|statusline)(?:[ \t]+(--guard-wait|--profile[ \t]+([^\s'\";&|<>$`\\#]+)))?[ \t]*/#) else { return nil }
+        let word = match.1
+        let path = if word.hasPrefix("'") {
+            word.dropFirst().dropLast().replacingOccurrences(of: "'\\''", with: "'")
+        } else if word.hasPrefix("\"") {
+            String(word.dropFirst().dropLast())
+        } else {
+            String(word)
+        }
+        let name = (path as NSString).lastPathComponent
+        guard name == "sessionhopper" || name == "sessionhopper-shim" ||
+                (HopperEnvironment.realSelf(path) as NSString).lastPathComponent == "sessionhopper" else { return nil }
+        guard match.3 != "--guard-wait" || match.2 == "hook" else { return nil }
+        return (String(match.2), match.4.map(String.init))
     }
 }
 
@@ -74,9 +99,12 @@ enum Shell {
         p.standardInput = inPipe
         p.standardOutput = outPipe
         p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return Result(status: 127, stdout: "") }
-        let box = OutputBox()
         let group = DispatchGroup()
+        group.enter()
+        p.terminationHandler = { _ in group.leave() }
+        let deadline = DispatchTime.now() + timeout
+        do { try p.run() } catch { group.leave(); return Result(status: 127, stdout: "") }
+        let box = OutputBox()
         group.enter()
         DispatchQueue.global().async {
             box.set(outPipe.fileHandleForReading.readDataToEndOfFile())
@@ -96,8 +124,8 @@ enum Shell {
             try? inPipe.fileHandleForWriting.write(contentsOf: stdin)
             try? inPipe.fileHandleForWriting.close()
         }
-        if group.wait(timeout: .now() + timeout) == .timedOut {
-            p.terminate()
+        if group.wait(timeout: deadline) == .timedOut {
+            if p.isRunning { p.terminate() }
             return Result(status: 124, stdout: "")
         }
         p.waitUntilExit()

@@ -262,6 +262,13 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(Shell.run("true", stdin: Data(count: 1 << 20), timeout: 5).status, 0)
     }
 
+    func testShellTimeoutStillAppliesWhenTheCommandClosesStdout() {
+        let start = ProcessInfo.processInfo.systemUptime
+        let result = Shell.run("exec 1>&-; exec /bin/sleep 2", timeout: 0.2)
+        XCTAssertEqual(result.status, 124)
+        XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 1)
+    }
+
     func testInstalledModeUsesSavedStatusLine() throws {
         let env = sb.env()
         try FileIO.write(#"{"type":"command","command":"echo saved"}"#, to: env.paths.savedStatusLine("p1"))

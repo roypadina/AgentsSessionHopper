@@ -190,6 +190,15 @@ final class McpShareTests: XCTestCase {
         }
     }
 
+    func testGuardLeavesStoreAndBackupAloneWhenTheLastReadExceedsTheDeadline() {
+        let obj = mcp.merging(["claudeAiOauth": ["accessToken": "fake-account"]]) { current, _ in current }
+        let store = TestMcpStore(reads: [.object(obj), .object(obj)])
+        store.canFit = false
+        store.delayLastRead = 0.15
+        XCTAssertThrowsError(try McpShare.guardStore(store, deadline: ProcessInfo.processInfo.systemUptime + 0.05))
+        XCTAssertEqual(store.changes, [])
+    }
+
     func testABackupThatCannotBeWrittenDoesNotCostTheSession() throws {
         let backend = TestMcpStore(reads: [.object(mcp), .object(mcp)])
         backend.failBackup = true
@@ -393,9 +402,13 @@ private final class TestMcpStore: StoreBackend {
     var changes: [String] = []
     var canFit = true
     var failBackup = false
+    var delayLastRead: TimeInterval = 0
 
     init(reads: [McpShare.Contents]) { self.reads = reads }
-    func read() throws -> McpShare.Contents { reads.removeFirst() }
+    func read() throws -> McpShare.Contents {
+        if reads.count == 1, delayLastRead > 0 { Thread.sleep(forTimeInterval: delayLastRead) }
+        return reads.removeFirst()
+    }
     func fits(_ obj: [String: Any]) -> Bool { canFit }
     func backupFits(_ obj: [String: Any]) -> Bool { canFit }
     func write(_ obj: [String: Any]) throws { changes.append("write store") }

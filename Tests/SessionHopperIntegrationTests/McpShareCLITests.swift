@@ -6,6 +6,45 @@ final class McpShareCLITests: XCTestCase {
     private let store = "home/.claude-mcp-store"
     private let fileBackend = ["SESSIONHOPPER_MCP_BACKEND": "file"]
 
+    func testStopRecordsTurnBeforeWaitingForALockedMcpStore() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["ASH_TEST_BIN"] != nil, "uses the Swift store lock")
+        let h = try Harness()
+        defer { h.cleanup() }
+        let creds = #"{"claudeAiOauth":{"accessToken":"fake-account"}}"#
+        try h.write(creds, store + "/.credentials.json")
+        try h.write(saved, store + "/mcp-backup.json")
+        let dir = h.t.appendingPathComponent(store).path
+        let lock = open(dir + "/.guard.lock", O_RDWR | O_CREAT | O_CLOEXEC, 0o600)
+        XCTAssertGreaterThanOrEqual(lock, 0)
+        guard lock >= 0 else { return }
+        defer { close(lock) }
+        XCTAssertEqual(flock(lock, LOCK_EX | LOCK_NB), 0)
+
+        let sid = "00000000-0000-0000-0000-000000000009"
+        let files = h.env.paths.session(sid)
+        FileIO.touch(files.busy)
+        XCTAssertTrue(FileIO.exists(files.busy))
+        let start = ProcessInfo.processInfo.systemUptime
+        let hook = try h.start(["hook"], extraEnv: fileBackend.merging([
+            McpShare.envVar: dir, McpShare.startedWith: dir, "SESSIONHOPPER_SESSION_ID": sid
+        ]) { _, new in new }, stdin: #"{"hook_event_name":"Stop","session_id":"\#(sid)"}"#)
+        while FileIO.exists(files.busy), hook.process.isRunning,
+              ProcessInfo.processInfo.systemUptime - start < 2 {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        XCTAssertFalse(FileIO.exists(files.busy), "the supervisor should see the end of the turn while the store is locked")
+        XCTAssertEqual(h.wait(hook).code, 0)
+        XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 7, "the store check must leave time in the hook's 10-second budget")
+        XCTAssertEqual(h.read(store + "/.credentials.json"), creds)
+        XCTAssertEqual(h.read(store + "/mcp-backup.json"), saved)
+
+        XCTAssertEqual(flock(lock, LOCK_UN), 0)
+        XCTAssertEqual(try h.run(["hook"], extraEnv: fileBackend.merging([McpShare.envVar: dir, McpShare.startedWith: dir]) { _, new in new },
+                                 stdin: #"{"hook_event_name":"Stop","session_id":"\#(sid)"}"#).code, 0)
+        XCTAssertEqual(FileIO.jsonObject(Data(try XCTUnwrap(h.read(store + "/.credentials.json")).utf8))?.count, 0)
+        XCTAssertEqual(h.read(store + "/mcp-backup.json"), saved)
+    }
+
     func testRestoreAndClear() throws {
         let h = try Harness()
         defer { h.cleanup() }
