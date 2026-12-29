@@ -7,18 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.1] - 2026-12-29
+
 ### Changed
 - Shared MCP logins you deleted stay deleted. `sessionhopper mcp restore` puts them back from the backup, `sessionhopper mcp clear` deletes them and the backup. Restart sessions that were open during the update.
 
 ### Fixed
-- Shared MCP logins: a session with an `ANTHROPIC_*` key or address of its own keeps its own logins, the store folder is checked before every use, and a session stays on the store it started with.
-- A `CLAUDE_CODE_OAUTH_TOKEN` from your shell stays with its profile when you reorder the profiles.
-- The guide, Welcome, Setup and README now say that the VS Code side panel moves by itself at a limit, without asking.
-- `mcp store <dir>`: a new folder starts empty, and each folder has its own backup. A profile's folder can no longer be picked.
-- Shared MCP logins are handled more carefully on a Mac. Only up to about 4 KB of them (often 2 to 4 servers) can be backed up; `mcp status` says when there is no backup.
-- A run on a Claude profile started inside an API-key session uses that profile's account, not the API key.
-- `login --token` checks the new token alone, and a new API-key profile no longer picks up the setup-token of a removed profile with the same name.
 - Programs that start Claude Code with `--no-session-persistence` can overlap two runs of the same conversation again. Nothing of such a run is saved, so the second one is no longer refused.
+- A run on a Claude profile started inside an API-key session uses that profile's account, not the API key. A run that names the API-key profile stays on the key.
+- Shared MCP logins: a session with an `ANTHROPIC_*` key or address of its own keeps its own logins, the store folder is checked before every use, and a session stays on the store it started with.
+- `sessionhopper mcp store <dir>`: a new folder starts empty, and each folder has its own backup. A profile's folder can no longer be picked.
+- Shared MCP logins are handled more carefully on a Mac. Only up to about 4 KB of them (often 2 to 4 servers) can be backed up; `sessionhopper mcp status` says when there is no backup.
+- A `CLAUDE_CODE_OAUTH_TOKEN` from your shell stays with its profile when you reorder the profiles.
+- `sessionhopper login --token` checks the new token alone, and a new API-key profile starts without an earlier profile's setup-token.
+- The guide, Welcome, Setup and README now say that the VS Code side panel moves by itself at a limit, without asking.
 
 ## [1.34.0] - 2026-12-28
 
