@@ -45,7 +45,7 @@ func pad(_ s: String, _ n: Int) -> String { s.count >= n ? s : s + String(repeat
 
 let usage = """
     sessionhopper: profiles for Claude Code. Run your own accounts side by side and, when one runs low,
-    continue the same conversation on another (you confirm each move).
+    continue the same conversation on another (it asks before a move).
 
       sessionhopper [claude args...]            start a session on the first profile with room
       sessionhopper -P work [claude args...]    start on "work" (others stay fallbacks); --only work = strict

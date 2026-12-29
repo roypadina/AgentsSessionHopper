@@ -49,9 +49,10 @@ brew install --cask roypadina/tap/agents-session-hopper
   A Claude profile's row also shows its claude.ai limit resets (Settings → Usage on claude.ai): how many are left and
   the first use-by date. While one can be used, the row says "Run /limit-reset in Claude Code on this profile"; the app
   never uses one itself. This needs an Agents Monitor version that reads them.
-- **You confirm every move.** At 85% (adjustable), when another profile has room, a pop-up and
+- **You are asked before a move.** At 85% (adjustable), when another profile has room, a pop-up and
   the menu bar ask: *"work is near its usage limit (88%). Continue this conversation on personal?"*
   Confirm, and the session moves when the current turn ends, resuming the same conversation.
+  The VS Code side panel is the exception: at a limit it moves by itself.
 - **Limit stops ask too.** If Claude Code stops on a usage limit, you are asked whether to continue on
   another profile, and the work picks up where it stopped.
 - **Park before paid usage** (by default). Past 97% with nothing confirmed, the session ends at its

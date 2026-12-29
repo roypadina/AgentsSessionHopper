@@ -7,7 +7,7 @@ Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.
 
 It starts the official, unmodified Claude Code (`claude`) with a separate configuration folder for each
 of your own accounts, and, when you confirm, continues the same conversation under another of your
-accounts.
+accounts. The VS Code side panel is the exception: at a limit it moves by itself.
 
 ## What it never does
 

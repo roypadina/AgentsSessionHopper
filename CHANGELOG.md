@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shared MCP logins you deleted stay deleted. `sessionhopper mcp restore` puts them back from the backup, `sessionhopper mcp clear` deletes them and the backup. Restart sessions that were open during the update.
 
 ### Fixed
+- The guide, Welcome, Setup and README now say that the VS Code side panel moves by itself at a limit, without asking.
 - `mcp store <dir>`: a new folder starts empty, and each folder has its own backup. A profile's folder can no longer be picked.
 - Shared MCP logins are handled more carefully on a Mac. Only up to about 4 KB of them (often 2 to 4 servers) can be backed up; `mcp status` says when there is no backup.
 - A run on a Claude profile started inside an API-key session uses that profile's account, not the API key.

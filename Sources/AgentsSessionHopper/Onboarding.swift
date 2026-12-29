@@ -29,7 +29,7 @@ struct OnboardingView: View {
 
     var body: some View {
         PDSetupSheet("Profiles for Claude Code", scrolls: true) {
-            Text("Keep your own Claude accounts side by side, one Claude Code profile each. When one runs low, you are asked whether to continue the conversation on another. Nothing moves until you confirm.")
+            Text("Keep your own Claude accounts side by side, one Claude Code profile each. When one runs low, you are asked whether to continue the conversation on another. Nothing moves until you confirm, except in the VS Code side panel, which moves by itself at a limit.")
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 6) {

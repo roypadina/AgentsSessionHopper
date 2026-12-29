@@ -53,7 +53,7 @@ struct WelcomeView: View {
             row("menubar.rectangle", "AgentsSessionHopper lives in the menu bar.",
                 "The icon shows your fullest profile's usage. Click it for profiles, live sessions and any move waiting for you. Right-click for Settings.")
             row("arrow.triangle.swap", "Start Claude Code with sessionhopper.",
-                "Run sessionhopper instead of claude, or let Setup add a shell alias. Near a limit you are asked whether to continue on another profile. Nothing moves until you confirm.")
+                "Run sessionhopper instead of claude, or let Setup add a shell alias. Near a limit you are asked whether to continue on another profile. Nothing moves until you confirm, except in the VS Code side panel, which moves by itself at a limit.")
             row("lock.shield", "Your logins stay yours.",
                 "It never reads your Claude login and makes no network requests of its own (besides ntfy alerts and API-key spend you turn on, the bug reports you send, and anonymous usage data you can switch off in Settings) (a usage refresh or opt-in warm-up runs `claude`). Use it only with accounts that are yours.")
             row("questionmark.circle", "Icon missing?",

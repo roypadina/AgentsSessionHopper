@@ -4,7 +4,7 @@
 
 **Profiles for Claude Code.** Keep your own Claude accounts side by side, one Claude Code profile each.
 When one runs low, continue the same conversation on another with one click. Nothing moves until you
-confirm.
+confirm, except in the VS Code side panel, which moves by itself at a limit.
 
 - A **menu-bar app**: usage per profile and when it switches at the current pace, a prompt when a session should move, the switch log, settings, and an optional global shortcut.
 - A **CLI**, `sessionhopper`: starts and supervises sessions, and does everything the app does.
