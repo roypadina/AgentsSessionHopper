@@ -21,6 +21,7 @@ suites read them, so a difference between the engines fails a test instead of a 
 | `cloud_job.json` | schedule, request body and prompts, reading the replies |
 | `alerts.json` | rules; `tell`: events and samples one after the other, with the new alerts and the memory after each; ntfy addresses |
 | `snapshot.json` | open questions grouped, what happens to a suggestion, `status --json` read from files |
+| `profile_file.json` | portable profile export bytes, file refusals, and import previews from a config, home facts and choices |
 
 ## Who writes and who reads
 
@@ -41,6 +42,10 @@ and `out` (or a key named after the answer) is what the engine says.
 - `config`, `limits`, `profile`, `state`, `event`, `snapshot` have the form of the stored files, with missing keys left out: decode them with the engine's own types.
 - Numbers compare as numbers (`85` and `85.0` are the same), objects without regard to the order of keys. Lists have an order.
 - Everything outside ASCII is written as `\uXXXX`.
+- In `profile_file.json`, `file` and the export's `out` are whole texts, compared byte for byte after decoding the outer JSON.
+  `home_facts.places` and `home_facts.storedKeys` use the incoming names. A place states whether the folder is `free`, a real
+  `profile`, or `unsafe`. It can also give the spelling on disk and the name of its current owner. The read case with `repeat`
+  stands for that text repeated the given number of times.
 - A transcript is a list of lines; `{"repeat": line, "times": n}` stands for n equal lines. Every line ends with `\n`.
 
 Entries with files:

@@ -43,9 +43,42 @@ enum FileIO {
     }
 
     static func encode<T: Encodable>(_ value: T, to url: URL) throws {
+        try write(encoded(value), to: url)
+    }
+
+    static func encoded<T: Encodable>(_ value: T) throws -> Data {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try write(enc.encode(value), to: url)
+        return try enc.encode(value)
+    }
+
+    enum Kind { case missing, directory, file, link, other }
+
+    /// Unlike fileExists, a broken link occupies its name. Access failures are not free names.
+    static func kind(_ url: URL) -> Kind {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return errno == ENOENT ? .missing : .other }
+        switch info.st_mode & S_IFMT {
+        case S_IFDIR: return .directory
+        case S_IFREG: return .file
+        case S_IFLNK: return .link
+        default: return .other
+        }
+    }
+
+    struct Identity: Equatable {
+        let device: dev_t
+        let inode: ino_t
+    }
+
+    static func identity(_ url: URL) -> Identity? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return nil }
+        return Identity(device: info.st_dev, inode: info.st_ino)
+    }
+
+    static func makePrivateDirectory(_ url: URL) throws {
+        guard mkdir(url.path, 0o700) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     }
 
     /// One line, appended with O_APPEND so concurrent writers (hooks, supervisor, app) never interleave.

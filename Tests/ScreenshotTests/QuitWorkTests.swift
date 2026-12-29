@@ -5,6 +5,22 @@ import SessionHopperCore
 
 @MainActor
 final class QuitWorkTests: XCTestCase {
+    func testQuitWaitsForProfileFileWritePastDeadline() async throws {
+        let model = try fixture(script: "exit 0")
+        defer { try? FileManager.default.removeItem(at: model.env.home) }
+        let gate = DispatchSemaphore(value: 0)
+        let write = Task { try await model.writeProfileFile { _ in gate.wait() } }
+        try await waitUntil { model.profileFileWriting }
+        var replied = false
+        XCTAssertEqual(model.requestTermination(wait: 0.01, drain: 0.01) { replied = true }, .terminateLater)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(replied)
+        gate.signal()
+        waitInModalRunLoop { replied }
+        try await write.value
+        XCTAssertFalse(model.profileFileWriting)
+    }
+
     private func fixture(script: String, savedJob: Bool = false) throws -> AppModel {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

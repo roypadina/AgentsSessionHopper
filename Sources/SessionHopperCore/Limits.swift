@@ -294,6 +294,15 @@ public enum LoginStore {
         if loggedIn { FileIO.remove(url(profile, paths)) } else if !signedOut(profile, paths) { FileIO.touch(url(profile, paths)) }
     }
 
+    /// Import must establish the mark before publishing a profile even when state writes fail.
+    static func markForImport(_ profile: String, _ paths: StatePaths) throws -> URL? {
+        let mark = url(profile, paths)
+        if FileIO.kind(mark) == .file { return nil }
+        try FileManager.default.createDirectory(at: paths.profilesDir, withIntermediateDirectories: true)
+        try Data().write(to: mark, options: .withoutOverwriting)
+        return mark
+    }
+
     public static func all(_ config: HopperConfig, _ paths: StatePaths) -> Set<String> {
         Set(config.profiles.filter { !$0.isGateway && signedOut($0.name, paths) }.map(\.name))
     }

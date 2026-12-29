@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Settings › Profiles and `sessionhopper profiles export` can save a Claude profile list for another computer. File import previews the changes, lets you opt in to settings and paid extra usage, and offers Undo Import. Sign-ins, keys, and history stay on the original computer.
+- `sessionhopper profiles key <name> --remove` removes a default stored key or token for a name that is no longer in the profile list and has no running session.
+
 ### Fixed
 - A bug report or feature request you have typed but not sent is back when you open the window again after a quit, an update or a crash. It is kept only on this Mac.
 - `status --json` shows only the start of the ntfy topic, as `alerts status` does. The field stays; the whole topic is in Settings › Alerts.

@@ -53,6 +53,21 @@ public enum Profiles {
         Gateway.recordRemoval(profile, paths: paths)
     }
 
+    static func hasRunningSession(on profiles: Set<String>, paths: StatePaths) -> Bool {
+        guard !profiles.isEmpty, FileIO.kind(paths.sessionsDir) != .missing else { return false }
+        let names = Set(profiles.map(ProfileFile.fold))
+        // A child can survive the supervisor. An unreadable registry cannot establish that it is safe to undo.
+        guard let files = try? FileIO.fm.contentsOfDirectory(at: paths.sessionsDir, includingPropertiesForKeys: nil) else { return true }
+        return files.contains { file in
+            guard file.pathExtension == "json" else { return false }
+            guard FileIO.kind(file) == .file, let record = FileIO.decode(SessionRecord.self, from: file) else {
+                return FileIO.kind(file) != .missing
+            }
+            guard names.contains(ProfileFile.fold(record.profile)) else { return false }
+            return FileIO.isAlive(record.pid) || FileIO.isAlive(record.child)
+        }
+    }
+
     public static func isValidName(_ name: String) -> Bool {
         !name.isEmpty && name.count <= 32 && name.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
     }
@@ -65,8 +80,11 @@ public enum Profiles {
 
     /// Where Claude Code saves the conversations of `profile`.
     static func projects(_ profile: Profile, home: URL) -> URL {
-        (profile.exportConfigDir ? URL(fileURLWithPath: profile.dir) : home.appendingPathComponent(".claude"))
-            .appendingPathComponent("projects").resolvingSymlinksInPath()
+        effectiveDirectory(profile, home: home).appendingPathComponent("projects").resolvingSymlinksInPath()
+    }
+
+    static func effectiveDirectory(_ profile: Profile, home: URL) -> URL {
+        profile.exportConfigDir ? URL(fileURLWithPath: profile.dir) : home.appendingPathComponent(".claude")
     }
 
     /// Items shared with the base profile when "share my setup" is on. `settings.json` is copied instead:
@@ -174,6 +192,20 @@ public enum Claude {
             LoginStore.record(profile.name, loggedIn: r.status == 0, env.paths)
         }
         return r.status == 0
+    }
+
+    /// A file import checks the folder's own login. The caller's tokens and billing overrides can mask it.
+    static func importedLogin(_ profile: Profile, env: HopperEnvironment) -> Bool? {
+        guard let claude = locate(env) else { return nil }
+        var vars = Profiles.environment(for: profile, base: env.vars)
+        for key in Gateway.apiOverrides + ["CLAUDE_CODE_OAUTH_TOKEN", Gateway.tokenOwner, McpShare.envVar,
+                                           "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"] {
+            vars[key] = nil
+        }
+        vars["HOME"] = env.home.path
+        vars["DISABLE_UPDATES"] = "1"
+        let status = Shell.run(claude, ["auth", "status"], timeout: 15, env: vars).status
+        return status == 0 ? true : status == 1 ? false : nil
     }
 
     /// Checks `profiles` again (Claude ones), refreshing their `LoginStore` marks.

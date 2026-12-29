@@ -68,6 +68,9 @@ let usage = """
                                               (--stale: only profiles with no sample in 6 h; the app does this by itself)
       sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
                               |remove <name>|order a,b,c|export-config-dir <name> on|off]
+      sessionhopper profiles export <file>|- [--force]   write a portable profile list (- for stdout)
+      sessionhopper profiles import <file> [--dry-run] [--yes] [--settings] [--allow-paid]
+      sessionhopper profiles import --undo [--yes]        undo the latest file import
       sessionhopper profiles label <name> <text>|--clear  display name shown in the app and lists; the name itself never changes
       sessionhopper profiles share <name> [--dry-run]  link history, task lists, /rewind and setup to the first profile
                                               and the live-session list (messaging across accounts)
@@ -97,6 +100,7 @@ let usage = """
                                               any Anthropic-compatible gateway (e.g. LiteLLM in front of an OpenAI key)
       sessionhopper profiles key <name> < file    store that profile's secret: its API key, or for a Claude
                                               profile on a server a `claude setup-token` (Keychain on macOS, private file on Linux)
+      sessionhopper profiles key <name> --remove  remove a default key or token for a name no longer in use
       sessionhopper login <profile>             run `claude auth login` for that profile
       sessionhopper login <profile> --token     make a `claude setup-token` for it in a throwaway folder, paste it
                                               (several lines are fine), check it works and is not another profile's account
@@ -401,6 +405,9 @@ func guardCommand(_ a: [String]) -> Int32 {
 }
 
 func profilesCommand(_ a: [String]) -> Int32 {
+    if a.first == "export" || (a.first == "import" && a.count > 1) {
+        return profileFileCommand(Array(a))
+    }
     if let why = HopperConfig.problem(env.paths) { die(why) }
     var a = a
     var config = HopperConfig.load(env.paths)
@@ -479,7 +486,12 @@ func profilesCommand(_ a: [String]) -> Int32 {
         save()
         out("Order: " + config.profiles.map(\.name).joined(separator: ", "))
     case "key":
-        guard let name = a.first, let p = config.profile(named: name) else { die("usage: sessionhopper profiles key <profile> < file   (API key, or a Claude setup-token)") }
+        if a.count == 2, a[1] == "--remove" {
+            do { try Gateway.removeStoredProfileKey(a[0], env: env) } catch { die("\(error)") }
+            out("Removed the key or token for '\(a[0])'.")
+            return 0
+        }
+        guard a.count == 1, let name = a.first, let p = config.profile(named: name) else { die("usage: sessionhopper profiles key <profile> < file   (API key, or a Claude setup-token)") }
         if isatty(0) == 1 { say("paste the key, then Ctrl-D") }
         do {
             // A Claude profile's secret is a setup-token, which a terminal wraps over several lines.
@@ -573,6 +585,67 @@ func profilesCommand(_ a: [String]) -> Int32 {
         die("unknown: profiles \(sub)")
     }
     return 0
+}
+
+func profileFileCommand(_ a: [String]) -> Int32 {
+    func confirm(_ action: String, yes: Bool) -> Bool {
+        if yes { return true }
+        guard isatty(0) == 1 else { say("Use --yes to confirm this change."); return false }
+        say("\(action) [y/N]")
+        let answer = readLine()?.trimmingCharacters(in: .whitespaces).lowercased()
+        return answer == "y" || answer == "yes"
+    }
+    do {
+        if a[0] == "export" {
+            guard (a.count == 2 || (a.count == 3 && a[2] == "--force")),
+                  a[1] == "-" || !a[1].hasPrefix("-") else {
+                die("Usage: sessionhopper profiles export <file>|- [--force]")
+            }
+            let exported = try ProfileFile.export(env: env)
+            let lines = ["In the file"] + exported.included + ["Not in the file"] + exported.omitted
+            if a[1] == "-" {
+                try FileHandle.standardOutput.write(contentsOf: exported.data)
+                lines.forEach(say)
+            } else {
+                try exported.write(to: URL(fileURLWithPath: a[1]), force: a.count == 3)
+                lines.forEach(out)
+            }
+            return 0
+        }
+        if a[1] == "--undo" {
+            guard a.count == 2 || Array(a.dropFirst(2)) == ["--yes"] else {
+                die("Usage: sessionhopper profiles import --undo [--yes]")
+            }
+            guard let undo = try ProfileImport.planUndo(env: env) else { out("There is no profile import to undo."); return 0 }
+            undo.sentences.forEach(out)
+            guard confirm("Undo this import?", yes: a.count == 3) else { return 1 }
+            try ProfileImport.undo(undo, env: env)
+            out("Import undone.")
+            return 0
+        }
+        let flags = Set(a.dropFirst(2))
+        guard !a[1].hasPrefix("-"), flags.count == a.count - 2,
+              flags.isSubset(of: ["--dry-run", "--yes", "--settings", "--allow-paid"]) else {
+            die("Usage: sessionhopper profiles import <file> [--dry-run] [--yes] [--settings] [--allow-paid]")
+        }
+        let file = try ProfileFile.read(from: URL(fileURLWithPath: a[1]))
+        let source = try ProfileImport.snapshot(env.paths)
+        let choices = ProfileImport.Choices(settings: flags.contains("--settings"), allowPaid: flags.contains("--allow-paid"))
+        let facts = ProfileImport.facts(for: file, in: source, env: env)
+        let plan = ProfileImport.plan(file, in: source, facts: facts, choices: choices, env: env)
+        for (title, lines) in [("Adds", plan.adds), ("Changes", plan.changes), ("Left out", plan.leftOut), ("Stays", plan.stays)] {
+            out(title)
+            lines.forEach { out("  " + $0) }
+        }
+        if let refusal = plan.refusal { die(refusal) }
+        if !plan.hasChanges { out("Nothing to import."); return 0 }
+        if flags.contains("--dry-run") { return 0 }
+        guard confirm("Import these profiles and settings?", yes: flags.contains("--yes")) else { return 1 }
+        let result = try ProfileImport.apply(plan, env: env)
+        out("Import complete.")
+        ProfileImport.checkLogins(result, env: env).logins.forEach { out($0.sentence) }
+        return 0
+    } catch { die("\(error)") }
 }
 
 /// `profiles add <name> --openrouter|--anthropic|--gateway <url>`: no new folder; it runs in the first profile's

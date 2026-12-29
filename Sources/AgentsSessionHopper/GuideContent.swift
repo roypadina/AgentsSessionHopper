@@ -38,6 +38,10 @@ enum GuideApp {
                   title: "One profile per Claude account",
                   text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Run Setup Again… in Settings › General finds or adds them; Settings › Profiles lists them.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles),
+        GuidePage(tour: "profile-file", introduced: "NEXT",
+                  title: "Take your profiles with you",
+                  text: "In Settings › Profiles, choose Export… and save the list. On the other computer, choose Import from File… and review the preview. Existing settings and paid extra usage are opt-in. Sign in to each account that needs it.",
+                  picture: "An import preview that adds Work in a new folder and leaves Personal as it is.", art: .profileFile),
         GuidePage(tour: "start", introduced: "1.25.0",
                   title: "Start Claude Code with sessionhopper",
                   text: "Run sessionhopper instead of claude, or let Setup add a shell alias so claude does it. Only sessions started this way can move to another profile.",
@@ -103,6 +107,11 @@ enum GuideApp {
                   text: "The menu-bar window has a card for each profile and a ring of their states in the header. Pop-ups keep their shapes in the new colours, and Island is no longer black. Settings has its pages in a sidebar.",
                   picture: "The menu-bar window in light and in dark, side by side: a ring in the header and a card each for Personal, Work and Team.", art: .look,
                   guide: "menu-bar"),
+        GuidePage(news: "profile-file", introduced: "NEXT",
+                  title: "Export and import your profiles",
+                  text: "Settings › Profiles can save a profile list to a file and preview it on another computer. The file leaves out sign-ins and keys. Use Undo Import to restore the previous settings while they still match the import.",
+                  picture: "An import preview that adds Work in a new folder and leaves Personal as it is.", art: .profileFile,
+                  guide: "profile-file"),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.34.2", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "Settings and Setup now name everything the app uses the network for; the text in Alerts was incomplete. Quitting waits for a cloud job change or a skill installation. Your own hooks and status line stay. All Release Notes has the rest.",
@@ -111,7 +120,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look }
+enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -160,6 +169,21 @@ struct GuidePicture: View {
                     if p.name != MockProfile.all.last?.name { Divider() }
                 }
             }
+        case .profileFile:
+            PDSetupSheet("Import Profiles") {
+                PDGroup("Adds") { PDBlock { Text("Add 'work' in a new folder at ~/.claude-work.") } }
+                PDGroup("Stays") { PDBlock { Text("'personal' stays as it is.") } }
+                PDGroup { PDToggle("Take over the settings too", isOn: .constant(false)) }
+            } buttons: {
+                Button("Cancel") {}.buttonStyle(PDButtonStyle(.quiet))
+                Button("Import") {}.buttonStyle(PDButtonStyle(.filled))
+            }
+            .frame(width: 440)
+            .fixedSize()
+            .scaleEffect(0.88)
+            .frame(height: 240)
+            .environment(\.pdTheme, Look.theme)
+            .allowsHitTesting(false)
         case .start:
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {

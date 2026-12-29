@@ -1,0 +1,657 @@
+{
+  "export" : [
+    {
+      "config" : {
+        "alerts" : {
+          "ntfyTopic" : "hidden",
+          "rules" : {
+            "*" : {
+              "paid" : {
+                "mac" : false
+              },
+              "switch" : {
+                "mac" : true,
+                "ntfy" : true
+              }
+            },
+            "api" : {
+              "paid" : {
+                "mac" : true
+              }
+            },
+            "work" : {
+              "usage-warning" : {
+                "mac" : true
+              }
+            }
+          }
+        },
+        "alertStyles" : {
+          "paid" : "island",
+          "private" : "hidden",
+          "switch" : "hairline"
+        },
+        "guardIdleMinutes" : 20.25,
+        "onSwitch" : "made-up command",
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude-work",
+            "exportConfigDir" : true,
+            "extraUsage" : true,
+            "label" : "Plan \"A\" \ud83d\ude80",
+            "name" : "work",
+            "suggestThreshold" : 82.5
+          },
+          {
+            "dir" : "@ROOT@/home/.claude",
+            "exportConfigDir" : false,
+            "name" : "default",
+            "priority" : 2,
+            "weeklyBlockThreshold" : 95.25
+          },
+          {
+            "dir" : "@ROOT@/private-config",
+            "exportConfigDir" : true,
+            "label" : "not-shared@example.test",
+            "name" : "other"
+          },
+          {
+            "dir" : "@ROOT@/home/.claude",
+            "exportConfigDir" : false,
+            "keyFile" : "/hidden/key",
+            "kind" : "anthropic",
+            "name" : "api"
+          },
+          {
+            "dir" : "@ROOT@/home/.claude-old",
+            "exportConfigDir" : true,
+            "name" : "LPT1"
+          }
+        ]
+      },
+      "included" : [
+        "Profile names are written as shown.",
+        "work (.claude-work)",
+        "default (.claude)",
+        "other (.claude-other)",
+        "Profile settings, thresholds, automatic moves, idle guard and pop-up settings.",
+        "Permission for paid extra usage is in the file. It is off on import unless you allow it."
+      ],
+      "name" : "portable settings",
+      "omitted" : [
+        "Sign-ins, API keys and API-key profiles, ntfy, on-switch and on-wake commands, session rules and prompt, warm-up, app-wide paid-use rules, pauses, shared MCP logins and plugins, and history.",
+        "'other' gets the usual folder on the other computer.",
+        "The label for 'other' was left out because it is not safe to share.",
+        "A profile was left out because its name cannot be used on both systems."
+      ],
+      "out" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"068a5cc4d25d1ab7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-work\",\n      \"label\": \"Plan \\\"A\\\" \\ud83d\\ude80\",\n      \"suggestThreshold\": 82.5,\n      \"extraUsage\": true\n    },\n    {\n      \"name\": \"default\",\n      \"folder\": \".claude\",\n      \"priority\": 2,\n      \"weeklyBlockThreshold\": 95.25\n    },\n    {\n      \"name\": \"other\"\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 85,\n    \"hardThreshold\": 97,\n    \"weeklyBlockThreshold\": 100,\n    \"autoMove\": false,\n    \"moveNowAtHard\": false,\n    \"waitForReset\": true,\n    \"idleGuard\": true,\n    \"guardIdleMinutes\": 20.25,\n    \"alertStyles\": {\n      \"paid\": \"island\",\n      \"switch\": \"hairline\"\n    },\n    \"popups\": {\n      \"*\": {\n        \"paid\": false,\n        \"switch\": true\n      },\n      \"work\": {\n        \"usage-warning\": true\n      }\n    }\n  }\n}\n"
+    },
+    {
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude-desk-1",
+            "exportConfigDir" : true,
+            "label" : "Desk-1",
+            "name" : "desk"
+          },
+          {
+            "dir" : "@ROOT@/home/.claude-unused",
+            "exportConfigDir" : false,
+            "label" : "a@\ufe0ftest.org",
+            "name" : "base"
+          },
+          {
+            "dir" : "@ROOT@/home/.claude-team_sk-hidden",
+            "exportConfigDir" : true,
+            "label" : "a\u202eb",
+            "name" : "team"
+          }
+        ]
+      },
+      "included" : [
+        "Profile names are written as shown.",
+        "desk (.claude-desk-1)",
+        "base (.claude)",
+        "team (.claude-team)",
+        "Profile settings, thresholds, automatic moves, idle guard and pop-up settings."
+      ],
+      "name" : "effective folder and safe text",
+      "omitted" : [
+        "Sign-ins, API keys and API-key profiles, ntfy, on-switch and on-wake commands, session rules and prompt, warm-up, app-wide paid-use rules, pauses, shared MCP logins and plugins, and history.",
+        "The label for 'base' was left out because it is not safe to share.",
+        "'team' gets the usual folder on the other computer.",
+        "The label for 'team' was left out because it is not safe to share."
+      ],
+      "out" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"bea0ef3a1bb14479\",\n  \"profiles\": [\n    {\n      \"name\": \"desk\",\n      \"folder\": \".claude-desk-1\",\n      \"label\": \"Desk-1\"\n    },\n    {\n      \"name\": \"base\",\n      \"folder\": \".claude\"\n    },\n    {\n      \"name\": \"team\"\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 85,\n    \"hardThreshold\": 97,\n    \"weeklyBlockThreshold\": 100,\n    \"autoMove\": false,\n    \"moveNowAtHard\": false,\n    \"waitForReset\": true,\n    \"idleGuard\": true,\n    \"guardIdleMinutes\": 20\n  }\n}\n"
+    }
+  ],
+  "plan" : [
+    {
+      "choices" : {
+        "allowPaid" : false,
+        "settings" : false
+      },
+      "config" : {
+        "guardIdleMinutes" : 30,
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude-local",
+            "exportConfigDir" : true,
+            "name" : "WORK",
+            "priority" : 4
+          }
+        ]
+      },
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"068a5cc4d25d1ab7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-work\",\n      \"label\": \"Plan \\\"A\\\" \\ud83d\\ude80\",\n      \"suggestThreshold\": 82.5,\n      \"extraUsage\": true\n    },\n    {\n      \"name\": \"default\",\n      \"folder\": \".claude\",\n      \"priority\": 2,\n      \"weeklyBlockThreshold\": 95.25\n    },\n    {\n      \"name\": \"other\"\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 85,\n    \"hardThreshold\": 97,\n    \"weeklyBlockThreshold\": 100,\n    \"autoMove\": false,\n    \"moveNowAtHard\": false,\n    \"waitForReset\": true,\n    \"idleGuard\": true,\n    \"guardIdleMinutes\": 20.25,\n    \"alertStyles\": {\n      \"paid\": \"island\",\n      \"switch\": \"hairline\"\n    },\n    \"popups\": {\n      \"*\": {\n        \"paid\": false,\n        \"switch\": true\n      },\n      \"work\": {\n        \"usage-warning\": true\n      }\n    }\n  }\n}\n",
+      "has_paid_use" : true,
+      "home_facts" : {
+        "places" : {
+          "default" : {
+            "folder" : "profile"
+          },
+          "other" : {
+            "folder" : "free"
+          }
+        },
+        "storedKeys" : {
+          "default" : "absent",
+          "other" : "absent"
+        }
+      },
+      "name" : "append only",
+      "out" : {
+        "adds" : [
+          "Add 'default' from ~/.claude. It keeps the sign-in it has. Check that it is the right account. It uses Claude's default sign-in.",
+          "Add 'other' in a new folder at ~/.claude-other."
+        ],
+        "changes" : [
+
+        ],
+        "left_out" : [
+
+        ],
+        "stays" : [
+          "'WORK' stays as it is.",
+          "App settings stay as they are."
+        ]
+      }
+    },
+    {
+      "choices" : {
+        "allowPaid" : false,
+        "settings" : true
+      },
+      "config" : {
+        "guardIdleMinutes" : 30,
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude-local",
+            "exportConfigDir" : true,
+            "name" : "WORK",
+            "priority" : 4
+          }
+        ]
+      },
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"068a5cc4d25d1ab7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-work\",\n      \"label\": \"Plan \\\"A\\\" \\ud83d\\ude80\",\n      \"suggestThreshold\": 82.5,\n      \"extraUsage\": true\n    },\n    {\n      \"name\": \"default\",\n      \"folder\": \".claude\",\n      \"priority\": 2,\n      \"weeklyBlockThreshold\": 95.25\n    },\n    {\n      \"name\": \"other\"\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 85,\n    \"hardThreshold\": 97,\n    \"weeklyBlockThreshold\": 100,\n    \"autoMove\": false,\n    \"moveNowAtHard\": false,\n    \"waitForReset\": true,\n    \"idleGuard\": true,\n    \"guardIdleMinutes\": 20.25,\n    \"alertStyles\": {\n      \"paid\": \"island\",\n      \"switch\": \"hairline\"\n    },\n    \"popups\": {\n      \"*\": {\n        \"paid\": false,\n        \"switch\": true\n      },\n      \"work\": {\n        \"usage-warning\": true\n      }\n    }\n  }\n}\n",
+      "has_paid_use" : true,
+      "home_facts" : {
+        "places" : {
+          "default" : {
+            "folder" : "profile"
+          },
+          "other" : {
+            "folder" : "free"
+          }
+        },
+        "storedKeys" : {
+          "default" : "absent",
+          "other" : "absent"
+        }
+      },
+      "name" : "settings too",
+      "out" : {
+        "adds" : [
+          "Add 'default' from ~/.claude. It keeps the sign-in it has. Check that it is the right account. It uses Claude's default sign-in.",
+          "Add 'other' in a new folder at ~/.claude-other."
+        ],
+        "changes" : [
+          "'WORK': Label: default \u2192 Plan \"A\" \ud83d\ude80.",
+          "'WORK': Priority: 4 \u2192 default.",
+          "'WORK': Suggest threshold: default \u2192 82.5.",
+          "Guard idle minutes: 30 \u2192 20.25.",
+          "Pop-up style for paid: default \u2192 island.",
+          "Pop-up style for switch: default \u2192 hairline.",
+          "Pop-up for *, paid: default \u2192 off.",
+          "Pop-up for *, switch: default \u2192 on.",
+          "Pop-up for WORK, usage-warning: default \u2192 on."
+        ],
+        "left_out" : [
+
+        ],
+        "stays" : [
+
+        ]
+      }
+    },
+    {
+      "choices" : {
+        "allowPaid" : false,
+        "settings" : false
+      },
+      "config" : {
+        "guardIdleMinutes" : 30,
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude-local",
+            "exportConfigDir" : true,
+            "name" : "WORK",
+            "priority" : 4
+          }
+        ]
+      },
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"068a5cc4d25d1ab7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-work\",\n      \"label\": \"Plan \\\"A\\\" \\ud83d\\ude80\",\n      \"suggestThreshold\": 82.5,\n      \"extraUsage\": true\n    },\n    {\n      \"name\": \"default\",\n      \"folder\": \".claude\",\n      \"priority\": 2,\n      \"weeklyBlockThreshold\": 95.25\n    },\n    {\n      \"name\": \"other\"\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 85,\n    \"hardThreshold\": 97,\n    \"weeklyBlockThreshold\": 100,\n    \"autoMove\": false,\n    \"moveNowAtHard\": false,\n    \"waitForReset\": true,\n    \"idleGuard\": true,\n    \"guardIdleMinutes\": 20.25,\n    \"alertStyles\": {\n      \"paid\": \"island\",\n      \"switch\": \"hairline\"\n    },\n    \"popups\": {\n      \"*\": {\n        \"paid\": false,\n        \"switch\": true\n      },\n      \"work\": {\n        \"usage-warning\": true\n      }\n    }\n  }\n}\n",
+      "has_paid_use" : true,
+      "home_facts" : {
+        "places" : {
+          "default" : {
+            "folder" : "free",
+            "owner" : "local"
+          },
+          "other" : {
+            "folder" : "free"
+          }
+        },
+        "storedKeys" : {
+          "other" : "present"
+        }
+      },
+      "name" : "occupied folder and stored key",
+      "out" : {
+        "adds" : [
+
+        ],
+        "changes" : [
+
+        ],
+        "left_out" : [
+          "~/.claude is 'local' here. To use the name 'default', remove 'local' from the list (its folder and sign-in stay) and import again.",
+          "A key or token is still stored for 'other'. Run sessionhopper profiles key other --remove and import again."
+        ],
+        "stays" : [
+          "'WORK' stays as it is.",
+          "App settings stay as they are."
+        ]
+      }
+    },
+    {
+      "choices" : {
+        "allowPaid" : false,
+        "settings" : true
+      },
+      "config" : {
+        "profiles" : [
+          {
+            "dir" : "@ROOT@/home/.claude",
+            "exportConfigDir" : false,
+            "hardThreshold" : 70,
+            "name" : "base",
+            "suggestThreshold" : 60
+          },
+          {
+            "dir" : "@ROOT@/home/.claude-old",
+            "exportConfigDir" : true,
+            "name" : "old",
+            "suggestThreshold" : 96
+          }
+        ]
+      },
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"2291db903f976ad0\",\n  \"profiles\": [\n    {\n      \"name\": \"low\",\n      \"hardThreshold\": 80.5\n    }\n  ],\n  \"settings\": {\n    \"suggestThreshold\": 75,\n    \"hardThreshold\": 95\n  }\n}\n",
+      "has_paid_use" : false,
+      "home_facts" : {
+        "places" : {
+          "low" : {
+            "folder" : "free"
+          }
+        },
+        "storedKeys" : {
+          "low" : "absent"
+        }
+      },
+      "name" : "merged thresholds clash",
+      "out" : {
+        "adds" : [
+
+        ],
+        "changes" : [
+
+        ],
+        "left_out" : [
+          "'low' was left out. The suggest threshold (85%) must be above 0% and below the hard threshold (80.5%), which can be at most 100%.",
+          "App settings were left out. 'old': The suggest threshold (96%) must be above 0% and below the hard threshold (95%), which can be at most 100%."
+        ],
+        "stays" : [
+          "App settings stay as they are."
+        ]
+      }
+    }
+  ],
+  "read" : [
+    {
+      "file" : "{\r\n  \"app\": \"AgentsSessionHopper\",\r\n  \"format\": 1,\r\n  \"check\": \"068a5cc4d25d1ab7\",\r\n  \"profiles\": [\r\n    {\r\n      \"name\": \"work\",\r\n      \"folder\": \".claude-work\",\r\n      \"label\": \"Plan \\\"A\\\" \\ud83d\\ude80\",\r\n      \"suggestThreshold\": 82.5,\r\n      \"extraUsage\": true\r\n    },\r\n    {\r\n      \"name\": \"default\",\r\n      \"folder\": \".claude\",\r\n      \"priority\": 2,\r\n      \"weeklyBlockThreshold\": 95.25\r\n    },\r\n    {\r\n      \"name\": \"other\"\r\n    }\r\n  ],\r\n  \"settings\": {\r\n    \"suggestThreshold\": 85,\r\n    \"hardThreshold\": 97,\r\n    \"weeklyBlockThreshold\": 100,\r\n    \"autoMove\": false,\r\n    \"moveNowAtHard\": false,\r\n    \"waitForReset\": true,\r\n    \"idleGuard\": true,\r\n    \"guardIdleMinutes\": 20.25,\r\n    \"alertStyles\": {\r\n      \"paid\": \"island\",\r\n      \"switch\": \"hairline\"\r\n    },\r\n    \"popups\": {\r\n      \"*\": {\r\n        \"paid\": false,\r\n        \"switch\": true\r\n      },\r\n      \"work\": {\r\n        \"usage-warning\": true\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+      "name" : "CRLF",
+      "refused" : null
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"f05796a1c280a013\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-desk-1\",\n      \"label\": \"Desk-1\"\n    }\n  ]\n}\n",
+      "name" : "desk is not a key",
+      "refused" : null
+    },
+    {
+      "file" : "{}",
+      "name" : "foreign",
+      "refused" : "This is not an AgentsSessionHopper profile file."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsMonitor\",\n  \"format\": 3,\n  \"check\": \"1733b517ccd60bdc\",\n  \"accounts\": []\n}\n",
+      "name" : "monitor",
+      "refused" : "This is an Agents Monitor account file. Import it in Agents Monitor."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 2,\n  \"check\": \"5691e3ac6267a13a\",\n  \"profiles\": null\n}\n",
+      "name" : "newer",
+      "refused" : "This profile file was made by a newer version. Update this app first."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 0,\n  \"check\": \"4e56ed5618a941a3\",\n  \"profiles\": []\n}\n",
+      "name" : "older",
+      "refused" : "This profile file format is not supported."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"5485b840a7d1ac6c\",\n  \"profiles\": [\n    {\n      \"name\": \"test\"\n    }\n  ]\n}\n",
+      "name" : "edited",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "\ufeff{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"6fe8c5a4d67f852c\",\n  \"profiles\": []\n}\n",
+      "name" : "BOM",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"448f5c63e9d588e2\",\n  \"profiles\": [],\n  \"future\": 1\n}\n",
+      "name" : "unknown key",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"09594e853577703e\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"name\": \"work\"\n    }\n  ]\n}\n",
+      "name" : "duplicate key",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"6aff2940b96e8af9\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"priority\": \"1\"\n    }\n  ]\n}\n",
+      "name" : "wrong type",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"7c06fb2663dd9110\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"suggestThreshold\": 85.00\n    }\n  ]\n}\n",
+      "name" : "number spelling",
+      "refused" : "The profile file was changed or damaged after the export. Export it again."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"dfbaccb84c363af7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u000ab\"\n    }\n  ]\n}\n",
+      "name" : "control character",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"56852fa145c04992\",\n  \"profiles\": [\n    {\n      \"name\": \"work\"\n    },\n    {\n      \"name\": \"Work\"\n    }\n  ]\n}\n",
+      "name" : "name clash",
+      "refused" : "The profile file has duplicate profile names."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"b3e8850597dbd4e3\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude\"\n    },\n    {\n      \"name\": \"two\",\n      \"folder\": \".Claude\"\n    }\n  ]\n}\n",
+      "name" : "folder clash",
+      "refused" : "The profile file has duplicate profile folders."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"bdb3b0189a79bac1\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"Two\"\n    },\n    {\n      \"name\": \"two\"\n    }\n  ]\n}\n",
+      "name" : "label clash",
+      "refused" : "The profile file has a label already used by another profile."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"e5c5adb728dfa8b0\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"hardThreshold\": 101\n    }\n  ]\n}\n",
+      "name" : "threshold range",
+      "refused" : "The profile file has invalid profile settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"3aade04c4017ef30\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"suggestThreshold\": 95,\n      \"hardThreshold\": 90\n    }\n  ]\n}\n",
+      "name" : "threshold order",
+      "refused" : "The profile file has invalid profile settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"583ded75f125d37b\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"priority\": 2147483648\n    }\n  ]\n}\n",
+      "name" : "priority range",
+      "refused" : "The profile file has invalid profile settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"268688e0db9b067e\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"extraPriority\": 11\n    }\n  ]\n}\n",
+      "name" : "extra priority range",
+      "refused" : "The profile file has invalid profile settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"95d68a084a189684\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"extraUsage\": false\n    }\n  ]\n}\n",
+      "name" : "false extra usage",
+      "refused" : "The profile file has invalid profile settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"1d87421a41b0fc72\",\n  \"profiles\": [],\n  \"settings\": {\n    \"guardIdleMinutes\": 241\n  }\n}\n",
+      "name" : "idle range",
+      "refused" : "The profile file has invalid app settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"ed4adf5c531defdb\",\n  \"profiles\": [],\n  \"settings\": {\n    \"alertStyles\": {\n      \"switch\": \"ribbon\"\n    }\n  }\n}\n",
+      "name" : "unknown style",
+      "refused" : "The profile file has invalid app settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"be5e5b5d42d789be\",\n  \"profiles\": [],\n  \"settings\": {\n    \"alertStyles\": {\n      \"unknown\": \"capsule\"\n    }\n  }\n}\n",
+      "name" : "unknown kind",
+      "refused" : "The profile file has invalid app settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"01c5710585bb69db\",\n  \"profiles\": [],\n  \"settings\": {\n    \"popups\": {\n      \"work\": {\n        \"paid\": true\n      }\n    }\n  }\n}\n",
+      "name" : "unknown popup profile",
+      "refused" : "The profile file has invalid app settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"cf1a53b4b782f2ae\",\n  \"profiles\": [\n    {\n      \"name\": \"work\"\n    }\n  ],\n  \"settings\": {\n    \"popups\": {\n      \"Work\": {},\n      \"work\": {}\n    }\n  }\n}\n",
+      "name" : "duplicate popup profiles",
+      "refused" : "The profile file has duplicate pop-up settings."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"8662de8612f80be8\",\n  \"profiles\": [\n    {\n      \"name\": \"p1\"\n    },\n    {\n      \"name\": \"p2\"\n    },\n    {\n      \"name\": \"p3\"\n    },\n    {\n      \"name\": \"p4\"\n    },\n    {\n      \"name\": \"p5\"\n    },\n    {\n      \"name\": \"p6\"\n    },\n    {\n      \"name\": \"p7\"\n    },\n    {\n      \"name\": \"p8\"\n    },\n    {\n      \"name\": \"p9\"\n    },\n    {\n      \"name\": \"p10\"\n    },\n    {\n      \"name\": \"p11\"\n    },\n    {\n      \"name\": \"p12\"\n    },\n    {\n      \"name\": \"p13\"\n    },\n    {\n      \"name\": \"p14\"\n    },\n    {\n      \"name\": \"p15\"\n    },\n    {\n      \"name\": \"p16\"\n    },\n    {\n      \"name\": \"p17\"\n    },\n    {\n      \"name\": \"p18\"\n    },\n    {\n      \"name\": \"p19\"\n    },\n    {\n      \"name\": \"p20\"\n    },\n    {\n      \"name\": \"p21\"\n    }\n  ]\n}\n",
+      "name" : "too many",
+      "refused" : "The profile file has more than 20 profiles."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"979b829f934efb95\",\n  \"profiles\": [\n    {\n      \"name\": \"CON\"\n    }\n  ]\n}\n",
+      "name" : "name CON",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"fc6ea1af9c94996d\",\n  \"profiles\": [\n    {\n      \"name\": \"COM1\"\n    }\n  ]\n}\n",
+      "name" : "name COM1",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"c91cda9b11cd0e71\",\n  \"profiles\": [\n    {\n      \"name\": \"lpt0\"\n    }\n  ]\n}\n",
+      "name" : "name lpt0",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"ecacbbe302f6248c\",\n  \"profiles\": [\n    {\n      \"name\": \"-flag\"\n    }\n  ]\n}\n",
+      "name" : "name -flag",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"b83523b18419ea78\",\n  \"profiles\": [\n    {\n      \"name\": \"C:\"\n    }\n  ]\n}\n",
+      "name" : "name C:",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"7df7ad739eab29d7\",\n  \"profiles\": [\n    {\n      \"name\": \"work/test\"\n    }\n  ]\n}\n",
+      "name" : "name work/test",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"4d1e6a263680ad58\",\n  \"profiles\": [\n    {\n      \"name\": \"work\\\\test\"\n    }\n  ]\n}\n",
+      "name" : "name work\\test",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"79ae5fa0352e2e8d\",\n  \"profiles\": [\n    {\n      \"name\": \"..\"\n    }\n  ]\n}\n",
+      "name" : "name ..",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"cf4cb6a9daec381d\",\n  \"profiles\": [\n    {\n      \"name\": \"\\u00eb\"\n    }\n  ]\n}\n",
+      "name" : "name \u00eb",
+      "refused" : "The profile file has an invalid profile name."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"6c92250adcf0e2e7\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-..\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-..",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"4df033bfb0f0e81c\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-a.\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-a.",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"d4a381aba006366f\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-mcp-store\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-mcp-store",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"32a06c8c650b5373\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-/bad\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-/bad",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"12e3041ac9871e68\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-a\\\\b\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-a\\b",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"aa9d67bbddcd0acd\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \"C:\"\n    }\n  ]\n}\n",
+      "name" : "folder C:",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"573a8ac924ae3fd3\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"59cf226081a986a4\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-team_sk-hidden\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-team_sk-hidden",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"459343ce6a7353f3\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"aa67e6868a6c419e\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"folder\": \".claude11111111111111111111111111111111\"\n    }\n  ]\n}\n",
+      "name" : "folder .claude11111111111111111111111111111111",
+      "refused" : "The profile file has an invalid profile folder."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"09ff853f0aa5f465\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a@\\ufe0ftest.org\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a@\\ufe0ftest.org",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"7674c188054799e0\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a/\\ufe0fb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a/\\ufe0fb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"e9ebd08175534523\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\\\\\ufe0fb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\\\\\ufe0fb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"64337eb0a63d36c9\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"sk-\\ufe0fsample\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label sk-\\ufe0fsample",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"1b009ddd01d1474e\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"Work SK-sample\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label Work SK-sample",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"61241cf60fac0260\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u061cb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u061cb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"3fc16f0cce1fee99\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u200eb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u200eb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"cd4416c87b0f9c36\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u200fb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u200fb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"ecdfa822da2bb9cb\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u202eb\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u202eb",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"f19ae0e95e3c1e80\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u2066b\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u2066b",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"24ab911386e5a7bb\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u2069b\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u2069b",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"6b7934e7653e1ad2\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u2028b\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u2028b",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"7313d9a77809a29f\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u2029b\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u2029b",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : "{\n  \"app\": \"AgentsSessionHopper\",\n  \"format\": 1,\n  \"check\": \"acaf5a9db9ae4690\",\n  \"profiles\": [\n    {\n      \"name\": \"work\",\n      \"label\": \"a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301\"\n    }\n  ]\n}\n",
+      "name" : "unsafe label a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301a\\u0301",
+      "refused" : "The profile file has an unsafe label."
+    },
+    {
+      "file" : {
+        "repeat" : " ",
+        "times" : 1048577
+      },
+      "name" : "oversize",
+      "refused" : "The profile file could not be read or is larger than 1 MB."
+    }
+  ],
+  "settings" : [
+    {
+      "language" : "en-US",
+      "name" : "settings",
+      "now" : 1800000000,
+      "time_zone" : "America/New_York"
+    }
+  ]
+}

@@ -82,6 +82,79 @@ public enum Gateway {
         return key
     }
 
+    public enum StoredKey: String, Codable, Sendable { case absent, present, unknown }
+
+    /// File import checks for a name-bound secret without asking the store for its value.
+    public static func storedKey(_ name: String, env: HopperEnvironment) -> StoredKey {
+        #if os(macOS)
+        return storedKey(name) { Shell.run("/usr/bin/security", $0, timeout: 10).status }
+        #else
+        let key = defaultKeyFile(Profile(name: name, dir: "", exportConfigDir: false), env: env)
+        let files = [key] + (credentialsDir(env).map { [URL(fileURLWithPath: $0).appendingPathComponent(name)] } ?? [])
+        let kinds = files.map(FileIO.kind)
+        if kinds.contains(.other) { return .unknown }
+        return kinds.allSatisfy { $0 == .missing } ? .absent : .present
+        #endif
+    }
+
+    #if os(macOS)
+    static func storedKey(_ name: String, find: ([String]) -> Int32) -> StoredKey {
+        let status = find(["find-generic-password", "-s", keychainService, "-a", name])
+        if status == 0 { return .present }
+        return status == 44 ? .absent : .unknown  // errSecItemNotFound (-25300), as an exit status
+    }
+    #endif
+
+    /// Only an orphaned default credential may be removed here.
+    public static func removeStoredProfileKey(_ name: String, env: HopperEnvironment) throws {
+        let profile = Profile(name: name, dir: "", exportConfigDir: false)
+        let file: URL?
+        #if os(macOS)
+        file = nil
+        #else
+        file = defaultKeyFile(profile, env: env)
+        #endif
+        try requireOrphanedKey(name, defaultFile: file, paths: env.paths)
+        guard usesUserHome(env) else { throw HopperError("Use your own home folder to remove a stored key or token.") }
+        #if !os(macOS)
+        if let dir = credentialsDir(env), FileIO.kind(URL(fileURLWithPath: dir).appendingPathComponent(name)) != .missing {
+            throw HopperError("Remove this name's credential from the service settings first.")
+        }
+        #endif
+        let removed = file.map { unlink($0.path) == 0 } ?? deleteStoredKey(profile, env: env)
+        guard removed else { throw HopperError("The stored key could not be removed.") }
+    }
+
+    static func requireOrphanedKey(_ name: String, defaultFile: URL?, paths: StatePaths) throws {
+        guard ProfileFile.validName(name) else { throw HopperError("Enter a valid profile name.") }
+        let profiles = try ProfileImport.snapshot(paths).config.profiles
+        guard !profiles.contains(where: { ProfileFile.fold($0.name) == ProfileFile.fold(name) }) else {
+            throw HopperError("'\(name)' is still in the profile list. Remove it from the list first.")
+        }
+        if let defaultFile {
+            let target = URL(fileURLWithPath: McpShare.resolvedPath(defaultFile))
+            let identity = FileIO.identity(target)
+            for p in profiles {
+                guard let key = p.keyFile else { continue }
+                let path = McpShare.resolvedPath(URL(fileURLWithPath: expand(key)))
+                if path == target.path || (identity != nil && identity == FileIO.identity(URL(fileURLWithPath: path))) {
+                    throw HopperError("'\(p.name)' uses this key file. Change that profile's key file first.")
+                }
+            }
+        }
+        if Profiles.hasRunningSession(on: [name], paths: paths) {
+            throw HopperError("A session may still be running on '\(name)'. End it before removing the stored key or token.")
+        }
+        guard try ProfileImport.snapshot(paths).config.profiles == profiles else {
+            throw HopperError("The profile list changed. Check it before removing the stored key or token.")
+        }
+    }
+
+    private static func usesUserHome(_ env: HopperEnvironment) -> Bool {
+        guard let real = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }) else { return false }
+        return env.home.standardizedFileURL.path == URL(fileURLWithPath: real).standardizedFileURL.path
+    }
+
     /// Stores `key` where `key(_:env:)` reads it. The key never goes on a command line.
     @discardableResult
     public static func storeKey(_ key: String, for p: Profile, env: HopperEnvironment) throws -> String {
@@ -110,8 +183,7 @@ public enum Gateway {
         guard p.keyFile == nil, p.name != legacyMcpBackupAccount else { return nil }
         #if os(macOS)
         // The Keychain is the real user's, whatever home a test plays: nothing is deleted from it then.
-        guard let real = getpwuid(getuid()).map({ String(cString: $0.pointee.pw_dir) }),
-              env.home.standardizedFileURL.path == URL(fileURLWithPath: real).standardizedFileURL.path else { return nil }
+        guard usesUserHome(env) else { return nil }
         if p.isGateway {
             guard (try? keychainKey(p))?.hasPrefix(SetupToken.prefix) == true else { return nil }
         } else {

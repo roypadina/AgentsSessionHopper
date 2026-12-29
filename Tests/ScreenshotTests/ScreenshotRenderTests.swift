@@ -25,7 +25,8 @@ private final class KeyLookWindow: NSWindow {
 @MainActor
 final class ScreenshotRenderTests: XCTestCase {
     /// `titleBar`: a Settings window as it looks, its buttons over the sidebar.
-    private func render<V: View>(_ view: V, name: String, dir: String, cropTop: Int = 0, titleBar: Bool = false) throws {
+    private func render<V: View>(_ view: V, name: String, dir: String, cropTop: Int = 0, titleBar: Bool = false,
+                                 dark: Bool? = nil, fitScroll: Bool = false) throws {
         let host = NSHostingView(rootView: view.environment(\.controlActiveState, .key))
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
@@ -38,11 +39,21 @@ final class ScreenshotRenderTests: XCTestCase {
             win.standardWindowButton(.zoomButton)?.isEnabled = false
         }
         // RENDER_DARK=1: the same renders in dark mode (a contrast check, not README images).
-        win.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["RENDER_DARK"] == nil ? .aqua : .darkAqua)
+        let isDark = dark ?? (ProcessInfo.processInfo.environment["RENDER_DARK"] != nil)
+        win.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
         win.contentView = host
         if titleBar { win.setContentSize(size) }
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        if fitScroll {
+            func findScroll(_ view: NSView) -> NSScrollView? {
+                (view as? NSScrollView) ?? view.subviews.lazy.compactMap(findScroll).first
+            }
+            let scroll = try XCTUnwrap(findScroll(host), name)
+            XCTAssertLessThanOrEqual(try XCTUnwrap(scroll.documentView).frame.height,
+                                     scroll.documentVisibleRect.height + 1, name)
+            XCTAssertFalse(win.isVisible)
+        }
         let shot: NSView = titleBar ? host.superview ?? host : host
         let scale = 2
         let rep = try XCTUnwrap(NSBitmapImageRep(
@@ -55,6 +66,53 @@ final class ScreenshotRenderTests: XCTestCase {
         let crop = try XCTUnwrap(cg.cropping(to: CGRect(x: 0, y: cropTop * scale, width: cg.width, height: cg.height - cropTop * scale)))
         let png = try XCTUnwrap(NSBitmapImageRep(cgImage: crop).representation(using: .png, properties: [:]))
         try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+    }
+
+    func test_renderProfileFileSheets() throws {
+        let (model, root) = try sampleModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let output = ProcessInfo.processInfo.environment["RENDER_PROFILE_FILES"]
+            .map { URL(fileURLWithPath: $0) } ?? root.appendingPathComponent("profile-file-renders")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let exported = try ProfileFile.export(env: model.env)
+        let home = model.env.home
+        var incoming = HopperConfig()
+        incoming.profiles = [try XCTUnwrap(model.config.profile(named: "personal")),
+                             Profile(name: "archive", dir: home.appendingPathComponent(".claude-work").path, exportConfigDir: true),
+                             Profile(name: "team", dir: home.appendingPathComponent(".claude-team").path, exportConfigDir: true)]
+        incoming.profiles[2].extraUsage = true
+        let file = try ProfileFile.read(ProfileFile.export(config: incoming, home: home).data)
+        let snapshot = try ProfileImport.snapshot(model.env.paths)
+        let facts = ProfileImport.facts(for: file, in: snapshot, env: model.env, storedKey: { _, _ in .absent })
+        let input = ImportProfileSheet.Input(file: file, source: snapshot, facts: facts)
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            try render(ExportProfileSheet(file: exported, save: {}), name: "export-profiles-\(suffix).png",
+                       dir: output.path, dark: dark, fitScroll: true)
+            try render(ImportProfileSheet(model: model, input: input), name: "import-profiles-\(suffix).png",
+                       dir: output.path, dark: dark, fitScroll: true)
+        }
+    }
+
+    func test_profileFileApplyAndUndoReloadTheModel() async throws {
+        let (model, root) = try sampleModel()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let env = model.env
+        let original = model.config
+        var incoming = HopperConfig()
+        incoming.profiles = [Profile(name: "team", dir: env.home.appendingPathComponent(".claude-team").path, exportConfigDir: true)]
+        let file = try ProfileFile.read(ProfileFile.export(config: incoming, home: env.home).data)
+        let snapshot = try ProfileImport.snapshot(env.paths)
+        let facts = ProfileImport.facts(for: file, in: snapshot, env: env, storedKey: { _, _ in .absent })
+        let plan = ProfileImport.plan(file, in: snapshot, facts: facts, env: env)
+        async let first = try? model.applyProfileFile(plan)
+        async let second = try? model.applyProfileFile(plan)
+        let results = await [first, second].compactMap { $0 }
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results.first?.logins.map(\.state), [.notChecked])
+        XCTAssertEqual(model.config.profiles.map(\.name), original.profiles.map(\.name) + ["team"])
+        try await model.undoProfileFile(XCTUnwrap(ProfileImport.planUndo(env: env)))
+        XCTAssertEqual(model.config, original)
     }
 
     /// Sample state: three profiles, two live sessions (one with a suggestion), a few hand-offs.

@@ -237,6 +237,31 @@ pane was first opened with, so restart those panes once too. The alias covers in
 scripts and cron jobs still run plain `claude`.
 Details in the [wiki](https://github.com/roypadina/AgentsSessionHopper/wiki).
 
+## Take your profiles to another computer
+
+In **Settings → Profiles**, choose **Export…**, review what goes in the file, then save it. Profile names
+are written as shown. The file carries Claude profile settings and leaves out sign-ins, API keys and
+API-key profiles, ntfy settings, commands, and history.
+
+On the other computer, choose **Import from File…** and review the preview. New profiles go at the end
+of the list. Turn on **Take over the settings too** to apply the file's settings to matching profiles and
+the app. **Allow paid extra usage as in the file** applies only to new profiles. Sign in from the result
+for any account that needs it.
+
+**Undo Import** restores the previous settings if the config still matches the import and no session is
+running on a profile it added. The folders and sign-ins stay on disk.
+
+```bash
+sessionhopper profiles export profiles.json           # use - for stdout, --force to replace a file
+sessionhopper profiles import profiles.json --dry-run # preview only
+sessionhopper profiles import profiles.json --yes     # add the profiles without a prompt
+sessionhopper profiles import --undo                  # review and undo the latest import
+sessionhopper profiles key old-work --remove          # remove a stored key or token for a name no longer in use
+```
+
+Use `--settings` and `--allow-paid` to opt in to the same choices from the command line. Without a terminal,
+use `--yes` to apply or undo. Bare `sessionhopper profiles import` still finds profiles on disk.
+
 ## OpenRouter as a last fallback
 
 An OpenRouter profile runs the same unmodified `claude` against [OpenRouter](https://openrouter.ai)

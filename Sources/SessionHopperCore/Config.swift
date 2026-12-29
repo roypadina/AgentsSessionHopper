@@ -216,12 +216,23 @@ public struct HopperConfig: Codable, Equatable, Sendable {
     public func save(_ paths: StatePaths) throws {
         // Nothing is saved over a file that cannot be read, whoever saves.
         if let why = Self.problem(paths) { throw HopperError(why) }
+        try validateForSave()
+        var new = self
+        // The stored ntfy token belongs to the server it was stored for, not to the one that is entered next.
+        let old = Self.load(paths).alerts
+        if new.alerts.ntfyTokenServer == nil, old.ntfyServer != nil, old.ntfyServer != new.alerts.ntfyServer { new.alerts.ntfyTokenServer = old.ntfyServer }
+        if new.alerts.ntfyServer == nil { new.alerts.ntfyTokenServer = nil }
+        try FileIO.encode(new, to: paths.config)
+    }
+
+    func validateForSave() throws {
+        func percent(_ value: Double) -> String { Int(exactly: value.rounded(.towardZero)).map(String.init) ?? String(value) }
         guard suggestThreshold > 0, suggestThreshold < hardThreshold, hardThreshold <= 100 else {
-            throw HopperError("thresholds must satisfy 0 < suggest (\(Int(suggestThreshold))) < hard (\(Int(hardThreshold))) <= 100")
+            throw HopperError("thresholds must satisfy 0 < suggest (\(percent(suggestThreshold))) < hard (\(percent(hardThreshold))) <= 100")
         }
         for p in profiles where p.suggestThreshold != nil || p.hardThreshold != nil {
             let s = suggest(p.name), h = hard(p.name)
-            guard s > 0, s < h, h <= 100 else { throw HopperError("\(p.name): thresholds must satisfy 0 < suggest (\(Int(s))) < park (\(Int(h))) <= 100") }
+            guard s > 0, s < h, h <= 100 else { throw HopperError("\(p.name): thresholds must satisfy 0 < suggest (\(percent(s))) < park (\(percent(h))) <= 100") }
         }
         guard Self.gatewayUses.contains(gatewayUse) else { throw HopperError("gateway use is one of: \(Self.gatewayUses.joined(separator: ", "))") }
         guard guardIdleMinutes.isFinite, guardIdleMinutes >= Self.minGuardIdleMinutes, guardIdleMinutes <= Self.maxGuardIdleMinutes else {
@@ -232,12 +243,6 @@ public struct HopperConfig: Codable, Equatable, Sendable {
         }
         try warmup.validate("warm-up")
         for p in profiles { try p.warmup?.validate(p.name) }
-        var new = self
-        // The stored ntfy token belongs to the server it was stored for, not to the one that is entered next.
-        let old = Self.load(paths).alerts
-        if new.alerts.ntfyTokenServer == nil, old.ntfyServer != nil, old.ntfyServer != new.alerts.ntfyServer { new.alerts.ntfyTokenServer = old.ntfyServer }
-        if new.alerts.ntfyServer == nil { new.alerts.ntfyTokenServer = nil }
-        try FileIO.encode(new, to: paths.config)
     }
 
     public func profile(named name: String) -> Profile? { profiles.first { $0.name == name } }

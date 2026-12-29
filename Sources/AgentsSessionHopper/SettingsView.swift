@@ -491,6 +491,7 @@ private struct ProfilesSettings: View {
                         .pdButton(small: true, tip: "Ask Claude Code which profiles are logged in")
                         .disabled(model.checkingLogins)
                 }
+                PDBlock { ProfileFileActions(model: model) }
             }
             if let err = model.lastError { PDProblem(err) }
         }
@@ -589,9 +590,11 @@ struct RenameProfileSheet: View {
 struct LoginBadge: View {
     @ObservedObject var model: AppModel
     let profile: Profile
+    var importedState: ProfileImport.Login.State? = nil
 
     var body: some View {
-        switch model.loggedIn[profile.name] {
+        let status = importedState.map { $0 == .signedIn } ?? model.loggedIn[profile.name]
+        switch status {
         case true?:
             Label(profile.isGateway ? "Key found" : "Logged in", systemImage: "checkmark.circle.fill")
                 .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Look.good)
@@ -604,6 +607,7 @@ struct LoginBadge: View {
                 Button("Copy command") { model.copyLoginCommand(profile) }
             }
             .menuStyle(.borderlessButton).fixedSize()
+            .accessibilityLabel("Log in to \(profile.displayName)")
         case nil:
             EmptyView()
         }

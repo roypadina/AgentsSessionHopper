@@ -58,6 +58,7 @@ final class AppModel: ObservableObject {
     private var quitReply: (() -> Void)?
     private var stopTimer: Timer?
     private var quitTimer: Timer?
+    private var quitDeadlineReached = false
     private var skillInstall: Task<Void, Never>?
     private var cloudOperations: [String: (stop: Terminator, action: String)] = [:]
 
@@ -67,7 +68,7 @@ final class AppModel: ObservableObject {
                             reply: @escaping () -> Void) -> NSApplication.TerminateReply {
         if quitReply != nil { return .terminateLater }
         closing = true
-        guard !cloudOperations.isEmpty || skillInstall != nil else { return .terminateNow }
+        guard !cloudOperations.isEmpty || skillInstall != nil || profileFileWriting else { return .terminateNow }
         quitReply = reply
         let stopTimer = Timer(timeInterval: wait, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -87,7 +88,8 @@ final class AppModel: ObservableObject {
                                                 detail: "Skill installation interrupted at quit. Open Setup to check which profiles have it."),
                                     self.env.paths)
                 }
-                self.finishTermination()
+                self.quitDeadlineReached = true
+                self.finishTerminationIfIdle()
             }
         }
         self.stopTimer = stopTimer
@@ -102,7 +104,10 @@ final class AppModel: ObservableObject {
     private nonisolated static let quitRunLoopModes: [RunLoop.Mode] = [.common, .modalPanel]
 
     private func finishTerminationIfIdle() {
-        if cloudOperations.isEmpty, skillInstall == nil { finishTermination() }
+        // A profile file transaction has no child to stop. Let it finish saving or rolling back.
+        if !profileFileWriting, quitDeadlineReached || (cloudOperations.isEmpty && skillInstall == nil) {
+            finishTermination()
+        }
     }
 
     private func finishTermination() {
@@ -364,6 +369,47 @@ final class AppModel: ObservableObject {
     /// Logged-in state per profile from `claude auth status` (nil = not checked or claude not found).
     @Published private(set) var loggedIn: [String: Bool] = [:]
     @Published private(set) var checkingLogins = false
+    @Published private(set) var profileFileWriting = false
+
+    func applyProfileFile(_ plan: ProfileImport.Plan) async throws -> ProfileImport.Result {
+        let result = try await writeProfileFile { try ProfileImport.apply(plan, env: $0) }
+        for profile in result.added { loggedIn[profile.name] = nil }
+        return result
+    }
+
+    func undoProfileFile(_ plan: ProfileImport.Undo) async throws {
+        try await writeProfileFile { try ProfileImport.undo(plan, env: $0) }
+        loggedIn = loggedIn.filter { config.profile(named: $0.key) != nil }
+    }
+
+    func writeProfileFile<T: Sendable>(_ write: @escaping @Sendable (HopperEnvironment) throws -> T) async throws -> T {
+        guard !closing else { throw HopperError("The app is quitting. Open it again to change profiles.") }
+        guard !profileFileWriting else { throw HopperError("A profile file change is already in progress.") }
+        profileFileWriting = true
+        let env = env
+        return try await withCheckedThrowingContinuation { continuation in
+            Task.detached {
+                let result = Result { try write(env) }
+                RunLoop.main.perform(inModes: Self.quitRunLoopModes) {
+                    MainActor.assumeIsolated {
+                        self.refresh()
+                        self.profileFileWriting = false
+                        self.finishTerminationIfIdle()
+                        continuation.resume(with: result)
+                    }
+                }
+            }
+        }
+    }
+
+    func checkProfileFileLogins(_ result: ProfileImport.Result) async -> ProfileImport.Result {
+        let env = env
+        let checked = await Task.detached { ProfileImport.checkLogins(result, env: env) }.value
+        for (profile, login) in zip(checked.added, checked.logins) where config.profile(named: profile.name) == profile {
+            loggedIn[login.name] = login.state == .notChecked ? nil : login.state == .signedIn
+        }
+        return checked
+    }
 
     /// Profiles on disk that are not in the list yet.
     var discovered: [Profile] {
