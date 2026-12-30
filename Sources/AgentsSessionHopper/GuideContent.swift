@@ -27,7 +27,7 @@ enum GuideApp {
     }
 
     /// A release with Added/Changed entries that deliberately gets no What's New page: set to that version.
-    static let reviewedFor = "1.34.2"
+    static let reviewedFor = "1.35.0"
 
     static let tour: [GuidePage] = [
         GuidePage(tour: "menu-bar", introduced: "1.25.0",
@@ -38,7 +38,7 @@ enum GuideApp {
                   title: "One profile per Claude account",
                   text: "Each of your own accounts gets its own Claude Code folder, logged in with Claude Code's own login. Run Setup Again… in Settings › General finds or adds them; Settings › Profiles lists them.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles),
-        GuidePage(tour: "profile-file", introduced: "NEXT",
+        GuidePage(tour: "profile-file", introduced: "1.35.0",
                   title: "Take your profiles with you",
                   text: "In Settings › Profiles, choose Export… and save the list. On the other computer, choose Import from File… and review the preview. Existing settings and paid extra usage are opt-in. Sign in to each account that needs it.",
                   picture: "An import preview that adds Work in a new folder and leaves Personal as it is.", art: .profileFile),
@@ -107,14 +107,14 @@ enum GuideApp {
                   text: "The menu-bar window has a card for each profile and a ring of their states in the header. Pop-ups keep their shapes in the new colours, and Island is no longer black. Settings has its pages in a sidebar.",
                   picture: "The menu-bar window in light and in dark, side by side: a ring in the header and a card each for Personal, Work and Team.", art: .look,
                   guide: "menu-bar"),
-        GuidePage(news: "profile-file", introduced: "NEXT",
+        GuidePage(news: "profile-file", introduced: "1.35.0",
                   title: "Export and import your profiles",
                   text: "Settings › Profiles can save a profile list to a file and preview it on another computer. The file leaves out sign-ins and keys. Use Undo Import to restore the previous settings while they still match the import.",
                   picture: "An import preview that adds Work in a new folder and leaves Personal as it is.", art: .profileFile,
                   guide: "profile-file"),
-        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.34.2", changed: "Lists the fixes in this update",
+        GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.35.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
-                  text: "Settings and Setup now name everything the app uses the network for; the text in Alerts was incomplete. Quitting waits for a cloud job change or a skill installation. Your own hooks and status line stay. All Release Notes has the rest.",
+                  text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash. The menu-bar window cuts a long profile name only when its row has no free room.",
                   picture: "Settings, Profiles: Personal, Work and Team, each with its folder and logged in.", art: .profiles)
     ]
 }
