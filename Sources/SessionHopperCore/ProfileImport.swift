@@ -46,6 +46,10 @@ public enum ProfileImport {
         public fileprivate(set) var stays: [String] = []
         public let choices: Choices
         public var hasPaidUse: Bool { file.hasPaidUse }
+        /// The choice about paid use changes something: only a profile this import adds takes it from the file.
+        public var offersPaidUse: Bool {
+            added.contains { profile in file.profiles.contains { $0.name == profile.name && $0.extraUsage == true } }
+        }
         public var hasChanges: Bool { refusal == nil && next != source.config }
         public fileprivate(set) var refusal: String?
 

@@ -197,7 +197,7 @@ struct ImportProfileSheet: View {
             if !plan.hasChanges, plan.refusal == nil { Text("Nothing to import.") }
             PDGroup {
                 PDToggle("Take over the settings too", isOn: $choices.settings)
-                if plan.hasPaidUse { PDToggle("Allow paid extra usage as in the file", isOn: $choices.allowPaid) }
+                if plan.offersPaidUse { PDToggle("Allow paid extra usage as in the file", isOn: $choices.allowPaid) }
             }
             .disabled(working)
         } leading: {

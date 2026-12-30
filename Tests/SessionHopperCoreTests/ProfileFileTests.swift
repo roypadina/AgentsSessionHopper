@@ -182,6 +182,7 @@ final class ProfileImportTests: XCTestCase {
                          [("name", "\"default\""), ("folder", "\".claude\"")]])
         let preview = try plan(box, text)
         XCTAssertTrue(preview.hasPaidUse)
+        XCTAssertTrue(preview.offersPaidUse)
         XCTAssertFalse(preview.choices.allowPaid)
         let applied = try ProfileImport.apply(preview, env: env, storedKey: noKey)
         XCTAssertEqual(applied.logins.map(\.state), [.notChecked, .notChecked])

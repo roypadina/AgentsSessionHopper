@@ -119,3 +119,25 @@ final class ProfileImportCLITests: XCTestCase {
         XCTAssertTrue(removed.stderr.contains("still in the profile list"))
     }
 }
+
+extension ProfileImportCLITests {
+    /// The file asks for paid extra usage for a profile that is already in the list: import changes nothing about it,
+    /// so the preview must neither say paid use "stays off" when it is on here, nor point to --allow-paid when that does nothing.
+    func testPaidUseWordsForAProfileThatIsAlreadyHere() throws {
+        let h = try Harness()
+        defer { h.cleanup() }
+        XCTAssertEqual(try h.run(["profiles", "extra", "default", "on"]).code, 0)
+        let file = h.t.appendingPathComponent("profiles.json").path
+        XCTAssertEqual(try h.run(["profiles", "export", file]).code, 0)
+
+        let on = try h.run(["profiles", "import", file, "--dry-run"]).stdout
+        XCTAssertFalse(on.contains("It stays off"), "paid extra usage is on for 'default' here:\n\(on)")
+
+        XCTAssertEqual(try h.run(["profiles", "extra", "default", "off"]).code, 0)
+        let off = try h.run(["profiles", "import", file, "--dry-run"]).stdout
+        let allowed = try h.run(["profiles", "import", file, "--dry-run", "--allow-paid"]).stdout
+        XCTAssertTrue(off.contains("Nothing to import."))
+        XCTAssertTrue(allowed.contains("Nothing to import."))
+        XCTAssertFalse(off.contains("unless you add --allow-paid"), "--allow-paid changes nothing here:\n\(off)")
+    }
+}

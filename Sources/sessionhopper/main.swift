@@ -645,7 +645,9 @@ func profileFileCommand(_ a: [String]) -> Int32 {
             out(title)
             lines.forEach { out("  " + $0) }
         }
-        if plan.hasPaidUse {
+        if plan.hasPaidUse, !plan.offersPaidUse {
+            out("The file asks for paid extra usage, but for no profile that this import adds. Paid use stays as it is here.")
+        } else if plan.hasPaidUse {
             out("The file asks for paid extra usage. " + (choices.allowPaid ? "--allow-paid allows it for added profiles." : "It stays off unless you add --allow-paid."))
         }
         if let refusal = plan.refusal { die(refusal) }
