@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The Welcome window includes the switch to share anonymous usage data.
 - Settings › Profiles and `sessionhopper profiles export` can save a Claude profile list for another computer. File import previews the changes, lets you opt in to settings and paid extra usage, and offers Undo Import. `profiles import --dry-run` says when the file asks for paid extra usage, also with `--json`. Sign-ins, keys, and history stay on the original computer.
 - `sessionhopper profiles key <name> --remove` removes a default stored key or token for a name that is no longer in the profile list and has no running session.
 

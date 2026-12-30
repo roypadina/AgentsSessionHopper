@@ -598,7 +598,7 @@ Release builds of the Mac app only; the CLI and the Linux build never send anyth
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentsSessionHopper/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
 
-**Turn it off:** Settings → General → Usage Data, or `defaults write com.padina.agents-session-hopper usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
+**Turn it off:** The Welcome window, Settings → General → Usage Data, or `defaults write com.padina.agents-session-hopper usageDataEnabled -bool false`. Off deletes the random ID and any counts not yet sent, and nothing more is sent.
 
 **Bug reports and feature requests** you send from the app go through the same relay (which stores them too) and become public GitHub issues. They hold what you type, how many seconds the form was open (an anti-spam check) and, ticked by default (untick to leave them out), the app and Mac details shown under the checkbox: app and macOS version, Apple Silicon or Intel, how many subscription and pay-per-use profiles you have, and whether auto-move, phone alerts and warm-up are on. The event log is never attached. Source builds (without the release relay) open GitHub in your browser instead and send nothing.
 

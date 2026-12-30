@@ -32,7 +32,10 @@ enum WelcomeWindow {
             w.center()
             window = w
         }
-        if let window { AccessoryWindows.shared.show(window) }
+        if let window {
+            UsageData.holdUntilClosed(window)
+            AccessoryWindows.shared.show(window)
+        }
     }
 }
 
@@ -59,6 +62,7 @@ struct WelcomeView: View {
             row("questionmark.circle", "Icon missing?",
                 "Open AgentsSessionHopper again from Applications to get Settings. A full menu bar can hide the icon.")
             LaunchAtLoginToggle()
+            UsageDataWelcomeToggle()
             SupportBox()
             HStack {
                 Button("Set Up Profiles…", action: onSetUp).pdButton(tip: "Add your accounts, step by step")
@@ -68,7 +72,7 @@ struct WelcomeView: View {
         }
         .foregroundStyle(Look.theme.ink)
         .padding(24)
-        .frame(width: 440)
+        .frame(width: 480)
         .windowLook()
     }
 
@@ -78,6 +82,23 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(PDType.title)
                 Text(detail).foregroundStyle(Look.theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The switch with one short line, for the Welcome window. The same in every app.
+struct UsageDataWelcomeToggle: View {
+    @AppStorage(UsageData.enabledKey) private var on = true
+
+    var body: some View {
+        if !UsageData.endpoint().isEmpty {
+            PDGroup {
+                PDToggle(
+                    "Share anonymous usage data",
+                    caption: "Once a day, with a random ID: app and macOS versions, settings, use counts and which of my other apps are installed. Change it later in Settings › General › Usage Data.",
+                    isOn: Binding(get: { on }, set: { UsageData.enabled = $0 })
+                )
             }
         }
     }

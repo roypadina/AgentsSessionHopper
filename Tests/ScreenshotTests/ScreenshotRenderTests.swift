@@ -178,6 +178,9 @@ final class ScreenshotRenderTests: XCTestCase {
         PDApp.icon = NSImage(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().appendingPathComponent("../../Assets/icons/AppIcon-1024.png").standardizedFileURL)
         NSApplication.shared.applicationIconImage = PDApp.icon
+        let endpoint = UsageData.endpoint
+        UsageData.endpoint = { "http://127.0.0.1:8787" }
+        defer { UsageData.endpoint = endpoint }
         try render(WelcomeView(onSetUp: {}, onDone: {}).background(Color(nsColor: .windowBackgroundColor)), name: "welcome.png", dir: dir)
         try render(PopoverView(model: model).background(Color(nsColor: .windowBackgroundColor)), name: "popover.png", dir: dir)
         // Only the images the README shows: an unshown render is an orphan file.
