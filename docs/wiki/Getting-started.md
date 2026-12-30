@@ -43,6 +43,23 @@ sessionhopper doctor
 
 It must say that all profiles share one `projects/` folder, or sessions cannot move between them.
 
+### Moving your profiles to another computer
+
+On the first computer, choose **Settings → Profiles → Export…**, check what goes in the file, and save it. On the other one, choose **Import from File…** and read the preview before you click **Import**.
+
+```bash
+sessionhopper profiles export profiles.json             # on the first computer
+sessionhopper profiles import profiles.json --dry-run   # on the other one: preview only
+sessionhopper profiles import profiles.json             # add them, after a prompt
+sessionhopper profiles import --undo                    # review and undo the latest import
+```
+
+- The file holds your Claude profile settings. Profile names are written as shown. It leaves out sign-ins, API keys and API-key profiles, ntfy settings, commands and history.
+- New profiles go to the end of the list. Sign in from the result for any account that needs it.
+- **Take over the settings too** (`--settings`) applies the file's settings to matching profiles and to the app.
+- Paid extra usage stays off unless you choose **Allow paid extra usage as in the file** (`--allow-paid`). That applies only to new profiles.
+- **Undo Import** restores the previous settings if the config still matches the import and no session is running on a profile it added. The folders and sign-ins stay on disk.
+
 ## 2. Start sessions through sessionhopper
 
 ```bash

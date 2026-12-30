@@ -23,6 +23,14 @@ sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `c
                                         (--stale: only profiles with no sample in 6 h; the app does this by itself)
 sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
                         |remove <name>|order a,b,c|export-config-dir <name> on|off]
+sessionhopper profiles export <file>|- [--force]
+                                          write your Claude profile list for another computer (- = stdout;
+                                          --force replaces a file)
+sessionhopper profiles import <file> [--dry-run [--json]] [--yes] [--settings] [--allow-paid]
+                                          preview and add profiles from such a file (--settings: also apply its
+                                          settings; --allow-paid: allow paid extra usage on added profiles;
+                                          --yes: no prompt, needed without a terminal)
+sessionhopper profiles import --undo [--yes]  review and undo the latest file import
 sessionhopper profiles share <name> [--dry-run]  link history, task lists, /rewind and setup to the first profile
                                           and the live-session list (messaging across accounts)
 sessionhopper profiles label <name> <text>|--clear  display name shown in the app, `status` and `profiles list`
@@ -50,6 +58,8 @@ sessionhopper profiles add <name> --gateway <url> [--model opus=<name> ...] [--k
                                           any Anthropic-compatible gateway (e.g. LiteLLM in front of an OpenAI key)
 sessionhopper profiles key <name> < file  store that profile's secret: its API key, or for a Claude profile on a
                                           server a `claude setup-token` (Keychain on macOS, private file on Linux)
+sessionhopper profiles key <name> --remove  remove a stored key or token (in its default place) for a name that is
+                                          no longer in the list and has no running session
 sessionhopper login <profile>             run `claude auth login` for that profile
 sessionhopper login <profile> --token     make a `claude setup-token` for it in a throwaway folder, paste it
                                           (several lines are fine), check it works and is not another profile's account
@@ -116,6 +126,7 @@ command) follows Claude Code's own resume hint: see [How it works](How-it-works#
 
 ## Notes
 
+- `profiles import` without a file still finds the profiles already on this computer. With a file, see [Getting started](Getting-started#moving-your-profiles-to-another-computer).
 - `config guard on|off` switches the idle guard (default on; off and the idle time apply at once, on applies from a session's next start or move); `config guard-idle <min>` sets the idle time before a check (default 20, 2 to 240; the first check comes after that plus up to a quarter of it, max 2 min, so many sessions don't fire at once). Same as Settings → General → Idle Guard. `status` shows `guard: done (…)` per session.
 
 - `switch` without a profile picks the next one in order with room. `--now` moves mid-turn; the

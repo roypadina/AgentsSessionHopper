@@ -10,6 +10,9 @@ tiny message after a window ends so the next one starts earlier. The log shows i
 `warmup`). The other cause is the usage refresh, which can also start an idle account's window. Turn warm-up off
 with `sessionhopper warmup off`.
 
+**Can I move my profiles to another computer?** Yes: export the list and import it there. Sign-ins and keys stay
+behind, so you sign in again. See [Getting started](Getting-started#moving-your-profiles-to-another-computer).
+
 **Does it move sessions on its own?** Only if you turn on **Move without asking** (off by default).
 Otherwise every move is your click or command. Parking past the plan limit only ever ends a session (and
 then waits for its own profile's usage window to reset); it never moves one.
