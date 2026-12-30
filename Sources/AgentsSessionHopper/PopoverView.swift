@@ -39,7 +39,12 @@ struct PopoverView: View {
                             .pdButton(.filled, tip: "Add your Claude accounts")
                     }
                 }
-                ForEach(model.config.profiles) { ProfileRow(model: model, profile: $0) }
+                let names = model.config.profiles.filter { !$0.isGateway }.map { UsageRow.identityWidth($0.displayName) }
+                let columns = UsageRow.columns(widest: names.max() ?? 0,
+                                               anySessions: model.config.profiles.contains { !model.snapshot.sessions(on: $0.name).isEmpty })
+                ForEach(model.config.profiles) {
+                    ProfileRow(model: model, profile: $0, nameColumn: columns.name, sessionsSlot: columns.sessionsSlot)
+                }
             }
             .padding(10)
         }
@@ -126,6 +131,8 @@ struct MoreMenu: View {
 struct ProfileRow: View {
     @ObservedObject var model: AppModel
     let profile: Profile
+    let nameColumn: CGFloat
+    let sessionsSlot: Bool
 
     var body: some View {
         let s = model.snapshot
@@ -145,7 +152,8 @@ struct ProfileRow: View {
             UsageRow(name: profile.displayName, role: profile.isGateway ? .quiet : severity.role,
                      symbol: profile.isGateway && severity != .paused ? "dollarsign" : severity.symbol,
                      percent: w?.window.usedPercentage, usage: w.map { "\($0.name) \(percentText($0.window.usedPercentage))" } ?? "–",
-                     payPerUse: profile.isGateway, spent: spend?.amount, email: s.emails[profile.name], next: next, resets: resets, hint: resetHint)
+                     payPerUse: profile.isGateway, spent: spend?.amount, email: s.emails[profile.name], next: next, resets: resets, hint: resetHint,
+                     nameColumn: nameColumn, sessionsSlot: sessionsSlot)
             .help([profile.displayName == profile.name ? profile.name : "\(profile.displayName) (\(profile.name))", five.map { "5h \(percentText($0))" }, week.map { "7d \(percentText($0))" }, l?.note(now: s.now)]
                 .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
             .accessibilityElement(children: .ignore)
@@ -154,11 +162,13 @@ struct ProfileRow: View {
                 : "\(profile.displayName), \(s.emails[profile.name].map { $0 + ", " } ?? "")\(severity.spoken), 5-hour usage \(spoken(five)), weekly \(spoken(week))")
             .accessibilityValue([next, resets, resetHint].compactMap { $0 }.joined(separator: ", "))
 
-            SessionsMenu(model: model, sessions: sessions)
-                .frame(width: UsageRow.sessionsWidth, alignment: .trailing)
-                .opacity(sessions.isEmpty ? 0 : 1)
-                .disabled(sessions.isEmpty)
-                .accessibilityHidden(sessions.isEmpty)
+            if sessionsSlot {
+                SessionsMenu(model: model, sessions: sessions)
+                    .frame(width: UsageRow.sessionsWidth, alignment: .trailing)
+                    .opacity(sessions.isEmpty ? 0 : 1)
+                    .disabled(sessions.isEmpty)
+                    .accessibilityHidden(sessions.isEmpty)
+            }
         }
         .usageCard()
         .contextMenu { PauseMenu(model: model, profile: profile) }
@@ -213,7 +223,26 @@ struct UsageRow: View {
     let next: String
     var resets: String?
     var hint: String?
+    var nameColumn: CGFloat = UsageRow.nameWidth
+    var sessionsSlot = true
     @Environment(\.pdTheme) private var theme
+
+    /// The room a name takes uncut.
+    static func identityWidth(_ name: String) -> CGFloat {
+        let system = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        let font = system.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 13) } ?? system  // PDType.rowTitle
+        return (name as NSString).size(withAttributes: [.font: font]).width + 1
+    }
+
+    /// The name column of the rows with a bar, for the longest name (`widest`): `nameWidth`, and more when it needs it
+    /// and the bar keeps 48 pt. Without any sessions button, its room goes to a name that has no other.
+    static func columns(widest: CGFloat, anySessions: Bool) -> (name: CGFloat, sessionsSlot: Bool) {
+        // The row inside its card and sign, less usage, the smallest bar and the two gaps.
+        let most: CGFloat = 328 - usageWidth - 48 - 16, slot = sessionsWidth + 8
+        let need = widest.rounded(.up)
+        let keep = anySessions || need <= most - slot
+        return (max(nameWidth, min(need, keep ? most - slot : most)), keep)
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
@@ -224,7 +253,8 @@ struct UsageRow: View {
                         Text(name).font(Self.nameFont).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
                         if let spent { Text(spent).font(Self.usageFont).foregroundStyle(theme.secondaryInk).fixedSize() }
                     } else {
-                        Text(name).font(Self.nameFont).foregroundStyle(theme.ink).lineLimit(1).frame(width: Self.nameWidth, alignment: .leading)
+                        Text(name).font(Self.nameFont).foregroundStyle(theme.ink).lineLimit(1).truncationMode(.middle)  // the end often tells two names apart
+                            .frame(width: nameColumn, alignment: .leading)
                         UsageBar(percent: percent ?? 0, role: role).opacity(percent == nil ? 0 : 1)
                         Text(usage).font(Self.usageFont).foregroundStyle(theme.secondaryInk).frame(width: Self.usageWidth, alignment: .trailing)
                     }
@@ -240,7 +270,7 @@ struct UsageRow: View {
                 }
                 .font(PDType.small).foregroundStyle(theme.secondaryInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.trailing, -(Self.sessionsWidth + 8))  // these lines run on below the sessions button
+                .padding(.trailing, sessionsSlot ? -(Self.sessionsWidth + 8) : 0)  // these lines run on below the sessions button
             }
             .padding(.top, 3)
         }

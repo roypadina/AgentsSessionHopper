@@ -40,6 +40,18 @@ final class PopoverWidthTests: XCTestCase {
         XCTAssertLessThanOrEqual(width(Text("second-team").font(UsageRow.nameFont)), UsageRow.nameWidth)
     }
 
+    func test_theNameTakesTheFreeRoomOfItsRow() {
+        for name in ["internal-tools", "second-team"] {
+            let widest = UsageRow.identityWidth(name)
+            XCTAssertLessThanOrEqual(widest, UsageRow.columns(widest: widest, anySessions: true).name, name)
+        }
+        XCTAssertEqual(UsageRow.columns(widest: 40, anySessions: true).name, UsageRow.nameWidth)
+        XCTAssertEqual(UsageRow.columns(widest: 400, anySessions: true).name, 102)
+        XCTAssertTrue(UsageRow.columns(widest: 90, anySessions: false).sessionsSlot)
+        XCTAssertFalse(UsageRow.columns(widest: 150, anySessions: false).sessionsSlot)
+        XCTAssertEqual(UsageRow.columns(widest: 400, anySessions: false).name, 206)
+    }
+
     func test_sessionsButtonFits() {
         XCTAssertLessThanOrEqual(width(Button {} label: { SessionsLabel(count: 12) }.buttonStyle(PDButtonStyle(small: true))), UsageRow.sessionsWidth)
     }

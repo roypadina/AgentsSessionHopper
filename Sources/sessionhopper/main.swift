@@ -69,7 +69,7 @@ let usage = """
       sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
                               |remove <name>|order a,b,c|export-config-dir <name> on|off]
       sessionhopper profiles export <file>|- [--force]   write a portable profile list (- for stdout)
-      sessionhopper profiles import <file> [--dry-run] [--yes] [--settings] [--allow-paid]
+      sessionhopper profiles import <file> [--dry-run [--json]] [--yes] [--settings] [--allow-paid]
       sessionhopper profiles import --undo [--yes]        undo the latest file import
       sessionhopper profiles label <name> <text>|--clear  display name shown in the app and lists; the name itself never changes
       sessionhopper profiles share <name> [--dry-run]  link history, task lists, /rewind and setup to the first profile
@@ -625,17 +625,28 @@ func profileFileCommand(_ a: [String]) -> Int32 {
         }
         let flags = Set(a.dropFirst(2))
         guard !a[1].hasPrefix("-"), flags.count == a.count - 2,
-              flags.isSubset(of: ["--dry-run", "--yes", "--settings", "--allow-paid"]) else {
-            die("Usage: sessionhopper profiles import <file> [--dry-run] [--yes] [--settings] [--allow-paid]")
+              flags.isSubset(of: ["--dry-run", "--yes", "--settings", "--allow-paid", "--json"]),
+              !flags.contains("--json") || flags.contains("--dry-run") else {
+            die("Usage: sessionhopper profiles import <file> [--dry-run [--json]] [--yes] [--settings] [--allow-paid]")
         }
         let file = try ProfileFile.read(from: URL(fileURLWithPath: a[1]))
         let source = try ProfileImport.snapshot(env.paths)
         let choices = ProfileImport.Choices(settings: flags.contains("--settings"), allowPaid: flags.contains("--allow-paid"))
         let facts = ProfileImport.facts(for: file, in: source, env: env)
         let plan = ProfileImport.plan(file, in: source, facts: facts, choices: choices, env: env)
+        if flags.contains("--json") {
+            let report: [String: Any] = ["adds": plan.adds, "changes": plan.changes, "leftOut": plan.leftOut, "stays": plan.stays,
+                                         "asksPaidUse": plan.hasPaidUse, "allowPaid": choices.allowPaid, "hasChanges": plan.hasChanges,
+                                         "refusal": plan.refusal as Any? ?? NSNull()]
+            out(String(decoding: try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys]), as: UTF8.self))
+            return plan.refusal == nil ? 0 : 1
+        }
         for (title, lines) in [("Adds", plan.adds), ("Changes", plan.changes), ("Left out", plan.leftOut), ("Stays", plan.stays)] {
             out(title)
             lines.forEach { out("  " + $0) }
+        }
+        if plan.hasPaidUse {
+            out("The file asks for paid extra usage. " + (choices.allowPaid ? "--allow-paid allows it for added profiles." : "It stays off unless you add --allow-paid."))
         }
         if let refusal = plan.refusal { die(refusal) }
         if !plan.hasChanges { out("Nothing to import."); return 0 }

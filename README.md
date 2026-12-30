@@ -260,7 +260,7 @@ sessionhopper profiles key old-work --remove          # remove a stored key or t
 ```
 
 Use `--settings` and `--allow-paid` to opt in to the same choices from the command line. Without a terminal,
-use `--yes` to apply or undo. Bare `sessionhopper profiles import` still finds profiles on disk.
+use `--yes` to apply or undo. `--dry-run` says when the file asks for paid extra usage; add `--json` for scripts. Bare `sessionhopper profiles import` still finds profiles on disk.
 
 ## OpenRouter as a last fallback
 

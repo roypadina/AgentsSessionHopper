@@ -35,6 +35,15 @@ final class ProfileImportCLITests: XCTestCase {
             XCTAssertEqual(to.read("state/config.json"), before)
             XCTAssertFalse(FileManager.default.fileExists(atPath: to.home.appendingPathComponent(folder).path))
         }
+        let paidLine = "The file asks for paid extra usage."
+        XCTAssertTrue(try to.run(["profiles", "import", file, "--dry-run"]).stdout.contains(paidLine + " It stays off"))
+        let report = try to.run(["profiles", "import", file, "--dry-run", "--json"])
+        XCTAssertEqual(report.code, 0, report.stderr)
+        let facts = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(report.stdout.utf8)) as? [String: Any])
+        XCTAssertEqual(facts["asksPaidUse"] as? Bool, true)
+        XCTAssertEqual(facts["allowPaid"] as? Bool, false)
+        XCTAssertEqual(try to.run(["profiles", "import", file, "--json"]).code, 1)
+        XCTAssertEqual(to.read("state/config.json"), before)
         let result = try to.run(["profiles", "import", file, "--yes"])
         XCTAssertEqual(result.code, 0, result.stderr)
         XCTAssertTrue(result.stdout.contains("'\(name)' is signed in."))
