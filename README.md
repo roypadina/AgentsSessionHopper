@@ -604,7 +604,7 @@ The complete list of fields is one function: `UsageData.report` in [UsageData.sw
 
 ## Updating
 
-In Settings → About → Updates, choose Right away, Once a week, Quietly, or Never check. Check for Updates… is also available in the About window. When an update is ready, choose Install Update from the menu to read what changed and install it. An in-app update needs no `xattr`
+In Settings → About → Updates, choose when a pop-up tells you about a new version: **When it is out**, **Once a week** or **Never**. A new version always shows in Settings and the menu. Turn off **Check for new versions every day** to stop the checks. Check for Updates… is also available in the About window. When an update is ready, choose Install Update from the menu to read what changed and install it. An in-app update needs no `xattr`
 step. Homebrew users can also run `brew upgrade --cask agents-session-hopper`. The CLI updates with the app. Running terminal sessions keep the version they started with until their next start; to have them switch in place, start them with `SESSIONHOPPER_LIVE_UPDATE=1` (opt-in, 1.32.0 and later): after an update a running session moves to the new version within about a minute, without restarting the conversation or Claude Code.
 
 ## Build from source

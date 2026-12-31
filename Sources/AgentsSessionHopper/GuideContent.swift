@@ -115,7 +115,7 @@ enum GuideApp {
         GuidePage(news: "update-choice", introduced: "NEXT",
                   title: "Updates and alerts on your terms",
                   text: "Choose when to hear about new versions in Settings › About. Drag alerts to move them or choose Snooze to see them later if they still apply.",
-                  picture: "The Updates settings with Quietly selected and an update ready.", art: .updates, guide: "alert-styles"),
+                  picture: "The Updates settings with Once a week selected and an update ready.", art: .updates, guide: "alert-styles"),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.35.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash. The menu-bar window cuts a long profile name only when its row has no free room.",

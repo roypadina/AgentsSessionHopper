@@ -5,6 +5,7 @@ import SwiftUI
 /// Sparkle updater: feed URL + public key come from Info.plist.
 @MainActor enum Updates {
     static let notice = UpdateNotice(name: "AgentsSessionHopper", theme: Look.theme,
+                                     releaseNotes: URL(string: "https://github.com/roypadina/AgentsSessionHopper/blob/main/CHANGELOG.md")!,
                                      isBusy: { WelcomeWindow.isShowing || GuideWindow.isShowing || OnboardingWindow.isShowing || NSApp.windows.contains { $0.attachedSheet != nil } },
                                      makeWay: makeWay)
     static let controller: SPUStandardUpdaterController = {
@@ -82,7 +83,7 @@ import SwiftUI
 
 extension UpdateSettingsRows {
     static var example: some View {
-        UpdateSettingsRows(choice: .constant(.quiet), quietPopUp: .constant(false), automaticInstall: false,
-                           version: "2.0", canCheck: true, showWhatsNew: {}, check: {})
+        UpdateSettingsRows(checks: .constant(true), choice: .constant(.weekly), automaticInstall: false,
+                           version: "2.0", canCheck: true, showWhatsNew: {}, openReleaseNotes: {}, check: {})
     }
 }
