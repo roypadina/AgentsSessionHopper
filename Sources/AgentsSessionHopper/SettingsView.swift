@@ -1086,13 +1086,13 @@ private struct AboutSettings: View {
 
     var body: some View {
         PDPane {
+            UpdateSettingsGroup(notice: Updates.notice).environment(\.pdTheme, Look.theme)
             PDGroup {
                 PDBlock {
                     VStack(spacing: 10) {
                         Image(nsImage: AboutView.icon).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
                         Text("AgentsSessionHopper").font(PDType.sentence)
                         Text("Version \(HopperInfo.version)").font(.caption).foregroundStyle(Look.theme.secondaryInk)
-                        Button("Check for Updates…") { Updates.check() }.pdButton(tip: "Look for a newer version")
                         HStack {
                             Button("About…") { AboutWindow.show() }.pdButton(tip: "Who made it, and the links")
                             Button("Welcome Guide…") { WelcomeWindow.show(model: model) }.pdButton(tip: "The first-launch window")

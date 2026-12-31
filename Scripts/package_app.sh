@@ -28,6 +28,7 @@ cp "$BIN_DIR/AgentsSessionHopper" "$CONTENTS_DIR/MacOS/$APP_NAME"
 # Sparkle (in-app updates): the framework SwiftPM puts next to the binary; ditto keeps its symlinks.
 mkdir -p "$CONTENTS_DIR/Frameworks"
 ditto "$BIN_DIR/Sparkle.framework" "$CONTENTS_DIR/Frameworks/Sparkle.framework"
+cp CHANGELOG.md "$CONTENTS_DIR/Resources/"
 cp Assets/icons/menubar.png Assets/icons/menubar@2x.png "$CONTENTS_DIR/Resources/"
 # The CLI lives in Helpers/, not MacOS/: the cask links it with a `binary` stanza.
 cp "$BIN_DIR/sessionhopper" "$CONTENTS_DIR/Helpers/sessionhopper"
@@ -114,8 +115,8 @@ if [[ -n "$RELEASE" ]]; then
     if [[ "$("$SPARKLE/generate_keys" -p 2>/dev/null || true)" == "$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$CONTENTS_DIR/Info.plist")" ]]; then
         FEED_DIR=$(mktemp -d)
         cp "$ZIP" "$FEED_DIR/"
-        # This version's CHANGELOG section becomes the update prompt's release notes.
-        awk -v v="## [$VERSION]" 'index($0, v) == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > "$FEED_DIR/$APP_NAME.md"
+        # Include this version and older sections so each app can show the changes it missed.
+        awk -v v="## [$VERSION]" '($0 == v || index($0, v " - ") == 1) {f=1} f' CHANGELOG.md > "$FEED_DIR/$APP_NAME.md"
         rm -f "$DIST_DIR/appcast.xml"  # generate_appcast merges into an existing file
         "$SPARKLE/generate_appcast" --embed-release-notes \
             --download-url-prefix "https://github.com/roypadina/AgentsSessionHopper/releases/download/v$VERSION/" \

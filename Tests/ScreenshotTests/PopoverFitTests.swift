@@ -77,8 +77,7 @@ extension ScreenshotRenderTests {
 
     private func cardLeaves(hidden: Bool) throws {
         let (model, root) = try sampleModel()
-        let screen = try XCTUnwrap(NSScreen.screens.first)
-        let bar = NSRect(x: screen.frame.maxX - 400, y: screen.frame.maxY - 30, width: 32, height: 30)
+        let bar = NSRect(x: -20_000, y: -20_000, width: 32, height: 30)
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         defer { panel.orderOut(nil); try? FileManager.default.removeItem(at: root) }
         panel.alphaValue = 0

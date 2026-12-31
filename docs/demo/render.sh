@@ -11,6 +11,7 @@ APP="${APP_SRC:-$HERE/../..}"                                                   
 GIF="${GIF:-$HERE/../demo.gif}"                                                 # repo: docs/demo.gif
 BUILD="${BUILD:-${TMPDIR:-/tmp}/agents-session-hopper-demo}"                    # never inside the repo (hundreds of MB of frames)
 mkdir -p "$BUILD"
+cp "$APP/CHANGELOG.md" "$BUILD/"
 swiftc -swift-version 5 -O -parse-as-library -emit-library -static -emit-module -module-name SessionHopperCore \
   -emit-module-path "$BUILD/SessionHopperCore.swiftmodule" -o "$BUILD/libSessionHopperCore.a" "$APP"/Sources/SessionHopperCore/*.swift
 sed 's/@Published private(set) var snapshot:/@Published var snapshot:/' "$APP/Sources/AgentsSessionHopper/AppModel.swift" > "$BUILD/AppModel.swift"

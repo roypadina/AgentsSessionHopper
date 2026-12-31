@@ -53,6 +53,10 @@ struct PopupFlow: Equatable, Sendable {
     var all: [Account] = []
 }
 
+let snoozeChoices: [(id: String, label: String, duration: TimeInterval)] = [
+    ("snooze15", "15 minutes", 900), ("snooze60", "1 hour", 3_600), ("snooze240", "4 hours", 14_400),
+]
+
 /// What a pop-up says, in any shape.
 struct PopupContent: Equatable, Sendable {
     var level: PopupLevel
@@ -64,6 +68,7 @@ struct PopupContent: Equatable, Sendable {
     var badge: PopupBadge?
     var actions: [PopupButton]
     var flow: PopupFlow?  // Handoff only; the other shapes show the text
+    var canSnooze = false
     /// "NEAR LIMIT" as it is shown and spoken: "Near limit".
     var state: String { word.prefix(1) + word.dropFirst().lowercased() }
     var close: PopupButton?  // the one button that dismisses without deciding: a group block's ✕ and "Dismiss All" run it; nil = not dismissable
@@ -289,7 +294,7 @@ extension PopupCard {
                     if let meta = c.meta {
                         Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     }
-                    if c.actions.count > 1 { actions(skipPrimary: true).padding(.top, 4) }
+                    if c.actions.count > 1 || c.canSnooze { actions(skipPrimary: true).padding(.top, 4) }
                 }
                 .padding(.trailing, 6)
                 .padding(.bottom, 14)
@@ -330,11 +335,12 @@ extension PopupCard {
                 Button(first.short) { onAction(first.id) }
                     .pdButton(.filled, tip: first.help)
             }
-            if c.actions.count > 1 {
+            if c.actions.count > 1 || c.canSnooze {
                 Menu {
                     ForEach(Array(c.actions.dropFirst().enumerated()), id: \.offset) { _, a in
                         Button(a.title) { onAction(a.id) }
                     }
+                    if c.canSnooze { snoozeMenu }
                 } label: {
                     Image(systemName: "ellipsis")
                 }
@@ -732,6 +738,7 @@ extension PopupCard {
                             .pdButton(.tinted, tip: first.help)  // one row is not the whole card: nothing is filled
                             .fixedSize()
                     }
+                    if c.canSnooze { snoozeMenu }
                     if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
                         Button { onAction(close.id) } label: {
                             Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk)
@@ -814,8 +821,17 @@ extension PopupCard {
                         .pdButton(i == 0 ? .filled : .quiet, tip: a.help)
                 }
             }
+            if c.canSnooze, row == nil { snoozeMenu }
             Spacer(minLength: 0)
         }
+    }
+
+    var snoozeMenu: some View {
+        Menu("Snooze") {
+            ForEach(snoozeChoices, id: \.id) { choice in Button(choice.label) { onAction(choice.id) } }
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
     }
 }
 

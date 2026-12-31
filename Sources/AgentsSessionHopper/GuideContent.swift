@@ -18,7 +18,7 @@ enum GuideApp {
     static var version: String { HopperInfo.version }
     /// Other windows the guide waits for: Welcome, Setup, the Ko-fi card, the menu-bar window, a sheet (Add, Rename).
     static var isBusy: Bool {
-        WelcomeWindow.isShowing || OnboardingWindow.isShowing || SupportPrompt.shared.showing
+        Updates.isPresenting || WelcomeWindow.isShowing || OnboardingWindow.isShowing || SupportPrompt.shared.showing
             || SupportPrompt.shared.popover?.isVisible == true || NSApp.windows.contains { $0.attachedSheet != nil }
     }
     /// Like every other AgentsSessionHopper window: Dock icon while open, brought to the front.
@@ -51,10 +51,10 @@ enum GuideApp {
                   title: "You are asked before a move",
                   text: "Near a profile's limit, 85% by default, a pop-up asks whether to go on with another profile. Confirm, and it moves when the turn ends. Settings › Hand-off can turn the question off. The VS Code side panel moves by itself at a limit.",
                   picture: "A card: Work is near its usage limit at 88%, with Move to Personal at turn end, Not now and Hold.", art: .confirm),
-        GuidePage(tour: "alert-styles", introduced: "1.26.0", updated: "1.27.0",
-                  changed: "Two or more alerts at once now arrive as one group.",
+        GuidePage(tour: "alert-styles", introduced: "1.26.0", updated: "NEXT",
+                  changed: "Drag pop-ups to move them, or choose Snooze.",
                   title: "Alerts as pop-ups",
-                  text: "Alerts appear as a pop-up at the top of the screen; news closes by itself. Point at or click a small one to open it; two or more arrive as one group. Settings › Alerts › Pop-up Style picks a style for each case.",
+                  text: "Point at or click a small alert to open it. Drag any alert to move it, or choose Snooze to see it later if it still applies. Settings › Alerts › Pop-up Style picks a style for each case.",
                   picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
@@ -112,6 +112,10 @@ enum GuideApp {
                   text: "Settings › Profiles can save a profile list to a file and preview it on another computer. The file leaves out sign-ins and keys. Use Undo Import to restore the previous settings while they still match the import.",
                   picture: "An import preview that adds Work in a new folder and leaves Personal as it is.", art: .profileFile,
                   guide: "profile-file"),
+        GuidePage(news: "update-choice", introduced: "NEXT",
+                  title: "Updates and alerts on your terms",
+                  text: "Choose when to hear about new versions in Settings › About. Drag alerts to move them or choose Snooze to see them later if they still apply.",
+                  picture: "The Updates settings with Quietly selected and an update ready.", art: .updates, guide: "alert-styles"),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.35.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash. The menu-bar window cuts a long profile name only when its row has no free room.",
@@ -120,7 +124,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look }
+enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look, updates }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -132,6 +136,7 @@ struct GuidePicture: View {
 
     var body: some View {
         switch art {
+        case .updates: UpdateSettingsRows.example.frame(width: 474).environment(\.pdTheme, GuideApp.theme)
         case .menuBar:
             VStack(spacing: 6) {
                 HStack(spacing: 14) {

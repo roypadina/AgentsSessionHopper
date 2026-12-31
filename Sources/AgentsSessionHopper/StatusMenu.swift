@@ -33,6 +33,7 @@ import SessionHopperCore
 
     func menu() -> NSMenu {
         let m = NSMenu()
+        m.autoenablesItems = false
         @discardableResult func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
             let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
             i.target = self
@@ -95,7 +96,7 @@ import SessionHopperCore
             m.addItem(pause)
         }
         item("Show Hand-off Log", #selector(switchLog))
-        item(Updates.menuTitle, #selector(checkForUpdates))
+        item(Updates.menuTitle, #selector(checkForUpdates)).isEnabled = Updates.notice.canCheck
         m.addItem(.separator())
         item("Settings…", #selector(settings), key: ",")
         item(FeedbackKind.bug.menuTitle, #selector(reportBug)).keyEquivalentModifierMask = []  // no modifier, so ⌥ swaps in the alternate below
@@ -183,7 +184,7 @@ import SessionHopperCore
     private static let feedbackAnswers: [FeedbackPromptState.Answer] = [.report(.bug), .report(.feature), .notNow, .never]
     @objc private func answerFeedback(_ sender: NSMenuItem) { FeedbackCardPanel.answer(Self.feedbackAnswers[sender.tag]) }
     @objc private func contribute() { NSWorkspace.shared.open(Self.contribute) }
-    @objc private func checkForUpdates() { Updates.check() }
+    @objc private func checkForUpdates() { Updates.installOrCheck() }
     @objc private func about() { AboutWindow.show() }
     @objc private func guide() { GuideWindow.showTour() }
     @objc private func allNews() { GuideWindow.showAllNews() }

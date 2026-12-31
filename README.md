@@ -95,7 +95,7 @@ brew install --cask roypadina/tap/agents-session-hopper
   here runs on, so an account also used elsewhere stays quiet. Many sessions moving off one profile at
   once give one alert, then that profile stays quiet until it frees up.
 - **Pop-up alerts** (Settings → Alerts → Pop-up Style): on the Mac, alerts and the question whether to move
-  appear as the app's own pop-up at the top of the screen. Handoff, the default for moves and limits, shows the
+  appear as the app's own pop-up at the top of the screen. Drag to move it, or choose Snooze for 15 minutes, 1 hour, or 4 hours. Handoff, the default for moves and limits, shows the
   session going from one account to another with both usage bars; Island, Capsule and Hairline are smaller.
   Pick one per case, with Preview and Restore Defaults. Two or more alerts at once arrive as one group: a card
   per alert, newest first, that opens in place on a click (Settings → Alerts → Alerts in a group: Click to
@@ -593,7 +593,7 @@ Release builds of the Mac app only; the CLI and the Linux build never send anyth
 - how long ago the app was installed, in ranges (0, 1, 2–7, 8–30, 31–90, 91+ days);
 - which of my other apps are installed on this Mac: only their names, checked against a fixed list of my apps (for example MeetAlert or PullPing);
 - which features are on: booleans, choices and count ranges (0, 1–2, 3–5, 6–10, 11+), such as how many subscription and API-key profiles you have, auto-move, park before paid usage, wait for reset, the pay-per-use rule, default thresholds, move now at the hard limit, extra usage, custom priorities, whether a profile is paused, phone alerts on/off, warm-up on/off, pop-up styles default or custom, whether a continue prompt, session rules, a hand-off or wake command or a shared MCP store is set (just yes or no, never the text), the menu-bar mode, a keyboard shortcut set, and open at login; also Idle Guard and its idle time, the weekly hold (off, default or changed, per profile or not), per-profile thresholds and extra-usage priority set, the warm-up choices (mode, planned start, follow resets, preview, keep awake, limits default or changed, per-profile or cloud), alert rules counted, the pop-up style per alert kind, profile labels set, shared MCP or plugins, which API-key kinds you have, hold every session, how many menu-bar profiles you chose, grouped alerts, move notifications and spend display ([the full list](Sources/AgentsSessionHopper/UsageSettings.swift), `UsageSettings.snapshot`);
-- how the app was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and its update settings (automatic checks on, off or not asked yet, automatic install on/off, whether you skipped a version);
+- how the app was installed (Homebrew, downloaded into Applications, or elsewhere; found from Homebrew's folder names and links, no file is read) and its update settings (when to tell you about versions, automatic checks on or off, automatic install on or off, and whether you skipped a version);
 - counts since the last report: launches, launches after a run that did not quit normally (a crash, force quit or power loss), Settings, the Guide and What's New opened by you, moves that kept a conversation going, warm-up sends, Move All and pauses, pop-ups shown, and which button you chose on the feedback and Ko-fi cards.
 
 The complete list of fields is one function: `UsageData.report` in [UsageData.swift](Sources/AgentsSessionHopper/UsageData.swift). The report goes through a small relay I run on Cloudflare, which stores it and forwards it to [TelemetryDeck](https://telemetrydeck.com) (EU-hosted, built for privacy). Neither stores your IP address. The first report waits at least 24 hours after you install or update to a version that has the switch.
@@ -604,8 +604,7 @@ The complete list of fields is one function: `UsageData.report` in [UsageData.sw
 
 ## Updating
 
-The app asks once whether to check for updates automatically; with your yes it checks once a day and asks before
-installing a new version (**Check for Updates…** in the About window checks now). An in-app update needs no `xattr`
+In Settings → About → Updates, choose Right away, Once a week, Quietly, or Never check. Check for Updates… is also available in the About window. When an update is ready, choose Install Update from the menu to read what changed and install it. An in-app update needs no `xattr`
 step. Homebrew users can also run `brew upgrade --cask agents-session-hopper`. The CLI updates with the app. Running terminal sessions keep the version they started with until their next start; to have them switch in place, start them with `SESSIONHOPPER_LIVE_UPDATE=1` (opt-in, 1.32.0 and later): after an update a running session moves to the new version within about a minute, without restarting the conversation or Claude Code.
 
 ## Build from source
