@@ -63,7 +63,7 @@ enum AlertPanel {
         let style: AlertStyle
         let onAction: (PopupRole) -> Void
         let identity: String
-        let current: (() -> PopupItem?)?
+        var current: (() -> PopupItem?)?
         var timing = false  // its auto-close is counting: starts once it is on screen (not under "+N more")
         let token = UUID()  // a timer from an earlier pop-up with the same key never closes this one
     }
@@ -138,7 +138,14 @@ enum AlertPanel {
         var item = original
         item.content.canSnooze = current != nil
         if let index = entries.firstIndex(where: { $0.key == item.key }) {
-            if entries[index].identity == identity { return update(key: item.key, item: item) }
+            if entries[index].identity == identity {
+                entries[index].current = current
+                if entries[index].item != item {
+                    entries[index].item = item
+                    scheduleRender()
+                }
+                return
+            }
             dismiss(key: item.key)
         }
         // No screen at all (e.g. woke with displays not yet back): retry instead of losing the alert.
@@ -164,14 +171,6 @@ enum AlertPanel {
         if sound, item.level != .info { NSSound(named: "Funk")?.play() }
     }
 
-    /// New content for an open pop-up (same style), no sound, no announcement: Notifier re-shows open questions on
-    /// every refresh.
-    static func update(key: String, item: PopupItem) {
-        guard let i = entries.firstIndex(where: { $0.key == key }), entries[i].item != item else { return }
-        entries[i].item = item
-        scheduleRender()
-    }
-
     static func dismiss(key: String) {
         waitingForScreen.remove(key)
         guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
@@ -179,6 +178,11 @@ enum AlertPanel {
         entries.remove(at: i)
         block.state.keep(Set(entries.map(\.key)))  // a key back later starts as new (an urgent row open again)
         scheduleRender()
+    }
+
+    /// Every open pop-up, or one waiting for a display, whose key starts so. Snoozed ones keep their own time.
+    static func dismiss(prefix: String) {
+        for key in waitingForScreen.union(openKeys) where key.hasPrefix(prefix) { dismiss(key: key) }
     }
 
     /// One pass per run-loop turn: a dismiss and re-show in the same refresh never flickers, and nothing renders from

@@ -1,4 +1,5 @@
 import AppKit
+import SessionHopperCore
 import XCTest
 @testable import AgentsSessionHopper
 
@@ -27,6 +28,135 @@ final class PopupAdoptionTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertFalse(AlertPanel.openKeys.contains(sample.key))
         XCTAssertEqual(actions, 0)
+    }
+
+    func testTwoUsageRecordsCanBeSnoozedIndependently() async throws {
+        let present = AlertPanel.present
+        AlertPanel.present = { _ in }
+        var fiveHour = Popups.sampleRecord(.usageWarning)
+        fiveHour.id = "five-hour"
+        var weekly = fiveHour
+        weekly.id = "weekly"
+        weekly.title = "Work: 91% of its weekly limit"
+        let items = [fiveHour, weekly].map { record in
+            var item = Popups.item(record, percent: 91)
+            item.key = "preview-\(item.key)"
+            return item
+        }
+        defer {
+            for item in items { AlertPanel.dismiss(key: item.key) }
+            AlertPanel.present = present
+        }
+
+        for (record, item) in zip([fiveHour, weekly], items) {
+            AlertPanel.show(item, style: .handoff, sound: false, identity: record.id, current: { item }) { _ in }
+            AlertPanel.snooze(key: item.key, for: 0.03)
+        }
+        XCTAssertTrue(items.allSatisfy { !AlertPanel.openKeys.contains($0.key) })
+        try await Task.sleep(for: .milliseconds(110))
+        XCTAssertEqual(AlertPanel.openKeys.filter { key in items.contains { $0.key == key } }.count, 2)
+    }
+
+    func testANewerAlertReplacesTheOpenOneOfItsKindOnly() {
+        let present = AlertPanel.present
+        AlertPanel.present = { _ in }
+        func item(_ kind: AlertKind, _ id: String) -> PopupItem {
+            var record = Popups.sampleRecord(kind)
+            record.id = id
+            var item = Popups.item(record, percent: 91)
+            item.key = "preview-\(item.key)"
+            return item
+        }
+        let old = item(.usageWarning, "old"), other = item(.memory, "other"), new = item(.usageWarning, "new")
+        defer {
+            for item in [old, other, new] { AlertPanel.dismiss(key: item.key) }
+            AlertPanel.present = present
+        }
+        for item in [old, other] { AlertPanel.show(item, style: .handoff, sound: false) { _ in } }
+        AlertPanel.dismiss(prefix: "preview-" + Popups.keyPrefix(Popups.sampleRecord(.usageWarning)))
+        AlertPanel.show(new, style: .handoff, sound: false) { _ in }
+        XCTAssertFalse(AlertPanel.openKeys.contains(old.key))
+        XCTAssertTrue(AlertPanel.openKeys.contains(other.key))
+        XCTAssertTrue(AlertPanel.openKeys.contains(new.key))
+    }
+
+    func testSnoozingAnUpdatedQuestionUsesItsLatestSessions() async throws {
+        let present = AlertPanel.present
+        AlertPanel.present = { _ in }
+        var group = Popups.sampleGroup()
+        group.sessions = [group.sessions[0]]
+        let first = group
+        let second = Popups.sampleGroup().sessions[1]
+        func item(_ group: SuggestionGroup) -> PopupItem {
+            var result = Popups.item(group, config: Popups.sampleConfig, tilde: { $0 })
+            result.key = "preview-question-membership"
+            return result
+        }
+        let key = item(first).key
+        defer { AlertPanel.dismiss(key: key); AlertPanel.present = present }
+        func show(_ shown: SuggestionGroup) {
+            let sessions = Set(shown.sessions.map(\.id))
+            AlertPanel.show(item(shown), style: .handoff, sound: false, identity: shown.id, current: {
+                Notifier.currentQuestion(id: shown.id, sessions: sessions, in: [group]).map(item)
+            }) { _ in }
+        }
+
+        show(first)
+        group.sessions.append(second)
+        show(group)
+        group.sessions = [second]
+        show(group)
+        AlertPanel.snooze(key: key, for: 0.03)
+        show(group)
+        XCTAssertFalse(AlertPanel.openKeys.contains(key))
+        try await Task.sleep(for: .milliseconds(110))
+        XCTAssertTrue(AlertPanel.openKeys.contains(key))
+    }
+
+    func testSnoozedWarmupPauseFollowsTheCurrentPauseState() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let paths = StatePaths(root: root)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var before = usageSnapshot()
+        before.config.alerts.set("Work", .warmup, mac: true)
+        var record = Popups.sampleRecord(.warmup)
+        record.title = "Warm-up paused on Work"
+
+        XCTAssertNil(Notifier.currentAlert(record, before: before, now: before, paths: paths))
+        var warmup = WarmupState()
+        var profile = WarmupState.Profile()
+        profile.autoPaused = "The window changed"
+        warmup.profiles["Work"] = profile
+        warmup.save(paths)
+        var after = before
+        after.limits["Work"]?.fiveHour?.resetsAt = before.now + 18_000
+        XCTAssertNotNil(Notifier.currentAlert(record, before: before, now: after, paths: paths))
+        XCTAssertNil(Notifier.currentAlert(Popups.sampleRecord(.warmup), before: before, now: after, paths: paths))
+    }
+
+    func testSnoozedUsageAlertRefreshesItsOwnWindow() throws {
+        let before = usageSnapshot()
+        var after = before
+        after.now += 3_600
+        after.limits["Work"]?.fiveHour?.usedPercentage = 94
+        after.limits["Work"]?.sevenDay?.usedPercentage = 99
+        let paths = StatePaths(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let record = Popups.sampleRecord(.usageWarning)
+        let item = try XCTUnwrap(Notifier.currentAlert(record, before: before, now: after, paths: paths))
+        XCTAssertEqual(item.title, "Work: 94% of its 5-hour limit")
+        XCTAssertEqual(item.badge?.value, "94")
+        XCTAssertEqual(item.detail, Alerts.startsAgain(after.limits["Work"]?.fiveHour?.resetsAt, now: after.now))
+    }
+
+    private func usageSnapshot() -> HopperSnapshot {
+        let now = 1_000_000.0
+        var config = Popups.sampleConfig
+        config.alerts.set("Work", .usageWarning, mac: true, activeOnly: false)
+        return HopperSnapshot(config: config, limits: ["Work": ProfileLimits(
+            fiveHour: .init(usedPercentage: 88, resetsAt: now + 7_200),
+            sevenDay: .init(usedPercentage: 90, resetsAt: now + 86_400), sampledAt: now)],
+            sessions: [], events: [], now: now)
     }
 
     func testDragAnchorsSingleToBlockRelayout() async throws {

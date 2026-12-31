@@ -28,7 +28,7 @@ extension HopperSnapshot {
 /// One pop-up: an engine alert (`AlertRecord`) or a move question (`SuggestionGroup`).
 @dynamicMemberLookup
 struct PopupItem: Equatable {
-    /// "ask|<from>" or "alert|<kind>|<profile>": one panel per key.
+    /// One move question per profile, one engine pop-up per alert record.
     var key: String
     /// AlertKind raw value (or "test"): picks the style.
     var kind: String
@@ -44,6 +44,8 @@ struct PopupItem: Equatable {
 
 @MainActor
 enum Popups {
+    static func keyPrefix(_ r: AlertRecord) -> String { "alert|\(r.kind)|\(r.profile)|" }
+
     static let ok = PopupButton(.ok, "OK", help: "Close this alert")
 
     /// Level, symbol and state word per kind; "test" and unknown kinds read as news.
@@ -76,7 +78,7 @@ enum Popups {
             }
         }
         let usage = (r.kind == AlertKind.usageWarning.rawValue || r.kind == AlertKind.usageCritical.rawValue) && r.profile != AlertSettings.everyProfile
-        return PopupItem(key: "alert|\(r.kind)|\(r.profile)", kind: r.kind,
+        return PopupItem(key: keyPrefix(r) + r.id, kind: r.kind,
                          content: PopupContent(level: tone, symbol: symbol, word: word, title: r.title, detail: r.body,
                                                badge: usage ? badge(p) : nil, actions: [ok], flow: flow, close: ok),
                          autoClose: tone == .info ? 12 : nil)

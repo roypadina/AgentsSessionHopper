@@ -32,14 +32,17 @@ final class Notifier {
         let alerts = Alerts.read(model.env.paths, last: 50)
         let fresh = seenAlerts.map { seen in alerts.filter { !seen.contains($0.id) } } ?? []
         seenAlerts = (seenAlerts ?? []).union(alerts.map(\.id))
-        for r in fresh where r.mac && !Popups.shadowed(kind: r.kind, profile: r.profile, by: groups) {
+        let showing = fresh.filter { $0.mac && !Popups.shadowed(kind: $0.kind, profile: $0.profile, by: groups) }
+        // A newer alert takes the place of an older one of its kind, so they never pile up on a Mac nobody is at.
+        for r in showing { AlertPanel.dismiss(prefix: Popups.keyPrefix(r)) }
+        for r in showing {
             let item = Popups.item(r, percent: snapshot.percent(r.profile), config: config, usage: snapshot.usage)
-            AlertPanel.show(item, style: config.alertStyle(for: r.kind), identity: r.id, current: { [weak self] in
-                guard let self, var latest = self.model?.snapshot else { return nil }
+            AlertPanel.show(item, style: config.alertStyle(for: r.kind), current: { [weak self] in
+                guard let self, let model = self.model else { return nil }
+                var latest = model.snapshot
                 latest.now = Date().timeIntervalSince1970
-                guard Self.alertStillApplies(r, before: snapshot, now: latest),
-                      !Popups.shadowed(kind: r.kind, profile: r.profile, by: self.enabled ? latest.attentionGroups : []) else { return nil }
-                return Popups.item(r, percent: latest.percent(r.profile), config: latest.config, usage: latest.usage)
+                guard !Popups.shadowed(kind: r.kind, profile: r.profile, by: self.enabled ? latest.attentionGroups : []) else { return nil }
+                return Self.currentAlert(r, before: snapshot, now: latest, paths: model.env.paths)
             }) { _ in }
         }
 
@@ -47,7 +50,7 @@ final class Notifier {
         for key in AlertPanel.openKeys {
             let parts = key.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
             // An alert a question now says better; a question answered in the menu-bar window, moved on, or turned off.
-            if parts.first == "alert", parts.count == 3, Popups.shadowed(kind: parts[1], profile: parts[2], by: groups) { AlertPanel.dismiss(key: key) }
+            if parts.first == "alert", parts.count == 4, Popups.shadowed(kind: parts[1], profile: parts[2], by: groups) { AlertPanel.dismiss(key: key) }
             if parts.first == "ask", !asked.contains(key) { AlertPanel.dismiss(key: key) }
         }
 
@@ -81,11 +84,12 @@ final class Notifier {
         groups.first { $0.id == id && !sessions.isDisjoint(with: $0.sessions.map(\.id)) }
     }
 
-    static func alertStillApplies(_ record: AlertRecord, before: HopperSnapshot, now: HopperSnapshot) -> Bool {
-        guard let kind = AlertKind(rawValue: record.kind) else { return false }
+    static func currentAlert(_ original: AlertRecord, before: HopperSnapshot, now: HopperSnapshot, paths: StatePaths) -> PopupItem? {
+        var record = original
+        guard let kind = AlertKind(rawValue: record.kind) else { return nil }
         let profile = record.profile
         let rule = now.config.alerts.effective(profile, kind)
-        guard rule.mac else { return false }
+        guard rule.mac else { return nil }
         let sameSessionIDs: (String) -> Set<String> = { name in
             Set(before.sessions(on: name).map(\.id)).intersection(now.sessions(on: name).map(\.id))
         }
@@ -97,28 +101,40 @@ final class Notifier {
             default: return false
             }
         }
+        var percent: Double?
+        let applies: Bool
         switch kind {
         case .usageWarning, .usageCritical:
-            let window = record.title.hasSuffix("5-hour limit") ? \ProfileLimits.fiveHour : \ProfileLimits.sevenDay
-            let current = now.limits[profile]?[keyPath: window]
+            let fiveHour = record.title.hasSuffix("5-hour limit")
+            let window = fiveHour ? \ProfileLimits.fiveHour : \ProfileLimits.sevenDay
             let threshold = kind == .usageCritical ? now.config.hard(profile) : now.config.suggest(profile)
-            return (!rule.activeOnly || !now.sessions(on: profile).isEmpty)
-                && sameWindow(before.limits[profile]?[keyPath: window], current)
-                && (current?.usedPercentage ?? 0) >= threshold
+            guard let current = now.limits[profile]?[keyPath: window],
+                  (!rule.activeOnly || !now.sessions(on: profile).isEmpty),
+                  sameWindow(before.limits[profile]?[keyPath: window], current),
+                  current.usedPercentage >= threshold else { return nil }
+            percent = current.usedPercentage
+            let name = fiveHour ? "5-hour" : "weekly"
+            record.title = "\(now.config.display(profile)): \(Int(current.usedPercentage.rounded()))% of its \(name) limit"
+            record.body = Alerts.startsAgain(current.resetsAt, now: now.now)
+            applies = true
         case .noRoom:
             let waiting = Set(before.sessions.filter { $0.waitingUntil != nil }.map(\.id))
-            return now.sessions.contains { waiting.contains($0.id) && ($0.waitingUntil ?? 0) > now.now }
+            applies = now.sessions.contains { waiting.contains($0.id) && ($0.waitingUntil ?? 0) > now.now }
         case .switched:
-            return record.to.map { !sameSessionIDs($0).isEmpty } ?? false
+            applies = record.to.map { !sameSessionIDs($0).isEmpty } ?? false
         case .warmup:
-            return sameWindow(before.limits[profile]?.fiveHour, now.limits[profile]?.fiveHour)
+            if record.title.hasPrefix("Warm-up paused on ") {
+                applies = now.config.profile(named: profile) != nil && WarmupState.load(paths).profiles[profile]?.autoPaused != nil
+            } else {
+                applies = sameWindow(before.limits[profile]?.fiveHour, now.limits[profile]?.fiveHour)
+            }
         case .paid:
-            if let to = record.to { return !sameSessionIDs(to).isEmpty }
-            if now.config.profile(named: profile)?.isGateway == true { return !sameSessionIDs(profile).isEmpty }
-            return !sameSessionIDs(profile).isEmpty && (now.percent(profile) ?? 0) >= now.config.hard(profile)
+            let target = record.to ?? profile
+            applies = !sameSessionIDs(target).isEmpty && (record.to != nil || now.config.profile(named: profile)?.isGateway == true
+                || (now.percent(profile) ?? 0) >= now.config.hard(profile))
         case .guardStuck, .memory:
             let original = before.sessions.filter { $0.record.profile == profile || profile == AlertSettings.everyProfile }
-            return now.sessions.contains { current in
+            applies = now.sessions.contains { current in
                 guard let old = original.first(where: { $0.id == current.id && $0.record.started == current.record.started }),
                       record.title.hasPrefix((current.record.cwd as NSString).lastPathComponent) else { return false }
                 if kind == .memory {
@@ -129,6 +145,8 @@ final class Notifier {
                     && old.guardState?.since == current.guardState?.since && current.guardState?.off == false
             }
         }
+        guard applies else { return nil }
+        return Popups.item(record, percent: percent, config: now.config, usage: now.usage)
     }
 
     /// The kind each open question was shown as.
