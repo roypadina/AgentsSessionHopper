@@ -43,6 +43,7 @@ In the app: Settings → Alerts. It applies as you type; clear the topic to turn
 Since 1.26.0, Mac alerts and the question whether to move a session are AgentsSessionHopper's own pop-up at the
 top of the screen, not macOS notifications. The buttons are the same as in the menu-bar window. News (moved,
 warm-up, test) closes by itself after 12 seconds, unless you point at it or click it. VoiceOver announces each one.
+Drag a pop-up to move it. **Snooze** sends an alert away for 15 minutes, 1 hour or 4 hours; it comes back if it still applies.
 
 | Style | Looks like | Default for |
 |---|---|---|
