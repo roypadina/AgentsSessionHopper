@@ -102,7 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - A session you hold on a paused API-key profile (paused to keep other sessions off it) is no longer asked to move. The card said the profile "is near its usage limit (100%)", although an API key has no plan limit.
 - The move question and the move alert for a paused profile now say "is paused" instead of "is near its usage limit (100%)".
-- If AgentsSessionHopper quits or your Mac shuts down while the Ko-fi card is open, the card waits two weeks before it can come back. It could return after the next move to another profile.
 
 ## [1.32.4] - 2026-12-22
 
@@ -111,7 +110,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Usage data reported the menu-bar mode as "default" when none was saved; it now reports what the menu shows.
-- The support card's warm-up line fits on its receipt. It was too wide, so the receipt spilled past both sides of the card.
 
 ## [1.32.3] - 2026-12-17
 
@@ -119,7 +117,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A profile that is not logged in is never picked any more. A new profile added without logging in has no usage yet, and "usage unknown" counted as room: with every other profile full, new sessions started there and only showed Claude Code's login screen. Now a start, an account move, `sessionhopper run`, `delegate` and the VS Code panel check the login first, skip a profile that is not logged in, and remember it until it is (a login made anywhere counts at the next launch). The first Claude profile in the list is the exception: it may run on a `CLAUDE_CODE_OAUTH_TOKEN` from the environment, which other callers cannot see, so it is checked at each start and move but never remembered or shown as not logged in.
 - Starting on a profile you named (`-P`, `--only`, `--hold`, or `run`/`delegate -P`) that is not logged in now stops at once with `<profile>: not logged in (sessionhopper login <profile>)` instead of opening a session that never starts.
 - `sessionhopper status`, `sessionhopper profiles list`, `status --json` (`signedOut`) and the menu-bar window show a profile that is not logged in as "not logged in".
-- The support card no longer counts a profile that is not logged in as room or as a profile in rotation.
 
 ## [1.32.2] - 2026-12-15
 
@@ -149,7 +146,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Weekly hold: Settings › Hand-off › Weekly Hold (or `sessionhopper config weekly-block <percent>|off`) holds an account once its weekly usage is at or above the percent. A held account is never picked for a move, a suggestion, a new session or a hop until its weekly window resets, and the account list shows "Held: weekly 92% ≥ 90% · resets Tue 01:06" (also in `sessionhopper status`). Off by default; each account can have its own percent or "never hold" (`sessionhopper profiles weekly-block <name> <percent>|off|default`). A move you choose yourself still goes ahead, with a warning. While every Claude account is held, sessions go to an API-key profile if `sessionhopper config gateway` allows it (`last`, the default, or `order`; never `manual`). The VS Code panel cannot wait for a reset, so when every Claude account is held and no API-key profile takes over, a new panel conversation still starts on the first account.
 - Each Claude profile's row in the menu-bar window shows its claude.ai limit resets (Settings › Usage, such as a free Fable reset): how many are left and the first use-by date, with "not usable now" while none of them can be used yet. It reads Agents Monitor's usage check, so it needs an Agents Monitor version that reads them; using one stays in Claude Code (`/limit-reset`).
 - While a limit reset can be used now, the profile row adds "Run /limit-reset in Claude Code on this profile". The app never uses a reset itself.
-- **A "High memory use" alert, and a memory check in `sessionhopper doctor`.** The `sessionhopper` process behind each terminal session now looks at its own memory once a minute, also while the session is parked. Past 500 MB (a healthy one stays under 50 MB) it shows a "High memory use" pop-up, once, on by default (Settings › Alerts, or `sessionhopper alerts set <profile|all> memory mac off`). `sessionhopper doctor` lists every running session whose process holds too much (VS Code panel sessions too), each with the command that resumes it. The Ko-fi tip card does not show right after this alert.
 - When several alerts are stacked in one pop-up, the header has a **Dismiss All** button that clears every alert, and each row has its own X (VoiceOver: "Dismiss" and the alert's title) that works without opening the row. On a move question it does what "Not now" does: it asks again later. Dismissing the last row closes the pop-up.
 
 ### Fixed
@@ -171,8 +167,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The menu-bar window no longer opens lower after a card goes away.** On macOS 27 the window grew when a move question (or another card) appeared in it, but never shrank when the card left, so the list sat in the middle of a taller window with an empty gap under the menu bar. The window now shrinks back to its content and keeps hanging from the icon. Earlier fixes only kept the window's top edge in place, which was never what moved.
 - **Every row in the menu-bar window is readable.** The window is 13 points wider, so "7d 100%" no longer shows as "7d 10…" and a longer account name such as "second-team" fits.
 - **Report a Bug… and Request a Feature… send from inside the app again, and the anonymous daily usage data is back.** The 1.30.0 build was made without its report address, so reports opened GitHub in the browser instead.
-- **The Ko-fi tip card closes when a call starts.** It already never showed during a call; now one already on screen fades away within 15 seconds of the mic turning on (it asks again later).
-- **VoiceOver reads the tip card's count with its date** ("… hops since" and the date), as the card shows it.
 
 ### Removed
 - **The old code that held the menu-bar window's top edge in place.** Its logs showed it never moved the window; the gap came from the height, which the fix above now corrects.
@@ -189,7 +183,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The menu-bar window stays under the menu bar when a card goes away.** It keeps the top edge it opened with on every resize; before, it could be left lower on screen after a card was dismissed.
-- **The Ko-fi card stays away while a session may be stuck**, and a move that ends with the work finished counts as a conversation kept going.
 - **A move question that is no longer true is taken back.** A suggestion to move (near the limit, paused, or back up to a better profile) used to stay on screen after the numbers changed, for example after the profile it points to filled up. The engine now withdraws it as soon as it no longer applies, and replaces it when another profile fits better. A "Not now" still holds while the same question applies. Questions about a limit or login stop are left alone.
 - **Going back up no longer reads like a usage warning.** When a session runs on pay-per-use, extra usage or a fallback account and a better profile has room again, the question now says "<profile> has room again. Continue this conversation on <profile> instead of <current> (pay per use)?" instead of "<current> is near its usage limit (0%)". It is only asked while that profile has room under its suggest threshold.
 - **An idle session moved to another account now gets its scheduled tasks back.** Before, a move of a session that was not busy dropped a self-paced `/loop` and wakeups, and the session never woke again. If it had scheduled tasks, it now gets one short prompt to re-create the missing ones, on every move (not only after a park).
@@ -201,14 +194,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Now and then, after a move kept a conversation going and the panel closes, a small card asks whether anything is broken or missing. "Don't Ask Again" stops it for good.
 - Anonymous usage data, sent once a day (app and macOS version, which features are on, counts such as moves and pop-ups shown). Turn it off in Settings → General → Usage Data. Details in the README.
 
-### Changed
-- After you send a bug report, the Ko-fi card waits until the next version or 30 days.
-- Tipped on Ko-fi? Add your Ko-fi name to a feature request and it goes to the front of the queue.
-
 ## [1.28.0] - 2026-12-11
 
 ### Fixed
-- **The Ko-fi card no longer shows right after a move that stalled or failed.** A move counts as kept going only once the new Claude Code has run for 100 s without stalling, a fallback after a crashed relaunch never brings the card, and the card waits while any session is stalled.
 - **A status line command that exits without reading its input no longer kills `sessionhopper statusline`.** Writing the input to a command that had already exited raised SIGPIPE and ended the whole process (the status line vanished for that tick). The write now just fails quietly.
 - **A session that was stopped for a while now gets its self-paced loops and wakeups back when it continues.** After a park (waiting for a usage reset or a pause) Claude Code did not restore a self-paced `/loop` or wakeups, and the session came back idle. If the session had scheduled tasks, it now gets one short prompt to re-create the missing ones. Known issue: an idle session moved to another account still loses them.
 - **`switch` to a logged-out account is refused up front.** The move used to end the running Claude Code first and only then find the new account not logged in. Now `sessionhopper switch <profile>` says "not logged in" at once and the session keeps running. A login check that takes over 15 seconds is no longer read as logged out.
@@ -252,7 +240,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Guide page, "Alerts as pop-ups", and two What's New pages.
 
 ### Changed
-- The Ko-fi card no longer shows while an alert pop-up is open, or in the 2 minutes after one opened or closed. A new alert closes an open card.
 - The alerts log records where a moved session went, so the Handoff pop-up can draw both accounts.
 
 ## [1.25.2] - 2026-12-09
@@ -272,9 +259,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AgentsSessionHopper Guide: a short paged tour of the menu-bar window, profiles, starting Claude Code with `sessionhopper`, confirming a move, full plans and extra usage, and moving, holding or pausing by hand. It opens once on a fresh install, after the Welcome window; open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu, About or Settings → General. Skip closes it on any page.
 - What's New after updates: when an update brings new features, a short What's New window shows them, once. A launch at login opens nothing; the right-click menu marks "What's New in AgentsSessionHopper" as New until you open it. Turn it off in Settings → General → Show What's New after updates. The `sessionhopper` command line never opens either.
 
-### Changed
-- The Ko-fi card waits while the Guide is open and for a day after the Guide or What's New opened by itself.
-
 ## [1.24.0] - 2026-12-07
 
 ### Added
@@ -289,7 +273,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Delivery modes `local`, `scheduled` and `both`: pair ASH with a claude.ai scheduled job on the account as a cloud backup; `warmup status` shows whether the scheduled slot started a window.
 - Alert kind `warmup` (off by default) for a send that started a window and for a self-pause.
 - `sessionhopper doctor` prints one line per warm-up profile with its plan. Each send is a `warmup` event in the log.
-- The Ko-fi receipt shows "5-hour windows started early since <date>" once warm-up has started a window (it never triggers the card).
 
 ### Changed
 - The 6-hour automatic usage refresh skips a warm-up profile whose window is not open while a new window would still be open at the next planned slot. Manual Refresh is unchanged.
@@ -308,9 +291,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - The menu bar icon no longer has a hover tooltip. On macOS 27 a menu-bar tooltip could get stuck and show up later in the middle of the screen, away from the icon. VoiceOver still reads the icon's state.
 - The menu-bar window stays attached to the menu bar. When its content got shorter (a suggestion card went away), the window could float well below the bar.
-
-### Changed
-- The Ko-fi support card stays away after a session runs on an account's paid extra usage, like after a move onto an API key: no tip ask next to a fresh bill.
 
 ## [1.22.0] - 2026-12-04
 
@@ -334,15 +314,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - API-key profile rows in the menu-bar window: the full profile name (no empty usage bar beside it), a dollar icon instead of the dashed "no usage" circle, and the spend amount where Claude profiles show their usage, with its period ("last 30 days", "this month · $x today") underneath. VoiceOver reads the spend instead of "usage unknown".
-- The Ko-fi card's "since" date shows the year when it is from an earlier year.
 
 ## [1.20.0] - 2026-12-03
 
 ### Added
 - API-key spend in the menu-bar window, next to "Pay per use" (opt-in: Settings → General → API-Key Spend). OpenRouter profiles show today and this month (UTC), read with the profile's own key. Anthropic API profiles show the last 30 days: actual cost up to yesterday 00:00 UTC plus an estimate for yesterday and today from token counts; this needs an Anthropic Admin key of the key's organization, kept in the Keychain. Checked every 15 minutes and on Refresh.
-
-### Changed
-- The Ko-fi card's "Profiles in rotation" counts your Claude accounts only, not API-key profiles, and the card is not offered right after an API-key profile spent more.
 
 ## [1.19.0] - 2026-11-26
 
@@ -414,9 +390,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Profiles for any Anthropic-compatible gateway (`--gateway <url>`, or Other gateway in the app), for example LiteLLM in front of an OpenAI key (#43).
 - "Your credit balance is too low" (Anthropic) and `insufficient_quota` (OpenAI behind a gateway) count as an out-of-credit key, like OpenRouter's 402.
 
-### Changed
-- The Ko-fi card no longer follows a move onto a pay-per-use profile and never shows while a session runs on one. Its title now says since when hops are counted, and the receipt row reads "App price".
-
 ## [1.14.0] - 2026-11-19
 
 ### Changed
@@ -455,23 +428,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.11.0] - 2026-11-14
 
-### Added
-- Ko-fi support card: after a hop kept a conversation going (still running on the new profile 30 seconds later, or a
-  `run` turn served by another profile after a retry), the next time you close the menu-bar window with nothing
-  needing you (no suggestion, pending move, parked session or error, the profiles in use under the suggest threshold
-  and not on pace to reach it within the hour), a small receipt card may ask for a tip about 10 seconds later, only
-  within 12 hours of the hop and never within 2 minutes of a logged event. It waits until 7 days after you install
-  or update to this version, and until more than 10 hops (about 3 weeks of normal use) were counted since this
-  version. It asks at most 3 times a year and once per hop, only when you used the Mac in the last 10 seconds, and
-  never while you are typing, a menu or an AgentsSessionHopper window is open, a mouse button is held down, a usage
-  refresh runs, the screen is locked or the microphone is in use; a park, limit stop or failed run since the hop
-  cancels it. "Ask me in 2 weeks" snoozes it, a tip keeps it quiet for 180 days, and "Nope, don't ask again" keeps
-  it quiet until the next major version, and for at least 90 days. A card still open when an AgentsSessionHopper
-  window or update prompt opens, a session parks or hits a limit, or the Mac sleeps or locks, closes and counts as a
-  snooze; one left unanswered for 5 minutes, or 2 minutes without input, fades and counts as a snooze too. The card
-  never takes keyboard focus, and the same three choices head the right-click menu while it shows, for keyboard and
-  VoiceOver users. Hold ⌥ in the right-click menu for "Show Support Prompt Now" to preview it. Its count (hops since
-  this version) stays on your Mac, in the app's preferences; nothing is sent.
+### Changed
+- Maintenance release: small internal fixes.
 
 ## [1.10.0] - 2026-11-11
 
@@ -513,7 +471,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Check for Updates…** in the menu-bar icon's right-click menu; it reads **Install Update X.Y.Z…** once an update has been found.
 
 ### Changed
-- Settings → About now matches the About tab in the other apps: app icon, version, a **Check for Updates…** button, and the About, Welcome Guide and Ko-fi buttons.
+- Settings → About now matches the About tab in the other apps: app icon, version, a **Check for Updates…** button, and the About and Welcome Guide buttons.
 
 ## [1.8.0] - 2026-11-04
 
@@ -527,7 +485,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The menu-bar window is short again: one row per profile with a usage bar and the one fact that matters next — when it switches at the current pace (and to which profile), when a full profile is free again, or that it is ready. Both windows and the reset time are in the row's tooltip.
-- Sessions moved into a menu on their profile's row (each session a submenu with its moves and Hold). The recent hand-offs list is gone from the window; it is in Settings → Log and the new More menu (⋯), which also holds About, Ko-fi and Quit.
+- Sessions moved into a menu on their profile's row (each session a submenu with its moves and Hold). The recent hand-offs list is gone from the window; it is in Settings → Log and the new More menu (⋯), which also holds About and Quit.
 
 ### Fixed
 - Right-click → Open did nothing on macOS 27; it opens the menu-bar window again.
@@ -749,7 +707,7 @@ Still **BETA**.
 Still **BETA**.
 
 ### Added
-- **Right-click (or control-click) menu** on the menu-bar icon: Open, Settings…, Switch log…, Request a feature, Contribute, About, Support on Ko-fi, Quit. Left click still opens the popover.
+- **Right-click (or control-click) menu** on the menu-bar icon: Open, Settings…, Switch log…, Request a feature, Contribute, About, Quit. Left click still opens the popover.
 
 ## [0.1.3] - 2026-10-24
 
@@ -777,7 +735,7 @@ Still **BETA**.
 Still **BETA**.
 
 ### Added
-- About: request a feature / contribute. Two new buttons in the About window open the feature-request form and CONTRIBUTING.md; Ko-fi supporters' requests go to the front of the queue.
+- About: request a feature / contribute. Two new buttons in the About window open the feature-request form and CONTRIBUTING.md.
 
 ## [0.1.0] - 2026-10-23
 
