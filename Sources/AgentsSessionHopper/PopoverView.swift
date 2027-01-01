@@ -102,6 +102,7 @@ struct MoreMenu: View {
                 ForEach(model.config.profiles) { p in PauseMenu(model: model, profile: p) }
             }
             Button("Show Hand-off Log") { StatusMenu.shared.switchLog() }
+            Button("Notification History") { PopupHistoryWindow.show(model: model) }.keyboardShortcut("y")
             Divider()
             Button("Report a Bug…") { FeedbackWindow.show(.bug) }
             Button("Request a Feature…") { FeedbackWindow.show(.feature) }
@@ -413,7 +414,8 @@ struct SuggestionCard: View {
             card.contextMenu {
                 AgentCopyMenuItem(copied: copied != nil) {
                     if let prompt = Popups.item(group, config: model.config, tilde: model.tilde, paths: model.env.paths).agentPrompt {
-                        AgentCopy.write(prompt)
+                        if let notice = model.popupNotices.openQuestion(group) { notice.copy(prompt) }
+                        else { AgentCopy.write(prompt) }
                         copied = UUID()
                     }
                 }

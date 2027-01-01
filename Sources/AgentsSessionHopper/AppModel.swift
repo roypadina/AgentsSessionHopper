@@ -18,6 +18,7 @@ final class AppModel: ObservableObject {
     @Published var debugGroups: [SuggestionGroup] = []
     #endif
     let env: HopperEnvironment
+    lazy var popupNotices = PopupNotices(root: env.paths.root)
     private var timer: Timer?
     private var staleTimer: Timer?
     @Published private(set) var refreshing = false
@@ -326,17 +327,28 @@ final class AppModel: ObservableObject {
 
     // One answer for every session of a card (`SuggestionGroup`).
     func confirmMove(_ g: SuggestionGroup) {
-        act { for s in g.sessions { _ = try Control.requestMove(session: s.record.session, to: g.suggestion.to, now: false, source: "menu", env: env) } }
+        let notice = popupNotices.answer(g, .move, config: config)
+        act(onFailure: { notice?.moveFailed() }) {
+            for s in g.sessions {
+                _ = try Control.requestMove(session: s.record.session, to: g.suggestion.to, now: false, source: "menu", env: env)
+            }
+        }
     }
 
     func notNow(_ g: SuggestionGroup) {
+        popupNotices.answer(g, .notNow, config: config)
+        dismissGroup(g)
+    }
+
+    private func dismissGroup(_ g: SuggestionGroup) {
         for s in g.sessions { Control.dismiss(session: s.record.session, env: env) }
         refresh()
     }
 
     func hold(_ g: SuggestionGroup) {
+        popupNotices.answer(g, .hold, config: config)
         act { for s in g.sessions { try Control.setHold(session: s.record.session, on: true, env: env) } }
-        notNow(g)
+        dismissGroup(g)
     }
 
     func hold(_ s: LiveSession, on: Bool = true) { act { try Control.setHold(session: s.record.session, on: on, env: env) } }
@@ -591,12 +603,13 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func act(_ f: () throws -> Void) {
+    private func act(onFailure: () -> Void = {}, _ f: () throws -> Void) {
         do {
             try f()
             lastError = nil
         } catch {
             lastError = "\(error)"
+            onFailure()
         }
         refresh()
     }

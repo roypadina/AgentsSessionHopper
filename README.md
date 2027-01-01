@@ -110,6 +110,8 @@ brew install --cask roypadina/tap/agents-session-hopper
   the profiles you pick, or nothing.
 - **Switch log** of every suggestion, move, park and limit stop (90 days), browsable in Settings → Log or
   from the right-click and ⋯ menus (Show Hand-off Log).
+- **Notification History (⌘Y)** in the right-click and ⋯ menus keeps the steps of move questions, alerts and update
+  notices. An open move question can still be answered from its history row.
 - **Hard to lose.** Open the app again from Applications or Raycast and Settings appears, even when a full
   menu bar hides the icon. Record a global keyboard shortcut in Settings → General to open the window
   from any app. The icon's VoiceOver label reads the fullest profile's usage.
@@ -583,6 +585,11 @@ The app uses the network for updates, configured ntfy alerts, optional API-key s
 (profile list, last-known usage percentages, the switch log). Preferences are in the defaults domain
 `com.padina.agents-session-hopper`. Optional `install-hooks` edits a profile's `settings.json` only when
 you run it, keeps a backup, and `uninstall-hooks` restores it.
+
+On the Mac, `notices.jsonl` keeps notification titles and their timeline on this device for 7 days by default.
+Change the number of days in Settings › General or clear the history from its window. The file excludes folder paths,
+session IDs, resume commands, email addresses and ntfy topics. Usage alerts keep their reset line. Other alerts
+keep a short description of the kind of alert. The history and its retention setting are excluded from usage reports.
 
 ### Usage data and bug reports
 

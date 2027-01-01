@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Notification History** keeps the steps of move questions, alerts and update notices. Open it from the menu (⌘Y) to see what happened and answer a question that is still open.
 - **Copy for Agent** puts a short prompt for an alert or move question on the clipboard, ready to paste into an agent session you already have open.
 
 ### Changed

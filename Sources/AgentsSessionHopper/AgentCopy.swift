@@ -8,10 +8,16 @@ enum AgentCopy {
     static let tip = "Copy a prompt for an agent session that is already running"
     static let label = "Copy for Agent"
 
-    static var write: (String) -> Void = { prompt in
+    static var write: (String) -> Void = { _ = copy($0) }
+    static var putOnPasteboard: (String) -> Bool = { prompt in
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(prompt, forType: .string)
+        return NSPasteboard.general.setString(prompt, forType: .string)
+    }
+
+    static func copy(_ prompt: String) -> Bool {
+        let saved = putOnPasteboard(prompt)
         AccessibilityNotification.Announcement("Copied").post()
+        return saved
     }
 
     static func title(_ copied: Bool) -> String { copied ? "Copied" : label }

@@ -96,6 +96,7 @@ import SessionHopperCore
             m.addItem(pause)
         }
         item("Show Hand-off Log", #selector(switchLog))
+        if SettingsWindow.model != nil { item("Notification History", #selector(showHistory), key: "y") }
         item(Updates.menuTitle, #selector(checkForUpdates)).isEnabled = Updates.notice.canCheck
         m.addItem(.separator())
         item("Settings…", #selector(settings), key: ",")
@@ -177,6 +178,9 @@ import SessionHopperCore
     @objc private func settings() { AgentsSessionHopperApp.openSettings() }
     @objc func switchLog() {
         SettingsWindow.show(.log)
+    }
+    @objc func showHistory() {
+        if let model = SettingsWindow.model { PopupHistoryWindow.show(model: model) }
     }
     @objc private func reportBug() { FeedbackWindow.show(.bug) }
     @objc private func feature() { FeedbackWindow.show(.feature) }

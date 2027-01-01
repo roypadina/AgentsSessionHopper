@@ -36,6 +36,8 @@ struct AgentsSessionHopperApp: App {
             // Warm-up catches up after sleep: a planned send that came due while asleep still sends inside its interval.
             DispatchQueue.main.asyncAfter(deadline: .now() + 15) { model.tickWarmup() }
         }
+        model.popupNotices.start()
+        Updates.notice.observer = { [weak model] version, event in model?.popupNotices.recordUpdate(version, event: event) }
         model.notifier = Notifier(model: model)
         FeedbackWindow.app = FeedbackApp(
             name: "AgentsSessionHopper", slug: "agentssessionhopper", repo: "roypadina/AgentsSessionHopper",

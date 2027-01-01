@@ -784,6 +784,7 @@ private struct GeneralSettings: View {
                 }
             }
             PDGroup("Keyboard Shortcut") { HotkeyRecorder() }
+            PopupHistorySettings(notices: model.popupNotices)
             SpendSection(model: model)
             PDGroup("Guide") {
                 PDLine("A short tour of the app") {

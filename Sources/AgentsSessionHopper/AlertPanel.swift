@@ -64,6 +64,8 @@ enum AlertPanel {
         let onAction: (PopupRole) -> Void
         let identity: String
         var current: (() -> PopupItem?)?
+        var notice: PopupNotice?
+        var reported = false
         var timing = false  // its auto-close is counting: starts once it is on screen (not under "+N more")
         let token = UUID()  // a timer from an earlier pop-up with the same key never closes this one
     }
@@ -75,7 +77,7 @@ enum AlertPanel {
     static var panel: NSPanel? { window?.panel }
     static var present: (NSPanel) -> Void = { $0.orderFrontRegardless() }
     private static var move = PopupMove()
-    private static var snoozed: [String: (identity: String, current: () -> PopupItem?, task: Task<Void, Never>)] = [:]
+    private static var snoozed: [String: (identity: String, current: () -> PopupItem?, task: Task<Void, Never>, notice: PopupNotice?)] = [:]
     private static var window: (mode: Mode, panel: KeyablePanel, observers: [NSObjectProtocol], floats: PDFloatPanels)?
     private static var single: PanelState?
     private static let block = BlockModel()
@@ -92,6 +94,14 @@ enum AlertPanel {
     private(set) static var lastPreviewKind: AlertKind = .switched
 
     static var openKeys: [String] { entries.map(\.key) }
+    static func isOpen(key: String, notice: PopupNotice) -> Bool {
+        entries.contains { $0.key == key && $0.notice === notice && $0.reported }
+    }
+
+    static func isOpen(noticeID: UUID) -> Bool {
+        entries.contains { $0.notice?.entry.id == noticeID && $0.reported }
+    }
+
     /// Last time a pop-up opened or closed: the Ko-fi card waits 2 min after it (`SupportPrompt.alertsQuiet`).
     private(set) static var lastActivity = Date.distantPast
     /// The single-style preview (not the group one): a style change re-shows it.
@@ -130,11 +140,12 @@ enum AlertPanel {
 
     /// Every button closes the pop-up (or its row), then calls `onAction`. An open key gets the new content in place.
     static func show(_ original: PopupItem, style: AlertStyle, sound: Bool = true, identity: String? = nil,
-                     current: (() -> PopupItem?)? = nil, onAction: @escaping (PopupRole) -> Void) {
+                     current: (() -> PopupItem?)? = nil, notice: PopupNotice? = nil, onAction: @escaping (PopupRole) -> Void) {
         let identity = identity ?? original.key
         if let reminder = snoozed[original.key] {
             if reminder.identity == identity, reminder.current() != nil { return }
             reminder.task.cancel()
+            if reminder.notice !== notice { reminder.notice?.finish(.resolved, .app, code: "over") }
             snoozed[original.key] = nil
         }
         var item = original
@@ -142,6 +153,11 @@ enum AlertPanel {
         if let index = entries.firstIndex(where: { $0.key == item.key }) {
             if entries[index].identity == identity {
                 entries[index].current = current
+                if entries[index].notice !== notice {
+                    entries[index].notice = notice
+                    entries[index].reported = false
+                    scheduleRender()
+                }
                 if entries[index].item != item {
                     entries[index].item = item
                     scheduleRender()
@@ -156,7 +172,7 @@ enum AlertPanel {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(30))
                 guard waitingForScreen.remove(item.key) != nil else { return }
-                show(item, style: style, sound: sound, identity: identity, current: current, onAction: onAction)
+                show(item, style: style, sound: sound, identity: identity, current: current, notice: notice, onAction: onAction)
             }
             return
         }
@@ -165,7 +181,8 @@ enum AlertPanel {
             SupportPrompt.shared.makeWay()  // an alert beats the Ko-fi card
             UsageData.count("alertsShown")
         }
-        entries.append(Entry(key: item.key, item: item, style: style, onAction: onAction, identity: identity, current: current))
+        entries.append(Entry(key: item.key, item: item, style: style, onAction: onAction, identity: identity,
+                             current: current, notice: notice))
         scheduleRender()
 
         // The panel never takes VoiceOver focus (non-activating, app never active): speak it.
@@ -173,18 +190,19 @@ enum AlertPanel {
         if sound, item.level != .info { NSSound(named: "Funk")?.play() }
     }
 
-    static func dismiss(key: String) {
+    static func dismiss(key: String, replacement: String? = nil) {
         waitingForScreen.remove(key)
         guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
         if !key.hasPrefix(previewKey) { lastActivity = Date() }
+        if let replacement { entries[i].notice?.finish(.replaced, .app, code: replacement) }
         entries.remove(at: i)
         block.state.keep(Set(entries.map(\.key)))  // a key back later starts as new (an urgent row open again)
         scheduleRender()
     }
 
     /// Every open pop-up, or one waiting for a display, whose key starts so. Snoozed ones keep their own time.
-    static func dismiss(prefix: String) {
-        for key in waitingForScreen.union(openKeys) where key.hasPrefix(prefix) { dismiss(key: key) }
+    static func dismiss(prefix: String, replacement: String? = nil) {
+        for key in waitingForScreen.union(openKeys) where key.hasPrefix(prefix) { dismiss(key: key, replacement: replacement) }
     }
 
     /// One pass per run-loop turn: a dismiss and re-show in the same refresh never flickers, and nothing renders from
@@ -234,7 +252,15 @@ enum AlertPanel {
         if opening { closeWindow() }
         refresh(wanted, screen: window?.panel.screen ?? screen)
         if opening { open(wanted, screen: screen) }
+        guard let panel = window?.panel, isPresented(panel) else { return }
+        // A block announces every row in its count, including the ones under "+N more".
+        for i in entries.indices where !entries[i].reported && (wantsBlock || visibleKeys.contains(entries[i].key)) {
+            entries[i].reported = true
+            entries[i].notice?.show()
+        }
     }
+
+    static var isPresented: (NSPanel) -> Bool = { $0.isVisible }
 
     private static func open(_ mode: Mode, screen: NSScreen) {
         let panel: KeyablePanel
@@ -317,13 +343,16 @@ enum AlertPanel {
     static func act(key: String, role: String) {
         guard let e = entries.first(where: { $0.key == key }) else { return }
         if role == AgentCopy.id {
-            if let prompt = e.item.agentPrompt { AgentCopy.write(prompt) }
+            if let prompt = e.item.agentPrompt {
+                if let notice = e.notice { notice.copy(prompt) } else { AgentCopy.write(prompt) }
+            }
             return
         }
         if let duration = snoozeChoices.first(where: { $0.id == role })?.duration {
             snooze(key: key, for: duration)
             return
         }
+        if e.notice?.entry.refs["alert"] != nil { e.notice?.finish(.closed, .you) }
         dismiss(key: key)
         e.onAction(PopupRole(rawValue: role) ?? .ok)
     }
@@ -334,10 +363,15 @@ enum AlertPanel {
         let task = Task { @MainActor in
             do { try await Task.sleep(for: .seconds(duration)) } catch { return }
             snoozed[key] = nil
-            guard let item = current() else { return }
-            show(item, style: entry.style, sound: false, identity: entry.identity, current: current, onAction: entry.onAction)
+            guard let item = current() else {
+                entry.notice?.finish(.resolved, .app, code: "over")
+                return
+            }
+            show(item, style: entry.style, sound: false, identity: entry.identity, current: current,
+                 notice: entry.notice, onAction: entry.onAction)
         }
-        snoozed[key] = (entry.identity, current, task)
+        snoozed[key] = (entry.identity, current, task, entry.notice)
+        entry.notice?.snooze(for: duration)
         dismiss(key: key)
     }
 
@@ -355,7 +389,10 @@ enum AlertPanel {
             let held = move.isDragging || (single?.isKey ?? false) || (single?.pointerInside ?? false) || block.isKey || block.pointerInside
             if !visibleKeys.contains(key) { entries[i].timing = false }  // folded under "+N more": starts again when shown
             else if held { autoClose(token, after: 3) }
-            else { dismiss(key: key) }
+            else {
+                entries[i].notice?.finish(.closed, .app)
+                dismiss(key: key)
+            }
         }
     }
 
@@ -406,7 +443,7 @@ enum AlertPanel {
     }
 
     // shortcut: the window opens on the screen under the mouse and stays there; per-screen windows if that matters.
-    private static func screenUnderMouse() -> NSScreen? {
+    static var screenUnderMouse: () -> NSScreen? = {
         let location = NSEvent.mouseLocation
         return NSScreen.screens.first { $0.frame.contains(location) } ?? NSScreen.main ?? NSScreen.screens.first
     }

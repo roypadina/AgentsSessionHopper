@@ -9,11 +9,13 @@ final class Notifier {
     static let enabledKey = "notificationsEnabled"
 
     private weak var model: AppModel?
+    private let sound: Bool
     /// Alerts already in the log when the app started are not news.
     private var seenAlerts: Set<String>?
 
-    init(model: AppModel) {
+    init(model: AppModel, sound: Bool = true) {
         self.model = model
+        self.sound = sound
     }
 
     var enabled: Bool { UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true }
@@ -22,6 +24,8 @@ final class Notifier {
     func update(_ snapshot: HopperSnapshot) {
         guard let model else { return }
         let config = snapshot.config
+        let notices = model.popupNotices
+        notices.trimIfDue()
         // One question per profile (`SuggestionGroup`), not one per session.
         var groups: [SuggestionGroup] = []
         if enabled {
@@ -34,23 +38,27 @@ final class Notifier {
         seenAlerts = (seenAlerts ?? []).union(alerts.map(\.id))
         let showing = fresh.filter { $0.mac && !Popups.shadowed(kind: $0.kind, profile: $0.profile, by: groups) }
         // A newer alert takes the place of an older one of its kind, so they never pile up on a Mac nobody is at.
-        for r in showing { AlertPanel.dismiss(prefix: Popups.keyPrefix(r)) }
+        for r in showing { AlertPanel.dismiss(prefix: Popups.keyPrefix(r), replacement: "newer") }
         for r in showing {
             let item = Popups.item(r, percent: snapshot.percent(r.profile), config: config, usage: snapshot.usage)
-            AlertPanel.show(item, style: config.alertStyle(for: r.kind), current: { [weak self] in
+            let notice = notices.alert(r, item: item)
+            AlertPanel.show(item, style: config.alertStyle(for: r.kind), sound: sound, current: { [weak self] in
                 guard let self, let model = self.model else { return nil }
                 var latest = model.snapshot
                 latest.now = Date().timeIntervalSince1970
                 guard !Popups.shadowed(kind: r.kind, profile: r.profile, by: self.enabled ? latest.attentionGroups : []) else { return nil }
                 return Self.currentAlert(r, before: snapshot, now: latest, paths: model.env.paths)
-            }) { _ in }
+            }, notice: notice) { _ in }
         }
 
         let asked = Set(groups.map { "ask|\($0.suggestion.from)" })
+        notices.questionsGone(except: asked)
         for key in AlertPanel.openKeys {
             let parts = key.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
             // An alert a question now says better; a question answered in the menu-bar window, moved on, or turned off.
-            if parts.first == "alert", parts.count == 4, Popups.shadowed(kind: parts[1], profile: parts[2], by: groups) { AlertPanel.dismiss(key: key) }
+            if parts.first == "alert", parts.count == 4, Popups.shadowed(kind: parts[1], profile: parts[2], by: groups) {
+                AlertPanel.dismiss(key: key, replacement: "question")
+            }
             if parts.first == "ask", !asked.contains(key) { AlertPanel.dismiss(key: key) }
         }
 
@@ -63,11 +71,12 @@ final class Notifier {
             }
             openKinds[item.key] = item.kind
             let sessionIDs = Set(g.sessions.map(\.id))
-            AlertPanel.show(item, style: style, identity: g.id, current: { [weak self] in
+            let notice = notices.question(g, item: item, config: config)
+            AlertPanel.show(item, style: style, sound: sound, identity: g.id, current: { [weak self] in
                 guard let self, self.enabled, let model = self.model,
                       let latest = Self.currentQuestion(id: g.id, sessions: sessionIDs, in: model.snapshot.attentionGroups) else { return nil }
                 return Popups.item(latest, config: model.snapshot.config, tilde: model.tilde, usage: model.snapshot.usage, paths: model.env.paths)
-            }) { [weak model] role in
+            }, notice: notice) { [weak model] role in
                 // The group as it is when clicked: the button answers for every session asking now.
                 guard let model, let g = model.snapshot.attentionGroups.first(where: { $0.suggestion.from == from }) else { return }
                 switch role {

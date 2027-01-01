@@ -56,6 +56,10 @@ enum GuideApp {
                   title: "Alerts as pop-ups",
                   text: "Point at or click a small alert to open it. Drag any alert to move it, or choose Snooze to see it later if it still applies. Settings › Alerts › Pop-up Style picks a style for each case.",
                   picture: "The defaults: a move or move question as a Handoff, warm-up as an Island, paid usage as a Capsule.", art: .styleLadder),
+        GuidePage(tour: "notification-history", introduced: "NEXT",
+                  title: "Revisit your notifications",
+                  text: "Open Notification History (⌘Y) from the icon’s right-click menu or the ⋯ menu. Open a row to see what happened. You can still answer a move question that is open. Set how long to keep history in Settings › General.",
+                  picture: "Notification History: an open move question with its steps and buttons, and a move below it.", art: .notificationHistory),
         GuidePage(tour: "full", introduced: "1.25.0",
                   title: "When a plan is full",
                   text: "Past 97%, by default, the plan counts as full: the session moves on, uses the account's extra usage if you allow it, or ends at its turn end and waits for the reset. Settings › Extra Usage sets which accounts may.",
@@ -69,11 +73,6 @@ enum GuideApp {
     /// What's New pages, one per feature worth showing after an update. The adoption release starts with the
     /// standard page that points existing users at the tour.
     static let news: [GuidePage] = [
-        GuidePage(news: "guide", introduced: "1.25.0",
-                  title: "New: the AgentsSessionHopper Guide",
-                  text: "A short guide walks through profiles, starting sessions, moves and full plans. Open it any time with AgentsSessionHopper Guide in the icon's right-click menu, the ⋯ menu or Settings › General.",
-                  picture: "The first page of the AgentsSessionHopper Guide: the menu bar icon and the menu-bar window.", art: .menuBar,
-                  guide: "menu-bar"),
         GuidePage(news: "alert-styles", introduced: "1.26.0",
                   title: "New alert styles",
                   text: "Alerts and the question whether to move now appear as AgentsSessionHopper's own pop-up instead of a macOS banner. Handoff shows the session going from one account to another, with each one's usage. Island, Capsule and Hairline are smaller.",
@@ -120,6 +119,11 @@ enum GuideApp {
                   title: "Copy for Agent",
                   text: "Choose Copy for Agent on a move question or an alert that needs attention. Paste the prompt into an agent session you already have open. The prompt includes read-only commands for checking what happened.",
                   picture: "A move question with the Copy for Agent button beside Snooze.", art: .copyForAgent, guide: "alert-styles"),
+        GuidePage(news: "notification-history", introduced: "NEXT",
+                  title: "Notification History",
+                  text: "Revisit move questions, alerts and update notices in Notification History. See when they appeared, whether you snoozed them and how they ended. From an open question’s row, choose the same answer as on the pop-up.",
+                  picture: "Notification History: an open move question with its steps and buttons, and a move below it.", art: .notificationHistory,
+                  guide: "notification-history"),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.35.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash. The menu-bar window cuts a long profile name only when its row has no free room.",
@@ -128,7 +132,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look, updates, copyForAgent }
+enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look, updates, copyForAgent, notificationHistory }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -140,6 +144,7 @@ struct GuidePicture: View {
 
     var body: some View {
         switch art {
+        case .notificationHistory: HistoryGuidePicture()
         case .copyForAgent:
             Self.popup(Self.copyExample, .handoff, scale: 0.90, interactiveAppearance: true)
         case .updates: UpdateSettingsRows.example.frame(width: 474).environment(\.pdTheme, GuideApp.theme)
