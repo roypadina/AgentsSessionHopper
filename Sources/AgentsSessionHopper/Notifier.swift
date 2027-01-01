@@ -73,8 +73,10 @@ final class Notifier {
             let sessionIDs = Set(g.sessions.map(\.id))
             let notice = notices.question(g, item: item, config: config)
             AlertPanel.show(item, style: style, sound: sound, identity: g.id, current: { [weak self] in
-                guard let self, self.enabled, let model = self.model,
-                      let latest = Self.currentQuestion(id: g.id, sessions: sessionIDs, in: model.snapshot.attentionGroups) else { return nil }
+                guard let self, let model = self.model else { return nil }
+                let latest = Self.currentQuestion(id: g.id, sessions: sessionIDs, in: model.snapshot.attentionGroups)
+                notice.turnedOff = latest != nil && !self.enabled
+                guard self.enabled, let latest else { return nil }
                 return Popups.item(latest, config: model.snapshot.config, tilde: model.tilde, usage: model.snapshot.usage, paths: model.env.paths)
             }, notice: notice) { [weak model] role in
                 // The group as it is when clicked: the button answers for every session asking now.

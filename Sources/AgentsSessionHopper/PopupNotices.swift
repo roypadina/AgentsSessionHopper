@@ -12,6 +12,7 @@ final class PopupNotice {
     private(set) var snoozed = false
     private(set) var ended = false
     var turnedOff = false  // the question is still there, its pop-ups are off
+    var withdrawn = false  // gone while it was snoozed: asked again later is another question, until the pop-up is back
 
     init(_ entry: NoticeEntry, history: NoticeHistory) {
         self.entry = entry
@@ -20,7 +21,7 @@ final class PopupNotice {
 
     func show() {
         guard !ended else { return }
-        (appeared, snoozed) = (true, false)
+        (appeared, snoozed, withdrawn) = (true, false, false)
         history.present(entry)  // "again" when its entry is still there; it may have been cleared meanwhile
     }
 
@@ -75,7 +76,6 @@ final class PopupNotices {
         let groupID: String
         var sessions: Set<String>
         var seen: Set<String>  // what its row in the history says: its buttons answer for these only
-        var withdrawn = false  // gone while it was snoozed: asked again later is another question, until the pop-up is back
 
         func matches(_ group: SuggestionGroup) -> Bool {
             group.id == groupID && !sessions.isDisjoint(with: group.sessions.map(\.id))
@@ -166,7 +166,6 @@ final class PopupNotices {
         if var question = questions[item.key], question.matches(group),
            !question.notice.ended || AlertPanel.isOpen(key: item.key, notice: question.notice) {
             question.sessions = sessions
-            if !question.notice.snoozed { question.withdrawn = false }  // its pop-up is back
             questions[item.key] = question
             if !question.notice.appeared {
                 question.notice.entry.title = item.title
@@ -193,7 +192,7 @@ final class PopupNotices {
             let isLive = live.contains(where: question.matches)
             if question.notice.snoozed, !question.notice.ended {
                 question.notice.turnedOff = isLive && !asked.contains(key)
-                if !isLive { questions[key]?.withdrawn = true }
+                if !isLive { question.notice.withdrawn = true }
             } else if !asked.contains(key) {
                 if isLive { question.notice.finish(.closed, .app, code: "off") } else { question.notice.finish(.resolved, .app, code: "gone") }
                 questions[key] = nil
@@ -241,7 +240,7 @@ final class PopupNotices {
 
     /// Snoozed counts: it is still asked.
     private func isAnswerable(_ question: Question) -> Bool {
-        question.notice.appeared && !question.notice.ended && (!question.withdrawn || AlertPanel.isOpen(noticeID: question.notice.entry.id))
+        question.notice.appeared && !question.notice.ended && !question.notice.withdrawn
     }
 
     private func liveQuestion(_ entry: NoticeEntry, in snapshot: HopperSnapshot) -> (String, PopupNotice, SuggestionGroup)? {
@@ -264,7 +263,7 @@ final class PopupNotices {
             return
         }
         guard item.actions.contains(where: { $0.id == id }), let role = PopupRole(rawValue: id) else { return }
-        AlertPanel.dismiss(key: key)
+        AlertPanel.dismiss(key: key, answered: true)
         switch role {
         case .move: model.confirmMove(group)
         case .notNow: model.notNow(group)

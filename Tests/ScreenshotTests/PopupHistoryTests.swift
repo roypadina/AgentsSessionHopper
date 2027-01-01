@@ -71,6 +71,11 @@ final class PopupHistoryTests: XCTestCase {
         }
     }
 
+    /// For this process only: the saved setting is shared with the tests that run beside this one.
+    private func turnPopupsOff() {
+        UserDefaults.standard.setVolatileDomain([Notifier.enabledKey: false], forName: UserDefaults.argumentDomain)
+    }
+
     private func until(_ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
         let clock = ContinuousClock()
         let end = clock.now.advanced(by: .seconds(5))
@@ -320,6 +325,37 @@ final class PopupHistoryTests: XCTestCase {
         try f.history.clear()  // cleared while it sleeps: its return is an entry again
         try await until { f.question()?.steps.map(\.what) == [.shown] && f.live(entry).showing }
         XCTAssertEqual(f.live(entry).buttons.first?.id, "move")
+        AlertPanel.act(key: "ask|Work", role: "move")  // at once, before any refresh
+        XCTAssertEqual(f.question()?.steps.map(\.what), [.shown, .acted])
+    }
+
+    func testAnAnswerFromTheHistoryWhileThePopupWaitsForADisplayIsTheLastStep() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        try f.writeQuestion("waiting")
+        f.model.refresh()
+        try await until { f.question() != nil }
+        let entry = try XCTUnwrap(f.question())
+        AlertPanel.screenUnderMouse = { nil }
+        AlertPanel.snooze(key: "ask|Work", for: 0.05)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertFalse(AlertPanel.openKeys.contains("ask|Work"))
+        XCTAssertTrue(NoticeHistoryApp(live: f.live).invoke("move", for: entry))
+        XCTAssertEqual(Sessions.find("waiting", f.paths)?.pending?.to, "Personal")
+        XCTAssertEqual(f.question()?.steps.map(\.what), [.shown, .snoozed, .acted])
+    }
+
+    func testPopupsTurnedOffJustBeforeASnoozeEndsSaysSo() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        try f.writeQuestion("off-asleep")
+        f.model.refresh()
+        try await until { f.question() != nil }
+        defer { UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain) }
+        AlertPanel.snooze(key: "ask|Work", for: 0.05)
+        turnPopupsOff()  // no refresh in between
+        try await until { f.question()?.steps.count == 3 }
+        XCTAssertEqual(f.question()?.steps.last?.code, "off")
     }
 
     func testPopupsTurnedOffIsNotNoLongerNeeded() async throws {
@@ -328,9 +364,8 @@ final class PopupHistoryTests: XCTestCase {
         try f.writeQuestion("off")
         f.model.refresh()
         try await until { f.question() != nil }
-        let old = UserDefaults.standard.object(forKey: Notifier.enabledKey)
-        defer { UserDefaults.standard.set(old, forKey: Notifier.enabledKey) }
-        UserDefaults.standard.set(false, forKey: Notifier.enabledKey)
+        defer { UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain) }
+        turnPopupsOff()
         f.model.refresh()
         XCTAssertEqual(f.question()?.steps.last?.code, "off")
         XCTAssertFalse(AlertPanel.openKeys.contains("ask|Work"))

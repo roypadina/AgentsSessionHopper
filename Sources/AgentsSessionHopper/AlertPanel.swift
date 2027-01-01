@@ -190,9 +190,13 @@ enum AlertPanel {
         if sound, item.level != .info { NSSound(named: "Funk")?.play() }
     }
 
-    static func dismiss(key: String, replacement: String? = nil) {
+    /// `answered`: the caller records the answer, so one that waits for a display is not "over".
+    static func dismiss(key: String, replacement: String? = nil, answered: Bool = false) {
         let waiting = waitingForScreen.removeValue(forKey: key) ?? nil
-        guard let i = entries.firstIndex(where: { $0.key == key }) else { waiting?.over(); return }
+        guard let i = entries.firstIndex(where: { $0.key == key }) else {
+            if !answered { waiting?.over() }
+            return
+        }
         if !key.hasPrefix(previewKey) { lastActivity = Date() }
         if let replacement { entries[i].notice?.finish(.replaced, .app, code: replacement) }
         entries.remove(at: i)
