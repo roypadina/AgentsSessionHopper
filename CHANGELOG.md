@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Copy for Agent** puts a short prompt for an alert or move question on the clipboard, ready to paste into an agent session you already have open.
+
 ## [1.36.0] - 2026-12-31
 
 ### Added

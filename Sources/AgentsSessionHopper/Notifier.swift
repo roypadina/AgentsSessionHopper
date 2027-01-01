@@ -55,7 +55,7 @@ final class Notifier {
         }
 
         for g in groups {
-            let item = Popups.item(g, config: config, tilde: model.tilde, usage: snapshot.usage)
+            let item = Popups.item(g, config: config, tilde: model.tilde, usage: snapshot.usage, paths: model.env.paths)
             let from = g.suggestion.from
             let style = config.alertStyle(for: item.kind)
             if AlertPanel.openKeys.contains(item.key), openKinds[item.key] != item.kind {
@@ -66,7 +66,7 @@ final class Notifier {
             AlertPanel.show(item, style: style, identity: g.id, current: { [weak self] in
                 guard let self, self.enabled, let model = self.model,
                       let latest = Self.currentQuestion(id: g.id, sessions: sessionIDs, in: model.snapshot.attentionGroups) else { return nil }
-                return Popups.item(latest, config: model.snapshot.config, tilde: model.tilde, usage: model.snapshot.usage)
+                return Popups.item(latest, config: model.snapshot.config, tilde: model.tilde, usage: model.snapshot.usage, paths: model.env.paths)
             }) { [weak model] role in
                 // The group as it is when clicked: the button answers for every session asking now.
                 guard let model, let g = model.snapshot.attentionGroups.first(where: { $0.suggestion.from == from }) else { return }

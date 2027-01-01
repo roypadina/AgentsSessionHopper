@@ -35,6 +35,7 @@ struct PopupItem: Equatable {
     var content: PopupContent
     /// News closes by itself; nil = stays until answered.
     var autoClose: TimeInterval?
+    var agentPrompt: String? = nil
 
     /// Critical pop-ups always show the full card, never the compact form.
     var pinnedOpen: Bool { content.level == .critical }
@@ -78,15 +79,27 @@ enum Popups {
             }
         }
         let usage = (r.kind == AlertKind.usageWarning.rawValue || r.kind == AlertKind.usageCritical.rawValue) && r.profile != AlertSettings.everyProfile
+        let alert = AlertKind(rawValue: r.kind)
+        let names = [r.profile, r.to].compactMap { $0 }.filter { $0 != AlertSettings.everyProfile }
+        let now = Date()
+        let date = ISO8601DateFormatter().date(from: r.ts)
+        let prompt: String? = alert.flatMap { kind in
+            guard CopyForAgent.includes(kind) else { return nil }
+            return CopyForAgent.prompt(title: r.title, detail: r.body,
+                                time: date.map { CopyForAgent.time($0, now: now) } ?? "at an unknown time",
+                                profileNames: names.map { CopyForAgent.profileName($0, config: config ?? HopperConfig()) },
+                                alert: true, needsConsent: [.noRoom, .guardStuck, .memory].contains(kind),
+                                topic: config?.alerts.ntfyTopic, cliPath: AgentsSessionHopperApp.cliPath)
+        }
         return PopupItem(key: keyPrefix(r) + r.id, kind: r.kind,
                          content: PopupContent(level: tone, symbol: symbol, word: word, title: r.title, detail: r.body,
-                                               badge: usage ? badge(p) : nil, actions: [ok], flow: flow, close: ok),
-                         autoClose: tone == .info ? 12 : nil)
+                                               badge: usage ? badge(p) : nil, actions: [ok], flow: flow, canCopy: prompt != nil, close: ok),
+                         autoClose: tone == .info ? 12 : nil, agentPrompt: prompt)
     }
 
     /// The move question for every session on one profile (same words as the menu-bar window's card).
     static func item(_ g: SuggestionGroup, config: HopperConfig, tilde: (String) -> String,
-                     usage: PopupUsage = { _ in (nil, nil) }) -> PopupItem {
+                     usage: PopupUsage = { _ in (nil, nil) }, paths: StatePaths? = nil) -> PopupItem {
         let sug = g.suggestion
         let kind = AlertKind.forQuestion(reason: sug.reason, hasTarget: sug.to != nil).rawValue
         var (tone, symbol, word) = look(kind)
@@ -106,16 +119,31 @@ enum Popups {
             actions.insert(PopupButton(.move, "Move to \(config.display(to)) at turn end", short: "Move",
                                        help: "Continue \(what) on \(config.display(to)) when the turn ends"), at: 0)
         }
+        let title = better ? "\(config.display(sug.to ?? "")) has room again" : sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : paused ? "\(from) is paused" : "\(from) is near its usage limit"
+        let detail = better ? "Continue \(what) on \(config.display(sug.to ?? "")) instead of \(from) (\(sug.detail ?? "fallback"))?"
+                : (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now.")
+        let folders = Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", ")
+        let prompt: String?
+        if CopyForAgent.includesQuestion(sug.reason) {
+            let date = paths.flatMap { paths in
+                g.sessions.compactMap {
+                    try? paths.session($0.id).suggest.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                }.min()
+            }
+            let now = Date()
+            let when = date.map { CopyForAgent.time($0, now: now) } ?? "shown " + CopyForAgent.time(now, now: now)
+            prompt = CopyForAgent.prompt(title: title, detail: detail, folders: folders, time: when,
+                                         profileNames: [sug.from, sug.to].compactMap { $0 }.map { CopyForAgent.profileName($0, config: config) },
+                                         loginUsesToken: sug.reason == "login" ? config.profile(named: sug.from)?.mcpShare == true : nil,
+                                         needsConsent: true, topic: config.alerts.ntfyTopic, cliPath: AgentsSessionHopperApp.cliPath)
+        } else { prompt = nil }
         return PopupItem(key: "ask|\(sug.from)", kind: kind, content: PopupContent(
-            level: tone, symbol: symbol, word: word,
-            title: better ? "\(config.display(sug.to ?? "")) has room again" : sug.reason == "login" ? "\(from)'s Claude login expired" : sug.reason == "limit" ? "\(from) hit its usage limit" : paused ? "\(from) is paused" : "\(from) is near its usage limit",
-            detail: better ? "Continue \(what) on \(config.display(sug.to ?? "")) instead of \(from) (\(sug.detail ?? "fallback"))?"
-                : (sug.detail.map { "\($0). " } ?? "") + (sug.to.map { "Continue \(what) on \(config.display($0))?" } ?? "No other profile has room right now."),
+            level: tone, symbol: symbol, word: word, title: title, detail: detail,
             meta: SuggestionCard.detail(g.sessions, tilde: tilde), badge: better || paused ? nil : badge(sug.percent), actions: actions,
             flow: flow(from: sug.from, to: sug.to, verb: sug.to == nil ? "no target" : "suggested",
-                       subject: Array(Set(g.sessions.map { tilde($0.record.cwd) })).sorted().joined(separator: ", "),
+                       subject: folders,
                        config: config, usage: { p in p == sug.from ? (usage(p).percent ?? (paused ? nil : sug.percent), usage(p).resets) : usage(p) }),
-            close: actions.first { $0.id == PopupRole.notNow.rawValue }))  // "Not now": ask again later
+            canCopy: prompt != nil, close: actions.first { $0.id == PopupRole.notNow.rawValue }), agentPrompt: prompt)  // "Not now": ask again later
     }
 
     /// Handoff's accounts: `from` and `to` with their usage; no `to`: every Claude profile with its reset time.

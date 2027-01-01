@@ -116,6 +116,10 @@ enum GuideApp {
                   title: "Updates and alerts on your terms",
                   text: "Choose when to hear about new versions in Settings › About. Drag alerts to move them or choose Snooze to see them later if they still apply.",
                   picture: "The Updates settings with Once a week selected and an update ready.", art: .updates, guide: "alert-styles"),
+        GuidePage(news: "copy-for-agent", introduced: "NEXT",
+                  title: "Copy for Agent",
+                  text: "Choose Copy for Agent on a move question or an alert that needs attention. Paste the prompt into an agent session you already have open. The prompt includes read-only commands for checking what happened.",
+                  picture: "A move question with the Copy for Agent button beside Snooze.", art: .copyForAgent, guide: "alert-styles"),
         GuidePage(news: "fixes", introduced: "1.32.2", updated: "1.35.0", changed: "Lists the fixes in this update",
                   title: "Fixes in this update",
                   text: "A report or a request you typed but did not send is back when you open its window again, also after a quit, an update or a crash. The menu-bar window cuts a long profile name only when its row has no free room.",
@@ -124,7 +128,7 @@ enum GuideApp {
 }
 
 /// One picture per page; a What's New page adds its case here and its view in `GuidePicture`.
-enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look, updates }
+enum GuideArt: CaseIterable { case menuBar, profiles, profileFile, start, confirm, full, sessions, styleTrio, styleLadder, styleCases, alertGroup, idleGuard, weeklyHold, limitResets, look, updates, copyForAgent }
 
 /// One page's picture: drawn copies of the app's views with made-up, fixed data (the real rows need a state directory),
 /// inert, fits 512 × 250.
@@ -136,6 +140,8 @@ struct GuidePicture: View {
 
     var body: some View {
         switch art {
+        case .copyForAgent:
+            Self.popup(Self.copyExample, .handoff, scale: 0.90, interactiveAppearance: true)
         case .updates: UpdateSettingsRows.example.frame(width: 474).environment(\.pdTheme, GuideApp.theme)
         case .menuBar:
             VStack(spacing: 6) {
@@ -360,11 +366,19 @@ struct GuidePicture: View {
 
     /// A real pop-up as it first appears (compact styles collapsed unless critical), transparent inset cropped,
     /// scaled down, inert.
-    static func popup(_ item: PopupItem, _ style: AlertStyle, scale: CGFloat) -> some View {
+    private static var copyExample: PopupItem {
+        var item = Popups.item(Popups.sampleGroup(folders: ["~/Code/app"]), config: Popups.sampleConfig,
+                              tilde: { $0 }, usage: Popups.sampleUsage(work: 88))
+        item.content.canSnooze = true
+        return item
+    }
+
+    static func popup(_ item: PopupItem, _ style: AlertStyle, scale: CGFloat, interactiveAppearance: Bool = false) -> some View {
         let g = style.shape.geometry(item.content)
         let size = item.pinnedOpen ? g.open : g.collapsed ?? g.open
         return AlertContent(state: PanelState(item: item, style: style), onAction: { _ in })
-            .disabled(true)
+            .disabled(!interactiveAppearance)
+            .allowsHitTesting(false)
             .frame(width: size.width, height: size.height, alignment: .top)
             .scaleEffect(scale, anchor: .topLeading)
             .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)

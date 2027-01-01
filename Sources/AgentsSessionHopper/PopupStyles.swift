@@ -69,6 +69,7 @@ struct PopupContent: Equatable, Sendable {
     var actions: [PopupButton]
     var flow: PopupFlow?  // Handoff only; the other shapes show the text
     var canSnooze = false
+    var canCopy = false
     /// "NEAR LIMIT" as it is shown and spoken: "Near limit".
     var state: String { word.prefix(1) + word.dropFirst().lowercased() }
     var close: PopupButton?  // the one button that dismisses without deciding: a group block's ✕ and "Dismiss All" run it; nil = not dismissable
@@ -188,13 +189,14 @@ struct PopupView: View {
     let content: PopupContent
     let shape: PopupShape
     var expanded = false
+    var showCopied = false  // offscreen examples
     var onHover: (Bool) -> Void = { _ in }
     let onAction: (String) -> Void
     @Environment(\.pdTheme) private var theme
 
     var body: some View {
         let g = shape.geometry(content)
-        PopupCard(c: content, shape: shape, g: g, expanded: expanded || g.collapsed == nil, onHover: onHover, onAction: onAction)
+        PopupCard(c: content, shape: shape, g: g, expanded: expanded || g.collapsed == nil, onHover: onHover, onAction: onAction, showCopied: showCopied)
             .foregroundStyle(theme.ink)
             .frame(width: g.open.width + 2 * g.inset, height: g.open.height + g.inset, alignment: .top)
     }
@@ -209,6 +211,8 @@ struct PopupCard: View {
     let onAction: (String) -> Void
     /// A row of a group block: no surface of its own; `toggle` nil = the row can't close (Always expanded).
     var row: BlockRow?
+    var showCopied = false
+    @State private var copied: UUID?
 
     struct BlockRow { var toggle: (() -> Void)? }
 
@@ -216,6 +220,14 @@ struct PopupCard: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
 
     var body: some View {
+        surface.task(id: copied) {
+            guard copied != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            copied = nil
+        }
+    }
+
+    @ViewBuilder private var surface: some View {
         if let row {
             blockRow(row.toggle)
         } else {
@@ -226,6 +238,13 @@ struct PopupCard: View {
             case .handoff: handoff
             }
         }
+    }
+
+    var isCopied: Bool { showCopied || copied != nil }
+
+    func copyForAgent() {
+        onAction(AgentCopy.id)
+        copied = UUID()
     }
 
     var size: CGSize { expanded ? g.open : g.collapsed ?? g.open }
@@ -294,7 +313,7 @@ extension PopupCard {
                     if let meta = c.meta {
                         Text(meta).font(PDType.meta).foregroundStyle(theme.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     }
-                    if c.actions.count > 1 || c.canSnooze { actions(skipPrimary: true).padding(.top, 4) }
+                    if c.actions.count > 1 || c.canSnooze || c.canCopy { actions(skipPrimary: true).padding(.top, 4) }
                 }
                 .padding(.trailing, 6)
                 .padding(.bottom, 14)
@@ -341,14 +360,15 @@ extension PopupCard {
                         Button(a.title) { onAction(a.id) }
                     }
                     if c.canSnooze { snoozeMenu }
+                    if c.canCopy { AgentCopyMenuItem(copied: isCopied, action: copyForAgent) }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    Image(systemName: isCopied ? "checkmark" : "ellipsis").frame(width: 14)
                 }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
                 .pdButton(tip: "More actions")
                 .fixedSize()
-                .accessibilityLabel("More Actions")
+                .accessibilityLabel(isCopied ? "Copied" : "More Actions")
                 .opacity(expanded ? 0 : 1)
                 .disabled(expanded)
                 .accessibilityHidden(expanded)
@@ -739,6 +759,7 @@ extension PopupCard {
                             .fixedSize()
                     }
                     if c.canSnooze { snoozeMenu }
+                    if c.canCopy, c.actions.count < 2, expanded || toggle == nil { copyButton }  // else beside the other buttons of the open row
                     if let close = c.close {  // beside the first button, open or closed, with the title in its VoiceOver label
                         Button { onAction(close.id) } label: {
                             Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.secondaryInk)
@@ -822,8 +843,18 @@ extension PopupCard {
                 }
             }
             if c.canSnooze, row == nil { snoozeMenu }
+            if c.canCopy { copyButton }
             Spacer(minLength: 0)
         }
+    }
+
+    var copyButton: some View {
+        Button(action: copyForAgent) {
+            Image(systemName: AgentCopy.symbol(isCopied)).frame(width: 14)
+        }
+        .pdButton(.quiet, tip: isCopied ? "Copied" : AgentCopy.tip)
+        .fixedSize()
+        .accessibilityLabel(AgentCopy.title(isCopied))
     }
 
     var snoozeMenu: some View {

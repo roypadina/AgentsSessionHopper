@@ -94,6 +94,7 @@ brew install --cask roypadina/tap/agents-session-hopper
   [ntfy](https://ntfy.sh) push (ntfy.sh or your own server). Usage alerts can wait for a profile a session
   here runs on, so an account also used elsewhere stays quiet. Many sessions moving off one profile at
   once give one alert, then that profile stays quiet until it frees up.
+- **Copy for Agent** on alerts that need attention and on move questions copies a prompt for an agent session you already have open.
 - **Pop-up alerts** (Settings → Alerts → Pop-up Style): on the Mac, alerts and the question whether to move
   appear as the app's own pop-up at the top of the screen. Drag to move it, or choose Snooze for 15 minutes, 1 hour, or 4 hours. Handoff, the default for moves and limits, shows the
   session going from one account to another with both usage bars; Island, Capsule and Hairline are smaller.

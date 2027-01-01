@@ -393,19 +393,38 @@ struct SessionsLabel: View {
 struct SuggestionCard: View {
     @ObservedObject var model: AppModel
     let group: SuggestionGroup
+    @State private var copied: UUID?
 
     var body: some View {
         let sug = group.suggestion
-        QuestionCard(text: SuggestionCard.headline(sug, count: group.sessions.count, config: model.config),
+        let card = QuestionCard(text: SuggestionCard.headline(sug, count: group.sessions.count, config: model.config),
                      detail: SuggestionCard.detail(group.sessions, tilde: model.tilde),
                      move: sug.to.map { "Move to \(model.config.display($0)) at turn end" } ?? "Move at turn end", canMove: sug.to != nil,
                      holdTip: group.sessions.count == 1 ? "Keep this session on its profile: no park, no automatic move."
-                         : "Keep these \(group.sessions.count) sessions on their profile: no park, no automatic move.") { answer in
+                         : "Keep these \(group.sessions.count) sessions on their profile: no park, no automatic move.",
+                     copied: copied != nil) { answer in
             switch answer {
             case .move: model.confirmMove(group)
             case .hold: model.hold(group)
             case .notNow: model.notNow(group)
             }
+        }
+        if CopyForAgent.includesQuestion(sug.reason) {
+            card.contextMenu {
+                AgentCopyMenuItem(copied: copied != nil) {
+                    if let prompt = Popups.item(group, config: model.config, tilde: model.tilde, paths: model.env.paths).agentPrompt {
+                        AgentCopy.write(prompt)
+                        copied = UUID()
+                    }
+                }
+            }
+            .task(id: copied) {
+                guard copied != nil else { return }
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                copied = nil
+            }
+        } else {
+            card
         }
     }
 
@@ -436,6 +455,7 @@ struct QuestionCard: View {
     let text: String, detail: String, move: String
     var canMove = true
     let holdTip: String
+    var copied = false
     let answer: (Answer) -> Void
     @Environment(\.pdTheme) private var theme
 
@@ -443,6 +463,12 @@ struct QuestionCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(PDType.rowTitle).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
             Text(detail).font(PDType.small).foregroundStyle(theme.secondaryInk).lineLimit(2).truncationMode(.tail)
+                .opacity(copied ? 0 : 1)
+                .overlay(alignment: .leading) {
+                    if copied {
+                        PDDone("Copied. Paste it into an agent's session.").fixedSize()
+                    }
+                }
             HStack(spacing: PDSpace.gap) {
                 Button(move) { answer(.move) }.pdButton(.filled, tip: "Continue there when the turn ends").disabled(!canMove)
                 Button("Not now") { answer(.notNow) }.pdButton(tip: "Ask again later").fixedSize()

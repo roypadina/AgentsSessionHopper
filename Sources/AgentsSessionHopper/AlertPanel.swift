@@ -105,6 +105,7 @@ enum AlertPanel {
         var item = Popups.sample(kind)
         item.key = previewKey
         item.autoClose = nil
+        (item.agentPrompt, item.content.canCopy) = (nil, false)  // made up
         show(item, style: style, sound: sound) { _ in }
     }
 
@@ -115,6 +116,7 @@ enum AlertPanel {
             var item = Popups.sample(kind)
             item.key = "\(previewKey)|\(kind.rawValue)"
             item.autoClose = nil
+            (item.agentPrompt, item.content.canCopy) = (nil, false)
             show(item, style: kind.defaultStyle, sound: kind == .noRoom) { _ in }  // one sound for the three
         }
     }
@@ -312,8 +314,12 @@ enum AlertPanel {
     }
 
     /// A button: the pop-up (or its row) closes, then its action runs.
-    private static func act(key: String, role: String) {
+    static func act(key: String, role: String) {
         guard let e = entries.first(where: { $0.key == key }) else { return }
+        if role == AgentCopy.id {
+            if let prompt = e.item.agentPrompt { AgentCopy.write(prompt) }
+            return
+        }
         if let duration = snoozeChoices.first(where: { $0.id == role })?.duration {
             snooze(key: key, for: duration)
             return
