@@ -328,7 +328,7 @@ final class AppModel: ObservableObject {
     // One answer for every session of a card (`SuggestionGroup`).
     func confirmMove(_ g: SuggestionGroup) {
         let notice = popupNotices.answer(g, .move, config: config)
-        act(onFailure: { notice?.moveFailed() }) {
+        act(onFailure: { notice?.moveFailed(of: g.sessions.count) }) {
             for s in g.sessions {
                 _ = try Control.requestMove(session: s.record.session, to: g.suggestion.to, now: false, source: "menu", env: env)
             }

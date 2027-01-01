@@ -52,7 +52,7 @@ final class Notifier {
         }
 
         let asked = Set(groups.map { "ask|\($0.suggestion.from)" })
-        notices.questionsGone(except: asked)
+        notices.questionsGone(except: asked, live: snapshot.attentionGroups)
         for key in AlertPanel.openKeys {
             let parts = key.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
             // An alert a question now says better; a question answered in the menu-bar window, moved on, or turned off.

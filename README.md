@@ -587,8 +587,8 @@ The app uses the network for updates, configured ntfy alerts, optional API-key s
 you run it, keeps a backup, and `uninstall-hooks` restores it.
 
 On the Mac, `notices.jsonl` keeps notification titles and their timeline on this device for 7 days by default.
-Change the number of days in Settings › General or clear the history from its window. The file excludes folder paths,
-session IDs, resume commands, email addresses and ntfy topics. Usage alerts keep their reset line. Other alerts
+Change the number of days in Settings › General or clear the history from its window. Profile names are kept as
+you wrote them. Folder paths, session IDs, resume commands, login emails and ntfy topics are not kept. Usage alerts keep their reset line. Other alerts
 keep a short description of the kind of alert. The history and its retention setting are excluded from usage reports.
 
 ### Usage data and bug reports

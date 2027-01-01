@@ -19,14 +19,12 @@ final class PopupNotice {
 
     func show() {
         guard !ended else { return }
-        snoozed = false
-        if appeared {
-            history.step(entry.id, NoticeStep(what: .shownAgain, who: .app))
-        } else {
-            appeared = true
-            history.present(entry)
-        }
+        (appeared, snoozed) = (true, false)
+        history.present(entry)  // "again" when its entry is still there; it may have been cleared meanwhile
     }
+
+    /// The snooze is over; the pop-up may still have to wait for a display or for its turn.
+    func woke() { snoozed = false }
 
     func step(_ what: NoticeStep.What, _ who: NoticeStep.Who, code: String? = nil,
               name: String? = nil, at: Date = Date(), until: Date? = nil) {
@@ -36,14 +34,14 @@ final class PopupNotice {
 
     func finish(_ what: NoticeStep.What, _ who: NoticeStep.Who, code: String? = nil, name: String? = nil) {
         guard !ended else { return }
-        (ended, snoozed) = (true, false)
+        ended = true
         step(what, who, code: code, name: name)
     }
 
     /// The answer did not work: the question is still asked, by the same pop-up or by its next one.
-    func moveFailed() {
+    func moveFailed(of sessions: Int) {
         ended = false
-        step(.runFailed, .app, code: "move")
+        step(.runFailed, .app, code: sessions == 1 ? "move" : "moveSome")
     }
 
     func snooze(for duration: TimeInterval) {
@@ -70,6 +68,8 @@ final class PopupNotices {
         let notice: PopupNotice
         let groupID: String
         var sessions: Set<String>
+        var seen: Set<String>  // what its row in the history says: its buttons answer for these only
+        var withdrawn = false  // gone while it was snoozed: asked again later is another question, until the pop-up is back
 
         func matches(_ group: SuggestionGroup) -> Bool {
             group.id == groupID && !sessions.isDisjoint(with: group.sessions.map(\.id))
@@ -77,6 +77,7 @@ final class PopupNotices {
     }
 
     private var questions: [String: Question] = [:]
+    @ObservationIgnored private var live: [SuggestionGroup] = []
 
     init(root: URL, defaults: UserDefaults = .standard) {
         history = NoticeHistory(url: root.appendingPathComponent("notices.jsonl"))
@@ -116,7 +117,7 @@ final class PopupNotices {
     /// Copy leaves the panel open. Update snoozes have their own persisted schedule.
     nonisolated private static func wasOpen(_ entry: NoticeEntry) -> Bool {
         let last = entry.steps.last { $0.what != .acted || $0.code != "copied" }
-        return last?.what == .shown || last?.what == .shownAgain || last?.what == .snoozed
+        return last?.what == .shown || last?.what == .runFailed || last?.what == .shownAgain || last?.what == .snoozed
     }
 
     func trimIfDue(at now: Date = Date()) {
@@ -165,22 +166,32 @@ final class PopupNotices {
             if !question.notice.appeared {
                 question.notice.entry.title = item.title
                 question.notice.entry.place = place
+                questions[item.key]?.seen = sessions
             }
             return question.notice
         }
         if let previous = questions[item.key]?.notice, !previous.snoozed {
-            previous.finish(.resolved, .app, code: "gone")
+            // Still asked in the menu-bar window, but the pop-up of this profile asks something else now.
+            if live.contains(where: questions[item.key]!.matches) { previous.finish(.replaced, .app, code: "question") }
+            else { previous.finish(.resolved, .app, code: "gone") }
         }
         let notice = PopupNotice(NoticeEntry(kind: "question", title: item.title, place: place,
                                             refs: ["group": Self.groupRef(group.id)]), history: history)
-        questions[item.key] = Question(notice: notice, groupID: group.id, sessions: sessions)
+        questions[item.key] = Question(notice: notice, groupID: group.id, sessions: sessions, seen: sessions)
         return notice
     }
 
-    func questionsGone(except asked: Set<String>) {
-        for (key, question) in questions where !asked.contains(key) && !question.notice.snoozed {
-            question.notice.finish(.resolved, .app, code: "gone")
-            questions[key] = nil
+    /// `asked`: the pop-ups there should be now. `live`: every question there is, also with the pop-ups turned off.
+    func questionsGone(except asked: Set<String>, live: [SuggestionGroup]) {
+        self.live = live
+        for (key, question) in questions {
+            let isLive = live.contains(where: question.matches)
+            if question.notice.snoozed, !question.notice.ended {
+                if !isLive { questions[key]?.withdrawn = true }
+            } else if !asked.contains(key) {
+                if isLive { question.notice.finish(.closed, .app, code: "off") } else { question.notice.finish(.resolved, .app, code: "gone") }
+                questions[key] = nil
+            }
         }
     }
 
@@ -225,7 +236,10 @@ final class PopupNotices {
     private func liveQuestion(_ entry: NoticeEntry, groups: [SuggestionGroup]) -> (String, PopupNotice, SuggestionGroup)? {
         guard let (key, question) = questions.first(where: { $0.value.notice.entry.id == entry.id }),
               question.notice.appeared, !question.notice.ended,  // snoozed counts: it is still asked
-              let group = groups.first(where: question.matches) else { return nil }
+              !question.withdrawn || AlertPanel.isOpen(noticeID: entry.id),
+              var group = groups.first(where: question.matches) else { return nil }
+        group.sessions.removeAll { !question.seen.contains($0.id) }
+        guard !group.sessions.isEmpty else { return nil }
         return (key, question.notice, group)
     }
 
@@ -296,6 +310,8 @@ final class PopupNotices {
         case "move":
             if step.what == .runFailed { return "The move could not be queued" }
             return "You chose Move" + (step.name.map { " to \($0)" } ?? "")
+        case "moveSome": return "The move could not be queued for every conversation"
+        case "off": return "Closed: these pop-ups were turned off"
         case "notNow": return "You chose Not now"
         case "hold": return "You chose Hold"
         case "gone": return "No longer needed"

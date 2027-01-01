@@ -73,7 +73,7 @@ enum AlertPanel {
     private enum Mode: Equatable { case single(String), block }
 
     private static var entries: [Entry] = []  // oldest first; the block shows them newest first
-    private static var waitingForScreen: Set<String> = []  // keys whose show() retries until a display returns
+    private static var waitingForScreen: [String: PopupNotice?] = [:]  // keys whose show() retries until a display returns
     static var panel: NSPanel? { window?.panel }
     static var present: (NSPanel) -> Void = { $0.orderFrontRegardless() }
     private static var move = PopupMove()
@@ -168,10 +168,10 @@ enum AlertPanel {
         }
         // No screen at all (e.g. woke with displays not yet back): retry instead of losing the alert.
         guard screenUnderMouse() != nil else {
-            waitingForScreen.insert(item.key)
+            waitingForScreen[item.key] = .some(notice)
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(30))
-                guard waitingForScreen.remove(item.key) != nil else { return }
+                guard waitingForScreen.removeValue(forKey: item.key) != nil else { return }
                 show(item, style: style, sound: sound, identity: identity, current: current, notice: notice, onAction: onAction)
             }
             return
@@ -191,7 +191,7 @@ enum AlertPanel {
     }
 
     static func dismiss(key: String, replacement: String? = nil) {
-        waitingForScreen.remove(key)
+        if let waiting = waitingForScreen.removeValue(forKey: key) { waiting?.finish(.resolved, .app, code: "over") }
         guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
         if !key.hasPrefix(previewKey) { lastActivity = Date() }
         if let replacement { entries[i].notice?.finish(.replaced, .app, code: replacement) }
@@ -202,7 +202,7 @@ enum AlertPanel {
 
     /// Every open pop-up, or one waiting for a display, whose key starts so. Snoozed ones keep their own time.
     static func dismiss(prefix: String, replacement: String? = nil) {
-        for key in waitingForScreen.union(openKeys) where key.hasPrefix(prefix) { dismiss(key: key, replacement: replacement) }
+        for key in Set(waitingForScreen.keys).union(openKeys) where key.hasPrefix(prefix) { dismiss(key: key, replacement: replacement) }
     }
 
     /// One pass per run-loop turn: a dismiss and re-show in the same refresh never flickers, and nothing renders from
@@ -367,6 +367,7 @@ enum AlertPanel {
                 entry.notice?.finish(.resolved, .app, code: "over")
                 return
             }
+            entry.notice?.woke()
             show(item, style: entry.style, sound: false, identity: entry.identity, current: current,
                  notice: entry.notice, onAction: entry.onAction)
         }

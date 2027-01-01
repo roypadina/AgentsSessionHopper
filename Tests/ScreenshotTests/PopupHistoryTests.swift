@@ -287,6 +287,70 @@ final class PopupHistoryTests: XCTestCase {
         XCTAssertEqual(f.question()?.steps.map(\.what), [.shown, .snoozed, .acted])
     }
 
+    func testHistoryAnswersOnlyForTheConversationsItsRowShows() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        try f.writeQuestion("seen")
+        f.model.refresh()
+        try await until { f.question() != nil }
+        let first = try XCTUnwrap(f.question())
+        try f.writeQuestion("joined-later")
+        f.model.refresh()
+        XCTAssertTrue(NoticeHistoryApp(live: f.live).invoke("move", for: first))
+        XCTAssertEqual(Sessions.find("seen", f.paths)?.pending?.to, "Personal")
+        XCTAssertNil(Sessions.find("joined-later", f.paths)?.pending)
+        try await until { f.entries.count == 2 }  // the rest is asked again, as a question of its own
+        XCTAssertEqual(f.entries.first { $0.id == first.id }?.steps.map(\.what), [.shown, .acted])
+        XCTAssertEqual(f.entries.first { $0.id != first.id }?.place, "To Personal · 1 conversation")
+    }
+
+    func testAWithdrawnSnoozedQuestionGetsItsButtonsBackOnlyWithThePopup() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        try f.writeQuestion("withdrawn")
+        f.model.refresh()
+        try await until { f.question() != nil }
+        AlertPanel.snooze(key: "ask|Work", for: 0.4)
+        let entry = try XCTUnwrap(f.question())
+        FileIO.remove(f.paths.session("withdrawn").suggest)
+        f.model.refresh()
+        try f.writeQuestion("withdrawn")
+        f.model.refresh()
+        XCTAssertTrue(f.live(entry).buttons.isEmpty)
+        try f.history.clear()  // cleared while it sleeps: its return is an entry again
+        try await until { f.question()?.steps.map(\.what) == [.shown] && f.live(entry).showing }
+        XCTAssertEqual(f.live(entry).buttons.first?.id, "move")
+    }
+
+    func testPopupsTurnedOffIsNotNoLongerNeeded() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        try f.writeQuestion("off")
+        f.model.refresh()
+        try await until { f.question() != nil }
+        let old = UserDefaults.standard.object(forKey: Notifier.enabledKey)
+        defer { UserDefaults.standard.set(old, forKey: Notifier.enabledKey) }
+        UserDefaults.standard.set(false, forKey: Notifier.enabledKey)
+        f.model.refresh()
+        XCTAssertEqual(f.question()?.steps.last?.code, "off")
+        XCTAssertFalse(AlertPanel.openKeys.contains("ask|Work"))
+    }
+
+    func testASnoozedAlertReplacedWhileItWaitsForADisplayEnds() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        let old = f.alert(.usageWarning, id: "asleep")
+        f.model.refresh()
+        try await until { f.entries.count == 1 }
+        AlertPanel.screenUnderMouse = { nil }
+        AlertPanel.snooze(key: Popups.keyPrefix(old) + old.id, for: 0.05)
+        try await Task.sleep(for: .milliseconds(200))
+        _ = f.alert(.usageWarning, id: "awake")
+        f.model.refresh()
+        XCTAssertEqual(f.entries.first { $0.refs["alert"] == old.id }?.steps.map(\.what), [.shown, .snoozed, .resolved])
+        AlertPanel.dismiss(prefix: Popups.keyPrefix(old))
+    }
+
     func testWarningToLimitAndDifferentSessionsCannotReuseOldButtons() async throws {
         let f = try Fixture()
         defer { f.cleanUp() }
@@ -406,6 +470,8 @@ final class PopupHistoryTests: XCTestCase {
         try await until { restarted.history.loadNow().entries.allSatisfy { $0.steps.last?.what == .interrupted } }
         XCTAssertEqual(restarted.history.loadNow().entries.count, 2)
         XCTAssertTrue(restarted.history.loadNow().entries.allSatisfy { $0.steps.last?.code == "quit" })
+        let sleeping = try XCTUnwrap(restarted.history.loadNow().entries.first { $0.kind == "question" })
+        XCTAssertEqual(sleeping.outcome(showing: false), .quiet)  // not "Back at …"
         restarted.start()
         try await Task.sleep(for: .milliseconds(60))
         XCTAssertTrue(restarted.history.loadNow().entries.allSatisfy { $0.steps.filter { $0.what == .interrupted }.count == 1 })
@@ -517,7 +583,7 @@ final class PopupHistoryTests: XCTestCase {
         let feed = NoticeFeed(history: f.history)
         let page = PopupHistoryPage(model: f.model, feed: feed, updates: Updates.notice)
         let size = CGSize(width: 510, height: 680)
-        try await until { !feed.loading }
+        try await until { !feed.loading && !HistoryGuidePicture.feed.loading }
         for dark in [false, true] {
             let mode = dark ? "dark" : "light"
             try PopupRenderTests.png(page, size: size, to: dir.appendingPathComponent("empty-\(mode).png"), dark: dark)
