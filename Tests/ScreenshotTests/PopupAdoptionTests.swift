@@ -21,8 +21,7 @@ final class PopupAdoptionTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(60))
         AlertPanel.snooze(key: sample.key, for: 0.03)
         XCTAssertFalse(AlertPanel.openKeys.contains(sample.key))
-        try await Task.sleep(for: .milliseconds(110))
-        XCTAssertTrue(AlertPanel.openKeys.contains(sample.key))
+        try await waitUntilOpen([sample.key])
         AlertPanel.snooze(key: sample.key, for: 0.03)
         groups = []
         try await Task.sleep(for: .milliseconds(100))
@@ -53,8 +52,7 @@ final class PopupAdoptionTests: XCTestCase {
             AlertPanel.snooze(key: item.key, for: 0.03)
         }
         XCTAssertTrue(items.allSatisfy { !AlertPanel.openKeys.contains($0.key) })
-        try await Task.sleep(for: .milliseconds(110))
-        XCTAssertEqual(AlertPanel.openKeys.filter { key in items.contains { $0.key == key } }.count, 2)
+        try await waitUntilOpen(items.map(\.key))
     }
 
     func testANewerAlertReplacesTheOpenOneOfItsKindOnly() {
@@ -109,8 +107,7 @@ final class PopupAdoptionTests: XCTestCase {
         AlertPanel.snooze(key: key, for: 0.03)
         show(group)
         XCTAssertFalse(AlertPanel.openKeys.contains(key))
-        try await Task.sleep(for: .milliseconds(110))
-        XCTAssertTrue(AlertPanel.openKeys.contains(key))
+        try await waitUntilOpen([key])
     }
 
     func testSnoozedWarmupPauseFollowsTheCurrentPauseState() throws {
@@ -147,6 +144,14 @@ final class PopupAdoptionTests: XCTestCase {
         XCTAssertEqual(item.title, "Work: 94% of its 5-hour limit")
         XCTAssertEqual(item.badge?.value, "94")
         XCTAssertEqual(item.detail, Alerts.startsAgain(after.limits["Work"]?.fiveHour?.resetsAt, now: after.now))
+    }
+
+    /// A snoozed alert comes back in a task of its own, late on a busy machine: wait for it, not for a fixed time.
+    private func waitUntilOpen(_ keys: [String], file: StaticString = #filePath, line: UInt = #line) async throws {
+        let clock = ContinuousClock()
+        let end = clock.now + .seconds(5)
+        while !keys.allSatisfy(AlertPanel.openKeys.contains), clock.now < end { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(keys.allSatisfy(AlertPanel.openKeys.contains), "the snoozed alert did not come back", file: file, line: line)
     }
 
     private func usageSnapshot() -> HopperSnapshot {
