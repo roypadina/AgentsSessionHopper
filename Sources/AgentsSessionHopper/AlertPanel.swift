@@ -145,7 +145,7 @@ enum AlertPanel {
         if let reminder = snoozed[original.key] {
             if reminder.identity == identity, reminder.current() != nil { return }
             reminder.task.cancel()
-            if reminder.notice !== notice { reminder.notice?.finish(.resolved, .app, code: "over") }
+            if reminder.notice !== notice { reminder.notice?.over() }
             snoozed[original.key] = nil
         }
         var item = original
@@ -191,8 +191,8 @@ enum AlertPanel {
     }
 
     static func dismiss(key: String, replacement: String? = nil) {
-        if let waiting = waitingForScreen.removeValue(forKey: key) { waiting?.finish(.resolved, .app, code: "over") }
-        guard let i = entries.firstIndex(where: { $0.key == key }) else { return }
+        let waiting = waitingForScreen.removeValue(forKey: key) ?? nil
+        guard let i = entries.firstIndex(where: { $0.key == key }) else { waiting?.over(); return }
         if !key.hasPrefix(previewKey) { lastActivity = Date() }
         if let replacement { entries[i].notice?.finish(.replaced, .app, code: replacement) }
         entries.remove(at: i)
@@ -364,7 +364,7 @@ enum AlertPanel {
             do { try await Task.sleep(for: .seconds(duration)) } catch { return }
             snoozed[key] = nil
             guard let item = current() else {
-                entry.notice?.finish(.resolved, .app, code: "over")
+                entry.notice?.over()
                 return
             }
             entry.notice?.woke()

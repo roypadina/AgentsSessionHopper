@@ -339,16 +339,32 @@ final class PopupHistoryTests: XCTestCase {
     func testASnoozedAlertReplacedWhileItWaitsForADisplayEnds() async throws {
         let f = try Fixture()
         defer { f.cleanUp() }
-        let old = f.alert(.usageWarning, id: "asleep")
-        f.model.refresh()
-        try await until { f.entries.count == 1 }
+        let record = Popups.sampleRecord(.paid), item = Popups.item(record, percent: nil)
+        let notice = try XCTUnwrap(f.model.popupNotices.alert(record, item: item))
+        func show() { AlertPanel.show(item, style: .capsule, sound: false, current: { item }, notice: notice) { _ in } }
+        func steps() -> [NoticeStep.What]? { f.entries.first { $0.id == notice.entry.id }?.steps.map(\.what) }
+        show()
+        try await until { steps() == [.shown] }
         AlertPanel.screenUnderMouse = { nil }
-        AlertPanel.snooze(key: Popups.keyPrefix(old) + old.id, for: 0.05)
-        try await Task.sleep(for: .milliseconds(200))
-        _ = f.alert(.usageWarning, id: "awake")
-        f.model.refresh()
-        XCTAssertEqual(f.entries.first { $0.refs["alert"] == old.id }?.steps.map(\.what), [.shown, .snoozed, .resolved])
-        AlertPanel.dismiss(prefix: Popups.keyPrefix(old))
+        AlertPanel.snooze(key: item.key, for: 0.05)
+        try await until { !notice.snoozed }  // it is back, and waits for a display
+        XCTAssertEqual(steps(), [.shown, .snoozed])
+        AlertPanel.screenUnderMouse = { NSScreen.main }
+        show()  // a display before the next try: on screen now
+        try await until { steps() == [.shown, .snoozed, .shownAgain] }
+        AlertPanel.act(key: item.key, role: "ok")
+        XCTAssertEqual(steps(), [.shown, .snoozed, .shownAgain, .closed])
+
+        var later = record
+        later.id = "later"
+        let second = try XCTUnwrap(f.model.popupNotices.alert(later, item: item))
+        AlertPanel.show(item, style: .capsule, sound: false, current: { item }, notice: second) { _ in }
+        try await until { f.entries.count == 2 }
+        AlertPanel.screenUnderMouse = { nil }
+        AlertPanel.snooze(key: item.key, for: 0.05)
+        try await until { !second.snoozed }
+        AlertPanel.dismiss(prefix: item.key)  // a newer one of its kind
+        XCTAssertEqual(f.entries.first { $0.id == second.entry.id }?.steps.map(\.what), [.shown, .snoozed, .resolved])
     }
 
     func testWarningToLimitAndDifferentSessionsCannotReuseOldButtons() async throws {

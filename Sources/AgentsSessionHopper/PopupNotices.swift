@@ -11,6 +11,7 @@ final class PopupNotice {
     private(set) var appeared = false
     private(set) var snoozed = false
     private(set) var ended = false
+    var turnedOff = false  // the question is still there, its pop-ups are off
 
     init(_ entry: NoticeEntry, history: NoticeHistory) {
         self.entry = entry
@@ -42,6 +43,11 @@ final class PopupNotice {
     func moveFailed(of sessions: Int) {
         ended = false
         step(.runFailed, .app, code: sessions == 1 ? "move" : "moveSome")
+    }
+
+    /// It does not come back from its snooze.
+    func over() {
+        if turnedOff { finish(.closed, .app, code: "off") } else { finish(.resolved, .app, code: "over") }
     }
 
     func snooze(for duration: TimeInterval) {
@@ -159,10 +165,9 @@ final class PopupNotices {
         } ?? "No other profile has room"
         if var question = questions[item.key], question.matches(group),
            !question.notice.ended || AlertPanel.isOpen(key: item.key, notice: question.notice) {
-            if question.sessions != sessions {
-                question.sessions = sessions
-                questions[item.key] = question
-            }
+            question.sessions = sessions
+            if !question.notice.snoozed { question.withdrawn = false }  // its pop-up is back
+            questions[item.key] = question
             if !question.notice.appeared {
                 question.notice.entry.title = item.title
                 question.notice.entry.place = place
@@ -187,6 +192,7 @@ final class PopupNotices {
         for (key, question) in questions {
             let isLive = live.contains(where: question.matches)
             if question.notice.snoozed, !question.notice.ended {
+                question.notice.turnedOff = isLive && !asked.contains(key)
                 if !isLive { questions[key]?.withdrawn = true }
             } else if !asked.contains(key) {
                 if isLive { question.notice.finish(.closed, .app, code: "off") } else { question.notice.finish(.resolved, .app, code: "gone") }
@@ -197,7 +203,7 @@ final class PopupNotices {
 
     func openQuestion(_ group: SuggestionGroup) -> PopupNotice? {
         guard let question = questions["ask|\(group.suggestion.from)"], question.matches(group),
-              question.notice.appeared, !question.notice.ended else { return nil }
+              isAnswerable(question) else { return nil }
         return question.notice
     }
 
@@ -214,7 +220,7 @@ final class PopupNotices {
     }
 
     func questionActions(_ entry: NoticeEntry, model: AppModel) -> NoticeLive {
-        guard let (key, _, group) = liveQuestion(entry, groups: model.snapshot.attentionGroups) else {
+        guard let (key, _, group) = liveQuestion(entry, in: model.snapshot) else {
             return NoticeLive(why: "This question is over.")
         }
         let content = Popups.item(group, config: model.config, tilde: model.tilde, usage: model.snapshot.usage).content
@@ -233,13 +239,17 @@ final class PopupNotices {
         return NoticeLive(buttons: buttons, showing: AlertPanel.isOpen(noticeID: entry.id))
     }
 
-    private func liveQuestion(_ entry: NoticeEntry, groups: [SuggestionGroup]) -> (String, PopupNotice, SuggestionGroup)? {
+    /// Snoozed counts: it is still asked.
+    private func isAnswerable(_ question: Question) -> Bool {
+        question.notice.appeared && !question.notice.ended && (!question.withdrawn || AlertPanel.isOpen(noticeID: question.notice.entry.id))
+    }
+
+    private func liveQuestion(_ entry: NoticeEntry, in snapshot: HopperSnapshot) -> (String, PopupNotice, SuggestionGroup)? {
         guard let (key, question) = questions.first(where: { $0.value.notice.entry.id == entry.id }),
-              question.notice.appeared, !question.notice.ended,  // snoozed counts: it is still asked
-              !question.withdrawn || AlertPanel.isOpen(noticeID: entry.id),
-              var group = groups.first(where: question.matches) else { return nil }
-        group.sessions.removeAll { !question.seen.contains($0.id) }
-        guard !group.sessions.isEmpty else { return nil }
+              isAnswerable(question) else { return nil }
+        var snapshot = snapshot
+        snapshot.sessions.removeAll { !question.seen.contains($0.id) }
+        guard let group = snapshot.attentionGroups.first(where: question.matches) else { return nil }
         return (key, question.notice, group)
     }
 
@@ -247,7 +257,7 @@ final class PopupNotices {
         // Re-read live sessions at the click: a CLI/policy decision may have landed since the last refresh.
         var latest = model.snapshot
         latest.sessions = Sessions.live(model.env.paths)
-        guard let (_, notice, group) = liveQuestion(entry, groups: latest.attentionGroups) else { return }
+        guard let (_, notice, group) = liveQuestion(entry, in: latest) else { return }
         let item = Popups.item(group, config: model.config, tilde: model.tilde, usage: latest.usage, paths: model.env.paths)
         if id == AgentCopy.id {
             if let prompt = item.agentPrompt { notice.copy(prompt) }
