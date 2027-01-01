@@ -480,6 +480,8 @@ final class GuardIntegrationTests: QACase {
         guard h.must(h.waitFor("launch 2") { self.h.launchCount() >= 2 }, "launch 2 never started") else { return }
         XCTAssertTrue(nudges().isEmpty, "nudged before the move")
         guard h.must(h.waitFor("a wake on launch 2") { h.read("wake-turn-1") != nil }, "the moved session was never woken") else { return }
+        // The engine writes the wake first and the event after it, so the turn can start before the event is there.
+        h.waitFor("the guard_nudge") { !self.nudges().isEmpty }
         XCTAssertEqual(nudges().first?.detail, "wake")
         XCTAssertEqual(h.launchCount(), 2, "woken in place on launch 2")
         XCTAssertTrue(h.hooks(2).contains("UserPromptSubmit"), "the wake turn ran on launch 2")
