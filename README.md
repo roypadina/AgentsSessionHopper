@@ -560,8 +560,8 @@ Scheduled runs use your subscription usage like any session.
   turned on, an OpenRouter key also to OpenRouter's own key-usage endpoint). The optional Anthropic Admin key for spend is the one other secret.
   To show which account a profile is, it reads the login email Claude Code keeps in the profile's
   `.claude.json` (`~/.claude.json` for the default profile, `oauthAccount.emailAddress`). That is not a
-  credential. It only displays it (menu-bar panel, Settings, `sessionhopper status` and `profiles list`)
-  and never sends it anywhere itself; remove it before you paste command output publicly.
+  credential. It only displays it (menu-bar panel, Settings, and `sessionhopper status` and `profiles list` with
+  `--show-private`) and never sends it anywhere itself; remove it before you paste that output publicly.
 - **Network use.** The app sends bug reports and feature requests when you submit them, and one anonymous usage report a day in release builds (you can turn it off). The app checks GitHub for releases when you ask it to or enable automatic checks. (The optional skill install runs Claude Code's own `claude plugin install`,
   which downloads it from GitHub.) Alerts you send to ntfy go to the server and topic you set, and only there.
   API-key spend is opt-in too (Settings → General → API-Key Spend): when you turn it on, every 15 minutes the app asks OpenRouter for each OpenRouter profile's spend with that profile's own key, and asks api.anthropic.com for the last 30 days per key with an Anthropic Admin key you give it (kept in its own Keychain item).

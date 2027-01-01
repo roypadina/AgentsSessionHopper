@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Copy for Agent** puts a short prompt for an alert or move question on the clipboard, ready to paste into an agent session you already have open.
 
+### Changed
+- `status` (also with `--json`), `profiles list` and `alerts status` leave out the login emails and the ntfy topic, so they do not end up in an agent's conversation. Add `--show-private` to see them. Without it, `emails` in the JSON is empty and `ntfyTopic` is missing.
+
 ## [1.36.0] - 2026-12-31
 
 ### Added

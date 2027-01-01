@@ -20,15 +20,46 @@ final class CLITests: XCTestCase {
                 // Test status without looking for a token in the real Keychain.
                 $0.alerts.ntfyTokenServer = "https://other.example.invalid"
             }
-            let result = try h.run(["alerts", "status"])
+            let result = try h.run(["alerts", "status", "--show-private"])
             XCTAssertEqual(result.code, 0, result.stderr)
             XCTAssertEqual(result.stdout.split(separator: "\n").first, "ntfy: https://example.invalid/\(abbreviated)")
-            let json = try h.run(["status", "--json"])
+            let json = try h.run(["status", "--json", "--show-private"])
             XCTAssertEqual(json.code, 0, json.stderr)
             let alerts = ((try JSONSerialization.jsonObject(with: Data(json.stdout.utf8)) as? [String: Any])?["config"] as? [String: Any])?["alerts"] as? [String: Any]
             XCTAssertEqual(alerts?["ntfyTopic"] as? String, abbreviated)
             XCTAssertEqual(HopperConfig.load(h.env.paths).alerts.ntfyTopic, topic, "the setting stays whole")
         }
+    }
+
+    func testReadCommandsLeaveOutEmailsAndTheTopicUnlessAsked() throws {
+        let email = "me@work.example.com", start = "demo…"
+        try h.write(#"{"oauthAccount":{"emailAddress":"\#(email)"}}"#, "home/.claude-work/.claude.json")
+        try h.config {
+            $0.alerts.ntfyServer = "https://example.invalid"
+            $0.alerts.ntfyTopic = "demo-private-test-topic"
+            $0.alerts.ntfyTokenServer = "https://other.example.invalid"   // no look into the real Keychain
+        }
+        let commands = [["status"], ["status", "--json"], ["profiles"], ["profiles", "list"], ["alerts"], ["alerts", "status"]]
+        for c in commands {
+            let plain = try h.run(c), shown = try h.run(c + ["--show-private"])
+            XCTAssertEqual([plain.code, shown.code], [0, 0], "\(c): \(plain.stderr)\(shown.stderr)")
+            for word in ["@", "demo"] { XCTAssertFalse(plain.stdout.contains(word), "\(c): \(plain.stdout)") }
+            XCTAssertEqual(shown.stdout.contains(email), c[0] != "alerts", "\(c): \(shown.stdout)")
+            XCTAssertEqual(shown.stdout.contains(start), c[0] == "alerts" || c.contains("--json"), "\(c): \(shown.stdout)")
+            XCTAssertFalse(shown.stdout.contains("demo-private"), "never the whole topic: \(c)")
+        }
+        XCTAssertEqual(try h.run(["alerts"]).stdout.split(separator: "\n").first,
+                       "ntfy: https://example.invalid, topic not shown (alerts status --show-private)", "still reads as set up")
+        // The fields stay readable for scripts: an empty object, and a missing key as with no topic set.
+        let json = try h.status()
+        XCTAssertEqual(json["emails"] as? [String: String], [:])
+        let alerts = (json["config"] as? [String: Any])?["alerts"] as? [String: Any]
+        XCTAssertEqual(alerts?["ntfyServer"] as? String, "https://example.invalid")
+        XCTAssertNil(alerts?["ntfyTopic"])
+        // Changing an alert prints the same list, and a label may be any text.
+        XCTAssertFalse(try h.run(["alerts", "set", "work", "switch", "mac", "off"]).stdout.contains("demo"))
+        XCTAssertEqual(try h.run(["profiles", "label", "work", "--show-private"]).code, 0)
+        XCTAssertEqual(HopperConfig.load(h.env.paths).profile(named: "work")?.label, "--show-private")
     }
 
     func testImportFoundBothProfiles() {

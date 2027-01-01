@@ -63,10 +63,12 @@ let usage = """
       sessionhopper guard done|wait "<note>"    the idle guard stops checking: work finished / waiting for the user
       sessionhopper guard on|off|status [--json]  switch this session's idle guard, or show its state (--session <id> from outside)
                                               (`config guard-idle <min>`: the first check comes after that plus up to a quarter of it, max 2 min)
-      sessionhopper status [--json]             profiles, last-known usage, live sessions
+      sessionhopper status [--json] [--show-private]  profiles, last-known usage, live sessions
+                                              (--show-private, also on `profiles list` and `alerts status`: with the
+                                              login emails and the start of the ntfy topic, else left out)
       sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                               (--stale: only profiles with no sample in 6 h; the app does this by itself)
-      sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
+      sessionhopper profiles [list [--show-private]|import|add <name> [--dir D] [--no-share] [--no-login]
                               |remove <name>|order a,b,c|export-config-dir <name> on|off]
       sessionhopper profiles export <file>|- [--force]   write a portable profile list (- for stdout)
       sessionhopper profiles import <file> [--dry-run [--json]] [--yes] [--settings] [--allow-paid]
@@ -110,7 +112,7 @@ let usage = """
       sessionhopper mcp store <dir>|default    choose the shared MCP store folder
       sessionhopper mcp restore                restore this store's MCP login backup
       sessionhopper mcp clear                  delete this store's MCP logins and backup
-      sessionhopper alerts [status]               which alerts go where: Mac pop-up and/or ntfy, per profile
+      sessionhopper alerts [status [--show-private]]  which alerts go where: Mac pop-up and/or ntfy, per profile
       sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|memory|all> [mac on|off]
                               [ntfy on|off] [active-only on|off]  (active-only: usage alerts only while a session
                               here runs on that profile). Many sessions moving at once give one alert.
@@ -178,14 +180,19 @@ func statusLineCommand(_ a: [String]) -> Int32 {
     return 0
 }
 
+/// Read commands leave out the login emails and the ntfy topic: agents run them, and their output stays in the conversation.
+let showPrivateFlag = "--show-private"
+
 func statusCommand(_ a: [String]) -> Int32 {
     var a = a
     let json = has("--json", in: &a)
+    let showPrivate = has(showPrivateFlag, in: &a)
     // Text: profiles marked "not logged in" or never sampled are checked now; JSON reads the last check, for scripts that poll.
     if !json { Claude.recheckUnknown(HopperConfig.load(env.paths).profiles, env: env) }
     var s = HopperSnapshot.load(env.paths, home: env.home, events: 5)
+    if !showPrivate { s.emails = [:] }
     if json {
-        s.config.alerts.ntfyTopic = s.config.alerts.shortTopic   // for display: the setting itself is in config.json
+        s.config.alerts.ntfyTopic = showPrivate ? s.config.alerts.shortTopic : nil   // for display: the setting itself is in config.json
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         out(String(data: (try? enc.encode(s)) ?? Data(), encoding: .utf8) ?? "{}")
@@ -411,6 +418,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
     if let why = HopperConfig.problem(env.paths) { die(why) }
     var a = a
     var config = HopperConfig.load(env.paths)
+    let showPrivate = (a.first == "list" || a.first == showPrivateFlag) && has(showPrivateFlag, in: &a)
     let sub = a.isEmpty ? "list" : a.removeFirst()
     func save() { do { try config.save(env.paths) } catch { die("\(error)") } }
     switch sub {
@@ -423,7 +431,7 @@ func profilesCommand(_ a: [String]) -> Int32 {
         Claude.recheckUnknown(config.profiles, env: env)
         let policy = Policy(config: config, limits: [:], now: 0, signedOut: LoginStore.all(config, env.paths))
         for (i, p) in config.profiles.enumerated() {
-            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")\(LoginStore.signedOut(p.name, env.paths) ? "  not logged in (sessionhopper login \(p.name))" : "")")
+            out("  \(i + 1). \(pad(p.displayName != p.name ? "\(p.displayName) (name: \(p.name))" : p.name, 10)) priority \(policy.priority(p))  \(pad(env.tilde(p.dir), 22)) \(p.isGateway ? "\(Gateway.kindName(p)), pay per use, key: \(Gateway.keySource(p, env: env))" : p.exportConfigDir ? "CLAUDE_CONFIG_DIR set" : "CLAUDE_CONFIG_DIR unset (default profile)")\(showPrivate ? Profiles.email(of: p, home: env.home).map { "  \($0)" } ?? "" : "")\(pausedNote(p))\(policy.allowsExtra(p) ? "  extra usage allowed (priority \(policy.extraPriority(p)))" : "")\(LoginStore.signedOut(p.name, env.paths) ? "  not logged in (sessionhopper login \(p.name))" : "")")
         }
         if config.profiles.contains(where: policy.allowsExtra) {
             out("Order of use: " + policy.useOrder(config.profiles).map { "\($0.slot.name)\($0.slot.extra ? " extra usage" : "")" }.joined(separator: " → "))
@@ -843,6 +851,7 @@ func alertsCommand(_ a: [String]) -> Int32 {
         guard v == "on" || v == "off" else { die("\(flag) takes on or off") }
         return v == "on"
     }
+    let showPrivate = (a.first == "status" || a.first == showPrivateFlag) && has(showPrivateFlag, in: &a)
     let sub = a.isEmpty ? "status" : a.removeFirst()
     switch sub {
     case "status": break
@@ -917,7 +926,7 @@ func alertsCommand(_ a: [String]) -> Int32 {
     let s = config.alerts
     if s.ntfyOn, let server = s.ntfyServer, let topic = s.shortTopic {
         let access = s.ntfyTokenFits && (try? Gateway.key(Alerts.tokenEntry, env: env)) != nil ? " (with an access token)" : ""
-        out("ntfy: \(server)/\(topic)\(access)")
+        out(showPrivate ? "ntfy: \(server)/\(topic)\(access)" : "ntfy: \(server)\(access), topic not shown (alerts status \(showPrivateFlag))")
     } else {
         out("ntfy: not set up")
     }

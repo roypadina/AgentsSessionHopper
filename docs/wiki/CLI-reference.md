@@ -16,12 +16,14 @@ sessionhopper switch <profile> --all [--now]  move every live session there (at 
 sessionhopper hold on|off [--all]         never park or auto-move this session (or every session)
 sessionhopper guard done|wait "<note>"    idle guard: the agent says work is finished / it waits for you
 sessionhopper guard on|off|status [--json]  switch this session's guard, or show it (--session <id> from outside)
-sessionhopper status [--json]             profiles (with login email), last-known usage, live sessions; a queued move shows how long it
+sessionhopper status [--json] [--show-private]  profiles, last-known usage, live sessions; a queued move shows how long it
                                           waited and what on (turn or background work; `--json`: `pendingSince`, `waitingOn`, `stalledSince`);
-                                          a relaunch that did not start shows as stalled
+                                          a relaunch that did not start shows as stalled; --show-private (also on
+                                          `profiles list` and `alerts status`) adds the login emails and the start
+                                          of the ntfy topic; without it `emails` is empty and `ntfyTopic` is missing
 sessionhopper refresh [profile...] [--stale]  fresh usage now: one tiny haiku `claude -p` per profile
                                         (--stale: only profiles with no sample in 6 h; the app does this by itself)
-sessionhopper profiles [list|import|add <name> [--dir D] [--no-share] [--no-login]
+sessionhopper profiles [list [--show-private]|import|add <name> [--dir D] [--no-share] [--no-login]
                         |remove <name>|order a,b,c|export-config-dir <name> on|off]
 sessionhopper profiles export <file>|- [--force]
                                           write your Claude profile list for another computer (- = stdout;
@@ -69,7 +71,7 @@ sessionhopper mcp status                 which profiles share and which MCP serv
 sessionhopper mcp store <dir>|default    choose the shared MCP store folder
 sessionhopper mcp restore                restore this store's MCP login backup
 sessionhopper mcp clear                  delete this store's MCP logins and backup
-sessionhopper alerts [status]             which alerts go where: Mac pop-up and/or ntfy, per profile
+sessionhopper alerts [status [--show-private]]  which alerts go where: Mac pop-up and/or ntfy, per profile
 sessionhopper alerts set <profile|all> <switch|no-room|usage-warning|usage-critical|paid|warmup|guard|memory|all> [mac on|off]
                         [ntfy on|off] [active-only on|off]
 sessionhopper alerts ntfy <server url> [<topic>] | ntfy off | ntfy token < file | ntfy fallback < file
